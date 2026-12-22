@@ -1,5 +1,5 @@
 // Funciona sem internet: guarda o app no aparelho e atualiza quando houver versão nova.
-const CACHE = 'financas-v2-' + '202612220828';
+const CACHE = 'financas-v2-' + '202612220830';
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'manifest.webmanifest', 'icone.svg'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
