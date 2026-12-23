@@ -32,6 +32,7 @@ const IC = {
   bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M14 6h2.5"/>', lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   coracao: '<path d="M12 20C6 15.5 3.5 12.5 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3.5-2.5 6.5-8.5 11z"/>', remedio: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>', musica: '<circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6l10-2v11.5"/>',
   pessoa: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-4 3.500-6 7-6s6.200 2 7 6"/>', etiqueta: '<path d="M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500z"/><circle cx="8.500" cy="8.500" r="1.300"/>',
+  sync: '<path d="M20 11a8 8 0 0 0-14.500-4.500L3.500 8.500M3.500 4v4.500H8M4 13a8 8 0 0 0 14.500 4.500l2-2M20.500 20v-4.500H16"/>', tela: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/>',
   casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', cafe: '<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/>', alvo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', lapis: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', idioma: '<path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -187,7 +188,7 @@ const Nuvem = {
   /** Copia os dados para a pasta nova, avisa os outros aparelhos e passa a usar a pasta nova. Nada é apagado da antiga. */
   async mudarPasta(p) {
     const antiga = this.pasta(); const put = async (cam, corpo, novo) => { const r = await this.pedir(`${this.local(cam)}:/content${novo ? '?@microsoft.graph.conflictBehavior=fail' : ''}`, { method: 'PUT', body: corpo, headers: { 'Content-Type': 'application/json' } }); if (!r.ok && !(novo && r.status === 409)) throw new Error(`OneDrive respondeu ${r.status}`); };
-    for (const nome of [(this.cfg.caminho || 'financas.json').split('/').pop(), 'notas.json']) { const r = await this.lerTexto(antiga + '/' + nome); if (r && r.texto.trim() && !(await this.lerTexto(p + '/' + nome))) await put(p + '/' + nome, r.texto, true); }
+    for (const nome of [(this.cfg.caminho || 'financas.json').split('/').pop(), 'notas.json', 'hub-config.json']) { const r = await this.lerTexto(antiga + '/' + nome); if (r && r.texto.trim() && !(await this.lerTexto(p + '/' + nome))) await put(p + '/' + nome, r.texto, true); }
     const av = await this.pedir(this.local(p + '/hub-pasta.json')); if (av.ok) { const x = await this.pedir(this.local(p + '/hub-pasta.json'), { method: 'DELETE' }); if (!x.ok) throw new Error(`OneDrive respondeu ${x.status}`); } // voltou para uma pasta antiga
     await put(antiga + '/hub-pasta.json', JSON.stringify({ app: 'hub', pasta: p, quando: agoraISO() }));
     await this.guardarPasta(p);
@@ -205,3 +206,7 @@ const Nuvem = {
     return true;
   },
 };
+async function sairDaConta() {
+  if (!(await confirmar('Sair da conta', 'Finanças e Notas param de sincronizar neste aparelho. Os dados continuam aqui e no seu OneDrive.', 'Sair'))) return false;
+  await Nuvem.sair(); await BancoLogin.gravar('perfil', null); toast('Você saiu da conta'); return true;
+}

@@ -1,0 +1,41 @@
+// =====================================================================================
+//  Configurações do hub: o que vale para todos os módulos
+// =====================================================================================
+const C = { perfil: null, procurando: false };
+const opcoes = (rot, k, ops, semTitulo) => { const v = Ajustes.ler()[k]; return `<div class="linha" role="group" aria-label="${rot}">${semTitulo ? '' : `<span class="rot">${rot}</span>`}<div class="chips">${ops.map(([x, r, antes = '']) => `<button class="chip${v === x ? ' on' : ''}" aria-pressed="${v === x}" data-a="mudar" data-k="${k}" data-v="${x}">${antes}${r}</button>`).join('')}</div></div>`; };
+const ir = (href, icone, t, sub) => `<a class="item sozinho" href="${href}">${icone}<span class="tx"><b>${t}</b><small>${esc(sub)}</small></span>${ic('dir')}</a>`;
+function render() {
+  const on = Nuvem.ativo(); const p = C.perfil; const pasta = Nuvem.cfg ? Nuvem.pasta() : '';
+  document.getElementById('cfg').innerHTML = `<h1 class="sub">Valem para todos os módulos${on ? ' e aparelhos' : ''}.</h1>
+    <h2 class="sec">Aparência</h2><div class="lista">
+      ${opcoes('Tema', 'tema', [['auto', 'Automático', ic('tela')], ['claro', 'Claro', ic('sol')], ['escuro', 'Escuro', ic('lua')]])}
+      ${opcoes('Cor de destaque', 'cor', CORES_HUB.map(([k, n]) => [k, n, `<i class="cor" data-amostra="${k}"></i>`]))}</div>
+    <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>
+    <h2 class="sec">Conta e dados</h2><div class="lista">
+      <div class="item sozinho"><span class="bol">${ic('pessoa')}</span><span class="tx"><b>${on ? esc(p?.nome || 'OneDrive conectado') : 'Sem conta neste aparelho'}</b><small>${on ? esc(Nuvem.cfg.usuario || '') : 'Entre para sincronizar seus aparelhos'}</small></span>${on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</div>
+      ${on ? ir('../notas/#onedrive-config', `<span class="bol">${ic('pasta')}</span>`, 'Pasta dos dados', pasta ? pasta.split('/').join(' › ') : 'Raiz do OneDrive') : ''}</div>
+    <h2 class="sec">Só de um módulo</h2><div class="lista">${ir('../financas/#config', MODULOS.find((m) => m.i === 'financas').ic, 'Finanças', 'Salário, previsões, respiro e socorro')}</div>
+    <h2 class="sec">Aplicativo</h2><div class="lista"><div class="item sozinho"><span class="bol">${ic('sync')}</span><span class="tx"><b>Versão de ${VERSAO_HUB}</b><small>Atualiza sozinho ao trocar de tela</small></span><button class="btn" data-a="atualizar" ${C.procurando ? 'disabled' : ''}>${C.procurando ? 'Procurando…' : 'Atualizar agora'}</button></div></div>`;
+}
+/** Procura versão nova já; se houver, recarrega assim que ela assumir. */
+async function atualizar() {
+  if (!('serviceWorker' in navigator) || !navigator.onLine) { toast(navigator.onLine ? 'Recarregue a página para atualizar' : 'Sem internet agora'); return; }
+  const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; }
+  C.procurando = true; render(); const fim = (m) => { C.procurando = false; render(); toast(m); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  try { await reg.update(); } catch { fim('Não consegui procurar agora'); return; }
+  if (!reg.installing && !reg.waiting) fim('Você já está na versão mais recente'); else setTimeout(() => { if (C.procurando) fim('A versão nova entra na próxima vez que você abrir'); }, 15000);
+}
+const AC = {
+  mudar: (d) => { Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
+  entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, fechar: () => fecharCamada(),
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) AC[b.dataset.a]?.(b.dataset); });
+document.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!e.target.closest('.veu, .toast')) menuHub(MODULOS.filter((m) => m.i !== 'config').map((m) => [`Abrir ${m.n}`, IC.dir, () => location.assign('../' + m.c)]), e.clientX, e.clientY); });
+window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (pilha.length) fecharCamada(true); });
+window.addEventListener('hub:ajustes', render);
+(async () => {
+  render(); await Nuvem.carregar(); C.perfil = (await BancoLogin.ler('perfil')) || null; render();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
+  if (Nuvem.ativo() && navigator.onLine) { try { await Nuvem.acesso(); Ajustes.sincronizar(true); } catch { render(); } }
+})();

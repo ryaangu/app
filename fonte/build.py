@@ -4,9 +4,23 @@ Compila o Finanças (sem mudar o fonte dele), põe o seletor por fora, monta o N
 import json, pathlib, re, subprocess, sys, time
 F = pathlib.Path(__file__).resolve().parent; RAIZ = F.parent; N = F / 'nucleo'
 ler = lambda p: (F / p).read_text(encoding='utf-8')
-MODULOS = [('financas', 'Finanças', 'financas/', 'Saldos, faturas e previsões'), ('notas', 'Notas', 'notas/', 'Cartões, quadros e check-ins')]
-# ícones no mesmo estilo: o do Finanças vem do build dele; Notas e Hub ficam em nucleo/icones
+MODULOS = [('financas', 'Finanças', 'financas/', 'Saldos, faturas e previsões'), ('notas', 'Notas', 'notas/', 'Cartões, quadros e check-ins'),
+           ('config', 'Configurações', 'config/', 'Tema, cores, conta e dados')]
+# cor de destaque: (chave, nome, no claro, no escuro); a azul é a de cores.css
+CORES = [('azul', 'Azul', '#2F55D4', '#7F9CFF'), ('ardosia', 'Ardósia', '#4A5B78', '#A3B4D1'), ('petroleo', 'Petróleo', '#1D7380', '#63BFCD'), ('verde', 'Verde', '#2C7A57', '#6FC79B'), ('terracota', 'Terracota', '#A4532F', '#E39A76'), ('ameixa', 'Ameixa', '#8A4A78', '#D69AC5')]
+# ícones no mesmo estilo: o do Finanças vem do build dele; os outros ficam em nucleo/icones
 def icone(i): return (ler('financas/dist/icone.svg') if i == 'financas' else ler(f'nucleo/icones/{i}.svg')).strip()
+
+def css_cores():
+    claro = lambda c: f'--pri: {c}; --foco: {c}; --pri-suave: color-mix(in srgb, {c} 12%, #FFFFFF);'
+    escuro = lambda c: f'--pri: {c}; --foco: {c}; --pri-suave: color-mix(in srgb, {c} 18%, #161D26);'
+    out = []
+    for k, _, c, e in CORES:
+        out.append(f'[data-amostra="{k}"] {{ --amostra: {c}; }} @media (prefers-color-scheme: dark) {{ :root:not([data-tema="claro"]) [data-amostra="{k}"] {{ --amostra: {e}; }} }} :root[data-tema="escuro"] [data-amostra="{k}"] {{ --amostra: {e}; }}')
+        if k != 'azul': out.append(f':root[data-cor="{k}"][data-cor] {{ {claro(c)} }} @media (prefers-color-scheme: dark) {{ :root[data-cor="{k}"]:not([data-tema="claro"]) {{ {escuro(e)} }} }} :root[data-cor="{k}"][data-tema="escuro"] {{ {escuro(e)} }}')
+    return '\n'.join(out)
+def hub_css(): return ler('nucleo/hub.css') + css_cores() + '\n'
+def ajustes(): return '<script>\n' + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + '</script>'
 
 def seletor(atual, raiz='../'):
     svg = lambda i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)
@@ -15,29 +29,29 @@ def seletor(atual, raiz='../'):
     return (f'<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="{nome}: trocar de módulo">{svg("hub")}<span>{nome}</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck">'
         + linha('hub', 'Início', '', 'Sua conta e os módulos') + ''.join(linha(*m) for m in MODULOS) + '</div></nav>\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + '</script>')
 
-def casa():
-    css = '\n'.join(ler(p) for p in ('nucleo/cores.css', 'nucleo/nucleo.css', 'nucleo/hub.css', 'hub/style.css'))
+def pagina(nome, titulo, raiz, corpo):
+    css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler(f'{nome}/style.css')])
     mods = json.dumps([{'i': i, 'n': n, 'c': c, 'sub': sub, 'ic': icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)} for i, n, c, sub in MODULOS], ensure_ascii=False)
-    pag = notas(); cab = pag[:pag.index('<style>')].replace('<title>Notas</title>', '<title>Hub</title>').replace('"../', '"')
+    pag = notas(); cab = pag[:pag.index('<style>')].replace('<title>Notas</title>', f'<title>{titulo}</title>').replace('"../', f'"{raiz}')
     return f'''{cab}<style>
 {css}
 </style>
 </head>
 <body>
-<main id="casa"></main>
+{corpo}
 <script>
-const HUB_RAIZ = './'; const ONEDRIVE_PADRAO = {ler('financas/nuvem.json').strip()};
+const HUB_RAIZ = '{raiz or './'}'; const VERSAO_HUB = '{time.strftime('%d/%m às %H:%M', time.gmtime(time.time() - 10800))}'; const CORES_HUB = {json.dumps([c[:2] for c in CORES], ensure_ascii=False)}; const ONEDRIVE_PADRAO = {ler('financas/nuvem.json').strip()};
 const MODULOS = {mods};
-{ler('nucleo/proprio.js')}
+{'' if nome == 'config' else ler('nucleo/proprio.js')}
 {ler('nucleo/nucleo.js')}
-{ler('hub/app.js')}
+{ler(f'{nome}/app.js')}
 </script>
 </body>
 </html>
 '''
 
 def notas(exemplo=False):
-    css = '\n'.join(ler(p) for p in ('nucleo/cores.css', 'nucleo/nucleo.css', 'nucleo/hub.css', 'notas/src/style.css'))
+    css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler('notas/src/style.css')])
     js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/telas.js', 'notas/src/pdf.js', 'notas/src/cv.js', *(['notas/exemplo.js'] if exemplo else []), 'notas/src/acoes.js', 'notas/src/menu.js'))
     od = 'null' if exemplo else ler('financas/nuvem.json').strip()
     return f'''<!doctype html>
@@ -49,6 +63,7 @@ def notas(exemplo=False):
 <meta name="theme-color" content="#161D26" media="(prefers-color-scheme: dark)">
 <title>Notas</title>
 {'' if exemplo else '<link rel="icon" type="image/svg+xml" href="../hub.svg"><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../hub.svg">'}
+{ajustes()}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
@@ -72,12 +87,13 @@ def main():
     subprocess.run([sys.executable, str(F / 'financas/build.py')], check=True)
     d = F / 'financas/dist'; fin = (d / 'index.html').read_text(encoding='utf-8')
     assert fin.count('<body>') == 1 and fin.count('</style>\n</head>') == 1
-    fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + ler('nucleo/hub.css') + '</style>\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + '</script>')
+    fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + hub_css() + '</style>\n' + ajustes() + '\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + '</script>')
     # o ícone da aba e do app instalado é o do Hub
     fin, n = re.subn(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="../hub.svg">', fin, count=1); assert n == 1
     assert fin.count('<link rel="apple-touch-icon" href="icone.svg">') == 1; fin = fin.replace('<link rel="apple-touch-icon" href="icone.svg">', '<link rel="apple-touch-icon" href="../hub.svg">').replace('<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="../manifest.webmanifest">')
     (RAIZ / 'financas').mkdir(exist_ok=True); (RAIZ / 'financas/index.html').write_text(fin, encoding='utf-8')
-    (RAIZ / 'index.html').write_text(casa(), encoding='utf-8')
+    (RAIZ / 'index.html').write_text(pagina('hub', 'Hub', '', '<main id="casa"></main>'), encoding='utf-8')
+    (RAIZ / 'config').mkdir(exist_ok=True); (RAIZ / 'config/index.html').write_text(pagina('config', 'Configurações', '../', seletor('config') + '\n<main id="cfg"></main>'), encoding='utf-8')
     (RAIZ / 'hub.svg').write_text(icone('hub'), encoding='utf-8')
     m = json.loads((d / 'manifest.webmanifest').read_text(encoding='utf-8'))
     m.update(name='Hub', short_name='Hub'); m['icons'][0]['src'] = 'hub.svg'
@@ -89,5 +105,5 @@ def main():
     print('hub pronto')
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] == '--exemplo': pathlib.Path(sys.argv[2]).write_text(notas(True).replace('href="../"', 'href="#hoje"').replace('href="../financas/"', 'href="#hoje"').replace('href="../notas/"', 'href="#hoje"').replace('<title>Notas</title>', '<title>Notas (prévia)</title><meta name="claude:search" content="Prévia do módulo Notas do hub: cartões, to-dos, quadros Kanban e SWOT, check-ins com ícones e treino com evolução de cargas, com dados de exemplo.">'), encoding='utf-8')
+    if len(sys.argv) == 3 and sys.argv[1] == '--exemplo': pathlib.Path(sys.argv[2]).write_text(notas(True).replace('href="../"', 'href="#hoje"').replace('href="../financas/"', 'href="#hoje"').replace('href="../notas/"', 'href="#hoje"').replace('href="../config/"', 'href="#hoje"').replace('<title>Notas</title>', '<title>Notas (prévia)</title><meta name="claude:search" content="Prévia do módulo Notas do hub: cartões, to-dos, quadros Kanban e SWOT, check-ins com ícones e treino com evolução de cargas, com dados de exemplo.">'), encoding='utf-8')
     else: main()

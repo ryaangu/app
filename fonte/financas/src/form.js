@@ -911,7 +911,7 @@ document.addEventListener('submit', async (e) => {
   if (f.dataset.form === 'config') {
     const n = (k) => { const v = lerNumero(fd.get(k)); return Number.isNaN(v) ? 0 : v; };
     await alterar((E) => {
-      Object.assign(E.config, { tema: fd.get('tema'), dia_adiantamento: Number(fd.get('dia_adiantamento')) || 15, dia_salario: Number(fd.get('dia_salario')) || 30, ajustar_dia_util: fd.get('ajustar_dia_util') === 'on',
+      Object.assign(E.config, { dia_adiantamento: Number(fd.get('dia_adiantamento')) || 15, dia_salario: Number(fd.get('dia_salario')) || 30, ajustar_dia_util: fd.get('ajustar_dia_util') === 'on',
         horizonte_meses: Math.max(3, Math.min(36, Number(fd.get('horizonte_meses')) || 12)),
         respiro: { ativo: fd.get('r_ativo') === 'on', minimo: n('r_minimo'), colchao: n('r_colchao'), meses: Math.max(1, Math.min(12, Number(fd.get('r_meses')) || 3)) },
         socorro: { ativo: fd.get('s_ativo') === 'on', folga: n('s_folga'), devolver: fd.get('s_devolver'), excluir: fd.getAll('s_excl'), auto: fd.get('s_auto') === 'on', dividir: fd.get('s_dividir') || 'proporcional' } });
@@ -960,8 +960,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pilha.le
 
 // ------------------------------------------------------------------ início
 function aplicarTema() {
-  const t = A.E.config.tema;
-  if (t === 'claro' || t === 'escuro') document.documentElement.dataset.tema = t; else delete document.documentElement.dataset.tema;
+  window.Ajustes?.aplicar(); // tema e cor são do hub (módulo Configurações)
 }
 function boasVindas() {
   const fs = Arquivo.suportaGravar;

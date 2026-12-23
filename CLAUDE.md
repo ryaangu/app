@@ -4,11 +4,12 @@ Repositório PÚBLICO, publicado no GitHub Pages em https://ryaangu.github.io/ap
 Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Responder ao dono em português.
 
 ## O que existe
-- **Publicado (não editar à mão, sai do build):** raiz = casa do hub (`index.html`: perfil, módulos, entrar e sair), `financas/index.html`, `notas/index.html`, `sw.js`, `manifest.webmanifest` (nome do app: Hub), `hub.svg` (ícone da aba e do app instalado).
+- **Publicado (não editar à mão, sai do build):** raiz = casa do hub (`index.html`: perfil, módulos, entrar e sair), `financas/index.html`, `notas/index.html`, `config/index.html`, `sw.js`, `manifest.webmanifest` (nome do app: Hub), `hub.svg` (ícone da aba e do app instalado).
 - `python3 fonte/build.py` monta tudo e grava na raiz; dar push publica. `python3 fonte/build.py --exemplo ARQUIVO` gera uma prévia do Notas com dados inventados.
 - `fonte/financas/`: código do Finanças (`core.js` cálculo; `nuvem.js` OneDrive; `app.js` estado e componentes; `telas.js`; `form.js`; `style.css`). `nuvem.json`: ID do aplicativo na Microsoft (público, não é segredo).
 - `fonte/nucleo/`: base dos módulos novos (`nucleo.js` datas, ícones, janelas, calendário, OneDrive; `nucleo.css`, `cores.css`), o seletor de módulos em deck (`hub.css`, `seletor.js`: hover no PC, toque no celular), `proprio.js` (em todas as páginas: menu do botão direito `menuHub`, aviso de campo obrigatório e dicas no lugar dos do navegador), `hub.js` (só no Finanças: segue a pasta dos dados), o `sw.js` e `icones/` (Notas e Hub, mesma paleta da carteira do Finanças; módulo novo ganha um ali). O Finanças não usa o núcleo: tem a própria cópia.
-- `fonte/hub/`: a casa do hub (usa o núcleo).
+- `fonte/hub/`: a casa do hub; `fonte/config/`: módulo Configurações (os dois usam o núcleo).
+- `fonte/nucleo/ajustes.js`: configurações globais (`window.Ajustes`: tema, cor de destaque, primeira tela), no `<head>` de todas as páginas; guardadas em `localStorage` `hub:ajustes` e em `hub-config.json` no OneDrive. Configuração que vale para todos entra ali e no módulo Configurações; a que é só de um módulo fica nele. As cores ficam em `CORES`, no `build.py`.
 - `fonte/notas/`: módulo Notas (`dados.js` dados e regras sem tela; `app.js` estado, desfazer, sincronização; `telas.js`; `acoes.js` formulários e cliques; `menu.js` botão direito e toque longo; `pdf.js` gerador de PDF próprio, sem biblioteca; `cv.js` currículo; `style.css`).
 
 ## Hub

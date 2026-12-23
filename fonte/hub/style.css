@@ -6,4 +6,4 @@
 .mods { display: grid; gap: 12px; }
 .mod { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; box-shadow: var(--sombra); color: var(--txt); text-decoration: none; } .mod:hover { border-color: var(--borda2); background: var(--sup2); }
 .mod > svg:first-child { width: 56px; height: 56px; flex: none; } .mod span { flex: 1; min-width: 0; } .mod b { display: block; font: 650 17.5px var(--fonte-disp); } .mod small { color: var(--txt2); font-size: 13.5px; } .mod .ic { color: var(--mut); }
-@media (min-width: 1000px) { #casa { max-width: 760px; padding-top: 14vh; } .mods { grid-template-columns: 1fr 1fr; } .toast { left: 50% !important; } }
+@media (min-width: 1000px) { #casa { max-width: 760px; padding-top: 14vh; } .mods { grid-template-columns: 1fr 1fr; } .mod:last-child:nth-child(odd) { grid-column: 1 / -1; } .toast { left: 50% !important; } }

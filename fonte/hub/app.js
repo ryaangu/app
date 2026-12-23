@@ -2,7 +2,11 @@
 //  Casa do hub (a raiz do endereço): perfil do OneDrive, entrada nos módulos e login de todos eles.
 //  O retorno do login cadastrado na Microsoft é esta página: ela troca o código pelos tokens e devolve para o módulo que pediu.
 // =====================================================================================
-if (location.hash.length > 1 && !location.search) location.replace('financas/' + location.hash); // endereços antigos do Finanças (atalhos, favoritos)
+// primeira tela escolhida nas Configurações: só ao abrir o app, nunca ao voltar para o Início
+const primeira = Ajustes.ler().abrir; let abriu = true; try { abriu = !!sessionStorage.getItem('hub:abriu'); sessionStorage.setItem('hub:abriu', '1'); } catch { /* */ }
+let saindo = false; const levar = (u) => { saindo = true; location.replace(u); };
+if (primeira && !abriu && !location.search && location.hash.length < 2) levar(primeira + '/');
+if (location.hash.length > 1 && !location.search) levar('financas/' + location.hash); // endereços antigos do Finanças (atalhos, favoritos)
 const H = { perfil: null, hoje: null, entrando: false };
 const iniciais = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
 const saudacao = () => { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
@@ -23,7 +27,7 @@ async function retorno() {
   const ok = pk && pk.state === q.get('state'); let falhou = false;
   if (ok && q.has('code')) {
     H.entrando = true; render();
-    try { await Nuvem.trocarCodigo(q.get('code'), pk.verifier); await verPerfil(); } catch (e) { falhou = true; toast('Não consegui entrar no OneDrive: ' + e.message); }
+    try { await Nuvem.trocarCodigo(q.get('code'), pk.verifier); await verPerfil(); await Ajustes.sincronizar(true); } catch (e) { falhou = true; toast('Não consegui entrar no OneDrive: ' + e.message); }
     H.entrando = false;
   } else if (!pk?.silencioso) { falhou = true; toast('Não consegui entrar no OneDrive' + (q.get('error_description') ? ': ' + q.get('error_description').slice(0, 140) : '')); }
   if (!falhou && volta && volta.startsWith(base) && volta !== base) { location.replace(volta); return true; }
@@ -38,8 +42,7 @@ async function verPerfil() {
   if (Nuvem.cfg.usuario !== (H.perfil.conta || H.perfil.nome)) { Nuvem.cfg = { ...((await BancoLogin.ler('onedrive')) || Nuvem.cfg), usuario: H.perfil.conta || H.perfil.nome }; await BancoLogin.gravar('onedrive', Nuvem.cfg); }
 }
 async function sair() {
-  if (!(await confirmar('Sair da conta', 'Finanças e Notas param de sincronizar neste aparelho. Os dados continuam aqui e no seu OneDrive.', 'Sair'))) return;
-  await Nuvem.sair(); H.perfil = null; await BancoLogin.gravar('perfil', null); render(); toast('Você saiu da conta');
+  if (await sairDaConta()) { H.perfil = null; render(); }
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
@@ -53,7 +56,7 @@ window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; retu
 window.addEventListener('pageshow', (e) => { if (e.persisted) iniciar(); }); // voltou de um módulo: atualiza os números
 
 async function iniciar() {
-  const est = await BancoLogin.ler('estado'); const tema = est?.config?.tema; if (tema === 'claro' || tema === 'escuro') document.documentElement.dataset.tema = tema;
+  if (saindo) return;
   await Nuvem.carregar(); H.perfil = (await BancoLogin.ler('perfil')) || null;
   const n = await criarBanco('notas', 'notas:').ler('estado'); const h = hojeISO(); H.hoje = (n?.itens || []).filter((t) => t.d && !t.ok && t.d <= h).length;
   render();

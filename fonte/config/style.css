@@ -1,0 +1,7 @@
+/* Configurações */
+#cfg { max-width: 640px; margin: 0 auto; padding: 20px 0 40px; } #cfg .sub { margin: 0; padding: 0 16px; color: var(--txt2); font: 400 14.5px var(--fonte); }
+#cfg .lista { margin: 0 12px 6px; } #cfg .sec { padding: 16px 16px 8px; } .linha { padding: 12px 14px 14px; border-top: 1px solid var(--linha); } .linha:first-child { border-top: 0; } .linha .rot { margin-bottom: 8px; }
+.linha .chip { display: inline-flex; align-items: center; gap: 8px; } .linha .chip .ic { width: 17px; height: 17px; }
+#cfg a.item { color: var(--txt); text-decoration: none; } #cfg .item > svg:first-child { width: 34px; height: 34px; flex: none; } #cfg .item .btn { flex: none; min-height: 40px; } #cfg .item > .ic { color: var(--mut); }
+.cor { width: 14px; height: 14px; border-radius: 50%; background: var(--amostra); box-shadow: 0 0 0 1.5px var(--sup); }
+@media (min-width: 1000px) { .hub { width: 100%; max-width: none; } #cfg { padding-top: 92px; } .toast { left: 50% !important; } }

@@ -1,5 +1,6 @@
 // Deck de módulos: abre ao passar o mouse; no toque e no teclado, ao acionar o botão.
 (() => {
+  try { sessionStorage.setItem('hub:abriu', '1'); } catch { /* */ } // o app já abriu: ir ao Início não redireciona
   const nav = document.querySelector('.hub'); const b = nav.querySelector('.hub-b'); const itens = [...nav.querySelectorAll('.hub-deck a')]; let t = null;
   const abrir = (sim) => { clearTimeout(t); nav.classList.toggle('aberto', sim); b.setAttribute('aria-expanded', String(sim)); };
   const aberto = () => nav.classList.contains('aberto');

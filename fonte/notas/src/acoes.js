@@ -206,13 +206,13 @@ function verOneDrive(voltar) {
   if (!Nuvem.ativo()) { Nuvem.entrar(false); return; }
   let foi = false; const u = A.sinc.ultimo ? new Date(A.sinc.ultimo) : null;
   const el = abrirCamada(`<div class="hist od"><div><span>Pasta</span><span>${esc(nomePasta(Nuvem.pasta()))}</span></div><div><span>Arquivos</span><span>financas.json e notas.json</span></div>${Nuvem.cfg.usuario ? `<div><span>Conta</span><span>${esc(Nuvem.cfg.usuario)}</span></div>` : ''}${u ? `<div><span>Última vez</span><span>${diaCurto(isoDe(u))} às ${pad2(u.getHours())}:${pad2(u.getMinutes())}</span></div>` : ''}</div>
-    <div class="pe"><button class="btn pri largo" data-p>Mudar pasta</button><button class="btn largo" data-s>Sincronizar agora</button></div>`, { titulo: 'OneDrive', aoFechar: () => { if (voltar && !foi) setTimeout(() => location.assign('../financas/#sync'), 60); } });
+    <div class="pe"><button class="btn pri largo" data-p>Mudar pasta</button><button class="btn largo" data-s>Sincronizar agora</button></div>`, { titulo: 'OneDrive', aoFechar: () => { if (voltar && !foi) setTimeout(() => location.assign(voltar), 60); } });
   el.querySelector('[data-p]').onclick = () => { foi = true; fecharCamada(); escolherPasta(voltar); };
   el.querySelector('[data-s]').onclick = () => { fecharCamada(); if (!voltar) sincronizar(); };
 }
 function escolherPasta(voltar) {
   let p = Nuvem.pasta().split('/').slice(0, -1).join('/'); let lista = null; let erro = ''; let ocupado = false; let vez = 0; let aviso = '';
-  const el = abrirCamada('', { titulo: 'Escolher pasta', aoFechar: () => { if (voltar) setTimeout(() => location.assign('../financas/#sync'), 60); } }); const corpo = el.querySelector('.fcorpo');
+  const el = abrirCamada('', { titulo: 'Escolher pasta', aoFechar: () => { if (voltar) setTimeout(() => location.assign(voltar), 60); } }); const corpo = el.querySelector('.fcorpo');
   const desenhar = () => {
     const atual = p === Nuvem.pasta();
     corpo.innerHTML = `<div class="onde">${p ? `<button class="ib" data-sobe aria-label="Pasta de cima">${ic('voltar')}</button>` : ''}<b>${esc(nomePasta(p))}</b></div>
@@ -277,12 +277,11 @@ window.addEventListener('pagehide', () => A.salvarAberto?.());
 window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
 setInterval(() => { if (!document.hidden && !pilha.length && Nuvem.ativo()) sincronizar(); }, 120000);
 async function iniciar() {
-  const est = await BancoLogin.ler('estado'); const tema = est?.config?.tema; if (tema === 'claro' || tema === 'escuro') document.documentElement.dataset.tema = tema; // mesmo tema do Finanças
   try { A.tag = localStorage.getItem('notas:tag') || null; } catch { /* */ }
   const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (typeof exemplo === 'function' ? exemplo() : null)); A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
   await Nuvem.carregar(); render();
   if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
-  if (location.hash === '#onedrive') { history.replaceState(null, '', '#hoje'); render(); verOneDrive(true); } // veio do Finanças: ao fechar, volta para lá
+  const deOnde = { '#onedrive': '../financas/#sync', '#onedrive-config': '../config/' }[location.hash]; if (deOnde) { history.replaceState(null, '', '#hoje'); render(); verOneDrive(deOnde); } // ao fechar, volta para quem chamou
   if ('serviceWorker' in navigator && location.protocol === 'https:' && typeof exemplo !== 'function') navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
   else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }

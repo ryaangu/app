@@ -331,7 +331,7 @@ function telaMenu() {
       ${it('orcamento', 'alvo', 'Orçamento', 'limite por categoria')}
       ${it('analise', 'lampada', 'Análise', 'o que merece atenção, categorias')}
       ${it('sync', 'sync', 'Dados e sincronização', 'OneDrive, Excel, backup')}
-      ${it('config', 'config', 'Configurações', 'salário, respiro, previsões, tema')}
+      ${it('config', 'config', 'Configurações', 'salário, respiro e previsões')}
     </div>
     <p class="txt">Os dados ficam neste aparelho e no seu arquivo de sincronização. Nada é enviado para servidores.</p>`;
 }
@@ -607,7 +607,7 @@ function telaConfig() {
   const c = A.E.config;
   return `${topoVoltar('configurações')}
     <form data-form="config" class="fs" style="padding-top:12px">
-      <label>Tema<select name="tema"><option value="auto"${c.tema === 'auto' ? ' selected' : ''}>Automático (do aparelho)</option><option value="claro"${c.tema === 'claro' ? ' selected' : ''}>Claro</option><option value="escuro"${c.tema === 'escuro' ? ' selected' : ''}>Escuro</option></select></label>
+      <a class="btn largo" href="../config/" style="text-decoration:none;color:var(--txt);display:flex;justify-content:center;gap:8px">${ic('config')} Tema, cores e conta</a>
       <div class="lado"><label>Dia do adiantamento<input name="dia_adiantamento" type="number" min="1" max="31" value="${c.dia_adiantamento}"></label><label>Dia do salário<input name="dia_salario" type="number" min="1" max="31" value="${c.dia_salario}"></label></div>
       <label class="check"><input type="checkbox" name="ajustar_dia_util"${c.ajustar_dia_util ? ' checked' : ''}> Salário em fim de semana: antecipar para sexta</label>
       <a class="btn largo" href="#previsoes" style="text-decoration:none;color:var(--txt);display:flex;justify-content:center;gap:8px">${ic('fluxo')} Ajustar previsões de gastos</a>
