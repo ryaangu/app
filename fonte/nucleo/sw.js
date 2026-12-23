@@ -7,12 +7,9 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   if (u.origin === location.origin) {
-    // rede primeiro; sem rede, ou se ela demorar, usa o que está no aparelho (a volta do login, com ?code, nunca é guardada)
-    const guardado = () => caches.match(e.request, { ignoreSearch: true }).then((r) => r || (e.request.mode === 'navigate' ? caches.match(u.pathname.includes('/notas') ? 'notas/' : u.pathname.includes('/financas') ? 'financas/' : './') : undefined));
-    const rede = fetch(e.request).then((r) => { if (r.ok && !u.search) { const c = r.clone(); caches.open(CACHE).then((x) => x.put(e.request, c)); } return r; });
-    const espera = new Promise((ok) => { setTimeout(() => guardado().then((r) => r && ok(r)), 1500); });
-    e.respondWith(Promise.race([rede, espera]).catch(() => guardado().then((r) => r || Response.error())));
-    e.waitUntil(rede.catch(() => {}));
+    // aparelho primeiro: abre na hora. Versão nova chega por este arquivo (muda a cada build): o navegador baixa tudo em segundo plano e ela vale na próxima troca de tela
+    const reserva = () => (e.request.mode === 'navigate' ? caches.match(u.pathname.includes('/notas') ? 'notas/' : u.pathname.includes('/financas') ? 'financas/' : './') : undefined);
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).catch(async () => (await reserva()) || Response.error())));
   } else if (u.hostname.endsWith('gstatic.com') || u.hostname.endsWith('googleapis.com')) {
     e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((x) => { const c = x.clone(); caches.open(CACHE).then((k) => k.put(e.request, c)); return x; })));
   }

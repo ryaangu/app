@@ -23,6 +23,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Ao mudar o formato do `notas.json` de modo incompatível, subir `VERSAO` em `dados.js`: versões antigas param de gravar em vez de estragar o arquivo.
 
 ## Cuidados
+- O `sw.js` abre tudo do aparelho e baixa a versão nova em segundo plano; ela vale na próxima navegação. Só chega se o `sw.js` mudar, então publicar sempre pelo build.
 - O endereço de retorno cadastrado na Microsoft é `https://ryaangu.github.io/app/`, com a barra. Mudar o endereço quebra o login até cadastrar o novo.
 - Os dados locais ficam no IndexedDB do navegador (`financas` e `notas`); não renomear os bancos sem migrar.
 - Registros têm `upd`; exclusões viram marcas em `excluidos`; `juntar` fica com a versão mais recente. Não sobrescrever o arquivo da nuvem sem juntar.
