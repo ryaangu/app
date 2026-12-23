@@ -134,6 +134,13 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
   .habs { padding: 0 24px 14px; grid-template-columns: repeat(auto-fill, minmax(104px, 128px)); gap: 10px; } .grade { padding: 14px 24px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); } .fcorpo .grade { grid-template-columns: 1fr; } .colunas { padding: 16px 24px; gap: 14px; scrollbar-width: auto; } .colunas .col { width: auto; flex: 1 1 260px; min-width: 240px; min-height: calc(100vh - 150px); } .matriz { padding: 16px 24px; gap: 14px; } .matriz .col { padding: 14px 12px; min-height: calc((100vh - 160px) / 2); } .cartao[draggable=true] { cursor: grab; } .cartao .tx { cursor: inherit; }
   .duas { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; } .duas .lista, .duas .mg { margin-left: 24px; margin-right: 0; } .duas .mg { width: calc(100% - 24px) !important; } .duas > div:last-child { padding-right: 24px; } .campo-busca { padding: 16px 24px 6px; max-width: 640px; } .semana { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: center; gap: 20px; } .dias7 { margin: 0; }
 }
+/* currículo */
+.item.conq { padding-left: 26px; } .item.conq .tx b { font-weight: 450; font-size: 14px; } .forav .tx { opacity: .55; } .cx:disabled { opacity: .4; } .add.base { width: 100%; padding: 0 14px; border-top: 1px solid var(--linha); border-radius: 0; color: var(--pri); } .add.base:first-child { border-top: 0; } .add.conq { width: 100%; padding: 0 12px 0 40px; border-top: 1px solid var(--linha); border-radius: 0; font-size: 14px; }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; } .duo + .rot + .dica { margin: 0; font-size: 14px; color: var(--txt); } .link.em { min-height: 0; display: inline; cursor: pointer; text-decoration: underline; } .qd.curta { min-height: 52px; }
+.pags { display: flex; flex-direction: column; gap: 12px; } .pag { width: 100%; height: auto; background: #fff; border: 1px solid var(--borda2); border-radius: 4px; font-family: Helvetica, Arial, 'Liberation Sans', sans-serif; display: block; }
+@media (min-width: 1000px) { .folha.larga:has(.pags) { max-width: 760px; } }
+.cvw > .chips { padding: 12px 12px 4px; }
+@media (min-width: 1000px) { .cvw { max-width: 860px; } .cvw > .chips { padding: 14px 24px 4px; } .cvw > .mg { margin: 8px 24px 14px; width: calc(100% - 48px) !important; } }
 
 </style>
 </head>
@@ -172,7 +179,7 @@ const IC = {
   mais: '<path d="M12 5v14M5 12h14"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', ok: '<path d="M5 12l5 5 9-10"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', nota: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>', busca: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   quadros: '<rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="10" y="4" width="4.5" height="11" rx="1.2"/><rect x="16.5" y="4" width="4.5" height="7" rx="1.2"/>', ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  pasta: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>', lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', cima: '<path d="M6 15l6-6 6 6"/>', baixo: '<path d="M6 9l6 6 6-6"/>',
+  baixar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', curriculo: '<path d="M6 3h9l4 4v14H6z"/><circle cx="12.5" cy="10" r="2"/><path d="M9 17c.5-2.300 2-3.300 3.500-3.300s3 1 3.500 3.300"/>', pasta: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>', lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', cima: '<path d="M6 15l6-6 6 6"/>', baixo: '<path d="M6 9l6 6 6-6"/>',
   halter: '<path d="M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10"/>', corrida: '<circle cx="15" cy="4.5" r="1.8"/><path d="M6.5 10l4-3 4 2-2.5 5 3.5 2.5V21M12 14l-2 3.5H5.5M14.5 9l2 2.5h3"/>', gota: '<path d="M12 3.5c3.5 4 6 7 6 10.2a6 6 0 0 1-12 0C6 10.5 8.5 7.5 12 3.5z"/>',
   livro: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/>', estudo: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c3 2.5 8 2.5 11 0v-4.5M21.5 9.5V15"/>',
   bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M14 6h2.5"/>', lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -346,23 +353,26 @@ const Nuvem = {
 // =====================================================================================
 //  Notas: dados, modelos de quadro, junção entre aparelhos e contas (sem tela)
 // =====================================================================================
-const VERSAO = 1;
-const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes'];
+const VERSAO = 2; // 2: currículo
+const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo'];
 /* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, area, ord}
    quadros: {nome, m (modelo), cols:[{id,nome,fim}], area, ord}
    habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord}
    checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
    exercicios: {q, c (divisão), nome, series, reps, carga, ord}
+   curriculo: ver cv.js
    sessoes: {q, c, div, d, ex:[{e, nome, s:[[reps, kg]]}]} */
 const MODELOS = {
   kanban: { nome: 'Kanban', sub: 'A fazer, fazendo, feito', cols: ['A fazer', 'Fazendo', 'Feito'], fim: true, tarefa: true },
   checkins: { nome: 'Check-ins', sub: 'Água, leitura, estudos, corrida', cols: [] },
   treino: { nome: 'Treino', sub: 'Divisões, séries, cargas e evolução', cols: ['Treino A', 'Treino B', 'Treino C'] },
+  cv: { nome: 'Currículo', sub: 'Conquistas com métricas, versões e PDF', cols: [] },
   swot: { nome: 'SWOT', sub: 'Forças, fraquezas, oportunidades, ameaças', cols: ['Forças', 'Fraquezas', 'Oportunidades', 'Ameaças'], mat: true },
   eisen: { nome: 'Eisenhower', sub: 'Separar o urgente do importante', cols: ['Fazer já', 'Agendar', 'Delegar', 'Descartar'], mat: true, tarefa: true },
   retro: { nome: 'Retrospectiva', sub: 'Continuar, parar, começar', cols: ['Continuar', 'Parar', 'Começar'] },
   livre: { nome: 'Em branco', sub: 'Você dá nome às colunas', cols: ['Coluna 1', 'Coluna 2'] },
 };
+const SEM_CARTAO = ['checkins', 'treino', 'cv']; // quadros com tela própria
 const HABITOS_PADRAO = [
   { nome: 'Academia', ic: 'halter', cor: 'cartao', un: '', meta: null, passo: null, vezes: 4, treino: true },
   { nome: 'Corrida', ic: 'corrida', cor: 'saida', un: 'km', meta: null, passo: null, vezes: 2 },
@@ -370,9 +380,9 @@ const HABITOS_PADRAO = [
   { nome: 'Estudos', ic: 'estudo', cor: 'economia', un: 'min', meta: 30, passo: 30, vezes: 5 },
   { nome: 'Leitura', ic: 'livro', cor: 'diario', un: 'pág.', meta: 10, passo: 10, vezes: 5 },
 ];
-const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], excluidos: {}, atualizado: null });
+const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], curriculo: [], excluidos: {}, atualizado: null });
 function normalizar(E) {
-  const out = { ...vazio(), ...(E || {}) };
+  const out = { ...vazio(), ...(E || {}), versao: VERSAO };
   for (const c of COLECOES) out[c] = Array.isArray(E?.[c]) ? E[c].filter((r) => r && r.id) : [];
   out.excluidos = { ...(E?.excluidos || {}) };
   return out;
@@ -557,7 +567,7 @@ function render() {
     <a href="#" data-a="novo-quadro">${ic('mais')}<span>Novo quadro</span></a></nav>`;
   desenharSinc();
 }
-const iconeQuadro = (q) => ({ checkins: 'ok', treino: 'halter' }[q.m] || 'quadros');
+const iconeQuadro = (q) => ({ checkins: 'ok', treino: 'halter', cv: 'curriculo' }[q.m] || 'quadros');
 const topo = (t, extra = '') => `<header class="topo"><h1>${esc(t)}</h1>${extra}</header><div id="sinc" class="sinc"></div>`;
 const filtro = () => `<div class="chips filtro" role="group" aria-label="Mostrar">${[['tudo', 'Tudo'], ['p', 'Pessoal'], ['t', 'Trabalho']].map((x) => `<button class="chip${A.area === x[0] ? ' on' : ''}" aria-pressed="${A.area === x[0]}" data-a="area" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
 const caixa = (t) => `<button class="cx${t.ok ? ' on' : ''}" data-a="concluir" data-id="${esc(t.id)}" aria-pressed="${!!t.ok}" aria-label="${t.ok ? 'Reabrir' : 'Concluir'}: ${esc(t.nome)}"><i>${ic('ok')}</i></button>`;
@@ -589,10 +599,10 @@ function tijolo(h, d) {
 }
 
 // ------------------------------------------------------------------ quadros
-function mini(m, cols) { const M = MODELOS[m]; if (M.cols.length === 0 || m === 'treino') return `<span class="mini um">${ic(m === 'treino' ? 'halter' : 'ok')}</span>`; const n = M.mat ? 4 : Math.min(4, cols || M.cols.length); return `<span class="mini${M.mat ? ' mat' : ''}" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<i class="${M.mat ? 'm' + i : i === n - 1 && M.fim ? 'm0' : ''}"></i>`).join('')}</span>`; }
+function mini(m, cols) { const M = MODELOS[m]; if (M.cols.length === 0 || m === 'treino') return `<span class="mini um">${ic({ treino: 'halter', cv: 'curriculo' }[m] || 'ok')}</span>`; const n = M.mat ? 4 : Math.min(4, cols || M.cols.length); return `<span class="mini${M.mat ? ' mat' : ''}" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<i class="${M.mat ? 'm' + i : i === n - 1 && M.fim ? 'm0' : ''}"></i>`).join('')}</span>`; }
 function contagem(q) {
   const n = (xs, a, b) => { const k = xs.filter((x) => x.q === q.id).length; return `${k} ${k === 1 ? a : b}`; };
-  return q.m === 'checkins' ? n(A.E.habitos, 'hábito', 'hábitos') : q.m === 'treino' ? n(A.E.exercicios, 'exercício', 'exercícios') : n(A.E.itens, 'cartão', 'cartões');
+  return q.m === 'cv' ? n(A.E.curriculo.filter((x) => x.s === 'conq'), 'conquista', 'conquistas') : q.m === 'checkins' ? n(A.E.habitos, 'hábito', 'hábitos') : q.m === 'treino' ? n(A.E.exercicios, 'exercício', 'exercícios') : n(A.E.itens, 'cartão', 'cartões');
 }
 function telaQuadros() {
   const qs = quadrosVisiveis();
@@ -603,6 +613,7 @@ function telaQuadro(q) {
   const cab = `<header class="topo"><a class="ib so-cel" href="#quadros" aria-label="Voltar aos quadros">${ic('voltar')}</a><h1>${esc(q.nome)}</h1><button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button></header><div id="sinc" class="sinc"></div>`;
   if (q.m === 'checkins') return cab + telaCheckins(q);
   if (q.m === 'treino') return cab + telaTreino(q);
+  if (q.m === 'cv') return cab + telaCurriculo(q);
   const mat = MODELOS[q.m].mat; const xs = A.E.itens.filter((t) => t.q === q.id).sort(porOrd);
   return cab + `<div class="${mat ? 'matriz' : 'colunas'}">${q.cols.map((c, i) => { const ys = xs.filter((t) => colDe(q, t) === c.id); const lim = c.fim && !A.todosFeitos ? ys.slice().sort((a, b) => ((a.feito || '') < (b.feito || '') ? 1 : -1)).slice(0, 15) : ys;
     return `<section class="col ${mat ? 'm' + i : c.fim ? 'm0' : ''}" data-col="${esc(c.id)}"><h2>${esc(c.nome)}${ys.length ? ` · ${ys.length}` : ''}</h2>${lim.map((t) => cartao(t)).join('')}${lim.length < ys.length ? `<button class="add" data-a="ver-feitos">Ver todos (${ys.length})</button>` : ''}<button class="add" data-a="adicionar" data-c="${esc(c.id)}">${ic('mais')} Adicionar</button></section>`; }).join('')}</div>`;
@@ -639,12 +650,205 @@ function telaNotas() {
   return topo('Notas') + filtro() + (xs.length ? `<div class="grade notas">${xs.map((t) => { const l = t.lista || []; return `<button class="nota" data-a="abrir" data-id="${esc(t.id)}"><b>${esc(t.nome)}</b>${t.txt && t.txt !== t.nome ? `<p>${esc(t.txt)}</p>` : ''}${l.slice(0, 5).map((x) => `<span class="li${x.ok ? ' ok' : ''}">${esc(x.t)}</span>`).join('')}${l.length > 5 ? `<small>mais ${l.length - 5}</small>` : ''}${t.d ? `<small>${diaCurto(t.d)}</small>` : ''}</button>`; }).join('')}</div>` : vazioHtml('Nenhuma nota solta.', '<button class="btn pri" data-a="adicionar">Escrever nota</button>'));
 }
 function resultados() {
-  const b = norm(A.busca).trim(); if (!b) return '<p class="txt">Procura em cartões, notas, listas, quadros, hábitos e exercícios.</p>'; const tem = (...t) => t.some((x) => norm(x).includes(b)); const E = A.E;
+  const b = norm(A.busca).trim(); if (!b) return '<p class="txt">Procura em cartões, notas, listas, quadros, hábitos, exercícios e currículo.</p>'; const tem = (...t) => t.some((x) => norm(x).includes(b)); const E = A.E;
   const it = E.itens.filter((t) => tem(t.nome, t.txt, ...(t.lista || []).map((l) => l.t))).sort((a, c) => (!!a.ok - !!c.ok) || ((a.upd || '') < (c.upd || '') ? 1 : -1));
-  const outros = [...E.quadros.filter((q) => tem(q.nome)).map((q) => ['ir', `q-${q.id}`, q.nome, MODELOS[q.m].nome, iconeQuadro(q)]), ...E.habitos.filter((h) => tem(h.nome)).map((h) => ['habito', h.id, h.nome, 'Check-in', h.ic]), ...E.exercicios.filter((x) => tem(x.nome)).map((x) => ['exercicio', x.id, x.nome, 'Exercício', 'halter'])];
+  const outros = [...E.quadros.filter((q) => tem(q.nome)).map((q) => ['ir', `q-${q.id}`, q.nome, MODELOS[q.m].nome, iconeQuadro(q)]), ...E.habitos.filter((h) => tem(h.nome)).map((h) => ['habito', h.id, h.nome, 'Check-in', h.ic]), ...E.exercicios.filter((x) => tem(x.nome)).map((x) => ['exercicio', x.id, x.nome, 'Exercício', 'halter']), ...E.curriculo.filter((r) => !['dados', 'versao'].includes(r.s) && tem(...cvTexto(r))).map((r) => ['cv-abrir', r.id, cvTexto(r)[0], 'Currículo', 'curriculo'])];
   return (outros.length ? `<div class="lista">${outros.map((o) => `<button class="item sozinho" data-a="${o[0]}" data-id="${esc(o[1])}" data-v="${esc(o[1])}"><span class="bol">${ic(o[4])}</span><span class="tx"><b>${esc(o[2])}</b><small>${o[3]}</small></span></button>`).join('')}</div>` : '') + bloco('Cartões e notas', it.slice(0, 80)) || '<p class="txt">Nada encontrado.</p>';
 }
 const telaBusca = () => topo('Buscar') + `<div class="campo-busca"><input id="busca" class="inp" aria-label="Buscar em tudo" placeholder="Buscar em tudo" value="${esc(A.busca)}" autocomplete="off"></div><div id="res">${resultados()}</div>`;
+
+// =====================================================================================
+//  Gerador de PDF do currículo: A4, uma coluna, Helvetica (fonte padrão do PDF), texto selecionável, sem biblioteca externa
+// =====================================================================================
+/** Larguras dos caracteres 32 a 255 (WinAnsi), em milésimos do tamanho da fonte. */
+const LARG = { n: '278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584 350 556 350 222 556 333 1000 556 556 333 1000 667 333 1000 350 611 350 350 222 222 333 333 350 556 1000 333 1000 500 333 944 350 500 667 278 333 556 556 556 556 260 556 333 737 370 556 584 333 737 333 400 584 333 333 333 556 537 278 333 333 365 556 834 834 834 611 667 667 667 667 667 667 1000 722 667 667 667 667 278 278 278 278 722 722 778 778 778 778 778 584 778 722 722 722 722 667 667 611 556 556 556 556 556 556 889 500 556 556 556 556 278 278 278 278 556 556 556 556 556 556 556 584 611 556 556 556 556 500 556 500'.split(' ').map(Number), b: '278 333 474 556 556 889 722 238 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 333 333 584 584 584 611 975 722 722 722 722 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667 667 611 333 278 333 584 556 333 556 611 556 611 556 333 611 611 278 278 556 278 889 611 611 611 611 389 556 333 611 556 778 556 556 500 389 280 389 584 350 556 350 278 556 500 1000 556 556 333 1000 667 333 1000 350 611 350 350 278 278 500 500 350 556 1000 333 1000 556 333 944 350 500 667 278 333 556 556 556 556 280 556 333 737 370 556 584 333 737 333 400 584 333 333 333 611 556 278 333 333 365 556 834 834 834 611 722 722 722 722 722 722 1000 722 667 667 667 667 278 278 278 278 722 722 778 778 778 778 778 584 778 722 722 722 722 667 667 611 556 556 556 556 556 556 889 556 556 556 556 556 278 278 278 278 611 611 611 611 611 611 611 584 611 611 611 611 611 556 611 556'.split(' ').map(Number) };
+const CP1252 = { '€': 128, '‚': 130, 'ƒ': 131, '„': 132, '…': 133, '†': 134, '‡': 135, 'ˆ': 136, '‰': 137, 'Š': 138, '‹': 139, 'Œ': 140, 'Ž': 142, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151, '˜': 152, '™': 153, 'š': 154, '›': 155, 'œ': 156, 'ž': 158, 'Ÿ': 159 };
+const codigo = (ch) => { const c = ch.codePointAt(0); return (c >= 32 && c <= 126) || (c >= 160 && c <= 255) ? c : CP1252[ch] || 0; };
+const TROCAS = { '−': '-', '‑': '-', '‐': '-', '→': '->', '≥': '>=', '≤': '<=', '≈': '~', '\u200b': '', '\ufeff': '', '\ufe0f': '', '\u202f': ' ', '\u2009': ' ' };
+/** Deixa só o que a fonte tem; o que não couber vai para "perdidos" (o app avisa). */
+function textoPdf(t, perdidos) { return [...String(t ?? '').normalize('NFC').replace(/\s+/g, ' ')].map((c) => (c in TROCAS ? TROCAS[c] : codigo(c) ? c : (perdidos.add(c), ''))).join('').replace(/ +/g, ' ').replace(/ ([.,;:)])/g, '$1').trim(); }
+const larguraTxt = (t, tam, b) => { let s = 0; for (const c of t) s += LARG[b ? 'b' : 'n'][codigo(c) - 32] || 0; return (s * tam) / 1000; };
+
+/** Folha: acumula textos e linhas por página. y desce a partir do topo. */
+function criarFolhas() {
+  const F = { L: 595.28, A: 841.89, m: 51, base: 792, paginas: [[]], y: 51 };
+  const pg = () => F.paginas[F.paginas.length - 1];
+  F.util = F.L - 2 * F.m;
+  F.cabe = (h) => { if (F.y + h > F.base && pg().length) { F.paginas.push([]); F.y = F.m; } };
+  F.txt = (t, x, y, tam, o = {}) => { if (t) pg().push({ t, x, y, tam, b: !!o.b, cor: o.cor || 0, link: o.link, l: larguraTxt(t, tam, o.b) }); };
+  F.risco = (y) => pg().push({ risco: 1, y });
+  /** Quebra trechos [{t, b}] em linhas que cabem na largura. */
+  F.quebrar = (trechos, larg, tam) => {
+    const linhas = [[]]; let x = 0;
+    const por = (p, b) => { const l = larguraTxt(p, tam, b); const esp = larguraTxt(' ', tam, b); const L = linhas[linhas.length - 1]; if (L.length && x + esp + l > larg) { linhas.push([]); x = 0; } const at = linhas[linhas.length - 1]; const u = at[at.length - 1]; if (at.length) x += esp; if (u && u.b === b) u.t += ' ' + p; else at.push({ t: p, b, x }); x += l; };
+    for (const { t, b } of trechos) for (let p of t.split(' ')) { if (!p) continue; while (larguraTxt(p, tam, b) > larg) { let n = p.length - 1; while (n > 1 && larguraTxt(p.slice(0, n), tam, b) > larg) n--; por(p.slice(0, n), !!b); p = p.slice(n); } por(p, !!b); }
+    return linhas.filter((l) => l.length);
+  };
+  F.paragrafo = (trechos, { tam = 10, alt = 13.6, x = F.m, cor } = {}) => { for (const l of F.quebrar(trechos, F.L - F.m - x, tam)) { F.cabe(alt); for (const s of l) F.txt(s.t, x + s.x, F.y + tam, tam, { b: s.b, cor }); F.y += alt; } };
+  return F;
+}
+
+/** Monta o arquivo PDF (Uint8Array) a partir das páginas. */
+function gravarPdf(F, { titulo, autor }) {
+  const n = (v) => (Math.round(v * 100) / 100).toString(); const s8 = (t) => [...t].map((c) => { const k = codigo(c); return k === 40 || k === 41 || k === 92 ? '\\' + String.fromCharCode(k) : String.fromCharCode(k); }).join('');
+  const u16 = (t) => '<FEFF' + [...Array(t.length).keys()].map((i) => t.charCodeAt(i).toString(16).padStart(4, '0')).join('') + '>';
+  const obj = []; const novo = (c) => obj.push(c); const uri = (u) => `(${u.replace(/[^\x21-\x7e]/g, encodeURIComponent).replace(/[\\()]/g, '\\$&')})`;
+  novo('<< /Type /Catalog /Pages 2 0 R /Lang (pt-BR) /ViewerPreferences << /DisplayDocTitle true >> >>'); novo('');
+  for (const f of ['Helvetica', 'Helvetica-Bold']) novo(`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`);
+  const d = new Date(); novo(`<< /Title ${u16(titulo)} /Author ${u16(autor)} /Producer (Hub) /CreationDate (D:${isoDe(d).replace(/-/g, '')}${pad2(d.getHours())}${pad2(d.getMinutes())}00) >>`);
+  const filhos = [];
+  for (const p of F.paginas) {
+    let c = ''; const links = [];
+    for (const o of p) {
+      if (o.risco) { c += `0.72 G 0.6 w ${n(F.m)} ${n(F.A - o.y)} m ${n(F.L - F.m)} ${n(F.A - o.y)} l S\n`; continue; }
+      c += `BT /F${o.b ? 2 : 1} ${n(o.tam)} Tf ${o.cor} g ${n(o.x)} ${n(F.A - o.y)} Td (${s8(o.t)}) Tj ET\n`;
+      if (o.link) links.push(`<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [${n(o.x)} ${n(F.A - o.y - 2)} ${n(o.x + o.l)} ${n(F.A - o.y + o.tam)}] /A << /S /URI /URI ${uri(o.link)} >> >>`);
+    }
+    novo(`<< /Length ${c.length} >>\nstream\n${c}endstream`); const cont = obj.length;
+    novo(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${F.L} ${F.A}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${cont} 0 R${links.length ? ` /Annots [${links.join(' ')}]` : ''} >>`); filhos.push(`${obj.length} 0 R`);
+  }
+  obj[1] = `<< /Type /Pages /Kids [${filhos.join(' ')}] /Count ${filhos.length} >>`;
+  let s = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const pos = obj.map((c, i) => { const p = s.length; s += `${i + 1} 0 obj\n${c}\nendobj\n`; return p; }); const x = s.length;
+  s += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n${pos.map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${obj.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+/** Mesmas páginas em SVG, para ver antes de baixar. */
+const paginaSvg = (F, p) => `<svg class="pag" viewBox="0 0 ${F.L} ${F.A}" role="img" aria-label="Página do currículo">${p.map((o) => (o.risco ? `<path d="M${F.m} ${o.y}H${F.L - F.m}" stroke="#b8b8b8" stroke-width=".6"/>` : `<text x="${o.x.toFixed(2)}" y="${o.y.toFixed(2)}" font-size="${o.tam}" ${o.b ? 'font-weight="700"' : ''} fill="${o.cor ? `rgb(${Array(3).fill(Math.round(o.cor * 255)).join()})` : '#000'}" textLength="${o.l.toFixed(2)}" lengthAdjust="spacingAndGlyphs">${esc(o.t)}</text>`)).join('')}</svg>`;
+
+// =====================================================================================
+//  Currículo: cadastro único, versões (o que entra em cada uma) e PDF
+//  Registros em E.curriculo: {q (quadro), s (seção), c (grupo para a ordem), ord, ...campos}
+//    dados: nome, cidade, fone, email, linkedin, site   |  versao: nome, titulo, resumo, fora: [ids que não entram]
+//    exp: cargo, empresa, local, ini, fim ('' = atual)  |  conq: exp, txt, antes, depois, ganho
+//    form: curso, inst, ini, fim, sit                   |  curso: nome, inst, ano   |  hab: nome, itens   |  idioma: nome, nivel
+// =====================================================================================
+const CV_SEC = [['exp', 'Experiência', 'Experiência'], ['form', 'Formação', 'Formação'], ['curso', 'Cursos e certificações', 'Curso'], ['hab', 'Habilidades', 'Habilidade'], ['idioma', 'Idiomas', 'Idioma']];
+const cvDe = (E, q, s) => E.curriculo.filter((r) => r.q === q && r.s === s);
+const cvDados = (E, q) => cvDe(E, q, 'dados')[0] || {};
+const cvVersoes = (E, q) => cvDe(E, q, 'versao').sort(porOrd);
+const fimOrd = (r) => (r.fim || '9999-99') + (r.ini || '');
+/** Experiência e formação: mais recente primeiro. O resto segue a ordem escolhida. */
+const cvLista = (E, q, s) => cvDe(E, q, s).sort((a, b) => (['exp', 'form'].includes(s) && fimOrd(a) !== fimOrd(b) ? (fimOrd(a) < fimOrd(b) ? 1 : -1) : porOrd(a, b)));
+const cvConq = (E, q, exp) => cvDe(E, q, 'conq').filter((r) => r.exp === exp).sort(porOrd);
+const mesAno = (m) => (m ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : '');
+/** "3/2024" ou "03/2024" → "2024-03"; vazio → ''; inválido → null */
+function lerMes(t) { t = String(t || '').trim(); if (!t) return ''; const m = t.match(/^(\d{1,2})\/(\d{4})$/); return m && +m[1] >= 1 && +m[1] <= 12 && +m[2] > 1940 && +m[2] < 2100 ? `${m[2]}-${pad2(m[1])}` : null; }
+const periodo = (r, aberto) => [mesAno(r.ini), r.fim ? mesAno(r.fim) : r.ini ? aberto : ''].filter(Boolean).join(' – ');
+/** Texto da conquista com a métrica: "Automatizei X, de 3 dias para 4 horas (80% mais rápido)." */
+function frase(r) {
+  const t = (r.txt || '').trim().replace(/[.;,\s]+$/, ''); const a = (r.antes || '').trim(); const d = (r.depois || '').trim(); const g = (r.ganho || '').trim().replace(/\.$/, '');
+  const m = a && d ? `, de ${a} para ${d}` : d ? `, chegando a ${d}` : a ? `, antes ${a}` : ''; return t ? `${t}${m}${g ? (m ? ` (${g})` : `: ${g}`) : ''}.` : '';
+}
+const linkDe = (t) => (/^https?:\/\//i.test(t) ? t : 'https://' + t);
+const semHttp = (t) => t.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+
+// ------------------------------------------------------------------ PDF
+function montarCurriculo(E, q, v) {
+  const F = criarFolhas(); const perd = new Set(); const T = (t) => textoPdf(t, perd); const D = cvDados(E, q); const fora = new Set(v.fora || []); const de = (s) => cvLista(E, q, s).filter((r) => !fora.has(r.id)); const m = F.m; const CZ = 0.33;
+  F.txt(T(D.nome) || 'Seu nome', m, F.y + 20, 21, { b: true }); F.y += 28;
+  if (v.titulo) F.paragrafo([{ t: T(v.titulo) }], { tam: 12, alt: 16, cor: 0.2 });
+  // contato: itens separados por barra, quebrando a linha inteira quando não cabe
+  const cont = [[D.cidade], [D.fone], [D.email, D.email && 'mailto:' + D.email.trim()], [D.linkedin && semHttp(D.linkedin), D.linkedin && linkDe(D.linkedin.trim())], [D.site && semHttp(D.site), D.site && linkDe(D.site.trim())]].filter((x) => x[0] && x[0].trim()).map((x) => [T(x[0]), x[1]]);
+  let x = m; F.y += 3; const sep = '  |  '; const ls = larguraTxt(sep, 9.5);
+  cont.forEach(([t, link], i) => { const l = larguraTxt(t, 9.5); if (i) { if (x + ls + l > F.L - m) { x = m; F.y += 13; } else { F.txt('|', x + larguraTxt('  ', 9.5), F.y + 9.5, 9.5, { cor: 0.6 }); x += ls; } } F.txt(t, x, F.y + 9.5, 9.5, { cor: CZ, link }); x += l; });
+  if (cont.length) F.y += 14;
+  const secao = (t, h) => { F.cabe(34 + h); F.y += 13; F.txt(t, m, F.y + 11.5, 11.5, { b: true }); F.y += 16.5; F.risco(F.y); F.y += 6; };
+  const cab = (a, dir, b, h = 0) => { const ld = dir ? larguraTxt(dir, 9.5) + 14 : 0; const ls2 = F.quebrar([{ t: a, b: true }], F.util - ld, 10.5); F.cabe(ls2.length * 14 + (b ? 13 : 0) + h); ls2.forEach((l, i) => { F.txt(l.map((z) => z.t).join(' '), m, F.y + 10.5, 10.5, { b: true }); if (!i && dir) F.txt(dir, F.L - m - ld + 14, F.y + 10.5, 9.5, { cor: CZ }); F.y += 14; }); if (b) F.paragrafo([{ t: b }], { tam: 9.8, alt: 13, cor: CZ }); };
+  if ((v.resumo || '').trim()) { secao('Resumo', 28); for (const p of v.resumo.split(/\n+/)) if (p.trim()) F.paragrafo([{ t: T(p) }]); }
+  const exps = de('exp');
+  if (exps.length) { secao('Experiência', 44); exps.forEach((r, i) => { if (i) F.y += 7; const cs = cvConq(E, q, r.id).filter((c) => !fora.has(c.id)); cab(T(r.cargo), T(periodo(r, 'atual')), T([r.empresa, r.local].filter(Boolean).join(' · ')), cs.length ? 18 : 0); if (cs.length) F.y += 2;
+    for (const c of cs) { const ln = F.quebrar([{ t: T(frase(c)) }], F.util - 11, 10); F.cabe(Math.min(ln.length, 2) * 13.6); F.txt('•', m + 1, F.y + 10, 10); F.paragrafo([{ t: T(frase(c)) }], { x: m + 11 }); F.y += 1.2; } }); }
+  const fs = de('form'); if (fs.length) { secao('Formação', 28); fs.forEach((r, i) => { if (i) F.y += 4; cab(T(r.curso), T(periodo(r, 'em andamento')), T([r.inst, r.sit].filter(Boolean).join(' · '))); }); }
+  const cu = de('curso'); if (cu.length) { secao('Cursos e certificações', 14); cu.forEach((r) => F.paragrafo([{ t: T(r.nome), b: true }, { t: T([r.inst && `– ${r.inst}`, r.ano && `(${r.ano})`].filter(Boolean).join(' ')) }])); }
+  const hs = de('hab'); if (hs.length) { secao('Habilidades', 14); hs.forEach((r) => F.paragrafo(r.itens ? [{ t: T(r.nome) + ':', b: true }, { t: T(r.itens) }] : [{ t: T(r.nome) }])); }
+  const is = de('idioma'); if (is.length) { secao('Idiomas', 14); F.paragrafo([{ t: T(is.map((r) => r.nome + (r.nivel ? ` (${r.nivel})` : '')).join(', ')) }]); }
+  if (F.paginas.length > 1) F.paginas.forEach((p, i) => { const t = `${T(D.nome)} · ${i + 1} de ${F.paginas.length}`; const l = larguraTxt(t, 8.5); p.push({ t, x: F.L - m - l, y: 818, tam: 8.5, cor: 0.42, l }); });
+  return { F, perdidos: [...perd] };
+}
+function verPdf(q, v) {
+  const D = cvDados(A.E, q.id); if (!(D.nome || '').trim()) { toast('Preencha primeiro o seu nome'); editarDadosCv(q); return; }
+  const { F, perdidos } = montarCurriculo(A.E, q.id, v); const nome = `Curriculo ${D.nome}${cvVersoes(A.E, q.id).length > 1 ? ' ' + v.nome : ''}`.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/ +/g, '_') + '.pdf';
+  const arq = () => new File([gravarPdf(F, { titulo: `Currículo - ${D.nome}`, autor: D.nome })], nome, { type: 'application/pdf' }); const n = F.paginas.length; let comp = false; try { comp = !pc() && !!navigator.canShare && navigator.canShare({ files: [arq()] }); } catch { /* sem compartilhar */ }
+  const el = abrirCamada(`<div class="pe topo-pdf"><button class="btn pri largo" data-b>${ic('baixar')} Baixar PDF</button>${comp ? `<button class="btn largo" data-c>Compartilhar</button>` : ''}</div>
+    <p class="dica">${n} ${n === 1 ? 'página' : 'páginas'} · versão ${esc(v.nome)}${n > 2 ? '. Passou de duas: desmarque o que pesa menos nesta versão' : ''}</p>${perdidos.length ? `<p class="txt neg">Estes caracteres não entram no PDF: ${esc(perdidos.join(' '))}</p>` : ''}<div class="pags">${F.paginas.map((p) => paginaSvg(F, p)).join('')}</div>`, { titulo: 'Currículo em PDF', larga: true });
+  el.querySelector('[data-b]').onclick = () => { const u = URL.createObjectURL(arq()); const a = Object.assign(document.createElement('a'), { href: u, download: nome }); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); toast('PDF baixado'); };
+  if (comp) el.querySelector('[data-c]').onclick = () => navigator.share({ files: [arq()] }).catch(() => {});
+}
+
+// ------------------------------------------------------------------ tela
+const cvVersao = (q) => { const vs = cvVersoes(A.E, q.id); return vs.find((v) => v.id === A.cvV) || vs[0] || { id: null, nome: 'Geral', fora: [] }; };
+const cvTexto = (r) => ({ exp: () => [r.cargo, [r.empresa, periodo(r, 'atual')].filter(Boolean).join(' · ')], form: () => [r.curso, [r.inst, periodo(r, 'em andamento')].filter(Boolean).join(' · ')], curso: () => [r.nome, [r.inst, r.ano].filter(Boolean).join(' · ')], hab: () => [r.nome, r.itens], idioma: () => [r.nome, r.nivel], conq: () => [frase(r), ''] })[r.s]();
+function telaCurriculo(q) {
+  const E = A.E; const vs = cvVersoes(E, q.id); const v = cvVersao(q); const D = cvDados(E, q.id); const fora = new Set(v.fora || []); const tem = E.curriculo.some((r) => r.q === q.id && !['versao', 'dados'].includes(r.s));
+  const lin = (r, cls = '', trava) => { const [a, b] = cvTexto(r); const on = !fora.has(r.id) && !trava; return `<div class="item ${cls}${on ? '' : ' forav'}"><button class="cx${on ? ' on' : ''}" data-a="cv-entra" data-id="${esc(r.id)}" aria-pressed="${on}" ${trava ? 'disabled' : ''} aria-label="${on ? 'Tirar de' : 'Pôr em'} ${esc(v.nome)}: ${esc(a)}"><i>${ic('ok')}</i></button><button class="tx" data-a="cv-abrir" data-id="${esc(r.id)}"><b>${esc(a)}</b>${b ? `<small>${esc(b)}</small>` : ''}</button></div>`; };
+  const contato = [D.cidade, D.fone, D.email].filter(Boolean).join(' · ');
+  return `<div class="cvw"><div class="chips" role="group" aria-label="Versão">${vs.map((x) => `<button class="chip${x.id === v.id ? ' on' : ''}" aria-pressed="${x.id === v.id}" data-a="cv-versao" data-v="${esc(x.id)}">${esc(x.nome)}</button>`).join('')}<button class="chip" data-a="cv-nova-versao">${ic('mais')} Versão</button></div>
+    <button class="btn pri largo mg" data-a="cv-pdf">Gerar PDF</button>
+    <div class="lista"><button class="item sozinho" data-a="cv-dados"><span class="tx"><b>${esc(D.nome || 'Seus dados')}</b><small>${esc(contato || 'Nome, telefone, e-mail, LinkedIn')}</small></span>${ic('dir')}</button><button class="item sozinho" data-a="cv-editar-versao"><span class="tx"><b>${esc(v.titulo || 'Título e resumo')}</b><small>${esc(v.resumo || `Como você se apresenta na versão ${v.nome}`)}</small></span>${ic('dir')}</button></div>
+    ${tem ? '' : `<p class="txt">Comece pelas experiências. Em cada uma, registre as conquistas com o número do resultado. Já tem um arquivo de currículo deste app? <label class="link em">Importar<input type="file" accept=".json,application/json" data-cv-arq hidden></label></p>`}
+    ${CV_SEC.map(([s, nome, um]) => { const xs = cvLista(E, q.id, s); return `<h2 class="sec">${nome}</h2><div class="lista">${xs.map((r) => lin(r) + (s === 'exp' ? cvConq(E, q.id, r.id).map((c) => lin(c, 'conq', fora.has(r.id))).join('') + `<button class="add conq" data-a="cv-novo" data-s="conq" data-v="${esc(r.id)}">${ic('mais')} Conquista</button>` : '')).join('')}<button class="add base" data-a="cv-novo" data-s="${s}">${ic('mais')} ${um}</button></div>`; }).join('')}</div>`;
+}
+
+// ------------------------------------------------------------------ formulários
+const CV_CAMPOS = {
+  exp: [['cargo', 'Cargo'], ['empresa', 'Empresa'], ['local', 'Cidade ou formato'], ['ini', 'Início', 'mes'], ['fim', 'Fim', 'mes', 'vazio = atual']],
+  form: [['curso', 'Curso'], ['inst', 'Instituição'], ['sit', 'Situação ou grau'], ['ini', 'Início', 'mes'], ['fim', 'Conclusão', 'mes', 'vazio = em andamento']],
+  curso: [['nome', 'Curso ou certificação'], ['inst', 'Instituição'], ['ano', 'Ano']], hab: [['nome', 'Grupo', '', 'Ferramentas'], ['itens', 'Habilidades', '', 'Excel, Power Query, Python']], idioma: [['nome', 'Idioma'], ['nivel', 'Nível', '', 'Intermediário']],
+};
+const campoMes = (rot, k, v, dica) => `<label class="rot">${rot}<input class="inp" data-k="${k}" data-mes inputmode="numeric" maxlength="7" placeholder="${dica || 'mm/aaaa'}" value="${esc(v || '')}" autocomplete="off"></label>`;
+document.addEventListener('input', (e) => { if (e.target.dataset?.mes === undefined || e.inputType?.startsWith('delete')) return; const d = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.value = d.length >= 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d; });
+function editarCv(q, r) {
+  const s = r.s; const novo = !r.id; const ed = clone(r); const um = s === 'conq' ? 'conquista' : CV_SEC.find((x) => x[0] === s)[2].toLowerCase(); const campos = CV_CAMPOS[s] || []; for (const c of campos) if (c[2] === 'mes') ed[c[0]] = mesAno(ed[c[0]]);
+  const exps = cvLista(A.E, q.id, 'exp'); const fem = ['conq', 'exp', 'form', 'hab'].includes(s);
+  const salvar = () => {
+    const x = { ...ed }; for (const k of Object.keys(x)) if (typeof x[k] === 'string') x[k] = x[k].trim();
+    if (s === 'conq' ? !x.txt : !x[campos[0][0]]) { toast(s === 'conq' ? 'Diga o que você fez' : `Preencha: ${campos[0][1]}`); return; }
+    for (const c of campos) if (c[2] === 'mes') { const m = lerMes(x[c[0]]); if (m === null) { toast(`${c[1]}: use mm/aaaa, como 03/2024`); return; } x[c[0]] = m; }
+    if (x.ini && x.fim && x.fim < x.ini) { toast('O fim está antes do início'); return; }
+    fecharCamada(); alterar((E) => { let y = E.curriculo.find((z) => z.id === r.id); const c = s === 'conq' ? x.exp : s; if (!y) { y = { id: uid('V'), q: q.id, s }; E.curriculo.push(y); } if (y.c !== c) y.ord = proxOrd(E.curriculo.filter((z) => z.q === q.id && z.c === c)); Object.assign(y, x, { id: y.id, q: q.id, s, c }); }, `${um[0].toUpperCase() + um.slice(1)} ${novo ? 'adicionad' : 'atualizad'}${fem ? 'a' : 'o'}`);
+  };
+  const f = formulario(`${novo ? (fem ? 'Nova' : 'Novo') : 'Editar'} ${um}`, ed, () => `${s === 'conq' ? `<label class="rot">O que você fez<textarea class="inp" data-k="txt" rows="2" placeholder="Automatizei o relatório mensal">${esc(ed.txt)}</textarea></label><div class="duo">${campo('Antes', 'antes', ed.antes, 'placeholder="3 dias"')}${campo('Depois', 'depois', ed.depois, 'placeholder="4 horas"')}</div>${campo('Ganho', 'ganho', ed.ganho, 'placeholder="80% mais rápido"')}<p class="dica" data-frase>${esc(frase(ed) || 'Preencha só o que tiver. A frase do currículo aparece aqui.')}</p>${exps.length > 1 ? chipsDe('Experiência', exps.map((x) => [x.id, x.empresa ? `${x.cargo}, ${x.empresa}` : x.cargo]), ed.exp, 'exp') : ''}`
+    : campos.filter((c) => c[2] !== 'mes').map((c) => campo(c[1], c[0], ed[c[0]], c[3] ? `placeholder="${esc(c[3])}"` : '')).join('') + (campos.some((c) => c[2] === 'mes') ? `<div class="duo">${campos.filter((c) => c[2] === 'mes').map((c) => campoMes(c[1], c[0], ed[c[0]], c[3])).join('')}</div>` : '')}
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button>${novo ? '' : `<div class="lk">${['exp', 'form'].includes(s) ? '' : `<button type="button" class="link" data-f="sobe">${ic('cima')} Subir na lista</button>`}<button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir</button></div>`}</div>`, { salvar, mudar: {
+    ok: () => { salvar(); return false; }, sobe: () => { subir('curriculo', r); return false; }, excluir: () => { fecharCamada(); alterar((E) => { E.curriculo = E.curriculo.filter((x) => x.id !== r.id && !(s === 'exp' && x.exp === r.id)); }, s === 'exp' ? 'Experiência e conquistas excluídas' : `${um[0].toUpperCase() + um.slice(1)} excluíd${fem ? 'a' : 'o'}`); return false; } } });
+  if (s === 'conq') f.corpo.addEventListener('input', () => { f.ler(); f.corpo.querySelector('[data-frase]').textContent = frase(ed) || 'Preencha só o que tiver. A frase do currículo aparece aqui.'; });
+  if (novo) focar(f.corpo, '.inp');
+}
+function editarDadosCv(q) {
+  const r = cvDados(A.E, q.id); const ed = { nome: '', cidade: '', fone: '', email: '', linkedin: '', site: '', ...clone(r) };
+  const salvar = () => { fecharCamada(); alterar((E) => { let y = cvDe(E, q.id, 'dados')[0]; if (!y) { y = { id: `CV-${q.id}`, q: q.id, s: 'dados', c: 'dados', ord: 1 }; E.curriculo.push(y); } for (const k of ['nome', 'cidade', 'fone', 'email', 'linkedin', 'site']) y[k] = ed[k].trim(); }, 'Dados atualizados'); };
+  formulario('Seus dados', ed, () => `${campo('Nome completo', 'nome', ed.nome)}${campo('Cidade e estado', 'cidade', ed.cidade)}${campo('Telefone', 'fone', ed.fone, 'inputmode="tel"')}${campo('E-mail', 'email', ed.email, 'inputmode="email" autocapitalize="off"')}${campo('LinkedIn', 'linkedin', ed.linkedin, 'inputmode="url" autocapitalize="off" placeholder="linkedin.com/in/voce"')}${campo('Site ou portfólio', 'site', ed.site, 'inputmode="url" autocapitalize="off"')}<p class="dica">Fica só neste aparelho e no notas.json do seu OneDrive.</p><div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button></div>`, { salvar, mudar: { ok: () => { salvar(); return false; } } });
+}
+function editarVersaoCv(q, v) {
+  const novo = !v.id; const n = cvVersoes(A.E, q.id).length; const ed = { nome: '', titulo: '', resumo: '', fora: [], ...clone(v) };
+  const salvar = () => { if (!ed.nome.trim()) { toast('Dê um nome à versão'); return; } const id = v.id || uid('V'); fecharCamada(); A.cvV = id; alterar((E) => { let y = E.curriculo.find((x) => x.id === id); if (!y) { y = { id, q: q.id, s: 'versao', c: 'versao', ord: proxOrd(cvDe(E, q.id, 'versao')), fora: ed.fora }; E.curriculo.push(y); } Object.assign(y, { nome: ed.nome.trim(), titulo: ed.titulo.trim(), resumo: ed.resumo.trim() }); }, novo ? 'Versão criada: desmarque o que não entra nela' : 'Versão atualizada'); };
+  const f = formulario(novo ? 'Nova versão' : 'Título e resumo', ed, () => `${campo('Nome da versão (não sai no PDF)', 'nome', ed.nome, 'placeholder="Dados, Controladoria"')}${campo('Título profissional', 'titulo', ed.titulo, 'placeholder="Analista de Controladoria"')}<label class="rot">Resumo<textarea class="inp" data-k="resumo" rows="4" placeholder="Duas ou três frases sobre o que você faz e busca">${esc(ed.resumo)}</textarea></label>
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button>${!novo && n > 1 ? `<button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir versão</button>` : ''}</div>`, { salvar, mudar: { ok: () => { salvar(); return false; }, excluir: () => { fecharCamada(); A.cvV = null; alterar((E) => { E.curriculo = E.curriculo.filter((x) => x.id !== v.id); }, 'Versão excluída'); return false; } } });
+  if (novo) focar(f.corpo, '.inp');
+}
+function novoItemCv(q) {
+  const exps = cvLista(A.E, q.id, 'exp'); const ops = [...(exps.length ? [['conq', 'Conquista']] : []), ...CV_SEC.map((x) => [x[0], x[2]])];
+  const el = abrirCamada(`<div class="grade um">${ops.map((o) => `<button class="qd curta" data-s="${o[0]}"><span><b>${o[1]}</b></span></button>`).join('')}</div>`, { titulo: 'Adicionar ao currículo' });
+  el.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { fecharCamada(); editarCv(q, { s: b.dataset.s, ...(b.dataset.s === 'conq' ? { exp: exps[0].id } : {}) }); }; });
+}
+/** Importa um arquivo {app:'hub-curriculo', dados, versoes, experiencias:[{..., conquistas:[]}], formacao, cursos, habilidades, idiomas}. */
+function importarCv(q, J) {
+  if (!J || J.app !== 'hub-curriculo') { toast('Esse arquivo não é um currículo deste app'); return; }
+  const txt = (o, ks) => Object.fromEntries(ks.map((k) => [k, typeof o?.[k] === 'string' || typeof o?.[k] === 'number' ? String(o[k]).trim() : ''])); const arr = (x) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') : []); const mes = (o) => { for (const k of ['ini', 'fim']) o[k] = lerMes(o[k]) || (/^\d{4}-\d{2}$/.test(o[k]) ? o[k] : ''); return o; };
+  alterar((E) => {
+    const por = (s, c, o) => { const id = uid('V'); E.curriculo.push({ ...o, id, q: q.id, s, c, ord: proxOrd(E.curriculo.filter((x) => x.q === q.id && x.c === c)) }); return id; };
+    if (J.dados) { const o = txt(J.dados, ['nome', 'cidade', 'fone', 'email', 'linkedin', 'site']); const y = cvDe(E, q.id, 'dados')[0]; if (y) { for (const k in o) if (o[k]) y[k] = o[k]; } else E.curriculo.push({ ...o, id: `CV-${q.id}`, q: q.id, s: 'dados', c: 'dados', ord: 1 }); }
+    arr(J.versoes).forEach((v, i) => { const o = txt(v, ['nome', 'titulo', 'resumo']); const y = !i && cvVersoes(E, q.id)[0]; if (y && !y.titulo && !y.resumo) Object.assign(y, { ...o, nome: o.nome || y.nome }); else por('versao', 'versao', { ...o, nome: o.nome || 'Versão', fora: [] }); });
+    for (const x of arr(J.experiencias)) { const id = por('exp', 'exp', mes(txt(x, ['cargo', 'empresa', 'local', 'ini', 'fim']))); for (const c of arr(x.conquistas)) por('conq', id, { ...txt(c, ['txt', 'antes', 'depois', 'ganho']), exp: id }); }
+    for (const x of arr(J.formacao)) por('form', 'form', mes(txt(x, ['curso', 'inst', 'sit', 'ini', 'fim']))); for (const x of arr(J.cursos)) por('curso', 'curso', txt(x, ['nome', 'inst', 'ano'])); for (const x of arr(J.habilidades)) por('hab', 'hab', txt(x, ['nome', 'itens'])); for (const x of arr(J.idiomas)) por('idioma', 'idioma', txt(x, ['nome', 'nivel']));
+  }, 'Currículo importado');
+}
+document.addEventListener('change', async (e) => { const i = e.target; if (i.dataset?.cvArq === undefined || !i.files[0]) return; const q = quadroAberto(); let J = null; try { J = JSON.parse(await i.files[0].text()); } catch { /* inválido */ } i.value = ''; if (q) importarCv(q, J); });
+const AC_CV = {
+  'cv-versao': (d) => { A.cvV = d.v; render(); }, 'cv-nova-versao': () => { const q = quadroAberto(); const v = cvVersao(q); editarVersaoCv(q, { titulo: v.titulo, resumo: v.resumo, fora: v.fora }); }, 'cv-editar-versao': () => editarVersaoCv(quadroAberto(), cvVersao(quadroAberto())), 'cv-dados': () => editarDadosCv(quadroAberto()), 'cv-pdf': () => verPdf(quadroAberto(), cvVersao(quadroAberto())),
+  'cv-novo': (d) => editarCv(quadroAberto(), { s: d.s, ...(d.s === 'conq' ? { exp: d.v } : {}) }), 'cv-abrir': (d) => { const r = A.E.curriculo.find((x) => x.id === d.id); if (r) editarCv(quadroDe(A.E, r.q), r); },
+  'cv-entra': (d) => { const v = cvVersao(quadroAberto()); if (!v.id) return; alterar((E) => { const y = E.curriculo.find((x) => x.id === v.id); const f = new Set(y.fora || []); if (f.has(d.id)) f.delete(d.id); else f.add(d.id); y.fora = [...f].filter((id) => E.curriculo.some((x) => x.id === id)); }); },
+};
 
 // =====================================================================================
 //  Notas: formulários, ações e início
@@ -692,7 +896,7 @@ function abrirCartao(t) {
     existe = true;
   };
   const f = formulario(novo ? 'Novo cartão' : 'Cartão', ed, () => {
-    const h = hojeISO(); const am = addDias(h, 1); const q = quadroDe(A.E, ed.q); const qs = A.E.quadros.filter((x) => !['checkins', 'treino'].includes(x.m)).sort(porOrd); const outra = ed.d && ed.d !== h && ed.d !== am;
+    const h = hojeISO(); const am = addDias(h, 1); const q = quadroDe(A.E, ed.q); const qs = A.E.quadros.filter((x) => !SEM_CARTAO.includes(x.m)).sort(porOrd); const outra = ed.d && ed.d !== h && ed.d !== am;
     return `<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"><textarea class="inp" data-k="txt" rows="3" placeholder="Anotação" aria-label="Anotação">${esc(ed.txt)}</textarea>
       <div class="gr"><span class="rot">Lista</span>${ed.lista.map((x, i) => `<div class="li-ed"><button type="button" class="cx${x.ok ? ' on' : ''}" data-f="marca" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar item"><i>${ic('ok')}</i></button><input class="inp" data-k="lista.${i}.t" data-li="${i}" value="${esc(x.t)}" aria-label="Item da lista" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover item">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="item">${ic('mais')} Adicionar item</button></div>
       <div class="gr" role="group" aria-label="Data"><span class="rot">Data</span><div class="chips">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div></div>
@@ -714,12 +918,13 @@ function novoQuadro() {
   el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { fecharCamada(); nomearQuadro(b.dataset.m); }; });
 }
 function nomearQuadro(m) {
-  const M = MODELOS[m]; const ed = { nome: ['checkins', 'treino'].includes(m) ? M.nome : '', area: ['checkins', 'treino'].includes(m) ? 'p' : areaNova() };
+  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', area: SEM_CARTAO.includes(m) ? 'p' : areaNova() };
   const criar = () => {
     const id = uid('Q'); fecharCamada();
     alterar((E) => {
       E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, area: ed.area, ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
       if (m === 'checkins') HABITOS_PADRAO.forEach((h, i) => E.habitos.push({ id: uid('H'), q: id, ord: i + 1, ...h }));
+      if (m === 'cv') E.curriculo.push({ id: uid('V'), q: id, s: 'versao', c: 'versao', ord: 1, nome: 'Geral', titulo: '', resumo: '', fora: [] });
     }, 'Quadro criado', { semDesenhar: true });
     if (A.area !== 'tudo' && A.area !== ed.area) A.area = 'tudo';
     setTimeout(() => { location.hash = `q-${id}`; render(); }, 60);
@@ -728,7 +933,7 @@ function nomearQuadro(m) {
   focar(f.corpo, 'input');
 }
 function ajustarQuadro(id) {
-  const q = quadroDe(A.E, id); const M = MODELOS[q.m]; const ed = clone(q); const livre = !M.mat && q.m !== 'checkins'; const rot = q.m === 'treino' ? 'Divisões' : M.mat ? 'Quadrantes' : 'Colunas';
+  const q = quadroDe(A.E, id); const M = MODELOS[q.m]; const ed = clone(q); const livre = !M.mat && !['checkins', 'cv'].includes(q.m); const rot = q.m === 'treino' ? 'Divisões' : M.mat ? 'Quadrantes' : 'Colunas';
   const salvar = () => {
     ed.cols = ed.cols.map((c) => ({ ...c, nome: c.nome.trim() })).filter((c) => c.nome); if (livre && !ed.cols.length) { toast(`Deixe pelo menos ${q.m === 'treino' ? 'uma divisão' : 'uma coluna'}`); ed.cols = clone(q.cols); f.desenhar(); return; }
     if (M.mat) ed.cols = q.cols.map((c, i) => ({ ...c, nome: ed.cols.find((x) => x.id === c.id)?.nome || q.cols[i].nome }));
@@ -740,7 +945,7 @@ function ajustarQuadro(id) {
     ok: () => { salvar(); return false; }, sobe: (i) => { i = +i; [ed.cols[i - 1], ed.cols[i]] = [ed.cols[i], ed.cols[i - 1]]; }, tira: (i) => { ed.cols.splice(+i, 1); },
     mais: () => { const c = { id: uid('c'), nome: '' }; const k = ed.cols.findIndex((x) => x.fim); if (k >= 0) ed.cols.splice(k, 0, c); else ed.cols.push(c); setTimeout(() => f.corpo.querySelector(`[data-k="cols.${ed.cols.indexOf(c)}.nome"]`).focus(), 0); },
     excluir: () => { confirmar('Excluir quadro', `Excluir "${q.nome}" e tudo o que está nele (${contagem(q)}${q.m === 'checkins' || q.m === 'treino' ? ', com o histórico' : ''})?`, 'Excluir quadro').then((s) => { if (!s) return; setTimeout(() => { fecharCamada(); setTimeout(() => { location.hash = 'quadros';
-      alterar((E) => { const hs = new Set(E.habitos.filter((h) => h.q === id).map((h) => h.id)); E.checks = E.checks.filter((c) => !hs.has(c.h)); for (const c of ['itens', 'habitos', 'exercicios', 'sessoes']) E[c] = E[c].filter((x) => x.q !== id); E.quadros = E.quadros.filter((x) => x.id !== id); }, 'Quadro excluído'); }, 60); }, 0); }); return false; },
+      alterar((E) => { const hs = new Set(E.habitos.filter((h) => h.q === id).map((h) => h.id)); E.checks = E.checks.filter((c) => !hs.has(c.h)); for (const c of ['itens', 'habitos', 'exercicios', 'sessoes', 'curriculo']) E[c] = E[c].filter((x) => x.q !== id); E.quadros = E.quadros.filter((x) => x.id !== id); }, 'Quadro excluído'); }, 60); }, 0); }); return false; },
   } });
 }
 
@@ -882,9 +1087,10 @@ function escolherPasta(voltar) {
 
 // ------------------------------------------------------------------ cliques
 const AC = {
+  ...AC_CV,
   fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar, onedrive: () => verOneDrive(false),
   ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, ajustar: (d) => ajustarQuadro(d.id), area: (d) => { A.area = d.v; try { localStorage.setItem('notas:area', d.v); } catch { /* */ } render(); },
-  adicionar: (d) => { const q = quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : null }); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
+  adicionar: (d) => { const q = quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : null }); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
   abrir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (t) abrirCartao({ ...t, c: t.q ? colDe(quadroDe(A.E, t.q), t) : null }); },
   concluir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (!t) return; const ok = !t.ok; if (ok) navigator.vibrate?.(8); alterar((E) => concluir(E, E.itens.find((x) => x.id === d.id), ok), ok ? 'Concluído' : 'Reaberto'); },
   check: (d) => marcarCheck(d.id, hojeISO()), dia: (d) => marcarCheck(d.id, d.d), habito: (d) => verHabito(d.id), exercicio: (d) => verExercicio(d.id), div: (d) => { A.div[quadroAberto().id] = d.v; render(); },

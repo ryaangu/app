@@ -8,12 +8,13 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - `python3 fonte/build.py` monta tudo e grava na raiz; dar push publica. `python3 fonte/build.py --exemplo ARQUIVO` gera uma prévia do Notas com dados inventados.
 - `fonte/financas/`: código do Finanças (`core.js` cálculo; `nuvem.js` OneDrive; `app.js` estado e componentes; `telas.js`; `form.js`; `style.css`). `nuvem.json`: ID do aplicativo na Microsoft (público, não é segredo).
 - `fonte/nucleo/`: base dos módulos novos (`nucleo.js` datas, ícones, janelas, calendário, OneDrive; `nucleo.css`, `cores.css`), o seletor (`hub.css`, `hub.js`) e o `sw.js`. O Finanças não usa o núcleo: tem a própria cópia.
-- `fonte/notas/`: módulo Notas (`dados.js` dados e regras sem tela; `app.js` estado, desfazer, sincronização; `telas.js`; `acoes.js` formulários e cliques; `style.css`).
+- `fonte/notas/`: módulo Notas (`dados.js` dados e regras sem tela; `app.js` estado, desfazer, sincronização; `telas.js`; `acoes.js` formulários e cliques; `pdf.js` gerador de PDF próprio, sem biblioteca; `cv.js` currículo; `style.css`).
 
 ## Hub
 - O seletor é posto por fora, no build. Só alterar `fonte/financas/` quando o dono pedir isso claramente.
 - Cada módulo é uma página do mesmo app, com banco local e arquivo próprios no OneDrive: `financas.json` e `notas.json` (mesma pasta; cópias diárias em `backups/`).
-- Notas: tudo é cartão; com data aparece em Hoje. Modelos de quadro: Kanban, check-ins, treino, SWOT, Eisenhower, retrospectiva e em branco. Check-ins e treino ficam dentro do Notas, não são módulos separados.
+- Notas: tudo é cartão; com data aparece em Hoje. Modelos de quadro: Kanban, check-ins, treino, currículo, SWOT, Eisenhower, retrospectiva e em branco. Check-ins, treino e currículo ficam dentro do Notas, não são módulos separados.
+- Currículo: cadastro único (coleção `curriculo`) e versões que guardam só o que fica de fora (`fora`). PDF em A4, uma coluna, Helvetica, texto selecionável. Importa arquivo `{app:'hub-curriculo'}` (formato em `importarCv`). Nunca gravar currículo ou contato do dono no repositório.
 - Assunto Pessoal/Trabalho: do quadro, ou da nota quando ela não tem quadro.
 - Login único: o Notas lê e renova o login guardado pelo Finanças (banco `financas`, chave `onedrive`). O login pedido no Notas volta pela raiz e o `hub.js` devolve para o Notas.
 - Pasta dos dados: o dono escolhe em Notas (toque na linha do OneDrive) ou no Finanças (Dados e sincronização, Mudar pasta). Os arquivos são copiados, a pasta antiga fica com `hub-pasta.json` apontando para a nova, e os outros aparelhos seguem o aviso (`Nuvem.seguirPasta` no núcleo e `hub.js` no Finanças). Aparelho novo começa na pasta de `nuvem.json` e segue o aviso.

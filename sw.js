@@ -1,5 +1,5 @@
 // Funciona sem internet: guarda o hub no aparelho e atualiza quando houver versão nova.
-const CACHE = 'hub-20261222211542';
+const CACHE = 'hub-20261222212913';
 const ARQUIVOS = ['./', 'index.html', 'notas/', 'manifest.webmanifest', 'icone.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

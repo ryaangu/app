@@ -1,23 +1,26 @@
 // =====================================================================================
 //  Notas: dados, modelos de quadro, junção entre aparelhos e contas (sem tela)
 // =====================================================================================
-const VERSAO = 1;
-const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes'];
+const VERSAO = 2; // 2: currículo
+const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo'];
 /* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, area, ord}
    quadros: {nome, m (modelo), cols:[{id,nome,fim}], area, ord}
    habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord}
    checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
    exercicios: {q, c (divisão), nome, series, reps, carga, ord}
+   curriculo: ver cv.js
    sessoes: {q, c, div, d, ex:[{e, nome, s:[[reps, kg]]}]} */
 const MODELOS = {
   kanban: { nome: 'Kanban', sub: 'A fazer, fazendo, feito', cols: ['A fazer', 'Fazendo', 'Feito'], fim: true, tarefa: true },
   checkins: { nome: 'Check-ins', sub: 'Água, leitura, estudos, corrida', cols: [] },
   treino: { nome: 'Treino', sub: 'Divisões, séries, cargas e evolução', cols: ['Treino A', 'Treino B', 'Treino C'] },
+  cv: { nome: 'Currículo', sub: 'Conquistas com métricas, versões e PDF', cols: [] },
   swot: { nome: 'SWOT', sub: 'Forças, fraquezas, oportunidades, ameaças', cols: ['Forças', 'Fraquezas', 'Oportunidades', 'Ameaças'], mat: true },
   eisen: { nome: 'Eisenhower', sub: 'Separar o urgente do importante', cols: ['Fazer já', 'Agendar', 'Delegar', 'Descartar'], mat: true, tarefa: true },
   retro: { nome: 'Retrospectiva', sub: 'Continuar, parar, começar', cols: ['Continuar', 'Parar', 'Começar'] },
   livre: { nome: 'Em branco', sub: 'Você dá nome às colunas', cols: ['Coluna 1', 'Coluna 2'] },
 };
+const SEM_CARTAO = ['checkins', 'treino', 'cv']; // quadros com tela própria
 const HABITOS_PADRAO = [
   { nome: 'Academia', ic: 'halter', cor: 'cartao', un: '', meta: null, passo: null, vezes: 4, treino: true },
   { nome: 'Corrida', ic: 'corrida', cor: 'saida', un: 'km', meta: null, passo: null, vezes: 2 },
@@ -25,9 +28,9 @@ const HABITOS_PADRAO = [
   { nome: 'Estudos', ic: 'estudo', cor: 'economia', un: 'min', meta: 30, passo: 30, vezes: 5 },
   { nome: 'Leitura', ic: 'livro', cor: 'diario', un: 'pág.', meta: 10, passo: 10, vezes: 5 },
 ];
-const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], excluidos: {}, atualizado: null });
+const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], curriculo: [], excluidos: {}, atualizado: null });
 function normalizar(E) {
-  const out = { ...vazio(), ...(E || {}) };
+  const out = { ...vazio(), ...(E || {}), versao: VERSAO };
   for (const c of COLECOES) out[c] = Array.isArray(E?.[c]) ? E[c].filter((r) => r && r.id) : [];
   out.excluidos = { ...(E?.excluidos || {}) };
   return out;
