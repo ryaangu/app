@@ -9,7 +9,7 @@
  "lang": "pt-BR",
  "icons": [
   {
-   "src": "icone.svg",
+   "src": "hub.svg",
    "sizes": "any",
    "type": "image/svg+xml",
    "purpose": "any maskable"
@@ -19,12 +19,12 @@
   {
    "name": "Novo diário",
    "short_name": "Diário",
-   "url": "./#novo=diario"
+   "url": "./financas/#novo=diario"
   },
   {
    "name": "Gasto no cartão",
    "short_name": "Cartão",
-   "url": "./#novo=cartao"
+   "url": "./financas/#novo=cartao"
   },
   {
    "name": "Nova nota",
@@ -34,12 +34,12 @@
   {
    "name": "Nova entrada",
    "short_name": "Entrada",
-   "url": "./#novo=entrada"
+   "url": "./financas/#novo=entrada"
   },
   {
    "name": "Posso comprar?",
    "short_name": "Posso comprar?",
-   "url": "./#novo=simular"
+   "url": "./financas/#novo=simular"
   }
  ]
 }

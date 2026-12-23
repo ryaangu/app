@@ -31,6 +31,7 @@ const IC = {
   livro: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/>', estudo: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c3 2.5 8 2.5 11 0v-4.5M21.5 9.5V15"/>',
   bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M14 6h2.5"/>', lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   coracao: '<path d="M12 20C6 15.5 3.5 12.5 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3.5-2.5 6.5-8.5 11z"/>', remedio: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>', musica: '<circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6l10-2v11.5"/>',
+  pessoa: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-4 3.500-6 7-6s6.200 2 7 6"/>', etiqueta: '<path d="M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500z"/><circle cx="8.500" cy="8.500" r="1.300"/>',
   casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', cafe: '<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/>', alvo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', lapis: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', idioma: '<path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -113,16 +114,24 @@ const Nuvem = {
   enc(p) { return p.split('/').filter(Boolean).map(encodeURIComponent).join('/'); },
   url() { return `/me/drive/root:/${this.enc(this.pasta() + '/' + this.arquivo + '.json')}`; },
   login() { return `https://login.microsoftonline.com/${this.cfg.autoridade || 'consumers'}/oauth2/v2.0`; },
-  /** O retorno cadastrado na Microsoft é a raiz do hub: o Finanças troca o código pelos tokens e o hub devolve para este módulo. */
+  /** O retorno cadastrado na Microsoft é a raiz do hub: ela troca o código pelos tokens (trocarCodigo) e devolve para o módulo que pediu. */
   async entrar(silencioso) {
     const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const verifier = b64(crypto.getRandomValues(new Uint8Array(48))); const state = b64(crypto.getRandomValues(new Uint8Array(12)));
     const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     sessionStorage.setItem('od:pkce', JSON.stringify({ verifier, state, volta: '#saldos', silencioso: !!silencioso }));
     sessionStorage.setItem('hub:volta', location.pathname + location.hash);
-    location.assign(`${this.login()}/authorize?${new URLSearchParams({ client_id: this.cfg.clientId, response_type: 'code', redirect_uri: new URL('../', location.href.split(/[?#]/)[0]).href, scope: this.ESCOPOS,
+    location.assign(`${this.login()}/authorize?${new URLSearchParams({ client_id: this.cfg.clientId, response_type: 'code', redirect_uri: this.raiz(), scope: this.ESCOPOS,
       code_challenge: challenge, code_challenge_method: 'S256', state, response_mode: 'query', ...(silencioso ? { prompt: 'none' } : {}) })}`);
   },
+  raiz() { return new URL(HUB_RAIZ, location.href.split(/[?#]/)[0]).href; },
+  async trocarCodigo(code, verifier) {
+    const r = await fetch(`${this.login()}/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: this.cfg.clientId, scope: this.ESCOPOS, grant_type: 'authorization_code', code, redirect_uri: this.raiz(), code_verifier: verifier }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error_description || j.error || `erro ${r.status}`);
+    this.cfg = { ...this.cfg, access: j.access_token, refresh: j.refresh_token, expira: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 60000 }; delete this.cfg.saiu; await BancoLogin.gravar('onedrive', this.cfg);
+  },
+  /** Sai da conta neste aparelho. "saiu" impede a entrada automática até a pessoa entrar de novo. */
+  async sair() { const { clientId, caminho, autoridade } = this.cfg; this.cfg = { clientId, caminho, autoridade, saiu: true }; await BancoLogin.gravar('onedrive', this.cfg); },
   async acesso() {
     await this.carregar(); const c = this.cfg; // relê: o Finanças pode ter renovado o login em outra aba
     if (c.access && Date.now() < c.expira) return c.access;

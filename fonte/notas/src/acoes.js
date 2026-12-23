@@ -5,8 +5,19 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
 const chipsDe = (nome, ops, sel, a) => `<div class="gr" role="group" aria-label="${nome}"><span class="rot">${nome}</span><div class="chips">${ops.map((o) => `<button type="button" class="chip${o[0] === sel ? ' on' : ''}" aria-pressed="${o[0] === sel}" data-f="${a}" data-v="${esc(o[0] ?? '')}">${esc(o[1])}</button>`).join('')}</div></div>`;
 const campo = (rot, k, v, ex = '') => `<label class="rot">${rot}<input class="inp" data-k="${k}" value="${esc(v ?? '')}" autocomplete="off" ${ex}></label>`;
 const NUMERO = 'inputmode="decimal"';
-const areas = [['p', 'Pessoal'], ['t', 'Trabalho']];
-const areaNova = () => (A.area === 't' ? 't' : 'p');
+const tagNova = () => (A.tag ? [A.tag] : []); // com o filtro ligado, o que for criado já nasce com a tag
+/** Escolha de tags num formulário: liga e desliga as que existem, ou escreve uma nova. */
+const campoTags = (ed) => { const ts = [...new Set([...todasTags(A.E), ...ed.tags])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return `<div class="gr" role="group" aria-label="Tags"><span class="rot">Tags</span><div class="chips">${ts.map((t) => `<button type="button" class="chip${ed.tags.includes(t) ? ' on' : ''}" aria-pressed="${ed.tags.includes(t)}" data-f="tag" data-v="${esc(t)}">${esc(t)}</button>`).join('')}${ed.novaTag === undefined ? `<button type="button" class="chip" data-f="maisTag">${ic('mais')} Nova tag</button>` : `<input class="inp nova-tag" data-k="novaTag" value="${esc(ed.novaTag)}" placeholder="Nome da tag" aria-label="Nome da tag" maxlength="30" autocomplete="off">`}</div></div>`; };
+/** Põe a tag escrita na lista (mesmo nome com outra caixa ou acento usa a que já existe). */
+function juntarTag(ed) { const n = (ed.novaTag || '').trim().replace(/\s+/g, ' '); delete ed.novaTag; if (!n) return; const t = [...todasTags(A.E), ...ed.tags].find((x) => norm(x) === norm(n)) || n; if (!ed.tags.includes(t)) ed.tags.push(t); }
+const mudarTags = (ed, f) => ({ tag: (v) => { juntarTag(ed); ed.tags = ed.tags.includes(v) ? ed.tags.filter((x) => x !== v) : [...ed.tags, v]; }, maisTag: () => { ed.novaTag = ''; setTimeout(() => f().corpo.querySelector('.nova-tag')?.focus(), 0); } });
+function editarTags() {
+  const ts = todasTags(A.E); const ed = { ts: ts.map((t) => ({ de: t, para: t })) };
+  const salvar = () => { fecharCamada(); alterar((E) => { for (const x of ed.ts) { const n = x.para.trim().replace(/\s+/g, ' '); if (n !== x.de && (n || x.fora)) trocarTag(E, x.de, n); } }, 'Tags atualizadas'); };
+  const f = formulario('Tags', ed, () => `<div class="gr">${ed.ts.map((x, i) => (x.fora ? '' : `<div class="li-ed"><input class="inp" data-k="ts.${i}.para" value="${esc(x.para)}" aria-label="Nome da tag" maxlength="30" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover tag">${ic('fechar')}</button></div>`)).join('')}</div><p class="dica">Remover uma tag não apaga os cartões.</p><div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button></div>`,
+    { salvar, mudar: { ok: () => { salvar(); return false; }, tira: (i) => { Object.assign(ed.ts[+i], { para: '', fora: true }); } } });
+}
 /** Formulário numa janela: "ed" guarda os valores; botões data-f mudam "ed" e redesenham; campos data-k são lidos antes. */
 function formulario(titulo, ed, html, { mudar = {}, aoFechar, salvar, larga } = {}) {
   const el = abrirCamada('', { titulo, larga, aoFechar: () => { ler(); if (aoFechar) aoFechar(); } }); const corpo = el.querySelector('.fcorpo');
@@ -26,7 +37,7 @@ const focar = (corpo, s) => setTimeout(() => corpo.querySelector(s)?.focus(), 80
 
 // ------------------------------------------------------------------ cartão / nota (grava sozinho enquanto escreve e ao fechar)
 function abrirCartao(t) {
-  const novo = !t.id; const ed = { nome: '', txt: '', lista: [], d: null, q: null, c: null, area: areaNova(), ...clone(t) }; if (novo) ed.id = uid('N'); if (!ed.lista) ed.lista = [];
+  const novo = !t.id; const ed = { nome: '', txt: '', lista: [], d: null, q: null, c: null, tags: tagNova(), ...clone(t) }; if (novo) ed.id = uid('N'); if (!ed.lista) ed.lista = []; if (!ed.tags) ed.tags = [];
   let sumiu = false; let gravado = JSON.stringify(ed); let timer = null; let existe = !novo;
   const gravar = (fim) => {
     if (sumiu) return; clearTimeout(timer);
@@ -38,7 +49,7 @@ function abrirCartao(t) {
     alterar((E) => {
       let x = E.itens.find((y) => y.id === ed.id);
       if (!x) { x = { id: ed.id, ok: false, feito: null, q: null, c: null, ord: 0 }; E.itens.push(x); }
-      Object.assign(x, { nome, txt, lista, d: ed.d || null }); if (!ed.q) x.area = ed.area;
+      Object.assign(x, { nome, txt, lista, d: ed.d || null, tags: [...ed.tags] });
       if (x.q !== ed.q || x.c !== ed.c || !existe) { x.ord = proxOrd(E.itens.filter((y) => y !== x && y.q === ed.q && y.c === ed.c)); moverCartao(E, x, ed.q, ed.c); }
     }, fim && novo ? (ed.q ? `Adicionado em ${quadroDe(A.E, ed.q)?.nome}` : 'Nota salva') : null, { semDesenhar: !fim });
     existe = true;
@@ -48,13 +59,13 @@ function abrirCartao(t) {
     return `<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"><textarea class="inp" data-k="txt" rows="3" placeholder="Anotação" aria-label="Anotação">${esc(ed.txt)}</textarea>
       <div class="gr"><span class="rot">Lista</span>${ed.lista.map((x, i) => `<div class="li-ed"><button type="button" class="cx${x.ok ? ' on' : ''}" data-f="marca" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar item"><i>${ic('ok')}</i></button><input class="inp" data-k="lista.${i}.t" data-li="${i}" value="${esc(x.t)}" aria-label="Item da lista" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover item">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="item">${ic('mais')} Adicionar item</button></div>
       <div class="gr" role="group" aria-label="Data"><span class="rot">Data</span><div class="chips">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div></div>
-      ${qs.length ? chipsDe('Quadro', [[null, 'Nenhum'], ...qs.map((x) => [x.id, x.nome])], ed.q, 'q') : ''}${q ? chipsDe(MODELOS[q.m].mat ? 'Quadrante' : 'Coluna', q.cols.map((c) => [c.id, c.nome]), colDe(q, ed), 'c') : chipsDe('Assunto', areas, ed.area || 'p', 'area')}
+      ${qs.length ? chipsDe('Quadro', [[null, 'Nenhum'], ...qs.map((x) => [x.id, x.nome])], ed.q, 'q') : ''}${q ? chipsDe(MODELOS[q.m].mat ? 'Quadrante' : 'Coluna', q.cols.map((c) => [c.id, c.nome]), colDe(q, ed), 'c') : ''}${campoTags(ed)}
       <div class="pe"><button type="button" class="btn pri largo" data-a="fechar">${novo ? 'Salvar' : 'Pronto'}</button>${novo ? '' : `<button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir cartão</button>`}</div>`;
-  }, { aoFechar: () => gravar(true), mudar: {
+  }, { aoFechar: () => { juntarTag(ed); gravar(true); }, mudar: { ...mudarTags(ed, () => f),
     marca: (i) => { ed.lista[i].ok = !ed.lista[i].ok; }, tira: (i) => { ed.lista.splice(i, 1); }, item: () => { ed.lista.push({ t: '', ok: false }); setTimeout(() => f.corpo.querySelector(`[data-li="${ed.lista.length - 1}"]`)?.focus(), 0); },
     dia: (v, b) => { abrirCalendario(b, ed.d, (d) => { f.ler(); ed.d = d; f.desenhar(); }); return false; }, q: (v) => { ed.q = v; ed.c = v ? quadroDe(A.E, v).cols[0]?.id : null; },
     excluir: () => { sumiu = true; fecharCamada(); alterar((E) => { E.itens = E.itens.filter((x) => x.id !== ed.id); }, 'Cartão excluído'); return false; },
-  }, salvar: (inp) => { if (inp.dataset.li !== undefined) { const i = +inp.dataset.li; ed.lista.splice(i + 1, 0, { t: '', ok: false }); f.desenhar(); f.corpo.querySelector(`[data-li="${i + 1}"]`).focus(); } else fecharCamada(); } });
+  }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else if (inp.dataset.li !== undefined) { const i = +inp.dataset.li; ed.lista.splice(i + 1, 0, { t: '', ok: false }); f.desenhar(); f.corpo.querySelector(`[data-li="${i + 1}"]`).focus(); } else fecharCamada(); } });
   f.corpo.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { f.ler(); gravar(); }, 800); });
   A.salvarAberto = () => { if (pilha.includes(f.el)) { f.ler(); gravar(); } };
   if (novo) focar(f.corpo, '.tit');
@@ -66,30 +77,29 @@ function novoQuadro() {
   el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { fecharCamada(); nomearQuadro(b.dataset.m); }; });
 }
 function nomearQuadro(m) {
-  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', area: SEM_CARTAO.includes(m) ? 'p' : areaNova() };
-  const criar = () => {
+  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', tags: SEM_CARTAO.includes(m) ? [] : tagNova() };
+  const criar = () => { juntarTag(ed);
     const id = uid('Q'); fecharCamada();
     alterar((E) => {
-      E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, area: ed.area, ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
+      E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, tags: ed.tags, ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
       if (m === 'checkins') HABITOS_PADRAO.forEach((h, i) => E.habitos.push({ id: uid('H'), q: id, ord: i + 1, ...h }));
       if (m === 'cv') E.curriculo.push({ id: uid('V'), q: id, s: 'versao', c: 'versao', ord: 1, nome: 'Geral', titulo: '', resumo: '', fora: [] });
     }, 'Quadro criado', { semDesenhar: true });
-    if (A.area !== 'tudo' && A.area !== ed.area) A.area = 'tudo';
     setTimeout(() => { location.hash = `q-${id}`; render(); }, 60);
   };
-  const f = formulario(M.nome, ed, () => `${campo('Nome do quadro', 'nome', ed.nome, `placeholder="${esc(M.nome)}"`)}${chipsDe('Assunto', areas, ed.area, 'area')}<div class="pe"><button type="button" class="btn pri largo" data-f="criar">Criar quadro</button></div>`, { mudar: { criar: () => { criar(); return false; } }, salvar: criar });
+  const f = formulario(M.nome, ed, () => `${campo('Nome do quadro', 'nome', ed.nome, `placeholder="${esc(M.nome)}"`)}${campoTags(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="criar">Criar quadro</button></div>`, { mudar: { ...mudarTags(ed, () => f), criar: () => { criar(); return false; } }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else criar(); } });
   focar(f.corpo, 'input');
 }
 function ajustarQuadro(id) {
-  const q = quadroDe(A.E, id); const M = MODELOS[q.m]; const ed = clone(q); const livre = !M.mat && !['checkins', 'cv'].includes(q.m); const rot = q.m === 'treino' ? 'Divisões' : M.mat ? 'Quadrantes' : 'Colunas';
-  const salvar = () => {
+  const q = quadroDe(A.E, id); const M = MODELOS[q.m]; const ed = { ...clone(q), tags: [...(q.tags || [])] }; const livre = !M.mat && !['checkins', 'cv'].includes(q.m); const rot = q.m === 'treino' ? 'Divisões' : M.mat ? 'Quadrantes' : 'Colunas';
+  const salvar = () => { juntarTag(ed);
     ed.cols = ed.cols.map((c) => ({ ...c, nome: c.nome.trim() })).filter((c) => c.nome); if (livre && !ed.cols.length) { toast(`Deixe pelo menos ${q.m === 'treino' ? 'uma divisão' : 'uma coluna'}`); ed.cols = clone(q.cols); f.desenhar(); return; }
     if (M.mat) ed.cols = q.cols.map((c, i) => ({ ...c, nome: ed.cols.find((x) => x.id === c.id)?.nome || q.cols[i].nome }));
-    fecharCamada(); alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, area: ed.area, cols: ed.cols }); if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
+    fecharCamada(); alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, tags: ed.tags, cols: ed.cols }); if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
   };
-  const f = formulario('Ajustar quadro', ed, () => `${campo('Nome', 'nome', ed.nome)}${chipsDe('Assunto', areas, ed.area || 'p', 'area')}
+  const f = formulario('Ajustar quadro', ed, () => `${campo('Nome', 'nome', ed.nome)}${campoTags(ed)}
     ${ed.cols.length || livre ? `<div class="gr"><span class="rot">${rot}</span>${ed.cols.map((c, i) => `<div class="li-ed"><input class="inp" data-k="cols.${i}.nome" value="${esc(c.nome)}" aria-label="Nome" autocomplete="off">${livre ? `${i ? `<button type="button" class="ib" data-f="sobe" data-v="${i}" aria-label="Mover para antes">${ic('cima')}</button>` : ''}<button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover">${ic('fechar')}</button>` : ''}</div>`).join('')}${livre ? `<button type="button" class="link" data-f="mais">${ic('mais')} Adicionar</button>` : ''}</div>` : ''}
-    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { salvar, mudar: {
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f),
     ok: () => { salvar(); return false; }, sobe: (i) => { i = +i; [ed.cols[i - 1], ed.cols[i]] = [ed.cols[i], ed.cols[i - 1]]; }, tira: (i) => { ed.cols.splice(+i, 1); },
     mais: () => { const c = { id: uid('c'), nome: '' }; const k = ed.cols.findIndex((x) => x.fim); if (k >= 0) ed.cols.splice(k, 0, c); else ed.cols.push(c); setTimeout(() => f.corpo.querySelector(`[data-k="cols.${ed.cols.indexOf(c)}.nome"]`).focus(), 0); },
     excluir: () => { confirmar('Excluir quadro', `Excluir "${q.nome}" e tudo o que está nele (${contagem(q)}${q.m === 'checkins' || q.m === 'treino' ? ', com o histórico' : ''})?`, 'Excluir quadro').then((s) => { if (!s) return; setTimeout(() => { fecharCamada(); setTimeout(() => { location.hash = 'quadros';
@@ -197,13 +207,13 @@ function verOneDrive(voltar) {
   if (!Nuvem.ativo()) { Nuvem.entrar(false); return; }
   let foi = false; const u = A.sinc.ultimo ? new Date(A.sinc.ultimo) : null;
   const el = abrirCamada(`<div class="hist od"><div><span>Pasta</span><span>${esc(nomePasta(Nuvem.pasta()))}</span></div><div><span>Arquivos</span><span>financas.json e notas.json</span></div>${Nuvem.cfg.usuario ? `<div><span>Conta</span><span>${esc(Nuvem.cfg.usuario)}</span></div>` : ''}${u ? `<div><span>Última vez</span><span>${diaCurto(isoDe(u))} às ${pad2(u.getHours())}:${pad2(u.getMinutes())}</span></div>` : ''}</div>
-    <div class="pe"><button class="btn pri largo" data-p>Mudar pasta</button><button class="btn largo" data-s>Sincronizar agora</button></div>`, { titulo: 'OneDrive', aoFechar: () => { if (voltar && !foi) setTimeout(() => location.assign('../#sync'), 60); } });
+    <div class="pe"><button class="btn pri largo" data-p>Mudar pasta</button><button class="btn largo" data-s>Sincronizar agora</button></div>`, { titulo: 'OneDrive', aoFechar: () => { if (voltar && !foi) setTimeout(() => location.assign('../financas/#sync'), 60); } });
   el.querySelector('[data-p]').onclick = () => { foi = true; fecharCamada(); escolherPasta(voltar); };
   el.querySelector('[data-s]').onclick = () => { fecharCamada(); if (!voltar) sincronizar(); };
 }
 function escolherPasta(voltar) {
   let p = Nuvem.pasta().split('/').slice(0, -1).join('/'); let lista = null; let erro = ''; let ocupado = false; let vez = 0; let aviso = '';
-  const el = abrirCamada('', { titulo: 'Escolher pasta', aoFechar: () => { if (voltar) setTimeout(() => location.assign('../#sync'), 60); } }); const corpo = el.querySelector('.fcorpo');
+  const el = abrirCamada('', { titulo: 'Escolher pasta', aoFechar: () => { if (voltar) setTimeout(() => location.assign('../financas/#sync'), 60); } }); const corpo = el.querySelector('.fcorpo');
   const desenhar = () => {
     const atual = p === Nuvem.pasta();
     corpo.innerHTML = `<div class="onde">${p ? `<button class="ib" data-sobe aria-label="Pasta de cima">${ic('voltar')}</button>` : ''}<b>${esc(nomePasta(p))}</b></div>
@@ -237,7 +247,7 @@ function escolherPasta(voltar) {
 const AC = {
   ...AC_CV,
   fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar, onedrive: () => verOneDrive(false),
-  ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, ajustar: (d) => ajustarQuadro(d.id), area: (d) => { A.area = d.v; try { localStorage.setItem('notas:area', d.v); } catch { /* */ } render(); },
+  ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
   adicionar: (d) => { const q = quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : null }); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
   abrir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (t) abrirCartao({ ...t, c: t.q ? colDe(quadroDe(A.E, t.q), t) : null }); },
   concluir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (!t) return; const ok = !t.ok; if (ok) navigator.vibrate?.(8); alterar((E) => concluir(E, E.itens.find((x) => x.id === d.id), ok), ok ? 'Concluído' : 'Reaberto'); },
@@ -269,13 +279,13 @@ window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
 setInterval(() => { if (!document.hidden && !pilha.length && Nuvem.ativo()) sincronizar(); }, 120000);
 async function iniciar() {
   const est = await BancoLogin.ler('estado'); const tema = est?.config?.tema; if (tema === 'claro' || tema === 'escuro') document.documentElement.dataset.tema = tema; // mesmo tema do Finanças
-  try { A.area = localStorage.getItem('notas:area') || 'tudo'; } catch { /* */ }
+  try { A.tag = localStorage.getItem('notas:tag') || null; } catch { /* */ }
   const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (typeof exemplo === 'function' ? exemplo() : null)); A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
   await Nuvem.carregar(); render();
   if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
   if (location.hash === '#onedrive') { history.replaceState(null, '', '#hoje'); render(); verOneDrive(true); } // veio do Finanças: ao fechar, volta para lá
   if ('serviceWorker' in navigator && location.protocol === 'https:' && typeof exemplo !== 'function') navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
-  else if (Nuvem.configurado() && navigator.onLine && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }
+  else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }
 }
 iniciar();

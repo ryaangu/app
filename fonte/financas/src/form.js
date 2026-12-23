@@ -880,7 +880,7 @@ document.addEventListener('click', async (e) => {
     case 'od-entrar': if (!Nuvem.podeUsar()) { toast('Abra o app pelo endereço da internet para usar o OneDrive'); break; } await Nuvem.entrar(); break;
     case 'od-sinc': await sincronizarNuvem(true); render(); break;
     case 'od-editar': await Nuvem.sair(); render(); break;
-    case 'od-sair': if (await confirmar('Desconectar o OneDrive neste aparelho? Os dados continuam aqui e no arquivo.', 'Desconectar')) { await Nuvem.sair(); A.sinc.estado = 'sem'; Nuvem.cfg = null; await Nuvem.gravarCfg(); render(); } break;
+    case 'od-sair': if (await confirmar('Desconectar o OneDrive neste aparelho? Os dados continuam aqui e no arquivo.', 'Desconectar')) { await Nuvem.sair(); A.sinc.estado = 'sem'; render(); } break;
     case 'arq-existente': try { await Arquivo.escolherExistente(); await sincronizar(true); render(); } catch (er) { if (er.name !== 'AbortError') toast('Não foi possível abrir: ' + er.message); } break;
     case 'arq-novo': try { await Arquivo.criarNovo(); await Arquivo.gravar(A.E); await sincronizar(true); render(); toast('Arquivo criado e sincronizado'); } catch (er) { if (er.name !== 'AbortError') toast('Não foi possível criar: ' + er.message); } break;
     case 'reconectar': await sincronizar(true); render(); break;
@@ -1059,11 +1059,11 @@ async function iniciar() {
   const voltouLogin = await Nuvem.retornoLogin();
   if (Nuvem.configurado()) render();
   if (Nuvem.ativo()) await sincronizarNuvem(false);
-  else if (Nuvem.configurado() && Nuvem.podeUsar() && !voltouLogin && !sessionStorage.getItem('od:tentou')) { try { sessionStorage.setItem('od:tentou', '1'); } catch { /* */ } Nuvem.entrar({ silencioso: true }); return; }
+  else if (Nuvem.configurado() && Nuvem.podeUsar() && !voltouLogin && !Nuvem.cfg.saiu && !sessionStorage.getItem('od:tentou')) { try { sessionStorage.setItem('od:tentou', '1'); } catch { /* */ } Nuvem.entrar({ silencioso: true }); return; }
   else if (Arquivo.suportaGravar && await Arquivo.carregarHandle()) await sincronizar(false);
   else if (!salvo || (!A.E.contas.length && !A.E.lancamentos.length)) boasVindas();
   abrirAtalho();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
 }
 iniciar();
 

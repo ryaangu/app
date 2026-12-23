@@ -2,7 +2,7 @@
 //  Notas: estado, gravação, desfazer e sincronização
 // =====================================================================================
 const Local = criarBanco('notas', 'notas:');
-const A = { E: vazio(), area: 'tudo', busca: '', div: {}, treino: null, sinc: { estado: '', msg: '', ultimo: null, pendente: false } };
+const A = { E: vazio(), tag: null, busca: '', div: {}, treino: null, sinc: { estado: '', msg: '', ultimo: null, pendente: false } };
 Nuvem.arquivo = 'notas';
 
 const fotografar = (E) => { const m = new Map(); for (const c of COLECOES) for (const r of E[c]) m.set(r.id, [c, JSON.stringify(r)]); return m; };

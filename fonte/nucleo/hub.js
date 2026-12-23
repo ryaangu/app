@@ -1,15 +1,3 @@
-// Volta do login do OneDrive pedido por outro módulo: espera o Finanças guardar o login e devolve para o módulo.
-(() => {
-  let volta = null; const q = new URLSearchParams(location.search);
-  try { volta = sessionStorage.getItem('hub:volta'); sessionStorage.removeItem('hub:volta'); } catch { /* */ }
-  if (!volta || !volta.startsWith(location.pathname.replace(/index\.html$/, '')) || !(q.has('code') || q.has('error'))) return;
-  document.documentElement.classList.add('hub-volta');
-  const ini = Date.now();
-  const t = setInterval(() => {
-    if (!location.search) { clearInterval(t); location.replace(volta); } else if (Date.now() - ini > 20000) { clearInterval(t); document.documentElement.classList.remove('hub-volta'); }
-  }, 40);
-})();
-
 // Se a pasta dos dados mudou em outro aparelho, a antiga tem um aviso (hub-pasta.json): passa a usar a nova e reabre.
 (() => {
   const op = (modo, fn) => new Promise((ok, erro) => { const r = indexedDB.open('financas', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => erro(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', modo); const q = fn(tx.objectStore('kv')); tx.oncomplete = () => { r.result.close(); ok(q.result); }; tx.onerror = () => erro(tx.error); }; });

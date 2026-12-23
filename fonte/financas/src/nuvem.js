@@ -18,7 +18,7 @@ const Nuvem = {
   async gravarCfg() { await Banco.gravar('onedrive', this.cfg); },
   ativo() { return !!(this.cfg && this.cfg.clientId && this.cfg.refresh); },
   configurado() { return !!(this.cfg && this.cfg.clientId); },
-  redirect() { return location.origin + location.pathname.replace(/index\.html$/, ''); }, // sempre a pasta: é o endereço cadastrado na Microsoft
+  redirect() { return new URL('../', location.origin + location.pathname).href; }, // a raiz do hub: é o endereço cadastrado na Microsoft; ela troca o código pelos tokens e devolve para cá
   podeUsar() { return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'; },
   urlLogin(autoridade) { return `https://login.microsoftonline.com/${autoridade || 'consumers'}/oauth2/v2.0`; },
   b64url(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
@@ -26,7 +26,7 @@ const Nuvem = {
     const verifier = this.b64url(crypto.getRandomValues(new Uint8Array(48)));
     const challenge = this.b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     const state = this.b64url(crypto.getRandomValues(new Uint8Array(12)));
-    try { sessionStorage.setItem('od:pkce', JSON.stringify({ verifier, state, volta: location.hash || '#saldos', silencioso: !!silencioso })); } catch { /* */ }
+    try { sessionStorage.setItem('od:pkce', JSON.stringify({ verifier, state, volta: location.hash || '#saldos', silencioso: !!silencioso })); sessionStorage.setItem('hub:volta', location.pathname + location.hash); } catch { /* */ }
     const p = new URLSearchParams({ client_id: this.cfg.clientId, response_type: 'code', redirect_uri: this.redirect(), scope: this.ESCOPOS,
       code_challenge: challenge, code_challenge_method: 'S256', state, response_mode: 'query', ...(silencioso ? { prompt: 'none' } : {}) });
     location.assign(`${this.urlLogin(this.cfg.autoridade)}/authorize?${p}`);
@@ -100,7 +100,7 @@ const Nuvem = {
       for (const v of velhos) await this.graph(`/me/drive/items/${v.id}`, { metodo: 'DELETE' });
     } catch { /* limpeza é opcional */ }
   },
-  async sair() { this.cfg = this.cfg ? { clientId: this.cfg.clientId, caminho: this.cfg.caminho, autoridade: this.cfg.autoridade } : null; await this.gravarCfg(); },
+  async sair() { this.cfg = this.cfg ? { clientId: this.cfg.clientId, caminho: this.cfg.caminho, autoridade: this.cfg.autoridade, saiu: true } : null; await this.gravarCfg(); },
 };
 
 /** Sincroniza com o OneDrive: lê, junta, grava (com proteção de eTag) e faz o backup do dia. */

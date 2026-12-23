@@ -3,8 +3,8 @@
 // =====================================================================================
 const VERSAO = 2; // 2: currículo
 const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo'];
-/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, area, ord}
-   quadros: {nome, m (modelo), cols:[{id,nome,fim}], area, ord}
+/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], ord}
+   quadros: {nome, m (modelo), cols:[{id,nome,fim}], tags:[nome], ord}
    habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord}
    checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
    exercicios: {q, c (divisão), nome, series, reps, carga, ord}
@@ -32,6 +32,8 @@ const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], hab
 function normalizar(E) {
   const out = { ...vazio(), ...(E || {}), versao: VERSAO };
   for (const c of COLECOES) out[c] = Array.isArray(E?.[c]) ? E[c].filter((r) => r && r.id) : [];
+  // antes havia só o assunto Pessoal/Trabalho: Trabalho vira tag; Pessoal era o padrão de tudo e não vira nada
+  for (const c of ['itens', 'quadros']) out[c] = out[c].map((r) => { if (Array.isArray(r.tags) && r.area === undefined) return r; const { area, ...x } = r; return { ...x, tags: Array.isArray(r.tags) ? r.tags : area === 't' ? ['Trabalho'] : [] }; });
   out.excluidos = { ...(E?.excluidos || {}) };
   return out;
 }
@@ -69,7 +71,11 @@ const quadroDe = (E, id) => E.quadros.find((q) => q.id === id);
 const colFim = (q) => q && q.cols.find((c) => c.fim);
 /** Coluna em que o cartão aparece (se a dele sumiu, a primeira). */
 const colDe = (q, t) => (q.cols.some((c) => c.id === t.c) ? t.c : q.cols[0]?.id);
-const areaDe = (E, x) => (x.q ? quadroDe(E, x.q)?.area : x.area) || 'p';
+/** Tags do cartão mais as do quadro dele. */
+const tagsDe = (E, x) => [...new Set([...(x.tags || []), ...((x.q && quadroDe(E, x.q)?.tags) || [])])];
+const todasTags = (E) => [...new Set([...E.quadros, ...E.itens].flatMap((x) => x.tags || []))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+/** Troca o nome de uma tag em tudo (novo vazio = remove; nome que já existe = junta as duas). */
+function trocarTag(E, de, para) { for (const x of [...E.itens, ...E.quadros]) if (x.tags?.includes(de)) x.tags = [...new Set(x.tags.map((t) => (t === de ? para : t)).filter(Boolean))]; }
 const ehTarefa = (E, t) => !!t.d || !!t.ok || !!MODELOS[quadroDe(E, t.q)?.m]?.tarefa || !!colFim(quadroDe(E, t.q));
 /** Concluir e a coluna final andam juntos. */
 function concluir(E, t, ok) {
@@ -78,7 +84,7 @@ function concluir(E, t, ok) {
   if (f) { if (ok && t.c !== f.id) { t.c = f.id; t.ord = proxOrd(E.itens.filter((x) => x.q === t.q && x.c === f.id)); } else if (!ok && t.c === f.id) t.c = q.cols.find((c) => !c.fim)?.id || t.c; }
 }
 function moverCartao(E, t, q, c) {
-  const antes = colFim(quadroDe(E, t.q))?.id === t.c && !!t.q; t.q = q || null; t.c = q ? c : null; if (q) delete t.area;
+  const antes = colFim(quadroDe(E, t.q))?.id === t.c && !!t.q; t.q = q || null; t.c = q ? c : null;
   const f = colFim(quadroDe(E, q));
   if (f && c === f.id) { if (!t.ok) { t.ok = true; t.feito = hojeISO(); } } else if (f || antes) { t.ok = false; t.feito = null; }
 }

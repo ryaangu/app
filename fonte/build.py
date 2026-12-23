@@ -4,12 +4,34 @@ Compila o Finanças (sem mudar o fonte dele), põe o seletor por fora, monta o N
 import json, pathlib, re, subprocess, sys, time
 F = pathlib.Path(__file__).resolve().parent; RAIZ = F.parent; N = F / 'nucleo'
 ler = lambda p: (F / p).read_text(encoding='utf-8')
-MODULOS = [('financas', 'Finanças', '', '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>'),
-           ('notas', 'Notas', 'notas/', '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>')]
+MODULOS = [('financas', 'Finanças', 'financas/', 'Saldos, faturas e previsões'), ('notas', 'Notas', 'notas/', 'Cartões, quadros, check-ins e treino')]
+# ícones no mesmo estilo: o do Finanças vem do build dele; Notas e Hub ficam em nucleo/icones
+def icone(i): return (ler('financas/dist/icone.svg') if i == 'financas' else ler(f'nucleo/icones/{i}.svg')).strip()
 
-def seletor(atual, raiz):
-    return '<nav class="hub" aria-label="Módulos">' + ''.join(
-        f'<a href="{(raiz + c) or "./"}"' + (' class="on" aria-current="page"' if i == atual else '') + f'><svg viewBox="0 0 24 24" aria-hidden="true">{ic}</svg>{n}</a>' for i, n, c, ic in MODULOS) + '</nav>'
+def seletor(atual, raiz='../'):
+    svg = lambda i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)
+    return f'<nav class="hub" aria-label="Módulos"><a href="{raiz}" aria-label="Início do Hub">{svg("hub")}</a>' + ''.join(
+        f'<a href="{raiz + c}"' + (' class="on" aria-current="page"' if i == atual else '') + f'>{svg(i)}{n}</a>' for i, n, c, _ in MODULOS) + '</nav>'
+
+def casa():
+    css = '\n'.join(ler(p) for p in ('nucleo/cores.css', 'nucleo/nucleo.css', 'nucleo/hub.css', 'hub/style.css'))
+    mods = json.dumps([{'i': i, 'n': n, 'c': c, 'sub': sub, 'ic': icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)} for i, n, c, sub in MODULOS], ensure_ascii=False)
+    pag = notas(); cab = pag[:pag.index('<style>')].replace('<title>Notas</title>', '<title>Hub</title>').replace('"../', '"')
+    return f'''{cab}<style>
+{css}
+</style>
+</head>
+<body>
+<main id="casa"></main>
+<script>
+const HUB_RAIZ = './'; const ONEDRIVE_PADRAO = {ler('financas/nuvem.json').strip()};
+const MODULOS = {mods};
+{ler('nucleo/nucleo.js')}
+{ler('hub/app.js')}
+</script>
+</body>
+</html>
+'''
 
 def notas(exemplo=False):
     css = '\n'.join(ler(p) for p in ('nucleo/cores.css', 'nucleo/nucleo.css', 'nucleo/hub.css', 'notas/src/style.css'))
@@ -23,7 +45,7 @@ def notas(exemplo=False):
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161D26" media="(prefers-color-scheme: dark)">
 <title>Notas</title>
-{'' if exemplo else '<link rel="icon" type="image/svg+xml" href="../icone.svg"><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icone.svg">'}
+{'' if exemplo else '<link rel="icon" type="image/svg+xml" href="../hub.svg"><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../hub.svg">'}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
@@ -31,12 +53,12 @@ def notas(exemplo=False):
 </style>
 </head>
 <body>
-{seletor('notas', '../')}
+{seletor('notas')}
 <aside class="lateral" id="lateral"></aside>
 <div class="app"><main id="raiz"></main></div>
 <nav class="barra" id="barra" aria-label="Telas"></nav>
 <script>
-const ONEDRIVE_PADRAO = {od};
+const HUB_RAIZ = '../'; const ONEDRIVE_PADRAO = {od};
 {js}
 </script>
 </body>
@@ -47,16 +69,22 @@ def main():
     subprocess.run([sys.executable, str(F / 'financas/build.py')], check=True)
     d = F / 'financas/dist'; fin = (d / 'index.html').read_text(encoding='utf-8')
     assert fin.count('<body>') == 1 and fin.count('</style>\n</head>') == 1
-    fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + ler('nucleo/hub.css') + '</style>\n</head>').replace('<body>', '<body>\n' + seletor('financas', '') + '\n<script>\n' + ler('nucleo/hub.js') + '</script>')
-    (RAIZ / 'index.html').write_text(fin, encoding='utf-8')
-    (RAIZ / 'icone.svg').write_text((d / 'icone.svg').read_text(encoding='utf-8'), encoding='utf-8')
+    fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + ler('nucleo/hub.css') + '</style>\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + '</script>')
+    # o ícone da aba e do app instalado é o do Hub
+    fin, n = re.subn(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="../hub.svg">', fin, count=1); assert n == 1
+    assert fin.count('<link rel="apple-touch-icon" href="icone.svg">') == 1; fin = fin.replace('<link rel="apple-touch-icon" href="icone.svg">', '<link rel="apple-touch-icon" href="../hub.svg">').replace('<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="../manifest.webmanifest">')
+    (RAIZ / 'financas').mkdir(exist_ok=True); (RAIZ / 'financas/index.html').write_text(fin, encoding='utf-8')
+    (RAIZ / 'index.html').write_text(casa(), encoding='utf-8')
+    (RAIZ / 'hub.svg').write_text(icone('hub'), encoding='utf-8')
     m = json.loads((d / 'manifest.webmanifest').read_text(encoding='utf-8'))
-    m.update(name='Hub', short_name='Hub'); m['shortcuts'].insert(2, {'name': 'Nova nota', 'short_name': 'Nota', 'url': './notas/#novo'})
+    m.update(name='Hub', short_name='Hub'); m['icons'][0]['src'] = 'hub.svg'
+    for x in m['shortcuts']: x['url'] = x['url'].replace('./', './financas/', 1)
+    m['shortcuts'].insert(2, {'name': 'Nova nota', 'short_name': 'Nota', 'url': './notas/#novo'})
     (RAIZ / 'manifest.webmanifest').write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding='utf-8')
     (RAIZ / 'sw.js').write_text(ler('nucleo/sw.js').replace('__VERSAO__', time.strftime('%Y%m%d%H%M%S')), encoding='utf-8')
     (RAIZ / 'notas').mkdir(exist_ok=True); (RAIZ / 'notas/index.html').write_text(notas(), encoding='utf-8')
     print('hub pronto')
 
 if __name__ == '__main__':
-    if len(sys.argv) == 3 and sys.argv[1] == '--exemplo': pathlib.Path(sys.argv[2]).write_text(notas(True).replace('href="../"', 'href="#hoje"').replace('href="../notas/"', 'href="#hoje"').replace('<title>Notas</title>', '<title>Notas (prévia)</title><meta name="claude:search" content="Prévia do módulo Notas do hub: cartões, to-dos, quadros Kanban e SWOT, check-ins com ícones e treino com evolução de cargas, com dados de exemplo.">'), encoding='utf-8')
+    if len(sys.argv) == 3 and sys.argv[1] == '--exemplo': pathlib.Path(sys.argv[2]).write_text(notas(True).replace('href="../"', 'href="#hoje"').replace('href="../financas/"', 'href="#hoje"').replace('href="../notas/"', 'href="#hoje"').replace('<title>Notas</title>', '<title>Notas (prévia)</title><meta name="claude:search" content="Prévia do módulo Notas do hub: cartões, to-dos, quadros Kanban e SWOT, check-ins com ícones e treino com evolução de cargas, com dados de exemplo.">'), encoding='utf-8')
     else: main()

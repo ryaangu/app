@@ -37,3 +37,4 @@
 @media (min-width: 1000px) { .folha.larga:has(.pags) { max-width: 760px; } }
 .cvw > .chips { padding: 12px 12px 4px; }
 @media (min-width: 1000px) { .cvw { max-width: 860px; } .cvw > .chips { padding: 14px 24px 4px; } .cvw > .mg { margin: 8px 24px 14px; width: calc(100% - 48px) !important; } }
+.tag { color: var(--pri); font-weight: 600; } .chip .ic { width: 15px; height: 15px; vertical-align: -2px; } .inp.nova-tag { width: 170px; min-height: 40px; font-size: 16px; } .filtro .ib { height: 40px; width: 40px; }

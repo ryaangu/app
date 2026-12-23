@@ -1,0 +1,9 @@
+/* Casa do hub */
+#casa { max-width: 560px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) 16px 32px; }
+.perfil { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+.foto { width: 56px; height: 56px; border-radius: 50%; flex: none; overflow: hidden; display: grid; place-items: center; background: var(--pri-suave); color: var(--pri); font: 650 20px var(--fonte-disp); } .foto img { width: 100%; height: 100%; object-fit: cover; } .foto .ic { width: 26px; height: 26px; }
+.quem { flex: 1; min-width: 0; } .quem h1 { margin: 0; font: 650 22px/1.2 var(--fonte-disp); letter-spacing: -.01em; overflow-wrap: anywhere; } .quem p { margin: 3px 0 0; color: var(--txt2); font-size: 13.5px; overflow-wrap: anywhere; }
+.mods { display: grid; gap: 12px; }
+.mod { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--sup); border: 1px solid var(--linha); border-radius: 14px; box-shadow: var(--sombra); color: var(--txt); text-decoration: none; } .mod:hover { border-color: var(--borda2); background: var(--sup2); }
+.mod > svg:first-child { width: 56px; height: 56px; flex: none; } .mod span { flex: 1; min-width: 0; } .mod b { display: block; font: 650 17.5px var(--fonte-disp); } .mod small { color: var(--txt2); font-size: 13.5px; } .mod .ic { color: var(--mut); }
+@media (min-width: 1000px) { #casa { max-width: 760px; padding-top: 14vh; } .mods { grid-template-columns: 1fr 1fr; } .toast { left: 50% !important; } }
