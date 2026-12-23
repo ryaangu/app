@@ -519,7 +519,7 @@ function telaSync() {
     ? `<p class="txt">Disponível quando o app é aberto pelo endereço da internet (GitHub Pages) — aberto direto do disco o login da Microsoft não funciona. Neste computador, use o arquivo abaixo.</p>`
     : Nuvem.ativo()
       ? `<div class="lista"><div class="item">${ic('sync')}<span class="tx"><b>${esc(od.usuario || 'OneDrive conectado')}</b><small>${esc(od.caminho)} · sincroniza sozinho ao abrir, ao alterar e a cada 3 minutos</small></span></div></div>
-        <div class="acoes"><button class="btn pri" data-a="od-sinc">Sincronizar agora</button>${typeof ONEDRIVE_PADRAO !== 'undefined' && ONEDRIVE_PADRAO?.clientId === od.clientId ? '<a class="btn" href="../notas/#onedrive">Mudar pasta</a>' : '<button class="btn" data-a="od-editar">Alterar</button>'}<button class="btn perigo" data-a="od-sair">Desconectar</button></div>`
+        <div class="acoes"><button class="btn pri" data-a="od-sinc">Sincronizar agora</button>${typeof ONEDRIVE_PADRAO !== 'undefined' && ONEDRIVE_PADRAO?.clientId === od.clientId ? '<a class="btn" href="../config/#pasta">Mudar pasta</a>' : '<button class="btn" data-a="od-editar">Alterar</button>'}<button class="btn perigo" data-a="od-sair">Desconectar</button></div>`
       : od.clientId && typeof ONEDRIVE_PADRAO !== 'undefined' && ONEDRIVE_PADRAO?.clientId === od.clientId
         ? `<p class="txt">Entre uma vez com sua conta Microsoft e o app passa a ler e gravar o <b>${esc(od.caminho)}</b> sozinho, neste aparelho e nos outros.</p><div class="acoes"><button class="btn pri" data-a="od-entrar">${ic('sync')} Entrar no OneDrive</button></div>`
       : `<form data-form="onedrive" class="fs">

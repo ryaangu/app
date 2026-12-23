@@ -13,7 +13,7 @@ function render() {
     <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>
     <h2 class="sec">Conta e dados</h2><div class="lista">
       <div class="item sozinho"><span class="bol">${ic('pessoa')}</span><span class="tx"><b>${on ? esc(p?.nome || 'OneDrive conectado') : 'Sem conta neste aparelho'}</b><small>${on ? esc(Nuvem.cfg.usuario || '') : 'Entre para sincronizar seus aparelhos'}</small></span>${on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</div>
-      ${on ? ir('../notas/#onedrive-config', `<span class="bol">${ic('pasta')}</span>`, 'Pasta dos dados', pasta ? pasta.split('/').join(' › ') : 'Raiz do OneDrive') : ''}</div>
+      ${on ? `<button class="item sozinho" data-a="pasta"><span class="bol">${ic('pasta')}</span><span class="tx"><b>Pasta dos dados</b><small>${esc(nomePasta(pasta))}</small></span>${ic('dir')}</button>` : ''}</div>
     <h2 class="sec">Só de um módulo</h2><div class="lista">${ir('../financas/#config', MODULOS.find((m) => m.i === 'financas').ic, 'Finanças', 'Salário, previsões, respiro e socorro')}</div>
     <h2 class="sec">Aplicativo</h2><div class="lista"><div class="item sozinho"><span class="bol">${ic('sync')}</span><span class="tx"><b>Versão de ${VERSAO_HUB}</b><small>Atualiza sozinho ao trocar de tela</small></span><button class="btn" data-a="atualizar" ${C.procurando ? 'disabled' : ''}>${C.procurando ? 'Procurando…' : 'Atualizar agora'}</button></div></div>`;
 }
@@ -28,14 +28,14 @@ async function atualizar() {
 }
 const AC = {
   mudar: (d) => { Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
-  entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, fechar: () => fecharCamada(),
+  entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, pasta: () => escolherPasta({ pronto: () => { render(); Ajustes.sincronizar(true); } }), fechar: () => fecharCamada(),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) AC[b.dataset.a]?.(b.dataset); });
 document.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!e.target.closest('.veu, .toast')) menuHub(MODULOS.filter((m) => m.i !== 'config').map((m) => [`Abrir ${m.n}`, IC.dir, () => location.assign('../' + m.c)]), e.clientX, e.clientY); });
-window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (pilha.length) fecharCamada(true); });
+window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } });
 window.addEventListener('hub:ajustes', render);
 (async () => {
   render(); await Nuvem.carregar(); C.perfil = (await BancoLogin.ler('perfil')) || null; render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
-  if (Nuvem.ativo() && navigator.onLine) { try { await Nuvem.acesso(); Ajustes.sincronizar(true); } catch { render(); } }
+  if (Nuvem.ativo() && navigator.onLine) { try { await Nuvem.acesso(); Ajustes.sincronizar(true); if (await Nuvem.seguirPasta()) render(); if (location.hash === '#pasta') { history.replaceState(null, '', location.pathname); AC.pasta(); } } catch { render(); } }
 })();

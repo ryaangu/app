@@ -44,6 +44,7 @@ const HUB_RAIZ = '{raiz or './'}'; const VERSAO_HUB = '{time.strftime('%d/%m às
 const MODULOS = {mods};
 {'' if nome == 'config' else ler('nucleo/proprio.js')}
 {ler('nucleo/nucleo.js')}
+{ler('nucleo/pasta.js') if nome == 'config' else ''}
 {ler(f'{nome}/app.js')}
 </script>
 </body>
@@ -52,7 +53,7 @@ const MODULOS = {mods};
 
 def notas(exemplo=False):
     css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler('notas/src/style.css')])
-    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/telas.js', 'notas/src/pdf.js', 'notas/src/cv.js', *(['notas/exemplo.js'] if exemplo else []), 'notas/src/acoes.js', 'notas/src/menu.js'))
+    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/telas.js', 'notas/src/pdf.js', 'notas/src/cv.js', *(['notas/exemplo.js'] if exemplo else []), 'notas/src/acoes.js', 'notas/src/menu.js'))
     od = 'null' if exemplo else ler('financas/nuvem.json').strip()
     return f'''<!doctype html>
 <html lang="pt-BR">

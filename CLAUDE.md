@@ -20,7 +20,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Tags livres em cartões e quadros (`tags: [nome]`); o cartão herda as do quadro no filtro. Substituíram o assunto Pessoal/Trabalho (`area`), convertido em `normalizar`.
 - Login único, guardado no banco `financas`, chave `onedrive` (nome e foto em `perfil`). O retorno do login é sempre a raiz: `hub/app.js` troca o código pelos tokens e devolve para o módulo que pediu (`hub:volta`). `saiu: true` impede a entrada automática depois de sair.
 - Endereços antigos do Finanças na raiz (`#saldos`, `#novo=...`) são levados para `financas/`.
-- Pasta dos dados: o dono escolhe em Notas (toque na linha do OneDrive) ou no Finanças (Dados e sincronização, Mudar pasta). Os arquivos são copiados, a pasta antiga fica com `hub-pasta.json` apontando para a nova, e os outros aparelhos seguem o aviso (`Nuvem.seguirPasta` no núcleo e `hub.js` no Finanças). Aparelho novo começa na pasta de `nuvem.json` e segue o aviso.
+- Pasta dos dados: o dono escolhe em Configurações (`nucleo/pasta.js`; a mesma janela abre no Notas, e o Finanças leva a `config/#pasta`). Os arquivos são copiados, a pasta antiga fica com `hub-pasta.json` apontando para a nova, e os outros aparelhos seguem o aviso (`Nuvem.seguirPasta` no núcleo e `hub.js` no Finanças). Aparelho novo começa na pasta de `nuvem.json` e segue o aviso.
 - Ao mudar o formato do `notas.json` de modo incompatível, subir `VERSAO` em `dados.js`: versões antigas param de gravar em vez de estragar o arquivo.
 
 ## Cuidados
