@@ -4,14 +4,16 @@ Compila o Finanças (sem mudar o fonte dele), põe o seletor por fora, monta o N
 import json, pathlib, re, subprocess, sys, time
 F = pathlib.Path(__file__).resolve().parent; RAIZ = F.parent; N = F / 'nucleo'
 ler = lambda p: (F / p).read_text(encoding='utf-8')
-MODULOS = [('financas', 'Finanças', 'financas/', 'Saldos, faturas e previsões'), ('notas', 'Notas', 'notas/', 'Cartões, quadros, check-ins e treino')]
+MODULOS = [('financas', 'Finanças', 'financas/', 'Saldos, faturas e previsões'), ('notas', 'Notas', 'notas/', 'Cartões, quadros e check-ins')]
 # ícones no mesmo estilo: o do Finanças vem do build dele; Notas e Hub ficam em nucleo/icones
 def icone(i): return (ler('financas/dist/icone.svg') if i == 'financas' else ler(f'nucleo/icones/{i}.svg')).strip()
 
 def seletor(atual, raiz='../'):
     svg = lambda i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)
-    return f'<nav class="hub" aria-label="Módulos"><a href="{raiz}" aria-label="Início do Hub">{svg("hub")}</a>' + ''.join(
-        f'<a href="{raiz + c}"' + (' class="on" aria-current="page"' if i == atual else '') + f'>{svg(i)}{n}</a>' for i, n, c, _ in MODULOS) + '</nav>'
+    nome = next(n for i, n, *_ in MODULOS if i == atual)
+    linha = lambda i, n, c, sub: f'<a href="{raiz + c}"' + (' class="on" aria-current="page"' if i == atual else '') + f'>{svg(i)}<span><b>{n}</b><small>{sub}</small></span></a>'
+    return (f'<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="{nome}: trocar de módulo">{svg("hub")}<span>{nome}</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck">'
+        + linha('hub', 'Início', '', 'Sua conta e os módulos') + ''.join(linha(*m) for m in MODULOS) + '</div></nav>\n<script>\n' + ler('nucleo/seletor.js') + '</script>')
 
 def casa():
     css = '\n'.join(ler(p) for p in ('nucleo/cores.css', 'nucleo/nucleo.css', 'nucleo/hub.css', 'hub/style.css'))

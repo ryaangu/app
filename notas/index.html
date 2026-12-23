@@ -88,25 +88,30 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 .onde { display: flex; align-items: center; min-height: 44px; } .onde .ib { margin-left: -12px; } .onde b { overflow-wrap: anywhere; }
 .pastas { border: 1px solid var(--linha); border-radius: var(--raio); overflow: auto; max-height: 46dvh; } .pastas .item > .ic:first-child { width: 20px; height: 20px; color: var(--pri); } .btn:disabled, .link:disabled { opacity: .5; }
 
-/* Seletor de módulos: fica por fora de cada módulo */
-.hub { display: flex; gap: 6px; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: var(--sup); border-bottom: 1px solid var(--linha); }
-.hub a { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 13px; border-radius: 10px; color: var(--txt2); text-decoration: none; font-weight: 650; font-size: 14.5px; }
-.hub a:hover { background: var(--sup2); }
-.hub a.on { background: var(--pri-suave); color: var(--pri); }
-.hub svg { width: 24px; height: 24px; flex: none; }
+/* Seletor de módulos: fica por fora de cada módulo. O botão mostra onde você está; o deck abre embaixo dele. */
+.hub { position: relative; z-index: 45; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: var(--sup); border-bottom: 1px solid var(--linha); view-transition-name: hub; }
+.hub svg { flex: none; }
+.hub-b { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 6px; border: 0; border-radius: 10px; background: none; color: var(--txt); font: 650 17px var(--fonte-disp); cursor: pointer; }
+.hub-b:hover, .aberto .hub-b { background: var(--sup2); }
+.hub-b svg:first-child { width: 30px; height: 30px; }
+.hub-b .seta { width: 16px; height: 16px; fill: none; stroke: var(--mut); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .16s; } .aberto .hub-b .seta { transform: rotate(180deg); }
+.hub-deck { position: absolute; top: 100%; left: 8px; width: 264px; max-width: calc(100vw - 16px); padding: 6px; background: var(--sup); border: 1px solid var(--borda2); border-radius: 14px; box-shadow: var(--sombra-forte); visibility: hidden; opacity: 0; transform: translateY(-4px); transition: opacity .13s, transform .13s, visibility 0s .13s; }
+.aberto .hub-deck { visibility: visible; opacity: 1; transform: none; transition: opacity .13s, transform .13s; }
+.hub-deck::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; } /* ponte: o mouse não perde o deck no caminho */
+.hub-deck a { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 10px; color: var(--txt); text-decoration: none; transform: translateY(-10px); transition: transform .2s cubic-bezier(.2, .8, .3, 1); }
+.hub-deck a:nth-child(2) { transform: translateY(-34px); } .hub-deck a:nth-child(n+3) { transform: translateY(-58px); } .aberto .hub-deck a { transform: none; } /* as camadas se abrem */
+.hub-deck a:hover { background: var(--sup2); } .hub-deck a.on { background: var(--pri-suave); }
+.hub-deck svg { width: 38px; height: 38px; } .hub-deck b { display: block; font-weight: 650; font-size: 14.5px; } .hub-deck a.on b { color: var(--pri); } .hub-deck small { display: block; color: var(--txt2); font-size: 12.5px; line-height: 1.35; }
 @media (min-width: 900px) { .hub { max-width: 760px; } }
 @media (min-width: 1000px) {
-  .hub { position: fixed; top: 0; left: 0; width: 247px; height: 62px; z-index: 31; padding: 8px 10px; align-items: center; }
-  .hub { gap: 2px; }
-  .hub a { gap: 6px; padding: 0 7px; font-size: 14px; }
+  .hub { position: fixed; top: 0; left: 0; width: 247px; height: 62px; padding: 8px 10px; }
   .lateral { padding-top: 78px !important; }
   .lateral .marca { display: none !important; }
 }
-/* troca de módulo sem apagar a tela: a página antiga some aos poucos e o seletor fica parado */
+/* troca de módulo sem apagar a tela: a página antiga some aos poucos */
 @view-transition { navigation: auto; }
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .16s; }
-.hub { view-transition-name: hub; }
-@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } .hub-deck, .hub-deck a, .hub-b .seta { transition: none !important; } }
 
 /* check-ins */
 .habs { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; padding: 0 12px 12px; }
@@ -152,7 +157,27 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 </style>
 </head>
 <body>
-<nav class="hub" aria-label="Módulos"><a href="../" aria-label="Início do Hub"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg></a><a href="../financas/"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="132" y="118" width="232" height="120" rx="30" fill="#7F92BC" transform="rotate(-9 248 178)"/><rect x="92" y="164" width="328" height="236" rx="44" fill="#C8D2E8"/><rect x="92" y="164" width="328" height="56" rx="28" fill="#AEBBDA"/><rect x="300" y="248" width="120" height="84" rx="28" fill="#8C9DC6"/><circle cx="342" cy="290" r="13" fill="#3B4C72"/></svg>Finanças</a><a href="../notas/" class="on" aria-current="page"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="136" y="104" width="232" height="296" rx="40" fill="#7F92BC" transform="rotate(-9 252 252)"/><path d="M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z" fill="#C8D2E8"/><path d="M312 108L408 204H340A28 28 0 0 1 312 176Z" fill="#8C9DC6"/><rect x="184" y="250" width="176" height="30" rx="15" fill="#3B4C72"/><rect x="184" y="322" width="112" height="30" rx="15" fill="#3B4C72"/></svg>Notas</a></nav>
+<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="Notas: trocar de módulo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg><span>Notas</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck"><a href="../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg><span><b>Início</b><small>Sua conta e os módulos</small></span></a><a href="../financas/"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="132" y="118" width="232" height="120" rx="30" fill="#7F92BC" transform="rotate(-9 248 178)"/><rect x="92" y="164" width="328" height="236" rx="44" fill="#C8D2E8"/><rect x="92" y="164" width="328" height="56" rx="28" fill="#AEBBDA"/><rect x="300" y="248" width="120" height="84" rx="28" fill="#8C9DC6"/><circle cx="342" cy="290" r="13" fill="#3B4C72"/></svg><span><b>Finanças</b><small>Saldos, faturas e previsões</small></span></a><a href="../notas/" class="on" aria-current="page"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="136" y="104" width="232" height="296" rx="40" fill="#7F92BC" transform="rotate(-9 252 252)"/><path d="M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z" fill="#C8D2E8"/><path d="M312 108L408 204H340A28 28 0 0 1 312 176Z" fill="#8C9DC6"/><rect x="184" y="250" width="176" height="30" rx="15" fill="#3B4C72"/><rect x="184" y="322" width="112" height="30" rx="15" fill="#3B4C72"/></svg><span><b>Notas</b><small>Cartões, quadros e check-ins</small></span></a></div></nav>
+<script>
+// Deck de módulos: abre ao passar o mouse; no toque e no teclado, ao acionar o botão.
+(() => {
+  const nav = document.querySelector('.hub'); const b = nav.querySelector('.hub-b'); const itens = [...nav.querySelectorAll('.hub-deck a')]; let t = null;
+  const abrir = (sim) => { clearTimeout(t); nav.classList.toggle('aberto', sim); b.setAttribute('aria-expanded', String(sim)); };
+  const aberto = () => nav.classList.contains('aberto');
+  nav.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { clearTimeout(t); t = setTimeout(() => abrir(true), 60); } });
+  nav.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { clearTimeout(t); t = setTimeout(() => abrir(false), 220); } });
+  let tipo = ''; b.addEventListener('pointerdown', (e) => { tipo = e.pointerType; });
+  b.addEventListener('click', (e) => { e.stopPropagation(); abrir(tipo === 'mouse' && e.detail ? true : !aberto()); tipo = ''; });
+  document.addEventListener('pointerdown', (e) => { if (aberto() && !nav.contains(e.target)) abrir(false); }, true);
+  nav.addEventListener('focusout', (e) => { if (e.relatedTarget && !nav.contains(e.relatedTarget)) abrir(false); });
+  nav.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && aberto()) { e.stopPropagation(); abrir(false); b.focus(); }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); e.stopPropagation();
+    const i = itens.indexOf(document.activeElement); abrir(true); itens[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + itens.length) % itens.length].focus();
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) abrir(false); });
+})();
+</script>
 <aside class="lateral" id="lateral"></aside>
 <div class="app"><main id="raiz"></main></div>
 <nav class="barra" id="barra" aria-label="Telas"></nav>
