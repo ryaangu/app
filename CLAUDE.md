@@ -4,20 +4,23 @@ Repositório PÚBLICO, publicado no GitHub Pages em https://ryaangu.github.io/ap
 Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Responder ao dono em português.
 
 ## O que existe
-- Raiz: app Finanças já compilado (`index.html`, `sw.js`, `manifest.webmanifest`, `icone.svg`). Não editar à mão.
-- `fonte/financas/`: código-fonte. `python3 build.py` gera `dist/`; copiar os 4 arquivos de `dist/` para a raiz e dar push publica.
-  - `src/core.js` motor de cálculo; `nuvem.js` OneDrive (OAuth PKCE + Microsoft Graph); `app.js` estado, ícones, componentes; `telas.js` telas; `form.js` formulários, ações e gestos; `style.css`.
-  - `nuvem.json`: ID do aplicativo na Microsoft (público, não é segredo).
+- **Publicado (não editar à mão, sai do build):** raiz = Finanças com o seletor (`index.html`), `notas/index.html`, `sw.js`, `manifest.webmanifest` (nome do app: Hub), `icone.svg`.
+- `python3 fonte/build.py` monta tudo e grava na raiz; dar push publica. `python3 fonte/build.py --exemplo ARQUIVO` gera uma prévia do Notas com dados inventados.
+- `fonte/financas/`: código do Finanças (`core.js` cálculo; `nuvem.js` OneDrive; `app.js` estado e componentes; `telas.js`; `form.js`; `style.css`). `nuvem.json`: ID do aplicativo na Microsoft (público, não é segredo).
+- `fonte/nucleo/`: base dos módulos novos (`nucleo.js` datas, ícones, janelas, calendário, OneDrive; `nucleo.css`, `cores.css`), o seletor (`hub.css`, `hub.js`) e o `sw.js`. O Finanças não usa o núcleo: tem a própria cópia.
+- `fonte/notas/`: módulo Notas (`dados.js` dados e regras sem tela; `app.js` estado, desfazer, sincronização; `telas.js`; `acoes.js` formulários e cliques; `style.css`).
 
-## Hub (a construir)
-- Mesmo app, módulos separados por dentro: Finanças, e depois check-ins/hábitos, treinos, to-dos. Seletor de módulo no topo; não misturar com a tela de Saldos.
-- Núcleo comum (visual, componentes, sincronização) separado do módulo de finanças.
-- Um arquivo de dados por módulo: `financas.json` continua só de finanças; a rotina vai para outro arquivo (ex.: `rotina.json`).
-- Só alterar o módulo Finanças quando o dono pedir isso claramente.
+## Hub
+- O seletor é posto por fora, no build. Só alterar `fonte/financas/` quando o dono pedir isso claramente.
+- Cada módulo é uma página do mesmo app, com banco local e arquivo próprios no OneDrive: `financas.json` e `notas.json` (mesma pasta; cópias diárias em `backups/`).
+- Notas: tudo é cartão; com data aparece em Hoje. Modelos de quadro: Kanban, check-ins, treino, SWOT, Eisenhower, retrospectiva e em branco. Check-ins e treino ficam dentro do Notas, não são módulos separados.
+- Assunto Pessoal/Trabalho: do quadro, ou da nota quando ela não tem quadro.
+- Login único: o Notas lê e renova o login guardado pelo Finanças (banco `financas`, chave `onedrive`). O login pedido no Notas volta pela raiz e o `hub.js` devolve para o Notas.
+- Ao mudar o formato do `notas.json` de modo incompatível, subir `VERSAO` em `dados.js`: versões antigas param de gravar em vez de estragar o arquivo.
 
 ## Cuidados
 - O endereço de retorno cadastrado na Microsoft é `https://ryaangu.github.io/app/`, com a barra. Mudar o endereço quebra o login até cadastrar o novo.
-- Os dados locais ficam no IndexedDB do navegador; não renomear o banco sem migrar.
+- Os dados locais ficam no IndexedDB do navegador (`financas` e `notas`); não renomear os bancos sem migrar.
 - Registros têm `upd`; exclusões viram marcas em `excluidos`; `juntar` fica com a versão mais recente. Não sobrescrever o arquivo da nuvem sem juntar.
 - Uso principal da rotina é no celular (Android); PC também.
 

@@ -1,0 +1,24 @@
+/* Cores e medidas do app (as mesmas do Finanças) */
+:root {
+  --bg: #EEF1F6; --sup: #FFFFFF; --sup2: #F3F5F9; --linha: #DFE3EB; --borda2: #CDD3DE; --txt: #18202C; --txt2: #5C6779; --mut: #7D879A;
+  --pri: #2F55D4; --pri-txt: #FFFFFF; --pri-suave: #E7ECFB; --foco: #2F55D4;
+  --t-entrada: #16834A; --t-saida: #E08A1E; --t-diario: #D64F6F; --t-economia: #12A39A; --t-cartao: #7A5CD6; --t-neutro: #5C6779;
+  --pos: #16834A; --neg: #C4402F; --pos-bg: rgba(22,131,74,.11); --neg-bg: rgba(196,64,47,.10); --aviso: #A86A06; --aviso-bg: rgba(200,140,10,.15);
+  --raio: 10px; --sombra: 0 1px 2px rgba(20,30,50,.06), 0 2px 10px rgba(20,30,50,.05); --sombra-forte: 0 12px 32px rgba(20,30,50,.18);
+  --barra: 62px; --topo: 56px; --fonte: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --fonte-disp: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) {
+  --bg: #0E131A; --sup: #161D26; --sup2: #1C2430; --linha: #28313D; --borda2: #343E4C; --txt: #E5EAF1; --txt2: #A1A9BA; --mut: #7D879A;
+  --pri: #7F9CFF; --pri-txt: #0E131A; --pri-suave: #1E2846; --foco: #7F9CFF;
+  --t-entrada: #3FBF78; --t-saida: #F0A040; --t-diario: #EE7A96; --t-economia: #2FC4B8; --t-cartao: #A08BEF; --t-neutro: #A1A9BA;
+  --pos: #3FBF78; --neg: #EF6B5A; --pos-bg: rgba(63,191,120,.15); --neg-bg: rgba(239,107,90,.15); --aviso: #E7B04A; --aviso-bg: rgba(231,176,74,.16);
+  --sombra: 0 1px 2px rgba(0,0,0,.45); --sombra-forte: 0 12px 32px rgba(0,0,0,.55); color-scheme: dark;
+} }
+:root[data-tema="escuro"] {
+  --bg: #0E131A; --sup: #161D26; --sup2: #1C2430; --linha: #28313D; --borda2: #343E4C; --txt: #E5EAF1; --txt2: #A1A9BA; --mut: #7D879A;
+  --pri: #7F9CFF; --pri-txt: #0E131A; --pri-suave: #1E2846; --foco: #7F9CFF;
+  --t-entrada: #3FBF78; --t-saida: #F0A040; --t-diario: #EE7A96; --t-economia: #2FC4B8; --t-cartao: #A08BEF; --t-neutro: #A1A9BA;
+  --pos: #3FBF78; --neg: #EF6B5A; --pos-bg: rgba(63,191,120,.15); --neg-bg: rgba(239,107,90,.15); --aviso: #E7B04A; --aviso-bg: rgba(231,176,74,.16);
+  --sombra: 0 1px 2px rgba(0,0,0,.45); --sombra-forte: 0 12px 32px rgba(0,0,0,.55); color-scheme: dark;
+}

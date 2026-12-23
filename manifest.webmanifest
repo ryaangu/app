@@ -1,6 +1,6 @@
 {
- "name": "Finanças",
- "short_name": "Finanças",
+ "name": "Hub",
+ "short_name": "Hub",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
@@ -25,6 +25,11 @@
    "name": "Gasto no cartão",
    "short_name": "Cartão",
    "url": "./#novo=cartao"
+  },
+  {
+   "name": "Nova nota",
+   "short_name": "Nota",
+   "url": "./notas/#novo"
   },
   {
    "name": "Nova entrada",

@@ -1,0 +1,79 @@
+// =====================================================================================
+//  Notas: estado, gravação, desfazer e sincronização
+// =====================================================================================
+const Local = criarBanco('notas', 'notas:');
+const A = { E: vazio(), area: 'tudo', busca: '', div: {}, treino: null, sinc: { estado: '', msg: '', ultimo: null, pendente: false } };
+Nuvem.arquivo = 'notas';
+
+const fotografar = (E) => { const m = new Map(); for (const c of COLECOES) for (const r of E[c]) m.set(r.id, [c, JSON.stringify(r)]); return m; };
+let fila = Promise.resolve();
+const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)));
+/** Muda o estado com fn(E): marca sozinho o que mudou (upd), o que saiu (excluidos) e guarda como desfazer. */
+function alterar(fn, msg, { semDesenhar, semDesfazer } = {}) {
+  const antes = fotografar(A.E); fn(A.E); const dif = marcar(antes);
+  if (!dif.length) { if (!semDesenhar) render(); return; }
+  gravarLocal(); pendente();
+  if (!semDesenhar) render();
+  if (msg) toast(msg, semDesfazer ? null : () => desfazer(dif));
+}
+function marcar(antes) {
+  const t = agoraISO(); const dif = []; const vistos = new Set();
+  const depoisDe = (u) => (u && u >= t ? new Date(Date.parse(u) + 1).toISOString() : t); // relógio atrasado não perde para a versão antiga
+  for (const c of COLECOES) for (const r of A.E[c]) {
+    vistos.add(r.id); const x = antes.get(r.id); if (x && x[1] === JSON.stringify(r)) continue;
+    dif.push([c, r.id, x ? x[1] : null]); r.upd = depoisDe(x ? JSON.parse(x[1]).upd : A.E.excluidos[r.id]); if (!r.criado) r.criado = t; delete A.E.excluidos[r.id];
+  }
+  for (const [id, [c, j]] of antes) if (!vistos.has(id)) { dif.push([c, id, j]); A.E.excluidos[id] = depoisDe(JSON.parse(j).upd); }
+  if (dif.length) A.E.atualizado = t;
+  return dif;
+}
+function desfazer(dif) {
+  alterar((E) => { for (const [c, id, j] of dif) { E[c] = E[c].filter((r) => r.id !== id); if (j) E[c].push(JSON.parse(j)); } }, 'Desfeito', { semDesfazer: true });
+}
+
+// ------------------------------------------------------------------ sincronização
+let timerSinc = null; let emCurso = false; let deNovo = false;
+function pendente() { A.sinc.pendente = true; Local.gravar('pendente', true); clearTimeout(timerSinc); if (Nuvem.ativo()) timerSinc = setTimeout(sincronizar, 1500); desenharSinc(); }
+async function sincronizar() {
+  if (!Nuvem.ativo()) { if (Nuvem.configurado()) A.sinc.estado = 'entrar'; desenharSinc(); return; }
+  if (emCurso) { deNovo = true; return; }
+  emCurso = true; A.sinc.estado = 'trab'; desenharSinc();
+  try {
+    for (let i = 0; ; i++) {
+      if (i === 4) throw new Error('outro aparelho está gravando ao mesmo tempo');
+      const { dados, eTag } = await Nuvem.ler();
+      if (dados && dados.app !== 'notas') throw new Error('o notas.json do OneDrive não é deste app; nada foi gravado');
+      if (dados && dados.versao > VERSAO) throw new Error('o arquivo é de uma versão mais nova do app; feche e abra de novo');
+      const remoto = dados ? normalizar(dados) : null; const antes = assinatura(A.E);
+      if (remoto) {
+        const copias = copiasDeConflito(A.E, remoto, A.sinc.ultimo); A.E = juntar(A.E, remoto);
+        for (const c of copias) if (!A.E.itens.some((x) => x.id === c.id) && !A.E.excluidos[c.id]) A.E.itens.push({ ...c, upd: agoraISO() });
+        if (copias.length) toast('O mesmo cartão mudou em dois aparelhos: guardei as duas versões');
+      }
+      const enviado = assinatura(A.E);
+      if (enviado !== antes) { await gravarLocal(); if (!pilha.length) render(); else A.redesenhar = true; }
+      let tag = eTag;
+      if (!remoto || assinatura(remoto) !== enviado) { tag = await Nuvem.gravar(A.E, eTag); if (tag === 'conflito') continue; }
+      if (assinatura(A.E) !== enviado) deNovo = true; else { A.sinc.pendente = false; Local.gravar('pendente', false); }
+      A.sinc.ultimo = agoraISO(); await Local.gravar('ultimaSinc', A.sinc.ultimo); A.sinc.estado = 'ok';
+      if ((await Local.ler('ultimoBackup')) !== hojeISO()) Nuvem.backup(A.E).then((ok) => ok && Local.gravar('ultimoBackup', hojeISO())).catch(() => {});
+      break;
+    }
+  } catch (e) {
+    A.sinc.estado = e.codigo === 'entrar' ? 'entrar' : !navigator.onLine ? 'offline' : 'erro'; A.sinc.msg = e.message;
+  }
+  emCurso = false; desenharSinc();
+  if (deNovo) { deNovo = false; setTimeout(sincronizar, 300); }
+}
+function desenharSinc() {
+  const el = document.getElementById('sinc'); if (!el) return; const s = A.sinc; let c = ''; let t = 'Salvo neste aparelho'; let b = '';
+  const h = s.ultimo ? new Date(s.ultimo) : null; const hh = h ? (isoDe(h) === hojeISO() ? ` às ${pad2(h.getHours())}:${pad2(h.getMinutes())}` : ` em ${ddmm(isoDe(h))}`) : '';
+  if (Nuvem.configurado()) {
+    if (!Nuvem.ativo() || s.estado === 'entrar') { c = 'pend'; t = 'Entre no OneDrive para sincronizar'; b = '<button data-a="entrar">Entrar</button>'; }
+    else if (s.estado === 'offline') { c = 'pend'; t = 'Sem internet: sobe quando voltar'; }
+    else if (s.estado === 'erro') { c = 'erro'; t = 'Não sincronizou: ' + s.msg; b = '<button data-a="sincronizar">Tentar de novo</button>'; }
+    else if (s.estado === 'trab' || s.pendente) t = 'Sincronizando com o OneDrive…';
+    else { c = 'ok'; t = `OneDrive sincronizado${hh}`; }
+  }
+  el.className = 'sinc ' + c; el.innerHTML = `<span class="pt"></span><span>${esc(t)}</span>${b}`;
+}

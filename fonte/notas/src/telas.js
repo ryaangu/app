@@ -1,0 +1,111 @@
+// =====================================================================================
+//  Notas: telas
+// =====================================================================================
+const CORES = { pri: 'var(--pri)', entrada: 'var(--t-entrada)', saida: 'var(--t-saida)', diario: 'var(--t-diario)', economia: 'var(--t-economia)', cartao: 'var(--t-cartao)' };
+const cor = (c) => CORES[c] || CORES.pri;
+const rota = () => { const r = location.hash.slice(1).split('?')[0]; return r.startsWith('q-') && quadroDe(A.E, r.slice(2)) ? r : ['hoje', 'quadros', 'notas', 'buscar'].includes(r) ? r : 'hoje'; };
+const quadroAberto = () => { const r = rota(); return r.startsWith('q-') ? quadroDe(A.E, r.slice(2)) : null; };
+const daArea = (x) => A.area === 'tudo' || areaDe(A.E, x) === A.area;
+const quadrosVisiveis = () => A.E.quadros.filter((q) => A.area === 'tudo' || (q.area || 'p') === A.area).sort(porOrd);
+
+function render() {
+  const r = rota(); const q = quadroAberto(); const raiz = document.getElementById('raiz'); const rol = raiz.dataset.r === r ? [scrollY, document.querySelector('.colunas')?.scrollLeft || 0] : [0, 0];
+  raiz.dataset.r = r;
+  raiz.innerHTML = q ? telaQuadro(q) : { hoje: telaHoje, quadros: telaQuadros, notas: telaNotas, buscar: telaBusca }[r]();
+  scrollTo(0, rol[0]); const cs = document.querySelector('.colunas'); if (cs) cs.scrollLeft = rol[1];
+  const aba = q ? 'quadros' : r; const N = [['hoje', 'cal', 'hoje'], ['quadros', 'quadros', 'quadros'], null, ['notas', 'nota', 'notas'], ['buscar', 'busca', 'buscar']];
+  document.getElementById('barra').innerHTML = N.map((n) => (n ? `<a href="#${n[0]}" class="${aba === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>` : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`)).join('');
+  document.getElementById('lateral').innerHTML = `<button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
+    <nav>${[['hoje', 'cal', 'Hoje'], ['notas', 'nota', 'Notas soltas'], ['buscar', 'busca', 'Buscar']].map((n) => `<a href="#${n[0]}" class="${r === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>`).join('')}<hr>
+    ${quadrosVisiveis().map((x) => `<a href="#q-${esc(x.id)}" class="${q === x ? 'ativo' : ''}">${ic(iconeQuadro(x))}<span>${esc(x.nome)}</span></a>`).join('')}
+    <a href="#" data-a="novo-quadro">${ic('mais')}<span>Novo quadro</span></a></nav>`;
+  desenharSinc();
+}
+const iconeQuadro = (q) => ({ checkins: 'ok', treino: 'halter' }[q.m] || 'quadros');
+const topo = (t, extra = '') => `<header class="topo"><h1>${esc(t)}</h1>${extra}</header><div id="sinc" class="sinc"></div>`;
+const filtro = () => `<div class="chips filtro" role="group" aria-label="Mostrar">${[['tudo', 'Tudo'], ['p', 'Pessoal'], ['t', 'Trabalho']].map((x) => `<button class="chip${A.area === x[0] ? ' on' : ''}" aria-pressed="${A.area === x[0]}" data-a="area" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`;
+const caixa = (t) => `<button class="cx${t.ok ? ' on' : ''}" data-a="concluir" data-id="${esc(t.id)}" aria-pressed="${!!t.ok}" aria-label="${t.ok ? 'Reabrir' : 'Concluir'}: ${esc(t.nome)}"><i>${ic('ok')}</i></button>`;
+function detalhe(t, comQuadro) {
+  const q = comQuadro && quadroDe(A.E, t.q); const l = t.lista || []; const atras = t.d && !t.ok && t.d < hojeISO();
+  return [t.d && `<span class="${atras ? 'neg' : ''}">${diaCurto(t.d)}</span>`, q && esc(q.nome), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, !l.length && t.txt && t.nome !== t.txt && esc(t.txt.slice(0, 90))].filter(Boolean).join(' · ');
+}
+const linhaItem = (t) => { const d = detalhe(t, true); return `<div class="item${t.ok ? ' feito' : ''}">${ehTarefa(A.E, t) ? caixa(t) : `<span class="cx nt">${ic('nota')}</span>`}<button class="tx" data-a="abrir" data-id="${esc(t.id)}"><b>${esc(t.nome)}</b>${d ? `<small>${d}</small>` : ''}</button></div>`; };
+const bloco = (nome, xs, cls = '') => (xs.length ? `<h2 class="sec ${cls}">${nome} · ${xs.length}</h2><div class="lista">${xs.map(linhaItem).join('')}</div>` : '');
+const vazioHtml = (t, b = '') => `<div class="vazio"><p>${t}</p>${b}</div>`;
+
+// ------------------------------------------------------------------ hoje
+function telaHoje() {
+  const E = A.E; const h = hojeISO(); const xs = E.itens.filter(daArea); const ab = xs.filter((t) => !t.ok && t.d).sort((a, b) => (a.d === b.d ? porOrd(a, b) : a.d < b.d ? -1 : 1));
+  const hab = quadrosVisiveis().filter((q) => q.m === 'checkins').flatMap((q) => E.habitos.filter((x) => x.q === q.id).sort(porOrd));
+  const tr = quadrosVisiveis().filter((q) => q.m === 'treino' && E.exercicios.some((x) => x.q === q.id));
+  const corpo = bloco('Atrasados', ab.filter((t) => t.d < h), 'neg') + bloco('Hoje', ab.filter((t) => t.d === h)) + bloco('Próximos', ab.filter((t) => t.d > h).slice(0, 12)) + bloco('Concluídos hoje', xs.filter((t) => t.ok && t.feito === h));
+  return topo('Hoje', `<span class="mut">${SEMANA[diaSemana(h)]}, ${ddmm(h)}</span>`) + filtro()
+    + (hab.length ? `<h2 class="sec">Check-ins</h2><div class="habs">${hab.map((x) => tijolo(x, h)).join('')}</div>` : '')
+    + tr.map((q) => { const f = sessoesDe(E, q.id).find((s) => s.d === h); const c = q.cols.find((x) => x.id === proximaDivisao(E, q)); const and = A.treino && A.treino.q === q.id;
+      return `<div class="lista"><button class="item sozinho" ${and ? 'data-a="retomar"' : `data-a="ir" data-v="q-${esc(q.id)}"`}><span class="bol" style="--c:${cor('cartao')}">${ic('halter')}</span><span class="tx"><b>${and ? `${esc(A.treino.div)} em andamento` : f ? `${esc(f.div)} feito` : `Próximo: ${esc(c?.nome)}`}</b><small>${esc(q.nome)}</small></span>${ic('dir')}</button></div>`; }).join('')
+    + (corpo || (hab.length || tr.length ? '' : vazioHtml('Nada com data por aqui. Cartões com data aparecem nesta tela.', '<button class="btn" data-a="adicionar">Adicionar cartão</button><button class="btn" data-a="novo-quadro">Novo quadro</button>')));
+}
+/** Botão de check-in: um toque soma o passo (ou marca). O anel mostra quanto falta para a meta do dia. */
+function tijolo(h, d) {
+  const v = valorDia(A.E, h, d); const ok = cumpriu(h, v); const p = h.un && h.meta ? Math.min(1, v / h.meta) : v ? 1 : 0; const s = semanaDe(A.E, h, inicioSemana(d));
+  const t = h.un ? (v ? `${num(v)} ${esc(h.un)}` : h.meta ? `0 de ${num(h.meta)}` : `${s.feitos} de ${h.vezes}`) : `${s.feitos} de ${h.vezes}`;
+  return `<button class="hab${ok ? ' on' : ''}" style="--c:${cor(h.cor)}" data-a="check" data-id="${esc(h.id)}" aria-label="${esc(h.nome)}: ${h.un ? `${num(v)} ${esc(h.un)} hoje` : v ? 'feito hoje' : 'não feito hoje'}"><span class="anel"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><circle class="p" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="${p * 100} 100" ${p ? '' : 'visibility="hidden"'}/></svg>${ic(h.ic)}</span><b>${esc(h.nome)}</b><small>${t}</small></button>`;
+}
+
+// ------------------------------------------------------------------ quadros
+function mini(m, cols) { const M = MODELOS[m]; if (M.cols.length === 0 || m === 'treino') return `<span class="mini um">${ic(m === 'treino' ? 'halter' : 'ok')}</span>`; const n = M.mat ? 4 : Math.min(4, cols || M.cols.length); return `<span class="mini${M.mat ? ' mat' : ''}" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<i class="${M.mat ? 'm' + i : i === n - 1 && M.fim ? 'm0' : ''}"></i>`).join('')}</span>`; }
+function contagem(q) {
+  const n = (xs, a, b) => { const k = xs.filter((x) => x.q === q.id).length; return `${k} ${k === 1 ? a : b}`; };
+  return q.m === 'checkins' ? n(A.E.habitos, 'hábito', 'hábitos') : q.m === 'treino' ? n(A.E.exercicios, 'exercício', 'exercícios') : n(A.E.itens, 'cartão', 'cartões');
+}
+function telaQuadros() {
+  const qs = quadrosVisiveis();
+  return topo('Quadros') + filtro() + `<div class="grade">${qs.map((q) => `<button class="qd" data-a="ir" data-v="q-${esc(q.id)}">${mini(q.m, q.cols.length)}<span><b>${esc(q.nome)}</b><small>${q.nome === MODELOS[q.m].nome ? '' : MODELOS[q.m].nome + ' · '}${contagem(q)}${q.area === 't' ? ' · trabalho' : ''}</small></span></button>`).join('')}
+    <button class="qd novo" data-a="novo-quadro">${ic('mais')} Novo quadro</button></div>`;
+}
+function telaQuadro(q) {
+  const cab = `<header class="topo"><a class="ib so-cel" href="#quadros" aria-label="Voltar aos quadros">${ic('voltar')}</a><h1>${esc(q.nome)}</h1><button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button></header><div id="sinc" class="sinc"></div>`;
+  if (q.m === 'checkins') return cab + telaCheckins(q);
+  if (q.m === 'treino') return cab + telaTreino(q);
+  const mat = MODELOS[q.m].mat; const xs = A.E.itens.filter((t) => t.q === q.id).sort(porOrd);
+  return cab + `<div class="${mat ? 'matriz' : 'colunas'}">${q.cols.map((c, i) => { const ys = xs.filter((t) => colDe(q, t) === c.id); const lim = c.fim && !A.todosFeitos ? ys.slice().sort((a, b) => ((a.feito || '') < (b.feito || '') ? 1 : -1)).slice(0, 15) : ys;
+    return `<section class="col ${mat ? 'm' + i : c.fim ? 'm0' : ''}" data-col="${esc(c.id)}"><h2>${esc(c.nome)}${ys.length ? ` · ${ys.length}` : ''}</h2>${lim.map((t) => cartao(t)).join('')}${lim.length < ys.length ? `<button class="add" data-a="ver-feitos">Ver todos (${ys.length})</button>` : ''}<button class="add" data-a="adicionar" data-c="${esc(c.id)}">${ic('mais')} Adicionar</button></section>`; }).join('')}</div>`;
+}
+const cartao = (t) => { const d = detalhe(t); return `<div class="cartao${t.ok ? ' feito' : ''}" draggable="${pc()}" data-cartao="${esc(t.id)}">${ehTarefa(A.E, t) ? caixa(t) : ''}<button class="tx" data-a="abrir" data-id="${esc(t.id)}"><b>${esc(t.nome)}</b>${d ? `<small>${d}</small>` : ''}</button></div>`; };
+
+// ------------------------------------------------------------------ check-ins
+function telaCheckins(q) {
+  const h = hojeISO(); const seg = inicioSemana(h); const hs = A.E.habitos.filter((x) => x.q === q.id).sort(porOrd);
+  if (!hs.length) return vazioHtml('Nenhum hábito ainda.', '<button class="btn pri" data-a="adicionar">Adicionar hábito</button>');
+  return `<h2 class="sec">Hoje</h2><div class="habs">${hs.map((x) => tijolo(x, h)).join('')}</div><h2 class="sec">Esta semana</h2><div class="lista">${hs.map((x) => { const s = semanaDe(A.E, x, seg);
+    return `<div class="semana" style="--c:${cor(x.cor)}"><button class="cabh" data-a="habito" data-id="${esc(x.id)}"><span class="bol">${ic(x.ic)}</span><span class="tx"><b>${esc(x.nome)}</b><small>${s.feitos} de ${x.vezes} dias${x.un ? ` · ${num(s.soma)} ${esc(x.un)}` : ''}</small></span>${ic('dir')}</button>
+      <div class="dias7">${s.dias.map((y) => `<button class="d7${cumpriu(x, y.v) ? ' on' : y.v ? ' meio' : ''}${y.d === h ? ' hj' : ''}" ${y.d > h ? 'disabled' : ''} data-a="dia" data-id="${esc(x.id)}" data-d="${y.d}" aria-label="${esc(x.nome)}, ${SEMANA[diaSemana(y.d)]} ${ddmm(y.d)}: ${y.v ? `${num(y.v)} ${esc(x.un)}` : 'não feito'}"><small>${SEMANA[diaSemana(y.d)][0]}</small><i>${cumpriu(x, y.v) ? ic('ok') : +y.d.slice(8)}</i></button>`).join('')}</div></div>`; }).join('')}</div>`;
+}
+/** Barras com o valor em cima (sem grade nem eixos). xs: [{r: rótulo, v: valor, t: texto}] */
+const barras = (xs, c) => { const m = Math.max(...xs.map((x) => x.v), 0) || 1; return `<div class="barras" style="--c:${c}">${xs.map((x) => `<div><b>${x.t}</b><i style="height:${Math.max(x.v ? 6 : 2, (x.v / m) * 96)}px"></i><small>${x.r}</small></div>`).join('')}</div>`; };
+
+// ------------------------------------------------------------------ treino
+function telaTreino(q) {
+  const E = A.E; if (!q.cols.length) return vazioHtml('Este treino está sem divisões. Crie uma em Ajustar quadro.');
+  const sel = q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(E, q); const c = q.cols.find((x) => x.id === sel);
+  const xs = E.exercicios.filter((x) => x.q === q.id && x.c === sel).sort(porOrd); const ss = sessoesDe(E, q.id); const and = A.treino && A.treino.q === q.id;
+  return `<div class="chips" role="group" aria-label="Divisão">${q.cols.map((x) => `<button class="chip${x.id === sel ? ' on' : ''}" aria-pressed="${x.id === sel}" data-a="div" data-v="${esc(x.id)}">${esc(x.nome)}</button>`).join('')}</div>
+    <div class="duas"><div>${and ? `<button class="btn pri largo mg" data-a="retomar">Continuar ${esc(A.treino.div)}</button>` : xs.length ? `<button class="btn pri largo mg" data-a="iniciar" data-v="${esc(sel)}">Iniciar ${esc(c.nome)}</button>` : ''}
+    ${xs.length ? `<div class="lista">${xs.map((x) => { const hi = historico(E, x.id, q.id); const u = hi[0]; const a = hi[1]; const dv = u && a ? u.m[1] - a.m[1] : 0;
+      return `<button class="item sozinho" data-a="exercicio" data-id="${esc(x.id)}"><span class="tx"><b>${esc(x.nome)}</b><small>${planoEx(x)}</small></span>${u ? `<span class="vl">${txtSerie(u.m)}<small class="${dv > 0 ? 'pos' : ''}">${dv ? `${dv > 0 ? '+' : '−'}${num(Math.abs(dv))} kg` : diaCurto(u.d)}</small></span>` : ''}${ic('dir')}</button>`; }).join('')}</div>` : vazioHtml(`Nenhum exercício em ${esc(c.nome)}.`)}
+    <button class="btn largo mg" data-a="adicionar">${ic('mais')} Adicionar exercício</button></div>
+    <div>${ss.length ? `<h2 class="sec">Treinos feitos · ${ss.length}</h2><div class="lista">${ss.slice(0, A.todasSessoes ? 999 : 8).map((s) => `<button class="item sozinho" data-a="sessao" data-id="${esc(s.id)}"><span class="tx"><b>${esc(s.div)}</b><small>${s.ex.length} ${s.ex.length === 1 ? 'exercício' : 'exercícios'} · ${num(s.ex.reduce((n, x) => n + x.s.reduce((m, y) => m + y[0] * y[1], 0), 0))} kg no total</small></span><span class="vl">${diaCurto(s.d)}</span>${ic('dir')}</button>`).join('')}</div>${ss.length > 8 && !A.todasSessoes ? '<button class="btn largo mg" data-a="ver-sessoes">Ver todos</button>' : ''}` : ''}</div></div>`;
+}
+
+// ------------------------------------------------------------------ notas e busca
+function telaNotas() {
+  const xs = A.E.itens.filter((t) => !t.q && !t.ok && daArea(t)).sort((a, b) => ((a.upd || '') < (b.upd || '') ? 1 : -1));
+  return topo('Notas') + filtro() + (xs.length ? `<div class="grade notas">${xs.map((t) => { const l = t.lista || []; return `<button class="nota" data-a="abrir" data-id="${esc(t.id)}"><b>${esc(t.nome)}</b>${t.txt && t.txt !== t.nome ? `<p>${esc(t.txt)}</p>` : ''}${l.slice(0, 5).map((x) => `<span class="li${x.ok ? ' ok' : ''}">${esc(x.t)}</span>`).join('')}${l.length > 5 ? `<small>mais ${l.length - 5}</small>` : ''}${t.d ? `<small>${diaCurto(t.d)}</small>` : ''}</button>`; }).join('')}</div>` : vazioHtml('Nenhuma nota solta.', '<button class="btn pri" data-a="adicionar">Escrever nota</button>'));
+}
+function resultados() {
+  const b = norm(A.busca).trim(); if (!b) return '<p class="txt">Procura em cartões, notas, listas, quadros, hábitos e exercícios.</p>'; const tem = (...t) => t.some((x) => norm(x).includes(b)); const E = A.E;
+  const it = E.itens.filter((t) => tem(t.nome, t.txt, ...(t.lista || []).map((l) => l.t))).sort((a, c) => (!!a.ok - !!c.ok) || ((a.upd || '') < (c.upd || '') ? 1 : -1));
+  const outros = [...E.quadros.filter((q) => tem(q.nome)).map((q) => ['ir', `q-${q.id}`, q.nome, MODELOS[q.m].nome, iconeQuadro(q)]), ...E.habitos.filter((h) => tem(h.nome)).map((h) => ['habito', h.id, h.nome, 'Check-in', h.ic]), ...E.exercicios.filter((x) => tem(x.nome)).map((x) => ['exercicio', x.id, x.nome, 'Exercício', 'halter'])];
+  return (outros.length ? `<div class="lista">${outros.map((o) => `<button class="item sozinho" data-a="${o[0]}" data-id="${esc(o[1])}" data-v="${esc(o[1])}"><span class="bol">${ic(o[4])}</span><span class="tx"><b>${esc(o[2])}</b><small>${o[3]}</small></span></button>`).join('')}</div>` : '') + bloco('Cartões e notas', it.slice(0, 80)) || '<p class="txt">Nada encontrado.</p>';
+}
+const telaBusca = () => topo('Buscar') + `<div class="campo-busca"><input id="busca" class="inp" aria-label="Buscar em tudo" placeholder="Buscar em tudo" value="${esc(A.busca)}" autocomplete="off"></div><div id="res">${resultados()}</div>`;

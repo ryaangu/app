@@ -1,0 +1,13 @@
+/* Seletor de módulos: fica por fora de cada módulo */
+.hub { display: flex; gap: 6px; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: var(--sup); border-bottom: 1px solid var(--linha); }
+.hub a { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 13px; border-radius: 10px; color: var(--txt2); text-decoration: none; font-weight: 650; font-size: 14.5px; }
+.hub a:hover { background: var(--sup2); }
+.hub a.on { background: var(--pri-suave); color: var(--pri); }
+.hub svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 900px) { .hub { max-width: 760px; } }
+@media (min-width: 1000px) {
+  .hub { position: fixed; top: 0; left: 0; width: 247px; height: 62px; z-index: 31; padding: 8px 12px; align-items: center; }
+  .lateral { padding-top: 78px !important; }
+  .lateral .marca { display: none !important; }
+}
+.hub-volta .app, .hub-volta .barra, .hub-volta .lateral, .hub-volta .hub, .hub-volta .veu, .hub-volta .tela, .hub-volta .toast { visibility: hidden; }

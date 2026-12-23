@@ -1,0 +1,109 @@
+// =====================================================================================
+//  Notas: dados, modelos de quadro, junção entre aparelhos e contas (sem tela)
+// =====================================================================================
+const VERSAO = 1;
+const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes'];
+/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, area, ord}
+   quadros: {nome, m (modelo), cols:[{id,nome,fim}], area, ord}
+   habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord}
+   checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
+   exercicios: {q, c (divisão), nome, series, reps, carga, ord}
+   sessoes: {q, c, div, d, ex:[{e, nome, s:[[reps, kg]]}]} */
+const MODELOS = {
+  kanban: { nome: 'Kanban', sub: 'A fazer, fazendo, feito', cols: ['A fazer', 'Fazendo', 'Feito'], fim: true, tarefa: true },
+  checkins: { nome: 'Check-ins', sub: 'Água, leitura, estudos, corrida', cols: [] },
+  treino: { nome: 'Treino', sub: 'Divisões, séries, cargas e evolução', cols: ['Treino A', 'Treino B', 'Treino C'] },
+  swot: { nome: 'SWOT', sub: 'Forças, fraquezas, oportunidades, ameaças', cols: ['Forças', 'Fraquezas', 'Oportunidades', 'Ameaças'], mat: true },
+  eisen: { nome: 'Eisenhower', sub: 'Separar o urgente do importante', cols: ['Fazer já', 'Agendar', 'Delegar', 'Descartar'], mat: true, tarefa: true },
+  retro: { nome: 'Retrospectiva', sub: 'Continuar, parar, começar', cols: ['Continuar', 'Parar', 'Começar'] },
+  livre: { nome: 'Em branco', sub: 'Você dá nome às colunas', cols: ['Coluna 1', 'Coluna 2'] },
+};
+const HABITOS_PADRAO = [
+  { nome: 'Academia', ic: 'halter', cor: 'cartao', un: '', meta: null, passo: null, vezes: 4, treino: true },
+  { nome: 'Corrida', ic: 'corrida', cor: 'saida', un: 'km', meta: null, passo: null, vezes: 2 },
+  { nome: 'Água', ic: 'gota', cor: 'pri', un: 'ml', meta: 2000, passo: 250, vezes: 7 },
+  { nome: 'Estudos', ic: 'estudo', cor: 'economia', un: 'min', meta: 30, passo: 30, vezes: 5 },
+  { nome: 'Leitura', ic: 'livro', cor: 'diario', un: 'pág.', meta: 10, passo: 10, vezes: 5 },
+];
+const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], excluidos: {}, atualizado: null });
+function normalizar(E) {
+  const out = { ...vazio(), ...(E || {}) };
+  for (const c of COLECOES) out[c] = Array.isArray(E?.[c]) ? E[c].filter((r) => r && r.id) : [];
+  out.excluidos = { ...(E?.excluidos || {}) };
+  return out;
+}
+/** Junta dois estados: por registro vence o "upd" mais novo; exclusões valem se forem mais novas. */
+function juntar(a, b) {
+  a = normalizar(a); b = normalizar(b); const out = { ...b, ...a, excluidos: { ...a.excluidos } };
+  for (const [id, t] of Object.entries(b.excluidos)) if (!out.excluidos[id] || t > out.excluidos[id]) out.excluidos[id] = t;
+  for (const c of COLECOES) {
+    const m = new Map();
+    for (const r of [...a[c], ...b[c]]) { const x = m.get(r.id); if (!x || (r.upd || '') > (x.upd || '') || ((r.upd || '') === (x.upd || '') && JSON.stringify(r) > JSON.stringify(x))) m.set(r.id, r); }
+    out[c] = [...m.values()].filter((r) => !(out.excluidos[r.id] && out.excluidos[r.id] >= (r.upd || '')));
+  }
+  const limite = new Date(Date.now() - 400 * 864e5).toISOString();
+  for (const [id, t] of Object.entries(out.excluidos)) if (t < limite) delete out.excluidos[id];
+  out.atualizado = [a.atualizado, b.atualizado].filter(Boolean).sort().pop() || null;
+  return out;
+}
+/** O mesmo cartão com textos diferentes escritos nos dois aparelhos desde a última sincronização: a versão que perde vira uma cópia, para nenhum texto sumir. */
+function copiasDeConflito(local, outro, desde) {
+  if (!desde) return []; const m = new Map(outro.itens.map((r) => [r.id, r])); const out = [];
+  for (const a of local.itens) {
+    const b = m.get(a.id); if (!b || a.upd === b.upd || a.upd <= desde || b.upd <= desde) continue;
+    if ((a.txt || '') === (b.txt || '') && a.nome === b.nome) continue;
+    const p = a.upd < b.upd ? a : b;
+    out.push({ ...p, id: `${p.id}-C-${p.upd}`, nome: `${p.nome} (outra versão)` });
+  }
+  return out;
+}
+const assinatura = (E) => COLECOES.map((c) => E[c].map((r) => r.id + '|' + r.upd).sort().join(',')).join(';') + JSON.stringify(Object.entries(E.excluidos).sort());
+
+// ------------------------------------------------------------------ consultas
+const porOrd = (a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1);
+const proxOrd = (xs) => xs.reduce((m, x) => Math.max(m, x.ord || 0), 0) + 1;
+const quadroDe = (E, id) => E.quadros.find((q) => q.id === id);
+const colFim = (q) => q && q.cols.find((c) => c.fim);
+/** Coluna em que o cartão aparece (se a dele sumiu, a primeira). */
+const colDe = (q, t) => (q.cols.some((c) => c.id === t.c) ? t.c : q.cols[0]?.id);
+const areaDe = (E, x) => (x.q ? quadroDe(E, x.q)?.area : x.area) || 'p';
+const ehTarefa = (E, t) => !!t.d || !!t.ok || !!MODELOS[quadroDe(E, t.q)?.m]?.tarefa || !!colFim(quadroDe(E, t.q));
+/** Concluir e a coluna final andam juntos. */
+function concluir(E, t, ok) {
+  const q = quadroDe(E, t.q); const f = colFim(q);
+  t.ok = ok; t.feito = ok ? hojeISO() : null;
+  if (f) { if (ok && t.c !== f.id) { t.c = f.id; t.ord = proxOrd(E.itens.filter((x) => x.q === t.q && x.c === f.id)); } else if (!ok && t.c === f.id) t.c = q.cols.find((c) => !c.fim)?.id || t.c; }
+}
+function moverCartao(E, t, q, c) {
+  const antes = colFim(quadroDe(E, t.q))?.id === t.c && !!t.q; t.q = q || null; t.c = q ? c : null; if (q) delete t.area;
+  const f = colFim(quadroDe(E, q));
+  if (f && c === f.id) { if (!t.ok) { t.ok = true; t.feito = hojeISO(); } } else if (f || antes) { t.ok = false; t.feito = null; }
+}
+// check-ins
+const idCheck = (h, d) => `CK-${h}-${d}`;
+const valorDia = (E, h, d) => E.checks.find((x) => x.id === idCheck(h.id, d))?.v || 0;
+const cumpriu = (h, v) => (h.un && h.meta ? v >= h.meta : v > 0);
+function gravarCheck(E, h, d, v) { const id = idCheck(h.id, d); const x = E.checks.find((y) => y.id === id); if (x) x.v = v; else if (v) E.checks.push({ id, h: h.id, d, v }); }
+function semanaDe(E, h, seg) {
+  const v = Array.from({ length: 7 }, (_, i) => { const d = addDias(seg, i); return { d, v: valorDia(E, h, d) }; });
+  return { dias: v, feitos: v.filter((x) => cumpriu(h, x.v)).length, soma: v.reduce((a, x) => a + x.v, 0) };
+}
+/** Semanas seguidas na meta (a semana atual só conta quando já bateu). */
+function semanasSeguidas(E, h, hoje = hojeISO()) {
+  let seg = inicioSemana(hoje); let n = semanaDe(E, h, seg).feitos >= h.vezes ? 1 : 0;
+  for (let i = 0; i < 260; i++) { seg = addDias(seg, -7); if (semanaDe(E, h, seg).feitos < h.vezes) break; n++; }
+  return n;
+}
+// treino
+const sessoesDe = (E, q) => E.sessoes.filter((s) => s.q === q).sort((a, b) => (a.d === b.d ? (a.id < b.id ? 1 : -1) : a.d < b.d ? 1 : -1));
+/** Próxima divisão: a seguinte à última treinada. */
+function proximaDivisao(E, q) {
+  const u = sessoesDe(E, q.id).find((s) => q.cols.some((c) => c.id === s.c)); if (!u) return q.cols[0]?.id;
+  return q.cols[(q.cols.findIndex((c) => c.id === u.c) + 1) % q.cols.length].id;
+}
+/** Melhor série: maior carga; empate, mais repetições. */
+const melhorSerie = (s) => s.reduce((m, x) => (!m || x[1] > m[1] || (x[1] === m[1] && x[0] > m[0]) ? x : m), null);
+const historico = (E, id, q) => sessoesDe(E, q).map((s) => ({ s, x: s.ex.find((y) => y.e === id) })).filter((y) => y.x && y.x.s.length).map(({ s, x }) => ({ d: s.d, id: s.id, s: x.s, m: melhorSerie(x.s), vol: x.s.reduce((a, y) => a + y[0] * y[1], 0) }));
+const txtSerie = (x) => (x[1] ? `${num(x[0])} × ${num(x[1])} kg` : `${num(x[0])} rep.`);
+const txtSeries = (s) => (s.every((x) => x[1] === s[0][1]) ? `${s.map((x) => num(x[0])).join(', ')}${s[0][1] ? ` × ${num(s[0][1])} kg` : ' rep.'}` : s.map((x) => (x[1] ? `${num(x[0])}×${num(x[1])}` : num(x[0]))).join(' · '));
+const planoEx = (x) => `${num(x.series)} × ${x.reps || '—'}${x.carga ? ` · ${num(x.carga)} kg` : ''}`;
