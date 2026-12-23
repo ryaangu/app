@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#161D26" media="(prefers-color-scheme: dark)">
 <title>Notas</title>
 <link rel="icon" type="image/svg+xml" href="../hub.svg"><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../hub.svg">
+<link rel="expect" href="#pronto" blocking="render">
 <script>
 // Configurações globais do hub: valem em todos os módulos. Fica no <head> para o tema entrar antes de a tela aparecer.
 // Guardadas em localStorage (hub:ajustes) e no OneDrive (hub-config.json, na pasta dos dados); vence a mudança mais nova.
@@ -46,6 +47,26 @@
   window.addEventListener('storage', (e) => { if (e.key === CHAVE) { atual = null; aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } });
   window.addEventListener('pageshow', (e) => { if (e.persisted) { atual = null; aplicar(); } });
   setTimeout(sincronizar, 3000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(sincronizar, 1500); });
+})();
+// Troca de módulo: a tela antiga fica parada até a nova ter conteúdo; aí uma sai e a outra entra, no sentido da ordem dos módulos.
+(() => {
+  const raiz = document.documentElement; const ORDEM = ['financas', 'notas', 'config']; const TELA = '#raiz, #casa, #cfg';
+  const lugar = (u) => { try { const p = new URL(u).pathname; const i = ORDEM.findIndex((m) => p.includes(`/${m}/`)); return i + 1; } catch { return 0; } }; // 0 = Início
+  const sentido = (de, para) => (de === 0 ? 'abre' : para === 0 ? 'fecha' : para > de ? 'dir' : 'esq');
+  const limpar = () => { delete raiz.dataset.vt; delete raiz.dataset.sentido; document.querySelectorAll('[data-vt-icone]').forEach((x) => { x.style.viewTransitionName = ''; x.removeAttribute('data-vt-icone'); }); };
+  window.addEventListener('pageswap', (e) => {
+    if (!e.viewTransition) return; const para = lugar(e.activation?.entry?.url); raiz.dataset.vt = 'sai'; raiz.dataset.sentido = sentido(lugar(location.href), para);
+    const x = [...document.querySelectorAll('.mod')].find((a) => lugar(a.href) === para)?.querySelector('svg'); if (x) { x.style.viewTransitionName = 'icone'; x.dataset.vtIcone = ''; } // o ícone do cartão vira o do topo
+  });
+  window.addEventListener('pagereveal', (e) => {
+    limpar(); const vt = e.viewTransition; if (!vt) return;
+    raiz.dataset.vt = 'entra'; raiz.dataset.sentido = sentido(lugar(window.navigation?.activation?.from?.url || location.href), lugar(location.href));
+    const cheia = () => document.querySelector(TELA)?.childElementCount > 0;
+    const pronta = new Promise((ok) => { if (cheia()) { ok(); return; } const o = new MutationObserver(() => { if (cheia()) { o.disconnect(); ok(); } }); o.observe(document, { childList: true, subtree: true }); setTimeout(() => { o.disconnect(); ok(); }, 600); });
+    vt.ready.then(() => { const an = document.getAnimations().filter((a) => a.effect?.pseudoElement?.startsWith('::view-transition')); an.forEach((a) => a.pause()); pronta.then(() => requestAnimationFrame(() => an.forEach((a) => a.play()))); }).catch(() => {});
+    vt.finished.then(limpar, limpar);
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted && !document.activeViewTransition) setTimeout(() => { if (raiz.dataset.vt === 'sai') limpar(); }, 0); });
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -130,7 +151,7 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 .pastas { border: 1px solid var(--linha); border-radius: var(--raio); overflow: auto; max-height: 46dvh; } .pastas .item > .ic:first-child { width: 20px; height: 20px; color: var(--pri); } .btn:disabled, .link:disabled { opacity: .5; }
 
 /* Seletor de módulos: fica por fora de cada módulo. O botão mostra onde você está; o deck abre embaixo dele. */
-.hub { position: relative; z-index: 45; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: var(--sup); border-bottom: 1px solid var(--linha); view-transition-name: hub; }
+.hub { position: relative; z-index: 45; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: var(--sup); border-bottom: 1px solid var(--linha); }
 .hub svg { flex: none; }
 .hub-b { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 6px; border: 0; border-radius: 10px; background: none; color: var(--txt); font: 650 17px var(--fonte-disp); cursor: pointer; }
 .hub-b:hover, .aberto .hub-b { background: var(--sup2); }
@@ -149,9 +170,20 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
   .lateral { padding-top: 78px !important; }
   .lateral .marca { display: none !important; }
 }
-/* troca de módulo sem apagar a tela: a página antiga some aos poucos */
+/* troca de módulo (transicao.js marca o <html> só durante a troca) */
 @view-transition { navigation: auto; }
-::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .16s; }
+[data-vt] .hub { view-transition-name: hub; } [data-vt] .hub-b > svg:first-child { view-transition-name: icone; } [data-vt] .aberto .hub-deck { view-transition-name: deck; } [data-vt] .barra { view-transition-name: barra; } [data-vt] .lateral { view-transition-name: lateral; }
+[data-vt="sai"] :is(#raiz, #casa, #cfg) { view-transition-name: sai; } [data-vt="entra"] :is(#raiz, #casa, #cfg) { view-transition-name: entra; }
+::view-transition-group(*) { animation-duration: .36s; animation-timing-function: cubic-bezier(.22, .8, .24, 1); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: .26s; animation-timing-function: ease; }
+::view-transition-old(hub), ::view-transition-new(hub) { height: 100%; width: 100%; object-fit: none; object-position: left top; }
+::view-transition-group(hub), ::view-transition-group(barra), ::view-transition-group(lateral) { z-index: 1; } ::view-transition-group(deck) { z-index: 2; } ::view-transition-group(icone) { z-index: 3; }
+::view-transition-old(deck) { animation: vt-deck .13s ease-in both; }
+::view-transition-old(sai) { animation: vt-sai .14s cubic-bezier(.4, 0, 1, 1) both; } ::view-transition-new(entra) { animation: vt-entra .38s cubic-bezier(.16, .84, .3, 1) .11s both; }
+:root { --vt-sai: translateX(-18px); --vt-entra: translateX(34px); }
+:root[data-sentido="esq"] { --vt-sai: translateX(18px); --vt-entra: translateX(-34px); }
+:root[data-sentido="abre"] { --vt-sai: scale(1.015); --vt-entra: translateY(20px) scale(.985); } :root[data-sentido="fecha"] { --vt-sai: translateY(14px) scale(.985); --vt-entra: scale(1.015); }
+@keyframes vt-sai { to { opacity: 0; transform: var(--vt-sai); } } @keyframes vt-entra { from { opacity: 0; transform: var(--vt-entra); } } @keyframes vt-deck { to { opacity: 0; transform: translateY(-6px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } .hub-deck, .hub-deck a, .hub-b .seta { transition: none !important; } }
 /* peças no lugar das do navegador (proprio.js) */
 .mhub { position: fixed; z-index: 420; min-width: 210px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 5px; background: var(--sup); color: var(--txt); border: 1px solid var(--borda2); border-radius: 10px; box-shadow: var(--sombra-forte); }
@@ -1371,5 +1403,6 @@ let livreEm = 0; for (const ev of ['touchend', 'touchcancel']) document.addEvent
 document.addEventListener('click', (e) => { if (Date.now() < livreEm) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 </script>
+<span id="pronto" hidden></span>
 </body>
 </html>

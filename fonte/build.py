@@ -20,7 +20,9 @@ def css_cores():
         if k != 'azul': out.append(f':root[data-cor="{k}"][data-cor] {{ {claro(c)} }} @media (prefers-color-scheme: dark) {{ :root[data-cor="{k}"]:not([data-tema="claro"]) {{ {escuro(e)} }} }} :root[data-cor="{k}"][data-tema="escuro"] {{ {escuro(e)} }}')
     return '\n'.join(out)
 def hub_css(): return ler('nucleo/hub.css') + css_cores() + '\n'
-def ajustes(): return '<script>\n' + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + '</script>'
+# a primeira pintura espera a página toda ser lida (#pronto), para a animação de entrada não perder a tela
+PRONTO = '<span id="pronto" hidden></span>'
+def ajustes(): return '<link rel="expect" href="#pronto" blocking="render">\n<script>\n' + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + ler('nucleo/transicao.js').replace('__ORDEM__', ', '.join(f"'{m[0]}'" for m in MODULOS)) + '</script>'
 
 def seletor(atual, raiz='../'):
     svg = lambda i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)
@@ -47,6 +49,7 @@ const MODULOS = {mods};
 {ler('nucleo/pasta.js') if nome == 'config' else ''}
 {ler(f'{nome}/app.js')}
 </script>
+{PRONTO}
 </body>
 </html>
 '''
@@ -80,6 +83,7 @@ def notas(exemplo=False):
 const HUB_RAIZ = '../'; const ONEDRIVE_PADRAO = {od};
 {js}
 </script>
+{PRONTO}
 </body>
 </html>
 '''
@@ -89,6 +93,7 @@ def main():
     d = F / 'financas/dist'; fin = (d / 'index.html').read_text(encoding='utf-8')
     assert fin.count('<body>') == 1 and fin.count('</style>\n</head>') == 1
     fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + hub_css() + '</style>\n' + ajustes() + '\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + '</script>')
+    assert fin.count('</body>') == 1; fin = fin.replace('</body>', PRONTO + '\n</body>')
     # o ícone da aba e do app instalado é o do Hub
     fin, n = re.subn(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="../hub.svg">', fin, count=1); assert n == 1
     assert fin.count('<link rel="apple-touch-icon" href="icone.svg">') == 1; fin = fin.replace('<link rel="apple-touch-icon" href="icone.svg">', '<link rel="apple-touch-icon" href="../hub.svg">').replace('<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="../manifest.webmanifest">')
