@@ -13,7 +13,7 @@ def seletor(atual, raiz='../'):
     nome = next(n for i, n, *_ in MODULOS if i == atual)
     linha = lambda i, n, c, sub: f'<a href="{raiz + c}"' + (' class="on" aria-current="page"' if i == atual else '') + f'>{svg(i)}<span><b>{n}</b><small>{sub}</small></span></a>'
     return (f'<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="{nome}: trocar de módulo">{svg("hub")}<span>{nome}</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck">'
-        + linha('hub', 'Início', '', 'Sua conta e os módulos') + ''.join(linha(*m) for m in MODULOS) + '</div></nav>\n<script>\n' + ler('nucleo/seletor.js') + '</script>')
+        + linha('hub', 'Início', '', 'Sua conta e os módulos') + ''.join(linha(*m) for m in MODULOS) + '</div></nav>\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + '</script>')
 
 def casa():
     css = '\n'.join(ler(p) for p in ('nucleo/cores.css', 'nucleo/nucleo.css', 'nucleo/hub.css', 'hub/style.css'))
@@ -28,6 +28,7 @@ def casa():
 <script>
 const HUB_RAIZ = './'; const ONEDRIVE_PADRAO = {ler('financas/nuvem.json').strip()};
 const MODULOS = {mods};
+{ler('nucleo/proprio.js')}
 {ler('nucleo/nucleo.js')}
 {ler('hub/app.js')}
 </script>
@@ -37,7 +38,7 @@ const MODULOS = {mods};
 
 def notas(exemplo=False):
     css = '\n'.join(ler(p) for p in ('nucleo/cores.css', 'nucleo/nucleo.css', 'nucleo/hub.css', 'notas/src/style.css'))
-    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/telas.js', 'notas/src/pdf.js', 'notas/src/cv.js', *(['notas/exemplo.js'] if exemplo else []), 'notas/src/acoes.js'))
+    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/telas.js', 'notas/src/pdf.js', 'notas/src/cv.js', *(['notas/exemplo.js'] if exemplo else []), 'notas/src/acoes.js', 'notas/src/menu.js'))
     od = 'null' if exemplo else ler('financas/nuvem.json').strip()
     return f'''<!doctype html>
 <html lang="pt-BR">

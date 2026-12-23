@@ -112,6 +112,14 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 @view-transition { navigation: auto; }
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .16s; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } .hub-deck, .hub-deck a, .hub-b .seta { transition: none !important; } }
+/* peças no lugar das do navegador (proprio.js) */
+.mhub { position: fixed; z-index: 420; min-width: 210px; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; padding: 5px; background: var(--sup); color: var(--txt); border: 1px solid var(--borda2); border-radius: 10px; box-shadow: var(--sombra-forte); }
+.mhub button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 7px; background: none; color: inherit; font: 500 14px var(--fonte); text-align: left; cursor: pointer; } .mhub button:hover, .mhub button:focus-visible { background: var(--sup2); outline: 0; }
+.mhub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mhub svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--txt2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .mhub .perigo, .mhub .perigo svg { color: var(--neg); stroke: var(--neg); } .mhub hr { border: 0; border-top: 1px solid var(--linha); margin: 5px 0; }
+.dica-pop { position: fixed; z-index: 400; max-width: 280px; padding: 7px 10px; border-radius: 8px; background: var(--txt); color: var(--bg); font-size: 12.5px; font-weight: 500; line-height: 1.35; box-shadow: var(--sombra-forte); pointer-events: none; }
+* { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
+@media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+::-webkit-calendar-picker-indicator { display: none !important; }
 
 /* check-ins */
 .habs { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; padding: 0 12px 12px; }
@@ -176,6 +184,70 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
     const i = itens.indexOf(document.activeElement); abrir(true); itens[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + itens.length) % itens.length].focus();
   });
   window.addEventListener('pageshow', (e) => { if (e.persisted) abrir(false); });
+})();
+// Nada padrão do navegador (vale para a casa, o Finanças e o Notas): menu do botão direito em textos e módulos, avisos de campo obrigatório e dicas.
+(() => {
+  const I = { recortar: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 17M8 16.5L20 7"/>', copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', colar: '<path d="M9 4h6v3H9z"/><path d="M9 5H6v15h12V5h-3"/>', tudo: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/>', abrir: '<path d="M5 12h14M13 6l6 6-6 6"/>', aba: '<path d="M13 5h6v6M19 5l-8 8M10 6H5v13h13v-5"/>' };
+  const seguro = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const avisar = (m) => { if (typeof toast === 'function') toast(m); };
+  let menu = null; let dono = null; let abertoEm = 0;
+  const fechar = (devolver) => { if (!menu) return; menu.remove(); menu = null; if (devolver) dono?.focus?.(); };
+  /** Menu do app no ponto do clique. itens: [rótulo, desenho do ícone, ação, 'perigo'?] ou null (linha). */
+  window.menuHub = (itens, x, y, { manterFoco } = {}) => {
+    fechar(); const xs = itens.filter((v, i, a) => v || (i && i < a.length - 1 && a[i - 1])); if (!xs.some(Boolean)) return;
+    dono = document.activeElement; const el = document.createElement('div'); el.className = 'mhub'; el.setAttribute('role', 'menu');
+    el.innerHTML = xs.map((v, i) => (v ? `<button type="button" role="menuitem" data-i="${i}" class="${v[3] || ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${v[1] || ''}</svg><span>${seguro(v[0])}</span></button>` : '<hr>')).join('');
+    document.body.appendChild(el); menu = el; abertoEm = Date.now();
+    el.style.left = `${Math.max(8, Math.min(x, innerWidth - el.offsetWidth - 8))}px`; el.style.top = `${Math.max(8, Math.min(y, innerHeight - el.offsetHeight - 8))}px`;
+    if (manterFoco) el.addEventListener('mousedown', (e) => e.preventDefault()); else el.querySelector('button').focus({ preventScroll: true });
+    el.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-i]'); if (!b) return; fechar(); xs[+b.dataset.i][2](); });
+  };
+  document.addEventListener('pointerdown', (e) => { if (menu && !menu.contains(e.target)) fechar(); }, true);
+  document.addEventListener('scroll', (e) => { if (menu && !menu.contains(e.target) && Date.now() - abertoEm > 400) fechar(); }, true);
+  window.addEventListener('blur', () => fechar()); window.addEventListener('resize', () => fechar());
+  document.addEventListener('keydown', (e) => {
+    if (!menu) return; const bs = [...menu.querySelectorAll('button')]; const i = bs.indexOf(document.activeElement);
+    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); fechar(true); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); bs[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + bs.length) % bs.length].focus(); }
+  }, true);
+
+  document.addEventListener('contextmenu', (e) => {
+    const t = e.target; if (menu?.contains(t)) { e.preventDefault(); return; }
+    const usar = () => { e.preventDefault(); e.stopImmediatePropagation(); esconder(); }; const cmd = (c, v) => document.execCommand(c, false, v);
+    const campo = t.closest('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]), textarea, [contenteditable="true"]');
+    if (campo) {
+      if (e.pointerType === 'touch') { e.stopImmediatePropagation(); return; } // no celular, segurar no texto é o jeito de selecionar
+      usar(); if (document.activeElement !== campo) campo.focus();
+      let tem = true; try { if (campo.selectionStart !== null && campo.selectionStart === campo.selectionEnd) tem = false; } catch { /* tipo sem seleção */ }
+      const colar = async () => { let v; try { v = await navigator.clipboard.readText(); } catch { avisar('Use Ctrl+V para colar'); return; } campo.focus(); if (v) cmd('insertText', v); };
+      const trava = campo.readOnly || campo.disabled;
+      window.menuHub([...(tem && !trava ? [['Recortar', I.recortar, () => { campo.focus(); cmd('cut'); }]] : []), ...(tem ? [['Copiar', I.copiar, () => { campo.focus(); cmd('copy'); }]] : []), ...(trava ? [] : [['Colar', I.colar, colar]]), ...(campo.value === '' ? [] : [['Selecionar tudo', I.tudo, () => { campo.focus(); if (campo.select) campo.select(); else cmd('selectAll'); }]])], e.clientX, e.clientY, { manterFoco: true });
+      return;
+    }
+    const sel = getSelection(); if (e.pointerType !== 'touch' && String(sel).trim() && sel.containsNode(t, true)) { usar(); window.menuHub([['Copiar', I.copiar, () => cmd('copy')]], e.clientX, e.clientY, { manterFoco: true }); return; }
+    const a = t.closest('.hub-deck a, .mod'); if (a) { usar(); window.menuHub([['Abrir', I.abrir, () => location.assign(a.href)], ['Abrir em outra aba', I.aba, () => open(a.href, '_blank', 'noopener')]], e.clientX, e.clientY); return; }
+    if (t.closest('.hub')) usar();
+  }, true);
+
+  // campo obrigatório ou fora do limite: aviso do app no lugar do balão do navegador (só o primeiro campo com problema)
+  let avisou = 0;
+  document.addEventListener('invalid', (e) => {
+    e.preventDefault(); if (Date.now() - avisou < 100) return; avisou = Date.now(); const c = e.target; const v = c.validity; c.focus();
+    const l = c.closest('label'); const nome = (c.getAttribute('aria-label') || (l && ([...l.childNodes].find((n) => n.textContent.trim() && !n.contains(c))?.textContent)) || c.placeholder || '').trim().replace(/[:*]\s*$/, '');
+    avisar(`${nome ? nome + ': ' : ''}${v.valueMissing ? 'preencha este campo' : v.rangeUnderflow ? `o mínimo é ${c.min}` : v.rangeOverflow ? `o máximo é ${c.max}` : 'valor inválido'}`);
+  }, true);
+  // links e imagens não viram "fantasma" ao arrastar
+  document.addEventListener('dragstart', (e) => { if (!e.target.closest?.('[draggable="true"]')) e.preventDefault(); });
+
+  // dicas dos botões só com ícone (o Finanças já tem as dele)
+  let dica = null; let de = null; let tm = null; const esconder = () => { clearTimeout(tm); dica?.remove(); dica = null; de = null; };
+  document.addEventListener('mouseover', (e) => {
+    if (typeof esconderDica === 'function') return; const b = e.target.closest?.('[title], .ib[aria-label], [data-dica]'); if (!b || b === de) return; esconder(); de = b;
+    if (b.title) { b.dataset.dica = b.title; b.removeAttribute('title'); }
+    tm = setTimeout(() => { if (!b.isConnected) return; dica = document.createElement('div'); dica.className = 'dica-pop'; dica.textContent = b.dataset.dica || b.getAttribute('aria-label'); document.body.appendChild(dica);
+      const r = b.getBoundingClientRect(); let y = r.top - dica.offsetHeight - 8; if (y < 8) y = r.bottom + 8; dica.style.top = `${y}px`; dica.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - dica.offsetWidth / 2, innerWidth - dica.offsetWidth - 8))}px`; }, 350);
+  });
+  document.addEventListener('mouseout', (e) => { if (de && !de.contains(e.relatedTarget)) esconder(); });
+  for (const t of ['scroll', 'mousedown', 'keydown']) document.addEventListener(t, esconder, true);
 })();
 </script>
 <aside class="lateral" id="lateral"></aside>
@@ -1004,8 +1076,7 @@ function ajustarQuadro(id) {
     <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f),
     ok: () => { salvar(); return false; }, sobe: (i) => { i = +i; [ed.cols[i - 1], ed.cols[i]] = [ed.cols[i], ed.cols[i - 1]]; }, tira: (i) => { ed.cols.splice(+i, 1); },
     mais: () => { const c = { id: uid('c'), nome: '' }; const k = ed.cols.findIndex((x) => x.fim); if (k >= 0) ed.cols.splice(k, 0, c); else ed.cols.push(c); setTimeout(() => f.corpo.querySelector(`[data-k="cols.${ed.cols.indexOf(c)}.nome"]`).focus(), 0); },
-    excluir: () => { confirmar('Excluir quadro', `Excluir "${q.nome}" e tudo o que está nele (${contagem(q)}${q.m === 'checkins' || q.m === 'treino' ? ', com o histórico' : ''})?`, 'Excluir quadro').then((s) => { if (!s) return; setTimeout(() => { fecharCamada(); setTimeout(() => { location.hash = 'quadros';
-      alterar((E) => { const hs = new Set(E.habitos.filter((h) => h.q === id).map((h) => h.id)); E.checks = E.checks.filter((c) => !hs.has(c.h)); for (const c of ['itens', 'habitos', 'exercicios', 'sessoes', 'curriculo']) E[c] = E[c].filter((x) => x.q !== id); E.quadros = E.quadros.filter((x) => x.id !== id); }, 'Quadro excluído'); }, 60); }, 0); }); return false; },
+    excluir: () => { perguntaQuadro(q).then((sim) => { if (!sim) return; setTimeout(() => { fecharCamada(); setTimeout(() => { location.hash = 'quadros'; apagarQuadro(id); }, 60); }, 0); }); return false; },
   } });
 }
 
@@ -1191,6 +1262,50 @@ async function iniciar() {
   else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }
 }
 iniciar();
+
+// =====================================================================================
+//  Notas: menu do botão direito (no celular, pressionar e segurar)
+// =====================================================================================
+function apagarQuadro(id) { alterar((E) => { const hs = new Set(E.habitos.filter((h) => h.q === id).map((h) => h.id)); E.checks = E.checks.filter((c) => !hs.has(c.h)); for (const c of ['itens', 'habitos', 'exercicios', 'sessoes', 'curriculo']) E[c] = E[c].filter((x) => x.q !== id); E.quadros = E.quadros.filter((x) => x.id !== id); }, 'Quadro excluído'); }
+const perguntaQuadro = (q) => confirmar('Excluir quadro', `Excluir "${q.nome}" e tudo o que está nele (${contagem(q)}${q.m === 'checkins' || q.m === 'treino' ? ', com o histórico' : ''})?`, 'Excluir quadro');
+function menuCartao(t) {
+  const E = A.E; const q = quadroDe(E, t.q); const h = hojeISO(); const muda = (f, msg) => () => alterar((E2) => f(E2, E2.itens.find((x) => x.id === t.id)), msg); const onde = q && colDe(q, t);
+  return [['Abrir', IC.lapis, () => AC.abrir({ id: t.id })], [t.ok ? 'Reabrir' : 'Concluir', IC.ok, () => AC.concluir({ id: t.id })], null,
+    ...(t.d !== h ? [['Para hoje', IC.cal, muda((_, x) => { x.d = h; }, 'Data: hoje')]] : []), ...(t.d !== addDias(h, 1) ? [['Para amanhã', IC.cal, muda((_, x) => { x.d = addDias(h, 1); }, 'Data: amanhã')]] : []), ...(t.d ? [['Tirar a data', IC.fechar, muda((_, x) => { x.d = null; }, 'Sem data')]] : []), null,
+    ...(q ? q.cols.filter((c) => c.id !== onde).map((c) => [`Mover para ${c.nome}`, IC.dir, muda((E2, x) => { x.ord = proxOrd(E2.itens.filter((y) => y !== x && y.q === q.id && y.c === c.id)); moverCartao(E2, x, q.id, c.id); }, `Movido para ${c.nome}`)]) : []), null,
+    ['Duplicar', IC.quadros, () => alterar((E2) => { const { id, upd, criado, ...r } = clone(t); E2.itens.push({ ...r, id: uid('N'), nome: `${t.nome} (cópia)`, ok: false, feito: null, ord: (t.ord || 0) + 0.01, ...(q && t.c === colFim(q)?.id ? { c: q.cols.find((c) => !c.fim)?.id || t.c } : {}) }); }, 'Cartão duplicado')],
+    ['Excluir', IC.lixo, () => alterar((E2) => { E2.itens = E2.itens.filter((x) => x.id !== t.id); }, 'Cartão excluído'), 'perigo']];
+}
+function menuHabito(h, d) {
+  const v = valorDia(A.E, h, d);
+  return [...(!h.un || h.passo ? [[h.un ? `Somar ${num(h.passo)} ${h.un}` : v ? 'Desmarcar' : 'Marcar como feito', IC.ok, () => (h.un ? alterar((E) => gravarCheck(E, h, d, v + h.passo), `${h.nome}: ${num(v + h.passo)} ${h.un}`) : marcarCheck(h.id, d))]] : []), ...(h.un ? [['Informar quantidade', IC.lapis, () => valorCheck(h, d)]] : []),
+    ...(h.un && v ? [['Zerar o dia', IC.fechar, () => alterar((E) => gravarCheck(E, h, d, 0), `${h.nome}: zerado`)]] : []), null, ['Ver histórico', IC.cal, () => verHabito(h.id)], ['Editar hábito', IC.ajustes, () => editarHabito(h)]];
+}
+const menuQuadro = (q) => [['Abrir', IC.dir, () => { location.hash = `q-${q.id}`; }], ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)], null, ['Excluir quadro', IC.lixo, () => perguntaQuadro(q).then((s) => { if (s) setTimeout(() => { if (quadroAberto()?.id === q.id) location.hash = 'quadros'; apagarQuadro(q.id); }, 60); }), 'perigo']];
+function itensMenu(t) {
+  const E = A.E; const no = (s) => t.closest(s); const por = (c, id) => E[c].find((x) => x.id === id); let el;
+  if ((el = no('[data-cartao]')) || (el = no('.nota')) || (el = no('.item')?.querySelector('[data-a=abrir]'))) { const x = por('itens', el.dataset.cartao || el.dataset.id); if (x) return menuCartao(x); }
+  if ((el = no('[data-a=check], [data-a=dia], [data-a=habito]'))) { const h = por('habitos', el.dataset.id); if (h) return menuHabito(h, el.dataset.d || hojeISO()); }
+  if ((el = no('[data-a=exercicio]'))) { const x = por('exercicios', el.dataset.id); if (x) return [['Ver evolução', IC.dir, () => verExercicio(x.id)], ['Editar exercício', IC.lapis, () => editarExercicio(x)], ['Subir na lista', IC.cima, () => subir('exercicios', x)]]; }
+  if ((el = no('[data-a=sessao]'))) { const d = el.dataset; return [['Abrir treino', IC.lapis, () => AC.sessao(d)], ['Excluir treino', IC.lixo, () => alterar((E2) => { E2.sessoes = E2.sessoes.filter((x) => x.id !== d.id); }, 'Treino excluído'), 'perigo']]; }
+  if ((el = no('.item, .lista .conq')?.querySelector?.('[data-a=cv-abrir]')) || (el = no('[data-a=cv-abrir]'))) { const d = el.dataset; return [['Editar', IC.lapis, () => AC['cv-abrir'](d)]]; }
+  if ((el = no('.filtro'))) return [['Editar tags', IC.etiqueta, editarTags]];
+  if ((el = no('[data-v^="q-"], a[href^="#q-"]'))) { const q = quadroDe(E, (el.dataset.v || el.getAttribute('href').slice(1)).slice(2)); if (q) return menuQuadro(q); }
+  const q = quadroAberto(); if (!q) return null;
+  if ((el = no('[data-col]'))) { const c = el.dataset.col; return [['Novo cartão aqui', IC.mais, () => abrirCartao({ q: q.id, c })], ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]]; }
+  return [['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]];
+}
+function abrirMenu(t, x, y) {
+  if (t.closest('.veu, .pop, .toast, .mhub, .hub, input, textarea')) return false; fecharPop();
+  menuHub(itensMenu(t) || [['Novo cartão', IC.mais, () => AC.adicionar({})], ['Novo quadro', IC.quadros, novoQuadro], ['Buscar', IC.busca, () => { location.hash = 'buscar'; setTimeout(() => document.getElementById('busca')?.focus(), 80); }]], x, y); return true;
+}
+let menuEm = 0; let seg = null; // toque longo: o nosso tempo ou o aviso do Android, o que vier primeiro
+document.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(seg?.t); if (Date.now() - menuEm < 900) return; if (abrirMenu(e.target, e.clientX, e.clientY) && e.pointerType === 'touch') { menuEm = Date.now(); navigator.vibrate?.(12); } });
+document.addEventListener('touchstart', (e) => { clearTimeout(seg?.t); if (e.touches.length !== 1) return; const p = e.touches[0]; const alvo = e.target; seg = { em: Date.now(), x: p.clientX, y: p.clientY, t: setTimeout(() => { if (abrirMenu(alvo, p.clientX, p.clientY)) { menuEm = Date.now(); navigator.vibrate?.(12); } }, 480) }; }, { passive: true });
+document.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (seg && Math.hypot(p.clientX - seg.x, p.clientY - seg.y) > 10) clearTimeout(seg.t); }, { passive: true });
+// ao soltar o dedo depois do toque longo, o clique não pode acionar o que está embaixo
+let livreEm = 0; for (const ev of ['touchend', 'touchcancel']) document.addEventListener(ev, () => { clearTimeout(seg?.t); if (seg && menuEm > seg.em) livreEm = Date.now() + 350; }, { passive: true });
+document.addEventListener('click', (e) => { if (Date.now() < livreEm) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 </script>
 </body>

@@ -45,6 +45,10 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   ({ entrar: () => Nuvem.entrar(false), sair, fechar: () => fecharCamada() })[b.dataset.a]?.();
 });
+document.addEventListener('contextmenu', (e) => {
+  e.preventDefault(); if (e.target.closest('.veu, .toast')) return;
+  menuHub([...MODULOS.map((m) => [`Abrir ${m.n}`, IC.dir, () => location.assign(m.c)]), null, ...(Nuvem.ativo() ? [['Sair da conta', IC.voltar, sair]] : Nuvem.configurado() ? [['Entrar no OneDrive', IC.pessoa, () => Nuvem.entrar(false)]] : [])], e.clientX, e.clientY);
+});
 window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (pilha.length) fecharCamada(true); });
 window.addEventListener('pageshow', (e) => { if (e.persisted) iniciar(); }); // voltou de um módulo: atualiza os números
 

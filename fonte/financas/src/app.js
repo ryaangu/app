@@ -331,7 +331,7 @@ function pedirTexto(titulo, { valor = '', dica = '', ok: rotOk = 'Salvar' } = {}
 
 // ------------------------------------------------------------------ seleção e calendário no estilo do app (no PC, no lugar dos nativos)
 let popAberto = null;
-const usarProprios = () => window.matchMedia('(pointer: fine)').matches;
+const usarProprios = () => true; // também no celular: nada de lista ou calendário do sistema
 function fecharPop() { if (popAberto) { popAberto.remove(); popAberto = null; } }
 function abrirPop(ancora, html, minLargura = 220, aDireita = false) {
   fecharPop();
