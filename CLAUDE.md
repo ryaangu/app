@@ -16,6 +16,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Notas: tudo é cartão; com data aparece em Hoje. Modelos de quadro: Kanban, check-ins, treino, SWOT, Eisenhower, retrospectiva e em branco. Check-ins e treino ficam dentro do Notas, não são módulos separados.
 - Assunto Pessoal/Trabalho: do quadro, ou da nota quando ela não tem quadro.
 - Login único: o Notas lê e renova o login guardado pelo Finanças (banco `financas`, chave `onedrive`). O login pedido no Notas volta pela raiz e o `hub.js` devolve para o Notas.
+- Pasta dos dados: o dono escolhe em Notas (toque na linha do OneDrive) ou no Finanças (Dados e sincronização, Mudar pasta). Os arquivos são copiados, a pasta antiga fica com `hub-pasta.json` apontando para a nova, e os outros aparelhos seguem o aviso (`Nuvem.seguirPasta` no núcleo e `hub.js` no Finanças). Aparelho novo começa na pasta de `nuvem.json` e segue o aviso.
 - Ao mudar o formato do `notas.json` de modo incompatível, subir `VERSAO` em `dados.js`: versões antigas param de gravar em vez de estragar o arquivo.
 
 ## Cuidados

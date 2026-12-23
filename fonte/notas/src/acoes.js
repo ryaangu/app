@@ -190,9 +190,51 @@ function fazerTreino(T, andamento) {
   A.salvarAberto = () => { if (pilha.includes(f.el)) { f.ler(); guardar(); } };
 }
 
+// ------------------------------------------------------------------ OneDrive: situação e escolha da pasta
+const nomePasta = (p) => (p ? p.split('/').join(' › ') : 'Raiz do OneDrive');
+function verOneDrive(voltar) {
+  if (!Nuvem.ativo()) { Nuvem.entrar(false); return; }
+  let foi = false; const u = A.sinc.ultimo ? new Date(A.sinc.ultimo) : null;
+  const el = abrirCamada(`<div class="hist od"><div><span>Pasta</span><span>${esc(nomePasta(Nuvem.pasta()))}</span></div><div><span>Arquivos</span><span>financas.json e notas.json</span></div>${Nuvem.cfg.usuario ? `<div><span>Conta</span><span>${esc(Nuvem.cfg.usuario)}</span></div>` : ''}${u ? `<div><span>Última vez</span><span>${diaCurto(isoDe(u))} às ${pad2(u.getHours())}:${pad2(u.getMinutes())}</span></div>` : ''}</div>
+    <div class="pe"><button class="btn pri largo" data-p>Mudar pasta</button><button class="btn largo" data-s>Sincronizar agora</button></div>`, { titulo: 'OneDrive', aoFechar: () => { if (voltar && !foi) setTimeout(() => location.assign('../#sync'), 60); } });
+  el.querySelector('[data-p]').onclick = () => { foi = true; fecharCamada(); escolherPasta(voltar); };
+  el.querySelector('[data-s]').onclick = () => { fecharCamada(); if (!voltar) sincronizar(); };
+}
+function escolherPasta(voltar) {
+  let p = Nuvem.pasta().split('/').slice(0, -1).join('/'); let lista = null; let erro = ''; let ocupado = false; let vez = 0; let aviso = '';
+  const el = abrirCamada('', { titulo: 'Escolher pasta', aoFechar: () => { if (voltar) setTimeout(() => location.assign('../#sync'), 60); } }); const corpo = el.querySelector('.fcorpo');
+  const desenhar = () => {
+    const atual = p === Nuvem.pasta();
+    corpo.innerHTML = `<div class="onde">${p ? `<button class="ib" data-sobe aria-label="Pasta de cima">${ic('voltar')}</button>` : ''}<b>${esc(nomePasta(p))}</b></div>
+      ${erro ? `<p class="txt neg">${esc(erro)}</p><button class="btn" data-de-novo>Tentar de novo</button>` : !lista ? '<p class="txt">Carregando pastas…</p>' : `<div class="pastas">${lista.pastas.map((n, i) => `<button class="item sozinho" data-i="${i}">${ic('pasta')}<span class="tx"><b>${esc(n)}</b>${(p ? p + '/' : '') + n === Nuvem.pasta() ? '<small>pasta atual</small>' : ''}</span>${ic('dir')}</button>`).join('') || '<p class="txt">Não há outras pastas aqui dentro.</p>'}</div>`}
+      ${aviso ? `<p class="txt neg" role="alert">${esc(aviso)}</p>` : ''}<div class="pe"><button class="btn pri largo" data-usar ${!lista || atual || ocupado ? 'disabled' : ''}>${ocupado ? 'Mudando…' : atual ? 'Já é a pasta atual' : `Usar ${p ? `"${esc(p.split('/').pop())}"` : 'a raiz'}`}</button><button class="link" data-nova ${!lista || ocupado ? 'disabled' : ''}>${ic('mais')} Nova pasta aqui</button></div>`;
+    corpo.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => ir((p ? p + '/' : '') + lista.pastas[+b.dataset.i]); });
+    const lig = (s, f) => { const b = corpo.querySelector(s); if (b) b.onclick = f; };
+    lig('[data-sobe]', () => ir(p.split('/').slice(0, -1).join('/'))); lig('[data-de-novo]', () => ir(p)); lig('[data-usar]', usar); lig('[data-nova]', nova);
+  };
+  const ir = async (novo) => { if (ocupado) return; p = novo; lista = null; erro = ''; aviso = ''; const v = ++vez; desenhar(); try { const l = await Nuvem.pastas(p); if (v === vez) lista = l; } catch (e) { if (v === vez) erro = e.codigo === 'entrar' ? 'Entre no OneDrive de novo.' : `Não consegui listar: ${e.message}.`; } if (v === vez) desenhar(); };
+  const nova = () => {
+    const ed = { n: '' }; const criar = async () => { const n = ed.n.trim(); if (!n) return; fecharCamada(); try { await Nuvem.criarPasta(p, n); await ir((p ? p + '/' : '') + n); } catch (e) { toast(`Não criei a pasta: ${e.message}`); } };
+    const f = formulario('Nova pasta', ed, () => `${campo('Nome da pasta', 'n', ed.n)}<div class="pe"><button type="button" class="btn pri largo" data-f="ok">Criar pasta</button></div>`, { salvar: criar, mudar: { ok: () => { criar(); return false; } } }); focar(f.corpo, 'input');
+  };
+  const usar = async () => {
+    if (ocupado || emCurso) { if (emCurso) toast('Sincronizando: tente de novo em instantes'); return; }
+    ocupado = true; emCurso = true; aviso = ''; desenhar(); let feito = false;
+    try {
+      const tem = await Nuvem.conferirDestino(p); const ruim = tem.find((x) => !x.ok);
+      if (ruim) throw new Error(`essa pasta já tem um ${ruim.nome} que não é deste app. Escolha outra ou crie uma nova`);
+      if (!tem.length || await confirmar('Juntar os dados', `Essa pasta já tem ${tem.map((x) => x.nome).join(' e ')}. O que está lá será juntado com os seus dados de agora.`, 'Juntar e usar esta pasta')) { await Nuvem.mudarPasta(p); feito = true; }
+    } catch (e) { aviso = `Não mudei a pasta: ${e.codigo === 'entrar' ? 'entre no OneDrive de novo' : e.message}.`; }
+    ocupado = false; emCurso = false;
+    if (!feito) { desenhar(); return; }
+    A.viuPasta = Date.now(); Local.gravar('ultimoBackup', null); setTimeout(() => { if (pilha.includes(el)) fecharCamada(); if (!voltar) { toast(`Pronto: seus dados agora ficam em ${nomePasta(p)}`); sincronizar(); } }, 60);
+  };
+  ir(p);
+}
+
 // ------------------------------------------------------------------ cliques
 const AC = {
-  fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar,
+  fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar, onedrive: () => verOneDrive(false),
   ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, ajustar: (d) => ajustarQuadro(d.id), area: (d) => { A.area = d.v; try { localStorage.setItem('notas:area', d.v); } catch { /* */ } render(); },
   adicionar: (d) => { const q = quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : null }); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
   abrir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (t) abrirCartao({ ...t, c: t.q ? colDe(quadroDe(A.E, t.q), t) : null }); },
@@ -229,6 +271,7 @@ async function iniciar() {
   const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (typeof exemplo === 'function' ? exemplo() : null)); A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
   await Nuvem.carregar(); render();
   if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
+  if (location.hash === '#onedrive') { history.replaceState(null, '', '#hoje'); render(); verOneDrive(true); } // veio do Finanças: ao fechar, volta para lá
   if ('serviceWorker' in navigator && location.protocol === 'https:' && typeof exemplo !== 'function') navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
   else if (Nuvem.configurado() && navigator.onLine && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }

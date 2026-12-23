@@ -39,6 +39,7 @@ async function sincronizar() {
   if (emCurso) { deNovo = true; return; }
   emCurso = true; A.sinc.estado = 'trab'; desenharSinc();
   try {
+    if (Date.now() - (A.viuPasta || 0) > 600000) { if (await Nuvem.seguirPasta()) toast('A pasta dos dados mudou em outro aparelho: já estou usando a nova'); A.viuPasta = Date.now(); }
     for (let i = 0; ; i++) {
       if (i === 4) throw new Error('outro aparelho está gravando ao mesmo tempo');
       const { dados, eTag } = await Nuvem.ler();
@@ -75,5 +76,5 @@ function desenharSinc() {
     else if (s.estado === 'trab' || s.pendente) t = 'Sincronizando com o OneDrive…';
     else { c = 'ok'; t = `OneDrive sincronizado${hh}`; }
   }
-  el.className = 'sinc ' + c; el.innerHTML = `<span class="pt"></span><span>${esc(t)}</span>${b}`;
+  el.className = 'sinc ' + c; el.innerHTML = Nuvem.ativo() && s.estado !== 'entrar' ? `<button class="st" data-a="onedrive"><span class="pt"></span><span>${esc(t)}</span></button>${b}` : `<span class="pt"></span><span>${esc(t)}</span>${b}`;
 }

@@ -26,7 +26,7 @@ const IC = {
   mais: '<path d="M12 5v14M5 12h14"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', ok: '<path d="M5 12l5 5 9-10"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', nota: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>', busca: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   quadros: '<rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="10" y="4" width="4.5" height="11" rx="1.2"/><rect x="16.5" y="4" width="4.5" height="7" rx="1.2"/>', ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', cima: '<path d="M6 15l6-6 6 6"/>', baixo: '<path d="M6 9l6 6 6-6"/>',
+  pasta: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>', lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', cima: '<path d="M6 15l6-6 6 6"/>', baixo: '<path d="M6 9l6 6 6-6"/>',
   halter: '<path d="M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10"/>', corrida: '<circle cx="15" cy="4.5" r="1.8"/><path d="M6.5 10l4-3 4 2-2.5 5 3.5 2.5V21M12 14l-2 3.5H5.5M14.5 9l2 2.5h3"/>', gota: '<path d="M12 3.5c3.5 4 6 7 6 10.2a6 6 0 0 1-12 0C6 10.5 8.5 7.5 12 3.5z"/>',
   livro: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/>', estudo: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c3 2.5 8 2.5 11 0v-4.5M21.5 9.5V15"/>',
   bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M14 6h2.5"/>', lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -137,10 +137,51 @@ const Nuvem = {
     await BancoLogin.gravar('onedrive', this.cfg); return this.cfg.access;
   },
   async pedir(caminho, op = {}) { return fetch(this.GRAPH + caminho, { ...op, headers: { Authorization: 'Bearer ' + (await this.acesso()), ...(op.headers || {}) } }); },
-  async ler() {
-    const r = await this.pedir(this.url()); if (r.status === 404) return { dados: null, eTag: null }; if (!r.ok) throw new Error(`OneDrive respondeu ${r.status}`);
-    const m = await r.json(); const c = m['@microsoft.graph.downloadUrl'] ? await fetch(m['@microsoft.graph.downloadUrl'], { cache: 'no-store' }) : await this.pedir(this.url() + ':/content');
-    if (!c.ok) throw new Error(`OneDrive respondeu ${c.status}`); const t = await c.text(); return { dados: t.trim() ? JSON.parse(t) : null, eTag: m.eTag };
+  local(p) { const e = this.enc(p); return e ? `/me/drive/root:/${e}` : '/me/drive/root'; },
+  /** Texto de um arquivo pelo caminho (null se não existe). */
+  async lerTexto(p) {
+    const r = await this.pedir(this.local(p)); if (r.status === 404) return null; if (!r.ok) throw new Error(`OneDrive respondeu ${r.status}`);
+    const m = await r.json(); const c = m['@microsoft.graph.downloadUrl'] ? await fetch(m['@microsoft.graph.downloadUrl'], { cache: 'no-store' }) : await this.pedir(this.local(p) + ':/content');
+    if (!c.ok) throw new Error(`OneDrive respondeu ${c.status}`); return { texto: await c.text(), eTag: m.eTag };
+  },
+  async ler() { const r = await this.lerTexto(this.pasta() + '/' + this.arquivo + '.json'); return r ? { dados: r.texto.trim() ? JSON.parse(r.texto) : null, eTag: r.eTag } : { dados: null, eTag: null }; },
+  // ---- pasta dos dados. A pasta antiga fica com um aviso (hub-pasta.json) e os outros aparelhos mudam sozinhos ao abrir.
+  async guardarPasta(p) { const c = (await BancoLogin.ler('onedrive')) || this.cfg; this.cfg = { ...c, caminho: (p ? p + '/' : '') + (c.caminho || 'financas.json').split('/').pop() }; await BancoLogin.gravar('onedrive', this.cfg); },
+  async seguirPasta() {
+    let mudou = false;
+    for (let i = 0; i < 5; i++) {
+      const r = await this.lerTexto(this.pasta() + '/hub-pasta.json'); if (!r) break;
+      let a; try { a = JSON.parse(r.texto); } catch { break; }
+      if (a.app !== 'hub' || typeof a.pasta !== 'string' || a.pasta === this.pasta() || a.pasta.split('/').includes('..')) break;
+      await this.guardarPasta(a.pasta); mudou = true;
+    }
+    return mudou;
+  },
+  async pastas(p) {
+    const base = this.local(p); let u = `${base}${base.endsWith('root') ? '' : ':'}/children?$select=id,name,folder&$top=200`; const out = [];
+    while (u) { const r = await this.pedir(u); if (!r.ok) throw new Error(r.status === 404 ? 'essa pasta não existe mais' : `OneDrive respondeu ${r.status}`); const j = await r.json(); out.push(...(j.value || [])); u = j['@odata.nextLink'] ? j['@odata.nextLink'].replace(this.GRAPH, '') : null; }
+    return { pastas: out.filter((x) => x.folder).map((x) => x.name).sort((a, b) => a.localeCompare(b, 'pt-BR')), arquivos: out.filter((x) => !x.folder).map((x) => x.name) };
+  },
+  async criarPasta(p, nome) {
+    const base = this.local(p); const r = await this.pedir(`${base}${base.endsWith('root') ? '' : ':'}/children`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nome, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }) });
+    if (r.status === 409) throw new Error('já existe uma pasta com esse nome'); if (!r.ok) throw new Error(r.status === 400 ? 'esse nome não é aceito pelo OneDrive' : `OneDrive respondeu ${r.status}`);
+  },
+  /** O que já existe no destino: [{nome, ok}] (ok = é mesmo um arquivo deste hub). */
+  async conferirDestino(p) {
+    const out = [];
+    for (const [nome, app] of [[(this.cfg.caminho || 'financas.json').split('/').pop(), 'financas'], ['notas.json', 'notas']]) {
+      const r = await this.lerTexto(p + '/' + nome); if (!r) continue; let d = null; try { d = JSON.parse(r.texto); } catch { /* não é nosso */ }
+      out.push({ nome, ok: !!d && d.app === app && Array.isArray(app === 'financas' ? d.lancamentos : d.itens) });
+    }
+    return out;
+  },
+  /** Copia os dados para a pasta nova, avisa os outros aparelhos e passa a usar a pasta nova. Nada é apagado da antiga. */
+  async mudarPasta(p) {
+    const antiga = this.pasta(); const put = async (cam, corpo, novo) => { const r = await this.pedir(`${this.local(cam)}:/content${novo ? '?@microsoft.graph.conflictBehavior=fail' : ''}`, { method: 'PUT', body: corpo, headers: { 'Content-Type': 'application/json' } }); if (!r.ok && !(novo && r.status === 409)) throw new Error(`OneDrive respondeu ${r.status}`); };
+    for (const nome of [(this.cfg.caminho || 'financas.json').split('/').pop(), 'notas.json']) { const r = await this.lerTexto(antiga + '/' + nome); if (r && r.texto.trim() && !(await this.lerTexto(p + '/' + nome))) await put(p + '/' + nome, r.texto, true); }
+    const av = await this.pedir(this.local(p + '/hub-pasta.json')); if (av.ok) { const x = await this.pedir(this.local(p + '/hub-pasta.json'), { method: 'DELETE' }); if (!x.ok) throw new Error(`OneDrive respondeu ${x.status}`); } // voltou para uma pasta antiga
+    await put(antiga + '/hub-pasta.json', JSON.stringify({ app: 'hub', pasta: p, quando: agoraISO() }));
+    await this.guardarPasta(p);
   },
   /** Só grava se ninguém gravou antes (eTag); arquivo novo só é criado se ainda não existir. */
   async gravar(E, eTag) {

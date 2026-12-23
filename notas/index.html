@@ -84,6 +84,9 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
   .veu { align-items: center; } .folha { max-width: 520px; border-radius: 14px; max-height: 88vh; } .folha.larga { max-width: 620px; } .toast { bottom: 24px; left: calc(50% + 124px); } .veu ~ .toast { left: 50%; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.sinc button.st { margin: 0; border: 0; background: none; padding: 4px 0; font-weight: 400; display: flex; align-items: center; gap: 8px; text-align: left; flex: 0 1 auto; }
+.onde { display: flex; align-items: center; min-height: 44px; } .onde .ib { margin-left: -12px; } .onde b { overflow-wrap: anywhere; }
+.pastas { border: 1px solid var(--linha); border-radius: var(--raio); overflow: auto; max-height: 46dvh; } .pastas .item > .ic:first-child { width: 20px; height: 20px; color: var(--pri); } .btn:disabled, .link:disabled { opacity: .5; }
 
 /* Seletor de módulos: fica por fora de cada módulo */
 .hub { display: flex; gap: 6px; max-width: 560px; margin: 0 auto; box-sizing: border-box; padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: var(--sup); border-bottom: 1px solid var(--linha); }
@@ -169,7 +172,7 @@ const IC = {
   mais: '<path d="M12 5v14M5 12h14"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', ok: '<path d="M5 12l5 5 9-10"/>',
   cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>', nota: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>', busca: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   quadros: '<rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="10" y="4" width="4.5" height="11" rx="1.2"/><rect x="16.5" y="4" width="4.5" height="7" rx="1.2"/>', ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-  lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', cima: '<path d="M6 15l6-6 6 6"/>', baixo: '<path d="M6 9l6 6 6-6"/>',
+  pasta: '<path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>', lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', cima: '<path d="M6 15l6-6 6 6"/>', baixo: '<path d="M6 9l6 6 6-6"/>',
   halter: '<path d="M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10"/>', corrida: '<circle cx="15" cy="4.5" r="1.8"/><path d="M6.5 10l4-3 4 2-2.5 5 3.5 2.5V21M12 14l-2 3.5H5.5M14.5 9l2 2.5h3"/>', gota: '<path d="M12 3.5c3.5 4 6 7 6 10.2a6 6 0 0 1-12 0C6 10.5 8.5 7.5 12 3.5z"/>',
   livro: '<path d="M12 6.5C10 5 7 4.5 3.5 5v13.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V20"/>', estudo: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c3 2.5 8 2.5 11 0v-4.5M21.5 9.5V15"/>',
   bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M14 6h2.5"/>', lua: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>', sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -280,10 +283,51 @@ const Nuvem = {
     await BancoLogin.gravar('onedrive', this.cfg); return this.cfg.access;
   },
   async pedir(caminho, op = {}) { return fetch(this.GRAPH + caminho, { ...op, headers: { Authorization: 'Bearer ' + (await this.acesso()), ...(op.headers || {}) } }); },
-  async ler() {
-    const r = await this.pedir(this.url()); if (r.status === 404) return { dados: null, eTag: null }; if (!r.ok) throw new Error(`OneDrive respondeu ${r.status}`);
-    const m = await r.json(); const c = m['@microsoft.graph.downloadUrl'] ? await fetch(m['@microsoft.graph.downloadUrl'], { cache: 'no-store' }) : await this.pedir(this.url() + ':/content');
-    if (!c.ok) throw new Error(`OneDrive respondeu ${c.status}`); const t = await c.text(); return { dados: t.trim() ? JSON.parse(t) : null, eTag: m.eTag };
+  local(p) { const e = this.enc(p); return e ? `/me/drive/root:/${e}` : '/me/drive/root'; },
+  /** Texto de um arquivo pelo caminho (null se não existe). */
+  async lerTexto(p) {
+    const r = await this.pedir(this.local(p)); if (r.status === 404) return null; if (!r.ok) throw new Error(`OneDrive respondeu ${r.status}`);
+    const m = await r.json(); const c = m['@microsoft.graph.downloadUrl'] ? await fetch(m['@microsoft.graph.downloadUrl'], { cache: 'no-store' }) : await this.pedir(this.local(p) + ':/content');
+    if (!c.ok) throw new Error(`OneDrive respondeu ${c.status}`); return { texto: await c.text(), eTag: m.eTag };
+  },
+  async ler() { const r = await this.lerTexto(this.pasta() + '/' + this.arquivo + '.json'); return r ? { dados: r.texto.trim() ? JSON.parse(r.texto) : null, eTag: r.eTag } : { dados: null, eTag: null }; },
+  // ---- pasta dos dados. A pasta antiga fica com um aviso (hub-pasta.json) e os outros aparelhos mudam sozinhos ao abrir.
+  async guardarPasta(p) { const c = (await BancoLogin.ler('onedrive')) || this.cfg; this.cfg = { ...c, caminho: (p ? p + '/' : '') + (c.caminho || 'financas.json').split('/').pop() }; await BancoLogin.gravar('onedrive', this.cfg); },
+  async seguirPasta() {
+    let mudou = false;
+    for (let i = 0; i < 5; i++) {
+      const r = await this.lerTexto(this.pasta() + '/hub-pasta.json'); if (!r) break;
+      let a; try { a = JSON.parse(r.texto); } catch { break; }
+      if (a.app !== 'hub' || typeof a.pasta !== 'string' || a.pasta === this.pasta() || a.pasta.split('/').includes('..')) break;
+      await this.guardarPasta(a.pasta); mudou = true;
+    }
+    return mudou;
+  },
+  async pastas(p) {
+    const base = this.local(p); let u = `${base}${base.endsWith('root') ? '' : ':'}/children?$select=id,name,folder&$top=200`; const out = [];
+    while (u) { const r = await this.pedir(u); if (!r.ok) throw new Error(r.status === 404 ? 'essa pasta não existe mais' : `OneDrive respondeu ${r.status}`); const j = await r.json(); out.push(...(j.value || [])); u = j['@odata.nextLink'] ? j['@odata.nextLink'].replace(this.GRAPH, '') : null; }
+    return { pastas: out.filter((x) => x.folder).map((x) => x.name).sort((a, b) => a.localeCompare(b, 'pt-BR')), arquivos: out.filter((x) => !x.folder).map((x) => x.name) };
+  },
+  async criarPasta(p, nome) {
+    const base = this.local(p); const r = await this.pedir(`${base}${base.endsWith('root') ? '' : ':'}/children`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nome, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }) });
+    if (r.status === 409) throw new Error('já existe uma pasta com esse nome'); if (!r.ok) throw new Error(r.status === 400 ? 'esse nome não é aceito pelo OneDrive' : `OneDrive respondeu ${r.status}`);
+  },
+  /** O que já existe no destino: [{nome, ok}] (ok = é mesmo um arquivo deste hub). */
+  async conferirDestino(p) {
+    const out = [];
+    for (const [nome, app] of [[(this.cfg.caminho || 'financas.json').split('/').pop(), 'financas'], ['notas.json', 'notas']]) {
+      const r = await this.lerTexto(p + '/' + nome); if (!r) continue; let d = null; try { d = JSON.parse(r.texto); } catch { /* não é nosso */ }
+      out.push({ nome, ok: !!d && d.app === app && Array.isArray(app === 'financas' ? d.lancamentos : d.itens) });
+    }
+    return out;
+  },
+  /** Copia os dados para a pasta nova, avisa os outros aparelhos e passa a usar a pasta nova. Nada é apagado da antiga. */
+  async mudarPasta(p) {
+    const antiga = this.pasta(); const put = async (cam, corpo, novo) => { const r = await this.pedir(`${this.local(cam)}:/content${novo ? '?@microsoft.graph.conflictBehavior=fail' : ''}`, { method: 'PUT', body: corpo, headers: { 'Content-Type': 'application/json' } }); if (!r.ok && !(novo && r.status === 409)) throw new Error(`OneDrive respondeu ${r.status}`); };
+    for (const nome of [(this.cfg.caminho || 'financas.json').split('/').pop(), 'notas.json']) { const r = await this.lerTexto(antiga + '/' + nome); if (r && r.texto.trim() && !(await this.lerTexto(p + '/' + nome))) await put(p + '/' + nome, r.texto, true); }
+    const av = await this.pedir(this.local(p + '/hub-pasta.json')); if (av.ok) { const x = await this.pedir(this.local(p + '/hub-pasta.json'), { method: 'DELETE' }); if (!x.ok) throw new Error(`OneDrive respondeu ${x.status}`); } // voltou para uma pasta antiga
+    await put(antiga + '/hub-pasta.json', JSON.stringify({ app: 'hub', pasta: p, quando: agoraISO() }));
+    await this.guardarPasta(p);
   },
   /** Só grava se ninguém gravou antes (eTag); arquivo novo só é criado se ainda não existir. */
   async gravar(E, eTag) {
@@ -450,6 +494,7 @@ async function sincronizar() {
   if (emCurso) { deNovo = true; return; }
   emCurso = true; A.sinc.estado = 'trab'; desenharSinc();
   try {
+    if (Date.now() - (A.viuPasta || 0) > 600000) { if (await Nuvem.seguirPasta()) toast('A pasta dos dados mudou em outro aparelho: já estou usando a nova'); A.viuPasta = Date.now(); }
     for (let i = 0; ; i++) {
       if (i === 4) throw new Error('outro aparelho está gravando ao mesmo tempo');
       const { dados, eTag } = await Nuvem.ler();
@@ -486,7 +531,7 @@ function desenharSinc() {
     else if (s.estado === 'trab' || s.pendente) t = 'Sincronizando com o OneDrive…';
     else { c = 'ok'; t = `OneDrive sincronizado${hh}`; }
   }
-  el.className = 'sinc ' + c; el.innerHTML = `<span class="pt"></span><span>${esc(t)}</span>${b}`;
+  el.className = 'sinc ' + c; el.innerHTML = Nuvem.ativo() && s.estado !== 'entrar' ? `<button class="st" data-a="onedrive"><span class="pt"></span><span>${esc(t)}</span></button>${b}` : `<span class="pt"></span><span>${esc(t)}</span>${b}`;
 }
 
 // =====================================================================================
@@ -793,9 +838,51 @@ function fazerTreino(T, andamento) {
   A.salvarAberto = () => { if (pilha.includes(f.el)) { f.ler(); guardar(); } };
 }
 
+// ------------------------------------------------------------------ OneDrive: situação e escolha da pasta
+const nomePasta = (p) => (p ? p.split('/').join(' › ') : 'Raiz do OneDrive');
+function verOneDrive(voltar) {
+  if (!Nuvem.ativo()) { Nuvem.entrar(false); return; }
+  let foi = false; const u = A.sinc.ultimo ? new Date(A.sinc.ultimo) : null;
+  const el = abrirCamada(`<div class="hist od"><div><span>Pasta</span><span>${esc(nomePasta(Nuvem.pasta()))}</span></div><div><span>Arquivos</span><span>financas.json e notas.json</span></div>${Nuvem.cfg.usuario ? `<div><span>Conta</span><span>${esc(Nuvem.cfg.usuario)}</span></div>` : ''}${u ? `<div><span>Última vez</span><span>${diaCurto(isoDe(u))} às ${pad2(u.getHours())}:${pad2(u.getMinutes())}</span></div>` : ''}</div>
+    <div class="pe"><button class="btn pri largo" data-p>Mudar pasta</button><button class="btn largo" data-s>Sincronizar agora</button></div>`, { titulo: 'OneDrive', aoFechar: () => { if (voltar && !foi) setTimeout(() => location.assign('../#sync'), 60); } });
+  el.querySelector('[data-p]').onclick = () => { foi = true; fecharCamada(); escolherPasta(voltar); };
+  el.querySelector('[data-s]').onclick = () => { fecharCamada(); if (!voltar) sincronizar(); };
+}
+function escolherPasta(voltar) {
+  let p = Nuvem.pasta().split('/').slice(0, -1).join('/'); let lista = null; let erro = ''; let ocupado = false; let vez = 0; let aviso = '';
+  const el = abrirCamada('', { titulo: 'Escolher pasta', aoFechar: () => { if (voltar) setTimeout(() => location.assign('../#sync'), 60); } }); const corpo = el.querySelector('.fcorpo');
+  const desenhar = () => {
+    const atual = p === Nuvem.pasta();
+    corpo.innerHTML = `<div class="onde">${p ? `<button class="ib" data-sobe aria-label="Pasta de cima">${ic('voltar')}</button>` : ''}<b>${esc(nomePasta(p))}</b></div>
+      ${erro ? `<p class="txt neg">${esc(erro)}</p><button class="btn" data-de-novo>Tentar de novo</button>` : !lista ? '<p class="txt">Carregando pastas…</p>' : `<div class="pastas">${lista.pastas.map((n, i) => `<button class="item sozinho" data-i="${i}">${ic('pasta')}<span class="tx"><b>${esc(n)}</b>${(p ? p + '/' : '') + n === Nuvem.pasta() ? '<small>pasta atual</small>' : ''}</span>${ic('dir')}</button>`).join('') || '<p class="txt">Não há outras pastas aqui dentro.</p>'}</div>`}
+      ${aviso ? `<p class="txt neg" role="alert">${esc(aviso)}</p>` : ''}<div class="pe"><button class="btn pri largo" data-usar ${!lista || atual || ocupado ? 'disabled' : ''}>${ocupado ? 'Mudando…' : atual ? 'Já é a pasta atual' : `Usar ${p ? `"${esc(p.split('/').pop())}"` : 'a raiz'}`}</button><button class="link" data-nova ${!lista || ocupado ? 'disabled' : ''}>${ic('mais')} Nova pasta aqui</button></div>`;
+    corpo.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => ir((p ? p + '/' : '') + lista.pastas[+b.dataset.i]); });
+    const lig = (s, f) => { const b = corpo.querySelector(s); if (b) b.onclick = f; };
+    lig('[data-sobe]', () => ir(p.split('/').slice(0, -1).join('/'))); lig('[data-de-novo]', () => ir(p)); lig('[data-usar]', usar); lig('[data-nova]', nova);
+  };
+  const ir = async (novo) => { if (ocupado) return; p = novo; lista = null; erro = ''; aviso = ''; const v = ++vez; desenhar(); try { const l = await Nuvem.pastas(p); if (v === vez) lista = l; } catch (e) { if (v === vez) erro = e.codigo === 'entrar' ? 'Entre no OneDrive de novo.' : `Não consegui listar: ${e.message}.`; } if (v === vez) desenhar(); };
+  const nova = () => {
+    const ed = { n: '' }; const criar = async () => { const n = ed.n.trim(); if (!n) return; fecharCamada(); try { await Nuvem.criarPasta(p, n); await ir((p ? p + '/' : '') + n); } catch (e) { toast(`Não criei a pasta: ${e.message}`); } };
+    const f = formulario('Nova pasta', ed, () => `${campo('Nome da pasta', 'n', ed.n)}<div class="pe"><button type="button" class="btn pri largo" data-f="ok">Criar pasta</button></div>`, { salvar: criar, mudar: { ok: () => { criar(); return false; } } }); focar(f.corpo, 'input');
+  };
+  const usar = async () => {
+    if (ocupado || emCurso) { if (emCurso) toast('Sincronizando: tente de novo em instantes'); return; }
+    ocupado = true; emCurso = true; aviso = ''; desenhar(); let feito = false;
+    try {
+      const tem = await Nuvem.conferirDestino(p); const ruim = tem.find((x) => !x.ok);
+      if (ruim) throw new Error(`essa pasta já tem um ${ruim.nome} que não é deste app. Escolha outra ou crie uma nova`);
+      if (!tem.length || await confirmar('Juntar os dados', `Essa pasta já tem ${tem.map((x) => x.nome).join(' e ')}. O que está lá será juntado com os seus dados de agora.`, 'Juntar e usar esta pasta')) { await Nuvem.mudarPasta(p); feito = true; }
+    } catch (e) { aviso = `Não mudei a pasta: ${e.codigo === 'entrar' ? 'entre no OneDrive de novo' : e.message}.`; }
+    ocupado = false; emCurso = false;
+    if (!feito) { desenhar(); return; }
+    A.viuPasta = Date.now(); Local.gravar('ultimoBackup', null); setTimeout(() => { if (pilha.includes(el)) fecharCamada(); if (!voltar) { toast(`Pronto: seus dados agora ficam em ${nomePasta(p)}`); sincronizar(); } }, 60);
+  };
+  ir(p);
+}
+
 // ------------------------------------------------------------------ cliques
 const AC = {
-  fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar,
+  fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar, onedrive: () => verOneDrive(false),
   ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, ajustar: (d) => ajustarQuadro(d.id), area: (d) => { A.area = d.v; try { localStorage.setItem('notas:area', d.v); } catch { /* */ } render(); },
   adicionar: (d) => { const q = quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : null }); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
   abrir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (t) abrirCartao({ ...t, c: t.q ? colDe(quadroDe(A.E, t.q), t) : null }); },
@@ -832,6 +919,7 @@ async function iniciar() {
   const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (typeof exemplo === 'function' ? exemplo() : null)); A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
   await Nuvem.carregar(); render();
   if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
+  if (location.hash === '#onedrive') { history.replaceState(null, '', '#hoje'); render(); verOneDrive(true); } // veio do Finanças: ao fechar, volta para lá
   if ('serviceWorker' in navigator && location.protocol === 'https:' && typeof exemplo !== 'function') navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
   else if (Nuvem.configurado() && navigator.onLine && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }

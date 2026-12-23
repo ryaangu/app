@@ -47,3 +47,6 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
   .veu { align-items: center; } .folha { max-width: 520px; border-radius: 14px; max-height: 88vh; } .folha.larga { max-width: 620px; } .toast { bottom: 24px; left: calc(50% + 124px); } .veu ~ .toast { left: 50%; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.sinc button.st { margin: 0; border: 0; background: none; padding: 4px 0; font-weight: 400; display: flex; align-items: center; gap: 8px; text-align: left; flex: 0 1 auto; }
+.onde { display: flex; align-items: center; min-height: 44px; } .onde .ib { margin-left: -12px; } .onde b { overflow-wrap: anywhere; }
+.pastas { border: 1px solid var(--linha); border-radius: var(--raio); overflow: auto; max-height: 46dvh; } .pastas .item > .ic:first-child { width: 20px; height: 20px; color: var(--pri); } .btn:disabled, .link:disabled { opacity: .5; }
