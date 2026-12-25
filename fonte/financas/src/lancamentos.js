@@ -85,7 +85,7 @@ function corpoLanc() {
   } else lista = `<div class="lista">${vis.map((l) => linhaL(l, true)).join('')}</div>`;
   const pagina = ['dia', 'nada'].includes(LcVista.grupo);
   return `<div class="lc-chips">${chips}</div>${ativos.length || n > 1 ? `<div class="lc-ativos">${ativos.join('')}${n > 1 ? '<button class="link-p" data-lc="limpar">limpar tudo</button>' : ''}</div>` : ''}
-    <div class="lc-acoes"><button class="lc-bt${n ? ' on' : ''}" data-lc="filtros">${ic('filtro')}filtros${n ? ` <b>${n}</b>` : ''}</button><button class="lc-bt" data-lc="ordem" aria-label="Ordenar e agrupar">${ic('ordem')}<span>${ORDENS[LcVista.ordem]}</span></button>${sel ? '' : `<button class="lc-bt" data-lc="selecionar">${ic('check')}selecionar</button>`}</div>
+    <div class="lc-acoes"><button class="lc-bt${n ? ' on' : ''}" data-lc="filtros">${ic('filtro')}filtros${n ? ` <b>${n}</b>` : ''}</button><button class="lc-bt" data-lc="ordem" aria-label="Ordenar e agrupar">${ic('ordem')}<span>${ORDENS[LcVista.ordem]}</span></button>${sel ? '' : `<button class="lc-bt" data-lc="selecionar">${ic('check')}selecionar</button>`}<span class="esp"></span>${botaoOlho()}</div>
     <div class="lc-res"><b>${L.length} lançamento${L.length === 1 ? '' : 's'}</b>${entrou ? `<span>entrou <b class="pos">${brl(entrou)}</b></span>` : ''}${gastou ? `<span>gastou <b>${brl(gastou)}</b></span>` : ''}</div>
     ${f.sit === 'atrasados' && L.length > 1 && !sel ? `<div class="acoes"><button class="btn mini" data-a="pagar-todos">${ic('ok')} marcar atrasados como pagos</button></div>` : ''}
     ${lista}${pagina && L.length > lim ? '<div class="acoes"><button class="btn" data-lc="mais">Mostrar mais</button></div>' : ''}

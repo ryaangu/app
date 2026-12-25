@@ -7,12 +7,6 @@ const ABAS = [
   { id: 'economias', nome: 'economias', ic: 'porco' }, { id: 'menu', nome: 'menu', ic: 'menu' },
 ];
 const contasSel = () => (A.ui.contas && A.ui.contas.length ? A.ui.contas : null);
-function filtroContas() {
-  if (A.E.contas.filter((c) => c.ativo !== false).length < 2) return '';
-  const sel = contasSel();
-  const nome = sel ? (sel.length === 1 ? nomeConta(sel[0]) : `${sel.length} contas`) : 'todas as contas';
-  return `<div class="filtro-contas"><button class="sel-tipo" data-a="contas-sel">${ic('banco')} ${esc(nome)} ${ic('baixo', 'mini')}</button></div>`;
-}
 /** Linha do saldo previsto, sem grade nem eixos: rótulos em hoje, no menor saldo e no fim de cada mês. */
 function graficoSaldo(dias, { altura = 160, largura } = {}) {
   if (!dias.length) return '';
@@ -52,10 +46,7 @@ function render() {
   const fn = telas[r] || telaSaldos;
   const aba = ['horizonte'].includes(r) ? 'saldos' : ['saldos', 'totais', 'economias'].includes(r) ? r : 'menu';
   document.getElementById('raiz').innerHTML = `${fn()}`;
-  if (['saldos', 'horizonte', 'totais', 'economias', 'cartoes', 'dfc'].includes(r)) {
-    const sc = document.getElementById('sinc');
-    if (sc) sc.insertAdjacentHTML('afterend', `<div class="vista-prev" role="group" aria-label="O que mostrar"><button class="${A.ui.soReal ? '' : 'on'}" data-a="vista-prev" data-v="0">${ic('fluxo')} com previsões</button><button class="${A.ui.soReal ? 'on' : ''}" data-a="vista-prev" data-v="1">${ic('ok')} só o lançado</button>${A.ui.soReal ? '' : '<span class="leg"><i></i><em>previsto</em></span>'}</div>${A.socorroAuto.length ? `<button class="vista-soc${A.ui.verSocorro ? ' on' : ''}" data-a="vista-soc" aria-pressed="${!!A.ui.verSocorro}">${ic('porco')} ${A.ui.verSocorro ? 'com o socorro' : 'ver com o socorro'}${A.ui.verSocorro ? ic('fechar') : ''}</button>` : ''}`);
-  }
+  if (COM_VISAO.includes(r)) document.getElementById('sinc')?.insertAdjacentHTML('beforebegin', linhaVisao(r));
   document.getElementById('barra').innerHTML = ABAS.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}"${a.id === 'menu' ? ' data-menu aria-haspopup="dialog"' : ''}>${ic(a.ic)}<span>${a.nome}</span></a>`
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
   const L = [['saldos', 'saldos', 'Saldos'], ['horizonte', 'grade', 'Horizonte'], ['totais', 'totais', 'Totais'], ['economias', 'porco', 'Economias'], null,
@@ -69,7 +60,7 @@ function render() {
   desenharSinc(); atualizarVivas(); ajustarCartoes();
   if (r === 'sync' || r === 'dados') preencherSync();
   const dh = document.querySelector('.dia.hoje');
-  if (r === 'saldos' && dh && A.ui.rolarHoje) { A.ui.rolarHoje = false; dh.scrollIntoView({ block: 'center' }); }
+  if (r === 'saldos' && dh && A.ui.rolarHoje) { A.ui.rolarHoje = false; if (pc() || A.ui.mesTodo === A.ui.mes) dh.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); }
 }
 const topoVoltar = (titulo, extra = '') => `<header class="topo"><button class="ib" data-voltar aria-label="Voltar">${ic('voltar')}</button><h1>${titulo}</h1>${extra}</header><div id="sinc" class="sinc"></div>`;
 const navMes = (chave, ym) => `<div class="meio"><button class="ib" data-mes="${chave}" data-d="-1" aria-label="Mês anterior">${ic('esq')}</button><b>${mesCurto(ym)}</b><button class="ib" data-mes="${chave}" data-d="1" aria-label="Próximo mês">${ic('dir')}</button></div>`;
@@ -101,15 +92,11 @@ function telaSaldos() {
     porDia.set(d, (porDia.get(d) || 0) + sinal * (Number(l.valor) || 0));
     if (partePrevista(l)) prevDia.set(d, (prevDia.get(d) || 0) + partePrevista(l));
   }
-  const fimMes = dias[dias.length - 1];
-  const realHoje = C.contas.filter((c) => !sel || sel.includes(c.id)).reduce((a, c) => a + C.saldoConta(c.id, hoje, true), 0);
-  const prevHoje = saldoDiario(C, hoje, hoje, sel)[0]?.saldo ?? 0;
   const proj = saldoDiario(C, hoje, addMeses(hoje, 3), sel);
   const avisos = avisosHtml(C);
   const limSel = limiteContas(A.E, sel);
   const clsS = (v) => (v < -limSel - 0.004 ? ' neg' : v < -0.004 ? ' lim' : '');
   const dicaS = (v) => (v < -0.004 && limSel ? ` data-dica="${v < -limSel - 0.004 ? `passou ${brl(-v - limSel)} do limite` : `usando ${brl(-v)} do limite de ${brl(limSel)}`}"` : '');
-  const usoHoje = usoLimite(C, hoje, true, sel);
   // PC: todas as colunas por tipo, sem precisar escolher (como uma planilha)
   const COLS_PC = ['entrada', 'saida', 'diario', 'economia', 'cartao', 'fatura'];
   const porTipo = {}; const porTipoPrev = {};
@@ -126,47 +113,27 @@ function telaSaldos() {
     return `<button class="${cls}" data-dia="${d.data}"><span class="n">${+d.data.slice(8)}<small>${SEMANA[diaSemana(d.data)]}</small></span>
       ${COLS_PC.map((t) => { const v = porTipo[t + '|' + d.data]; const pv = porTipoPrev[t + '|' + d.data] || 0; return `<span class="c${v ? ' tem' : ''}${t === 'entrada' && v ? ' pos' : ''}${pv > 0.004 ? ' cprev' : ''}"${pv > 0.004 ? ` data-dica="${pv >= Math.abs(v) - 0.01 ? 'previsto' : `inclui ${brl(pv)} previsto`}"` : ''}>${v ? brl(v) : '<span class="mut">—</span>'}</span>`; }).join('')}
       <span class="s${clsS(d.saldo)}"${dicaS(d.saldo)}>${brl(d.saldo)}</span></button>`;
-  }).join('') : dias.map((d) => {
+  }) : dias.map((d) => {
     const v = porDia.get(d.data);
     const cls = ['dia', d.data < hoje ? 'passado' : '', d.data === hoje ? 'hoje' : ''].join(' ');
     return `<button class="${cls}" data-dia="${d.data}"><span class="n">${+d.data.slice(8)}<small>${SEMANA[diaSemana(d.data)]}</small></span>
       <span class="c${v ? ' tem' : ''}${prevDia.get(d.data) > 0.004 ? ' cprev' : ''}">${v ? `${col !== 'todos' ? dotTipo(col) : ''}${col === 'todos' ? brlSinal(v) : brl(v)}` : '<span class="mut">—</span>'}</span>
       <span class="x pos">${d.ent ? brl(d.ent) : ''}</span><span class="x">${d.sai ? brl(d.sai) : ''}</span>
       <span class="s${clsS(d.saldo)}"${dicaS(d.saldo)}>${brl(d.saldo)}</span></button>`;
-  }).join('');
+  });
+  const urgente = (A.socorroAuto || []).some((l) => l.data <= hoje) || usoLimite(C, hoje, true, sel).uso > 0.004; // no celular, aviso que não é para hoje fica depois da lista
+  const [de, ate] = recorteDias(dias, ym);
+  const lista = `${largo ? `<div class="dias-cab pcx"><span>dia</span>${COLS_PC.map((t) => `<span class="ct">${dotTipo(t)}<span class="ctx">${{ entrada: "entradas", saida: "saídas", diario: "diários", economia: "economias", cartao: "cartão", fatura: "faturas" }[t]}</span></span>`).join('')}<span>saldos</span></div>` : `<div class="dias-cab"><span>dia</span><button class="sel-tipo" data-a="col-tipo">${col !== 'todos' ? dotTipo(col) : ''}${COLS[col]} ${ic('baixo', 'mini')}</button><span class="x">entradas</span><span class="x">saídas</span><span>saldos</span></div>`}
+    <div class="dias">${linhas.slice(de, ate).join('')}${ate - de < dias.length ? `<button class="item lc-mais" data-a="mes-todo">ver ${MESES_LONGOS[+ym.slice(5) - 1]} inteiro</button>` : ''}</div>`;
+  const grafico = `<div class="sec">saldo previsto · próximos 3 meses</div><div class="grafico">${graficoSaldo(proj, { altura: 150, largura: 360 })}</div>`;
   return `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
       ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>
     <div id="sinc" class="sinc"></div>
-    <div class="duas"><aside class="lado">${filtroContas()}<div class="resumo"><div class="kpi"><small>saldo hoje</small><b class="${realHoje < 0 ? 'neg' : ''}">${brl(realHoje)}</b><span>${usoHoje.uso > 0.004 ? `usando ${brl(usoHoje.uso)} do limite · resta ${brl(usoHoje.resta)}` : Math.abs(prevHoje - realHoje) > 0.01 ? `com pendências: ${brl(prevHoje)}` : 'tudo em dia'}</span></div>
-      <div class="kpi"><small>fim de ${MESES[+ym.slice(5) - 1]}</small><b class="${fimMes.saldo < 0 ? 'neg' : ''}">${brl(fimMes.saldo)}</b><span>menor: ${brl(Math.min(...dias.map((d) => d.saldo)))}</span></div></div>
-    ${blocoLivre()}
-    ${blocoGastos(ym, sel)}
-    <div class="sec">saldo previsto · próximos 3 meses</div><div class="grafico">${graficoSaldo(proj, { altura: 150, largura: pc() ? 360 : 360 })}</div>
-    ${avisos}</aside><section class="principal">
-    ${largo ? `<div class="dias-cab pcx"><span>dia</span>${COLS_PC.map((t) => `<span class="ct">${dotTipo(t)}<span class="ctx">${{ entrada: "entradas", saida: "saídas", diario: "diários", economia: "economias", cartao: "cartão", fatura: "faturas" }[t]}</span></span>`).join('')}<span>saldos</span></div>` : `<div class="dias-cab"><span>dia</span><button class="sel-tipo" data-a="col-tipo">${col !== 'todos' ? dotTipo(col) : ''}${COLS[col]} ${ic('baixo', 'mini')}</button><span class="x">entradas</span><span class="x">saídas</span><span>saldos</span></div>`}
-    <div class="dias">${linhas}</div></section></div>`;
-}
-function blocoLivre() {
-  const lv = livrePorDia(A.C, contasSel()); const dd = diarioEmDia(A.E, A.hoje);
-  const pct = lv.valor > 0 ? Math.min(100, Math.round((lv.gastoHoje / lv.valor) * 100)) : (lv.gastoHoje ? 100 : 0);
-  return `<div class="livre">
-    <button class="lv-topo" data-a="explicar" data-k="livre"><span class="tx"><small>livre para diários</small><b class="${lv.valor <= 0 ? 'neg' : ''}">${brl(lv.valor)}<i> por dia</i></b>
-      <span>${lv.valor > 0 ? `até o fim do mês, sem o saldo ficar abaixo de ${brl(lv.colchao)} nos próximos ${lv.meses} meses` : `sem folga: o menor saldo dos próximos ${lv.meses} meses é ${brl(lv.menor.saldo)} em ${ddmm(lv.menor.data)}`}</span></span>${ic('ajuda')}</button>
-    ${lv.gastoHoje ? `<div class="lv-hoje"><span>hoje: ${brl(lv.gastoHoje)}</span><span class="trilho${lv.gastoHoje > lv.valor ? ' estourou' : ''}"><i style="width:${pct}%"></i></span></div>` : ''}
-    <div class="lv-acoes">${dd.feitoHoje ? `<span class="em-dia">${ic('ok')} diário em dia${dd.seq > 1 ? ` · ${dd.seq} dias seguidos` : ''}</span><button class="btn mini" data-a="lancar-diario">${ic('mais')} diário</button>`
-      : `<button class="btn mini pri" data-a="lancar-diario">${ic('mais')} lançar diário</button><button class="btn mini" data-a="nao-gastei">hoje não gastei</button>${dd.seq ? `<small class="seq">${ic('chama')}${dd.seq}</small>` : ''}`}</div>
-    <button class="btn largo simular" data-a="simular">${ic('sacola')} posso comprar?</button></div>`;
+    ${pc() ? `<div class="duas"><aside class="lado">${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${avisos}${grafico}${blocoGastos(ym, sel)}</aside><section class="principal">${lista}</section></div>`
+    : `${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${urgente ? avisos : ''}${lista}${urgente ? '' : avisos}${blocoGastos(ym, sel)}${grafico}`}`;
 }
 function avisosHtml(C) {
   const out = [];
-  const atras = C.todos.filter((l) => l._atrasado && !l.virtual);
-  if (atras.length) out.push(`<button class="aviso av" data-ir="#lancamentos?f=atrasados"><span class="ico">${ic('relogio')}</span><span><b>${atras.length} lançamento(s) atrasado(s)</b> somando ${brl(atras.reduce((a, l) => a + (Number(l.valor) || 0), 0))}. Toque para marcar como pagos ou ajustar.</span></button>`);
-  for (const f of C.faturas) {
-    const dias = Math.round((dataDe(f.vencimento) - dataDe(A.hoje)) / 864e5);
-    if (f.devedor > 0.004 && f.situacao !== 'aberta' && dias <= 7) {
-      out.push(`<button class="aviso ${f.situacao === 'vencida' ? 'neg' : 'av'}" data-ver-fatura="${esc(f.cartao_id)}|${f.ref}"><span class="ico">${ic('cartao')}</span><span><b>Fatura ${esc(nomeCartao(f.cartao_id))}</b> ${f.situacao === 'vencida' ? `venceu em ${ddmm(f.vencimento)}` : dias === 0 ? 'vence hoje' : `vence em ${dias} dia(s)`}: ${brl(f.devedor)}</span></button>`);
-    }
-  }
   const hojeAuto = (A.socorroAuto || []).filter((l) => l.data <= A.hoje);
   const proxAuto = (A.socorroAuto || []).filter((l) => l.data > A.hoje && l.tipo === 'resgate');
   if (hojeAuto.length) out.push(`<div class="aviso av"><span class="ico">${ic('porco')}</span><span><b>Socorro de hoje:</b> ${hojeAuto.map((l) => `${l.tipo === 'resgate' ? 'retirar' : 'devolver'} ${brl(l.valor)} ${l.tipo === 'resgate' ? 'de' : 'para'} ${esc(nomePq(l.porquinho_id))}`).join(', ')}. <button class="btn mini pri" data-a="socorro-feito">Fiz no banco</button></span></div>`);
@@ -212,7 +179,7 @@ function telaHorizonte() {
       <button class="ib" data-hz="-1" aria-label="Meses anteriores">${ic('esq')}</button><button class="ib" data-hz="1" aria-label="Próximos meses">${ic('dir')}</button></header>
     <div id="sinc" class="sinc"></div>
     <p class="txt" style="padding-top:10px">Saldo previsto no fim de cada dia, somando suas contas. Menor saldo do período: <b class="${menor && menor.saldo < 0 ? 'neg' : ''}">${menor ? brl(menor.saldo) : '—'}</b>${menor ? ` em ${ddmm(menor.data)}` : ''}.</p>
-    ${filtroContas()}<div class="grafico">${graficoSaldo(serie, { altura: pc() ? 190 : 160, largura: pc() ? 1100 : 360 })}</div>
+    <div class="grafico">${graficoSaldo(serie, { altura: pc() ? 190 : 160, largura: pc() ? 1100 : 360 })}</div>
     <div class="hz" style="grid-template-columns:repeat(${nM},1fr)">${meses.map(col).join('')}</div>`;
 }
 
@@ -274,52 +241,6 @@ function telaDfc() {
 }
 
 // ------------------------------------------------------------------ economias / porquinhos
-function telaEconomias() {
-  const C = A.C; const E = A.E;
-  const pqs = E.porquinhos.filter((p) => !p.arquivado).sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-  const total = pqs.reduce((a, p) => a + C.saldoPorquinho(p.id), 0);
-  const ano = A.hoje.slice(0, 4);
-  const mesesAno = Array.from({ length: 12 }, (_, i) => `${ano}-${pad2(i + 1)}`);
-  const tm = mesesAno.map((m) => totaisMes(C, m));
-  const ecoAno = arred(tm.reduce((a, t) => a + t.guardado, 0)); const entAno = arred(tm.reduce((a, t) => a + t.recebido, 0));
-  const atras = C.todos.filter((l) => l._atrasado && l.tipo === 'economia' && !l.virtual && pqs.some((p) => p.id === l.porquinho_id)); const totAtras = arred(atras.reduce((a, l) => a + (Number(l.valor) || 0), 0));
-  const so = A.E.config.socorro?.auto ? { precisa: false } : socorro(C); const rs = respiro(C);
-  const bloco = [];
-  if (A.E.config.socorro?.auto) {
-    const ap = A.socorroAuto || [];
-    bloco.push(`<div class="sec">socorro automático</div>${ap.length ? `<div class="lista">${ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div><p class="txt">Planejado sobre o saldo <b>lançado</b> (sem previsões). No dia, toque em "Fiz no banco" no aviso da tela de Saldos.</p>` : '<p class="txt">Ligado: nenhum aperto no saldo lançado nos próximos 3 meses.</p>'}`);
-  }
-  const rdE = redistribuirEconomias(C);
-  if (rdE.pend.length) bloco.push(`<div class="sec">economias programadas</div><p class="txt"><b>${brl(rdE.totalPend)}</b> em ${rdE.pend.length} economia(s) ainda por fazer.${rdE.mudou && rdE.menorAntes.saldo < rdE.colchao ? ` Do jeito que estão, o saldo das contas chega a <b class="neg">${brl(rdE.menorAntes.saldo)}</b> em ${ddmm(rdE.menorAntes.data)}.` : ' Cabem no saldo previsto.'}</p>
-    ${rdE.mudou && rdE.menorAntes.saldo < rdE.colchao ? `<button class="btn pri largo" data-a="redistribuir">${ic('porco')} Redistribuir sem ficar negativo</button>` : ''}`);
-  if (so.precisa) {
-    bloco.push(`<div class="sec">socorro dos porquinhos</div><p class="txt">O saldo das contas ${so.limite ? `passa do limite (${brl(so.folga)})` : `fica abaixo de ${brl(so.folga)}`} em <b>${ddmm(so.retirada)}</b> (pior: <b class="neg">${brl(so.pior.saldo)}</b> em ${ddmm(so.pior.data)}).
-      ${so.coberto ? `Retirando dos porquinhos só quando e quanto falta — ${so.etapas.filter((e) => e.coberto > 0).map((e) => `<b>${brl(e.coberto)}</b> em ${ddmm(e.data)}`).join(' + ')}, proporcional ao saldo de cada um — ${so.falta ? 'o buraco diminui, mas não fecha' : 'o caixa não fica negativo'}${so.devolucao ? `; tudo volta em <b>${ddmm(so.devolucao)}</b>${so.devolver === 'fim_mes' ? ' (fim do mês)' : ''}` : '. <b>Não há data para devolver</b> nos próximos meses: vale rever entradas e saídas'}.` : 'Os porquinhos não têm saldo para ajudar.'}
-      ${so.falta ? `<br><b class="neg">Ainda faltam ${brl(so.falta)}.</b>` : ''}</p>
-      ${so.coberto ? `<div class="acoes"><button class="btn pri" data-a="socorro">Programar socorro</button></div>` : ''}`);
-  }
-  const metas = pqs.map((p) => [p, planoMeta(C, p)]).filter(([, m]) => m && m.porMes && m.falta > 0);
-  if (metas.length) { const tot = metas.reduce((a, [, m]) => a + m.porMes, 0); bloco.push(`<div class="sec">metas</div><p class="txt">Para cumprir as metas no prazo, guarde <b>${brl(tot)} por mês</b>: ${metas.map(([p, m]) => `${esc(p.nome)} ${brl(m.porMes)}`).join(', ')}.${rs.valor > 0 ? ` O respiro de hoje (${brl(rs.valor)}) ${rs.valor >= tot ? 'cobre isso' : 'cobre parte'}.` : ''}</p>`); }
-  if (rs.valor > 0) bloco.push(`<div class="sec">respiro para guardar</div><p class="txt">Dá para guardar <b class="pos">${brl(rs.valor)}</b> ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses (menor saldo previsto: ${brl(rs.menor)} em ${ddmm(rs.quando)}).</p>
-    <div class="acoes"><button class="btn pri" data-a="guardar-respiro">Guardar ${brl(rs.valor)}</button></div>`);
-  return `<header class="topo"><h1 style="padding-left:6px">economias</h1><button class="ib" data-a="novo-pq" aria-label="Novo porquinho">${ic('mais')}</button></header>
-    <div id="sinc" class="sinc"></div>
-    <div class="resumo"><div class="kpi"><small>total guardado</small><b>${brl(total)}</b><span>${pqs.length} porquinho(s)</span></div>
-      <div class="kpi"><small>economizado em ${ano}</small><b>${entAno ? Math.round((ecoAno / entAno) * 100) : 0}%</b><span>${brl(ecoAno)} de ${brl(entAno)}</span></div></div>
-    ${atras.length ? `<div class="avisos"><button class="aviso av" data-ir="#lancamentos?f=atrasados&tipo=economia"><span class="ico">${ic('relogio')}</span><span><b>${brl(totAtras)} ainda não guardados</b>, de ${atras.length} economia${atras.length > 1 ? 's' : ''} atrasada${atras.length > 1 ? 's' : ''}. Só entram no total quando você marcar como pagas.</span></button></div>` : ''}
-    <div class="duas"><section class="principal">
-    <div class="sec">porquinhos</div>
-    ${pqs.length ? `<div class="pqs">${pqs.map((p) => { const s = C.saldoPorquinho(p.id); const pct = p.meta ? Math.min(100, Math.max(0, (s / p.meta) * 100)) : 0; return `<div class="pq"><button class="pq-corpo" data-pq="${esc(p.id)}">
-      <span class="t">${ic('porco')}<span>${esc(p.nome)}</span></span><span class="pq-val"><big class="${s < 0 ? 'neg' : ''}">${brl(s)}</big>${(() => { const r = rendeuPorquinho(C, p.id); return Math.abs(r) >= 0.01 ? `<span class="rendeu" title="quanto rendeu até hoje (rendimentos e ajustes de saldo)">${r > 0 ? '+' : '−'}${brl(Math.abs(r))}</span>` : ''; })()}</span>
-      ${p.meta ? (() => { const pm = planoMeta(C, p); return `<span class="prog"><i style="width:${pct}%"></i></span><small>${Math.round(pct)}% de ${brl(p.meta)}${pm.falta <= 0 ? ' · meta batida' : pm.porMes ? ` · guardar <b>${brl(pm.porMes)}/mês</b> até ${ddmmaa(p.data_meta)}` : pm.atrasada ? ` · prazo passou, faltam ${brl(pm.falta)}` : ` · faltam ${brl(pm.falta)}`}</small>`; })() : `<small>${esc(p.rentabilidade || p.instituicao || 'sem meta: toque para definir')}</small>`}</button>
-      <div class="pq-acoes">${[['economia', 'Guardar'], ['resgate', 'Resgatar'], ['rendimento', 'Rendimento'], ['ajuste', 'Ajustar saldo']].map(([t, r]) => `<button class="pq-ac" data-a="pq-acao" data-tipo="${t}" data-id="${esc(p.id)}">${dotTipo(t)}<span>${r}</span></button>`).join('')}</div></div>`; }).join('')}</div>`
-      : `<div class="vazio"><div class="ic">${ic('porco')}</div>Crie um porquinho para guardar dinheiro: reserva, viagem, CDB…<br><br><button class="btn pri" data-a="novo-pq">Criar porquinho</button></div>`}
-    </section><aside class="lado">${bloco.join('')}
-    <div class="sec">economizado por mês em ${ano}</div>
-    <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = Math.round(t.economizado * 100); return t.recebido || t.guardado ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.guardado)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>
-    </aside></div>`;
-}
-
 // ------------------------------------------------------------------ menu
 function telaMenu() {
   const it = (h, e, b, s) => `<a href="#${h}"><span class="e">${ic(e)}</span><b>${b}</b><small>${s}</small></a>`;
@@ -346,7 +267,7 @@ function corCartao(c, i = 0) {
   if (n.includes('mercado')) return '#2E8FCC';
   if (n.includes('sofisa') || n.includes('inter')) return '#2A9D78';
   if (n.includes('santander') || n.includes('bradesco')) return '#D64F6F';
-  return CORES_CARTAO[i % CORES_CARTAO.length][0];
+  return i < 0 ? null : CORES_CARTAO[i % CORES_CARTAO.length][0];
 }
 
 // ------------------------------------------------------------------ contas

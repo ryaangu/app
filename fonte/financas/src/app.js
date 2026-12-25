@@ -301,7 +301,9 @@ function desenharSinc() {
   } else if (s.pendente || s.nPend) { cls = 'pend'; txt = s.nPend ? `${s.nPend} alteração(ões) ainda não salva(s) no arquivo` : 'Alterações ainda não salvas no arquivo'; btn = '<button data-a="salvar-arquivo">Salvar arquivo</button>'; }
   else if (!s.ultimoJuntar || Date.now() - s.ultimoJuntar.getTime() > 6 * 3600e3) { cls = 'pend'; txt = s.ultimoJuntar ? 'Traga o que foi lançado no outro aparelho' : 'Junte o financas.json do OneDrive para começar'; btn = '<label class="btn-sinc">Juntar arquivo<input type="file" accept=".json,application/json" data-a="juntar-arquivo" hidden></label>'; }
   else { txt = `Arquivo juntado às ${pad2(s.ultimoJuntar.getHours())}:${pad2(s.ultimoJuntar.getMinutes())}`; btn = '<button data-ir="#sync">Arquivo</button>'; }
-  el.className = 'sinc ' + cls;
+  // sem nada a fazer, basta o ponto ao lado do olho; a faixa só aparece quando há o que tocar
+  const pt = document.querySelector('.vs-sinc'); if (pt) { pt.className = `ib vs-sinc ${cls || (s.estado === 'trab' ? 'trab' : '')}`; pt.dataset.dica = txt; pt.dataset.txt = txt; }
+  el.className = 'sinc ' + cls; el.hidden = !btn;
   el.innerHTML = `<span class="pt"></span><span>${esc(txt)}</span>${btn}`;
 }
 

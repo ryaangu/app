@@ -32,10 +32,11 @@ const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const ddmmaa = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const arred = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const fmtNum = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const brl = (v) => `${v < -0.004 ? '−' : ''}R$ ${fmtNum.format(Math.abs(arred(v)))}`;
-const brlSinal = (v) => `${v > 0.004 ? '+' : ''}${brl(v)}`;
+const Oculto = { on: false }; const MASCARA = 'R$ ••••'; // valores escondidos na tela (nos campos de digitar continuam visíveis)
+const brl = (v) => Oculto.on ? MASCARA : `${v < -0.004 ? '−' : ''}R$ ${fmtNum.format(Math.abs(arred(v)))}`;
+const brlSinal = (v) => Oculto.on ? MASCARA : `${v > 0.004 ? '+' : ''}${brl(v)}`;
 function curto(v) { // 1.234 → R$ 1,2 mil (valor resumido, sempre com R$)
-  const a = Math.abs(v); const s = v < -0.004 ? '−' : '';
+  if (Oculto.on) return MASCARA; const a = Math.abs(v); const s = v < -0.004 ? '−' : '';
   if (a >= 1e6) return `${s}R$ ${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',').replace(/,0$/, '')} mi`;
   if (a >= 1e3) return `${s}R$ ${(a / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace('.', ',').replace(/,0$/, '')} mil`;
   return `${s}R$ ${a.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; // abaixo de mil: sempre com centavos (R$ 67,00)

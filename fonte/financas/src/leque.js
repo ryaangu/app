@@ -7,15 +7,18 @@ const Leque = (() => {
   const TIPO = [['entrada', 'entrada', 'entrada'], ['saida', 'saída', 'saida'], ['diario', 'diário', 'cesta'], ['cartao', 'cartão', 'cartao'], ['economia', 'economia', 'porco']]; // tipo, rótulo, ícone
   const FAZ = { simular: () => abrirSimular(), mais: () => abrirAdicionar() };
   const azulejo = (cor, icone) => `<span class="lq-ic" style="--c:${cor}">${ic(icone)}</span>`;
-  const escolher = (k) => (k[0] === '#' ? () => setTimeout(() => irPara(k), 40) : FAZ[k] || (() => abrirForm({ tipo: k })))();
+  let freq = []; // os gastos que mais se repetem, já preenchidos (falta o valor)
+  const chipFr = (x, i) => `<button type="button" data-k="f:${i}" style="--c:${visualCat(x.categoria || SEM_CAT).cor}">${ic(visualCat(x.categoria || SEM_CAT).ic)}<span>${esc(x.nome)}</span></button>`;
+  const escolher = (k) => (k.startsWith('f:') ? () => abrirForm(freq[+k.slice(2)].preset) : k[0] === '#' ? () => setTimeout(() => irPara(k), 40) : FAZ[k] || (() => abrirForm({ tipo: k })))();
 
   // ---------------------------------------------------------------- celular
   let el = null; let gesto = null; let engole = 0;
   function abrir(mais) {
     const r = mais.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const rx = Math.min(142, innerWidth / 2 - 40); const ry = 152;
+    freq = innerHeight > 600 ? frequentes(4) : [];
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px`;
     el.innerHTML = TIPO.map(([k, n, i], j) => { const a = (162 - j * 36) * Math.PI / 180; return `<button type="button" class="lq" data-k="${k}" style="--x:${(rx * Math.cos(a)).toFixed(1)}px;--y:${(-ry * Math.sin(a) - 18).toFixed(1)}px;--g:${(j - 2) * 14}deg;--d:${j * 22}ms">${azulejo(TIPOS[k].cor, i)}<b>${n}</b></button>`; }).join('')
-      + `<div class="lq-pe" style="bottom:${(innerHeight - cy + ry + 78).toFixed(0)}px"><button type="button" data-k="simular">${ic('sacola')} posso comprar?</button><button type="button" data-k="mais">${ic('menu')} mais opções</button></div><button type="button" class="lq-x" data-k="x" aria-label="Fechar">${ic('mais')}</button>`;
+      + (freq.length ? `<div class="lq-fr" style="bottom:${(innerHeight - cy + ry + 134).toFixed(0)}px"><small>repetir</small>${freq.map(chipFr).join('')}</div>` : '') + `<div class="lq-pe" style="bottom:${(innerHeight - cy + ry + 78).toFixed(0)}px"><button type="button" data-k="simular">${ic('sacola')} posso comprar?</button><button type="button" data-k="mais">${ic('menu')} mais opções</button></div><button type="button" class="lq-x" data-k="x" aria-label="Fechar">${ic('mais')}</button>`;
     armar();
   }
   function armar() {
@@ -34,7 +37,7 @@ const Leque = (() => {
   }
   function sair(k) { if (!el) return; fecharCamada(); if (k) escolher(k); }
   /** Opção embaixo do dedo, com folga de alguns milímetros. */
-  function sob(x, y) { let m = null; let d = 34; el.querySelectorAll('.lq, .lq-op, .lq-pe button').forEach((b) => { const r = b.getBoundingClientRect(); const v = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (v < d) { d = v; m = b; } }); return m; }
+  function sob(x, y) { let m = null; let d = 34; el.querySelectorAll('.lq, .lq-op, .lq-pe button, .lq-fr button').forEach((b) => { const r = b.getBoundingClientRect(); const v = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (v < d) { d = v; m = b; } }); return m; }
   document.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' || el || !e.isPrimary) return; const b = e.target.closest?.('.barra .mais, .barra [data-menu]'); if (!b) return;
     if (b.dataset.menu !== undefined) abrirMenu(b); else abrir(b); gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, andou: false, alvo: null };
@@ -55,9 +58,10 @@ const Leque = (() => {
   function fechar() { clearTimeout(tm); if (!deck) return; const d = deck; deck = null; d.classList.remove('aberto'); setTimeout(() => d.remove(), 160); }
   function abrirDeck() {
     if (deck || pilha.length) return; const b = document.querySelector(BOTAO); if (!b) return; const r = b.getBoundingClientRect();
+    freq = innerHeight > 700 ? frequentes(3) : [];
     deck = document.createElement('div'); deck.className = 'lq-deck'; deck.style.cssText = `left:${r.left}px;top:${r.bottom + 6}px;width:${Math.max(r.width, 284)}px`;
     const linha = (k, cor, i, n, s) => `<button type="button" data-k="${k}">${azulejo(cor, i)}<span><b>${n}</b><small>${s}</small></span></button>`;
-    deck.innerHTML = TIPO.map(([k, , i]) => linha(k, TIPOS[k].cor, i, TIPOS[k].nome, TIPOS[k].dica)).join('') + '<hr>' + linha('simular', 'var(--t-neutro)', 'sacola', 'posso comprar?', 'simula antes de gastar');
+    deck.innerHTML = TIPO.map(([k, , i]) => linha(k, TIPOS[k].cor, i, TIPOS[k].nome, TIPOS[k].dica)).join('') + '<hr>' + linha('simular', 'var(--t-neutro)', 'sacola', 'posso comprar?', 'simula antes de gastar') + (freq.length ? `<hr><small class="pop-t">repetir</small>${freq.map((x, i) => linha(`f:${i}`, visualCat(x.categoria || SEM_CAT).cor, visualCat(x.categoria || SEM_CAT).ic, esc(x.nome), esc(ondeDe(x.preset)))).join('')}` : '');
     deck.addEventListener('click', (e) => { e.stopPropagation(); const k = e.target.closest('[data-k]')?.dataset.k; if (k) { fechar(); escolher(k); } });
     document.body.appendChild(deck); deck.offsetWidth; deck.classList.add('aberto');
   }

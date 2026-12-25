@@ -6,12 +6,15 @@ const VERSAO = '2.0';
 // ------------------------------------------------------------------ adicionar (escolha do tipo)
 function abrirAdicionar(preset = {}) {
   const item = (t) => `<button class="item" data-t="${t}">${bolinha(t)}<span class="tx"><b>${TIPOS[t].nome}</b><small>${TIPOS[t].dica}</small></span></button>`;
+  const fr = frequentes(6);
   const el = abrirCamada(`<div class="rapido"><input data-rapido placeholder="digite: mercado 45,90 nubank" enterkeyhint="go" autocomplete="off" aria-label="Lançamento rápido"><button class="btn pri" data-ok-rapido>${ic('seta')}</button></div>
     <p class="txt" style="padding-top:0">Valor, onde (cartão ou conta), "ontem", "12x"… o resto vira a descrição e a categoria vem de lançamentos parecidos.</p>
+    ${fr.length ? `<div class="sec">repetir</div><div class="lc-ops">${fr.map((x, i) => `<button class="lc-chip" data-fr="${i}">${ic(visualCat(x.categoria || SEM_CAT).ic)}${esc(x.nome)}</button>`).join('')}</div>` : ''}
     <div class="lista">${PRINCIPAIS.map(item).join('')}</div><div class="sec">mais</div><div class="lista">${MAIS.map(item).join('')}</div>
     <div class="lista" style="margin-top:12px"><button class="item" data-simitem>${ic('sacola')}<span class="tx"><b>posso comprar?</b><small>simula uma compra no seu saldo antes de gastar</small></span></button>
       <label class="item">${ic('upload')}<span class="tx"><b>importar extrato ou fatura</b><small>CSV ou OFX do banco; o que já foi lançado é ignorado</small></span><input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" hidden></label></div>`,
     { titulo: 'adicionar', ajuda: 'Entrada: dinheiro que entra na conta. Saída: gastos fixos e boletos. Diário: gastos do dia a dia (mercado, lanche). Economia: guardar num porquinho. Gasto com cartão: compra no crédito (entra na fatura). Em "mais": pagar fatura, resgatar de um porquinho, transferir entre contas, rendimento e ajuste de saldo.' });
+  el.querySelectorAll('[data-fr]').forEach((b) => { b.onclick = () => { fecharCamada(); abrirForm({ ...fr[+b.dataset.fr].preset, ...(preset.data ? { data: preset.data } : {}) }); }; });
   el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { fecharCamada(); abrirForm({ tipo: b.dataset.t, ...preset }); }; });
   el.querySelector('[data-simitem]').onclick = () => { const v = el.querySelector('[data-rapido]').value; const p = v.trim() ? interpretarTexto(v) : {}; fecharCamada(); abrirSimular({ valor: p.valor, descricao: p.descricao, parcelas: p.parcelas, forma: p.tipo === 'cartao' && p.cartao_id ? 'k:' + p.cartao_id : undefined }); };
   const ir = () => { const v = el.querySelector('[data-rapido]').value; if (!v.trim()) return;
@@ -831,7 +834,6 @@ document.addEventListener('click', async (e) => {
     case 'pq-acao': if (ds.tipo === 'rendimento') { rendimentoPeloSaldo(ds.id); break; } abrirForm({ tipo: ds.tipo, porquinho_id: ds.id, ...(ds.tipo === 'ajuste' ? { alvoPq: true } : {}) }); break;
     case 'ir-hoje': A.ui.mes = ymDe(A.hoje); A.ui.rolarHoje = true; render(); break;
     case 'tot-hoje': A.ui.totMes = ymDe(A.hoje); render(); break;
-    case 'contas-sel': { const v = await escolher('contas', [{ valor: '*', rotulo: 'todas as contas' }, ...A.E.contas.filter((c) => c.ativo !== false).map((c) => ({ valor: c.id, rotulo: c.nome }))], A.ui.contas?.length === 1 ? A.ui.contas[0] : '*'); if (v) { A.ui.contas = v === '*' ? [] : [v]; Banco.gravar('contasSel', A.ui.contas); render(); } break; }
     case 'col-tipo': { const v = await escolher('mostrar na coluna', Object.entries(COLS).map(([k, r]) => ({ valor: k, rotulo: r, icone: k === 'todos' ? '' : bolinha(k, true) })), A.ui.colTipo); if (v) { A.ui.colTipo = v; Banco.gravar('colTipo', v); render(); } break; }
     case 'explicar': explicarIndicador(ds.k); break;
     case 'simular': abrirSimular(); break;
@@ -849,10 +851,14 @@ document.addEventListener('click', async (e) => {
       }, 'Socorro registrado');
       break;
     }
+    case 'visao': if (popAberto) fecharPop(); else abrirVisao(b); break;
+    case 'ocultar': alternarOculto(); break;
+    case 'sinc-estado': toast(b.dataset.txt || 'Sincronização'); break;
+    case 'px-ok': await marcarFeito(ds.id); break;
+    case 'px-tudo': A.ui.pxTudo = true; render(); break;
+    case 'mes-todo': A.ui.mesTodo = A.ui.mes; render(); break;
     case 'gastos-outras': A.ui.gastosOutras = !A.ui.gastosOutras; render(); break;
     case 'ver-gastos': A.ui.totMes = ds.ym; irPara('#totais'); break;
-    case 'vista-soc': A.ui.verSocorro = !A.ui.verSocorro; recalcular(); render(); break;
-    case 'vista-prev': A.ui.soReal = ds.v === '1'; try { localStorage.setItem('fin:soReal', A.ui.soReal ? '1' : ''); } catch { /* */ } recalcular(); render(); break;
     case 'redistribuir': abrirRedistribuir(); break;
     case 'gasto-cartao': abrirForm({ tipo: 'cartao', cartao_id: ds.id, ...(ds.ref ? { fatura: ds.ref } : {}) }); break;
     case 'confirmar-um': confirmarNaFatura([ds.id]); break;
@@ -1049,7 +1055,7 @@ async function iniciar() {
   A.ui.colTipo = (await Banco.ler('colTipo')) || 'diario';
   A.ui.contas = (await Banco.ler('contasSel')) || [];
   const us = await Banco.ler('ultimaSinc'); if (us) A.sinc.ultimo = new Date(us);
-  try { A.ui.soReal = localStorage.getItem('fin:soReal') === '1'; } catch { /* */ }
+  try { Oculto.on = localStorage.getItem('fin:oculto') === '1'; A.ui.soReal = localStorage.getItem('fin:soReal') === '1'; } catch { /* */ }
   const uj = await Banco.ler('ultimoJuntar'); if (uj) A.sinc.ultimoJuntar = new Date(uj);
   A.sinc.nPend = Number(await Banco.ler('nPend')) || 0; if (A.sinc.nPend) A.sinc.pendente = true;
   aplicarTema();
@@ -1086,7 +1092,7 @@ function menuContexto(t, cx, cy) {
   const diaEl = t.closest('[data-dia]');
   const cardEl = t.closest('.ct-det');
   const contaEl = t.closest('[data-editar-conta]');
-  const pqEl = t.closest('[data-pq]');
+  const pqEl = t.closest('[data-pq], [data-pqm]');
   const serieEl = t.closest('[data-editar-serie]');
   if (serieEl) {
     const sr = A.E.series.find((x) => x.id === serieEl.dataset.editarSerie);
@@ -1125,13 +1131,13 @@ function menuContexto(t, cx, cy) {
     const c = A.E.contas.find((x) => x.id === contaEl.dataset.editarConta);
     itens.push(['Editar conta', 'lapis', () => formConta(c)], ['Ajustar saldo', 'ok', () => abrirForm({ tipo: 'ajuste', conta_id: c.id })], ['Transferir', 'fluxo', () => abrirForm({ tipo: 'transferencia', conta_id: c.id })]);
   } else if (pqEl) {
-    const id = pqEl.dataset.pq;
+    const id = pqEl.dataset.pq || pqEl.dataset.pqm;
     itens.push(['Guardar', 'mais', () => abrirForm({ tipo: 'economia', porquinho_id: id })], ['Resgatar', 'fluxo', () => abrirForm({ tipo: 'resgate', porquinho_id: id })], ['Rendimento (pelo saldo atual)', 'totais', () => rendimentoPeloSaldo(id)], ['Ajustar saldo', 'ok', () => abrirForm({ tipo: 'ajuste', porquinho_id: id, alvoPq: true })], null, ['Editar porquinho', 'lapis', () => formPorquinho(A.E.porquinhos.find((p) => p.id === id))]);
   }
   if (itens.length) itens.push(null);
   const volta = Historico.feitos.at(-1); const vai = Historico.desfeitos.at(-1); const curtoMsg = (m) => (m.length > 26 ? m.slice(0, 25) + '…' : m);
   if (volta) itens.push([`Desfazer: ${curtoMsg(volta.msg)}`, 'desfaz', () => Historico.aplicar(false), '', 'Ctrl+Z']); if (vai) itens.push([`Refazer: ${curtoMsg(vai.msg)}`, 'refaz', () => Historico.aplicar(true), '', 'Ctrl+Y']); if (volta || vai) itens.push(null);
-  itens.push(['Novo lançamento', 'mais', () => abrirAdicionar(), '', 'N'], ['Posso comprar?', 'sacola', () => abrirSimular(), '', 'S'], ['Buscar lançamentos', 'busca', () => irPara('#lancamentos'), '', '/'], ['Ir para hoje', 'cal', () => { A.ui.mes = ymDe(A.hoje); irPara('#saldos'); }, '', 'H']);
+  itens.push(['Novo lançamento', 'mais', () => abrirAdicionar(), '', 'N'], ['Posso comprar?', 'sacola', () => abrirSimular(), '', 'S'], [Oculto.on ? 'Mostrar valores' : 'Ocultar valores', Oculto.on ? 'olho' : 'olhoN', alternarOculto], ['Buscar lançamentos', 'busca', () => irPara('#lancamentos'), '', '/'], ['Ir para hoje', 'cal', () => { A.ui.mes = ymDe(A.hoje); irPara('#saldos'); }, '', 'H']);
   const ancora = { getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) };
   const el = abrirPop(ancora, `<div class="pop-lista menu-ctx" role="menu">${itens.map((x, i) => (x ? `<button type="button" role="menuitem" class="pop-op${x[3] ? ' ' + x[3] : ''}" data-i="${i}"><span class="mi">${ic(x[1])}${esc(x[0])}</span>${x[4] ? `<kbd>${x[4]}</kbd>` : ''}</button>` : '<hr>')).join('').replace(/^<hr>|<hr>$/g, '')}</div>`, 210);
   // abre no ponto do clique (e não alinhado à direita)
