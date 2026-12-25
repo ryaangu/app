@@ -20,7 +20,13 @@ function lerNum(t) { t = String(t ?? '').trim(); if (!t) return null; if (t.incl
 const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`.toUpperCase();
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const pc = () => window.matchMedia('(min-width: 1000px)').matches;
+const pc = () => window.matchMedia('(min-width: 1000px) and (pointer: fine)').matches; // toque usa sempre o desenho do celular, na tela toda
+/** Quantas colunas cabem: 1 no celular, 2 no tablet em pé e no PC, 3 no tablet deitado e em monitor largo. */
+const colunas = () => (pc() ? (innerWidth >= 1840 ? 3 : 2) : innerWidth >= 1100 ? 3 : innerWidth >= 700 ? 2 : 1);
+/** Junta os blocos em colunas; vazio não ocupa coluna, e no celular fica um embaixo do outro. */
+function emColunas(...cs) { const xs = cs.filter((c) => c && c.trim()); return colunas() === 1 || xs.length < 2 ? xs.join('') : `<div class="cols${xs.length > 2 ? ' tres' : ''}">${xs.map((c) => `<div>${c}</div>`).join('')}</div>`; }
+/** Girou o tablet ou mudou a janela: redesenha só quando muda o número de colunas ou o tipo de tela. */
+function aoMudarFormato(fn) { const f = () => `${pc()}${colunas()}`; let era = f(); window.addEventListener('resize', () => { const x = f(); if (x !== era) { era = x; fn(); } }); }
 
 const IC = {
   mais: '<path d="M12 5v14M5 12h14"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', ok: '<path d="M5 12l5 5 9-10"/>',

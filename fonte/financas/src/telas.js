@@ -1,4 +1,12 @@
-const pc = () => window.matchMedia('(min-width: 1000px)').matches;
+// PC = tela larga com mouse. Toque (celular ou tablet, em pé ou deitado) usa sempre o desenho do celular, na tela toda.
+const pc = () => window.matchMedia('(min-width: 1000px) and (pointer: fine)').matches;
+/** Quantas colunas cabem: 1 no celular, 2 no tablet em pé, 3 no tablet deitado; no PC, 2, ou 3 em monitor largo. */
+const colunas = () => (pc() ? (innerWidth >= 1840 ? 3 : 2) : innerWidth >= 1100 ? 3 : innerWidth >= 700 ? 2 : 1);
+const larguraUtil = () => innerWidth - (pc() ? 248 : 0);
+/** Junta os blocos em colunas iguais; vazio não ocupa coluna, e no celular fica um embaixo do outro. */
+function emColunas(...cs) { const xs = cs.filter((c) => c && c.trim()); return colunas() === 1 || xs.length < 2 ? xs.join('') : `<div class="duas iguais${xs.length > 2 ? ' tres' : ''}">${xs.map((c) => `<div>${c}</div>`).join('')}</div>`; }
+/** Tela com lista principal e apoio ao lado. No toque, colunas iguais; no PC, a principal é a larga. */
+const principalELado = (principal, ...lados) => `<div class="duas${lados.length > 1 ? ' tres' : ''}"><section class="principal">${principal}</section>${lados.map((l) => `<aside class="lado">${l}</aside>`).join('')}</div>`;
 // =====================================================================================
 //  Telas
 // =====================================================================================
@@ -100,8 +108,13 @@ function telaSaldos() {
   return `${pc() ? `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
       ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>` : ''}
     <div id="sinc" class="sinc"></div>
-    ${pc() ? `<div class="duas"><aside class="lado">${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${avisosRotina()}${avisos}${grafico}${blocoGastos(ym, sel)}</aside><section class="principal">${lista}</section></div>`
-    : `${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${urgente ? avisos : ''}${avisosRotina()}${lista}${urgente ? '' : avisos}${blocoGastos(ym, sel)}${grafico}`}`;
+    ${montarSaldos()}`;
+  function montarSaldos() {
+    const n = colunas(); const inicio = blocoInicio(ym, dias, sel) + blocoProximos(sel); const rotina = avisosRotina(); const gastos = blocoGastos(ym, sel);
+    if (n === 1) return inicio + (urgente ? avisos : '') + rotina + lista + (urgente ? '' : avisos) + gastos + grafico;
+    if (pc()) return n === 3 ? principalELado(lista, inicio + rotina + avisos, grafico + gastos) : principalELado(lista, inicio + rotina + avisos + grafico + gastos);
+    return n === 3 ? emColunas(inicio + rotina + avisos, lista, gastos + grafico) : emColunas(inicio + rotina + avisos + gastos, lista + grafico);
+  }
 }
 function avisosHtml(C) {
   const out = [];
@@ -129,9 +142,10 @@ function avisosHtml(C) {
 }
 
 // ------------------------------------------------------------------ horizonte de saldos
+const mesesHz = () => Math.max(3, Math.min(12, Math.floor((larguraUtil() - 40) / 130)));
 function telaHorizonte() {
   const C = A.C; const ini = A.ui.hzIni; const hoje = A.hoje;
-  const nM = pc() ? 6 : 3;
+  const nM = mesesHz();
   const meses = Array.from({ length: nM }, (_, i) => somaMes(ini, i));
   const serie = saldoDiario(C, `${ini}-01`, fimDoMes(meses[nM - 1]), contasSel());
   const porData = new Map(serie.map((d) => [d.data, d.saldo]));
@@ -162,11 +176,8 @@ function telaTotais() {
   const orc = A.E.orcamento.filter((o) => o.mes === ym);
   const gastoCat = Object.fromEntries(cats.map((c) => [c.categoria, c.valor]));
   const mov = [['entrada', t.entradas], ['saida', t.saidas], ['diario', t.diarios], ['economia', t.economias], ['cartao', t.cartao]];
-  return `${pc() ? `<header class="topo"><button class="ib" data-a="tot-hoje" aria-label="Mês atual"><span class="cal-ic">${+A.hoje.slice(8)}</span></button>${navMes('totMes', ym)}<a class="ib" href="#dfc" aria-label="Mês a mês">${ic('grade')}</a></header>` : ''}
-    <div id="sinc" class="sinc"></div>
-    <div class="duas"><section class="principal">
-    ${mapaGastos(ym)}
-    <div class="sec">cálculos do mês</div>
+  const mapa = mapaGastos(ym);
+  const calculos = `<div class="sec">cálculos do mês</div>
     <div class="lista">
       <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b><span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span></span>
         <span class="vl"><b class="${t.performance < 0 ? 'neg' : t.performance > 0 ? 'pos' : ''}">${brl(t.performance)}</b><small>${t.performance > 0.004 ? 'sobrando' : t.performance < -0.004 ? 'faltando' : 'zerado'}</small></span></button>
@@ -176,26 +187,28 @@ function telaTotais() {
         <span class="vl"><b>${brl(t.custoVida)}</b><small>${t.entradas ? Math.round((t.custoVida / t.entradas) * 100) + '% das entradas' : ''}</small></span></button>
       <button class="calc" data-a="explicar" data-k="diario"><span class="tx"><b>diário médio</b><span class="formula">${dotTipo('diario')} / ${t.diasPassados} dias</span></span>
         <span class="vl"><b>${brl(t.diarioMedio)}</b><small>últimos 90 dias: ${brl(t.mediaDiaria)}/dia</small></span></button>
-    </div>
-    <div class="sec">movimentações do mês</div>
+    </div>`;
+  const movimentos = `<div class="sec">movimentações do mês</div>
     <div class="lista">${mov.map(([tp, v]) => `<a class="item" href="#lancamentos?tipo=${tp}&mes=${ym}">${bolinha(tp, true)}<span class="tx"><b>${TIPOS[tp].plural}</b></span><span class="vl">${brl(v)}</span></a>`).join('')}
       ${t.rendimentos ? `<a class="item" href="#lancamentos?tipo=rendimento&mes=${ym}">${bolinha('rendimento', true)}<span class="tx"><b>rendimentos</b></span><span class="vl pos">${brl(t.rendimentos)}</span></a>` : ''}
-      <a class="item" href="#lancamentos?mes=${ym}"><span class="bol p" style="--c:var(--txt2)">${ic('lista')}</span><span class="tx"><b>ver todas</b></span><span class="chev">›</span></a></div>
-    ${t.previsao ? `<div class="sec">previsto para o resto do mês</div><div class="lista">
+      <a class="item" href="#lancamentos?mes=${ym}"><span class="bol p" style="--c:var(--txt2)">${ic('lista')}</span><span class="tx"><b>ver todas</b></span><span class="chev">›</span></a></div>`;
+  const previsto = `${t.previsao ? `<div class="sec">previsto para o resto do mês</div><div class="lista">
       ${t.prevDiario ? `<div class="item">${bolinha('diario', true)}<span class="tx"><b>diários previstos</b><small>média de ${brl(t.mediaDiaria)} por dia × ${t.diasRestantes} dia(s)</small></span><span class="vl">${brl(t.prevDiario)}</span></div>` : ''}
       ${t.prevCartao ? `<div class="item">${bolinha('cartao', true)}<span class="tx"><b>compras previstas no cartão</b><small>média dos últimos 90 dias, sem parcelas nem repetições</small></span><span class="vl">${brl(t.prevCartao)}</span></div>` : ''}
       ${t.prevOrcamento ? `<div class="item">${ic('alvo')}<span class="tx"><b>orçamento ainda a gastar</b><small>orçado − lançado em cada categoria</small></span><span class="vl">${brl(t.prevOrcamento)}</span></div>` : ''}
-      </div><p class="txt">Essas previsões entram no saldo projetado, no horizonte e no socorro, e diminuem conforme você lança os gastos reais. <a href="#previsoes">Ajustar previsões</a></p>` : ''}
-    </section><aside class="lado">
-    ${blocoFaturas(ym)}
-    ${orc.filter((o) => !gastoCat[o.categoria]).length ? `<p class="txt">Orçado sem gastos ainda: ${orc.filter((o) => !gastoCat[o.categoria]).map((o) => `${esc(o.categoria)} (${brl(o.valor)})`).join(', ')}.</p>` : ''}
-    <div class="acoes"><button class="btn mini" data-fe="abrir" data-v="${ym}">Fechamento</button><a class="btn mini" href="#orcamento">Orçamento</a><a class="btn mini" href="#dfc">Mês a mês (DFC)</a><a class="btn mini" href="#analise">Análise</a></div></aside></div>`;
+      </div><p class="txt">Essas previsões entram no saldo projetado, no horizonte e no socorro, e diminuem conforme você lança os gastos reais. <a href="#previsoes">Ajustar previsões</a></p>` : ''}`;
+  const acoes = `${orc.filter((o) => !gastoCat[o.categoria]).length ? `<p class="txt">Orçado sem gastos ainda: ${orc.filter((o) => !gastoCat[o.categoria]).map((o) => `${esc(o.categoria)} (${brl(o.valor)})`).join(', ')}.</p>` : ''}
+    <div class="acoes"><button class="btn mini" data-fe="abrir" data-v="${ym}">Fechamento</button><a class="btn mini" href="#orcamento">Orçamento</a><a class="btn mini" href="#dfc">Mês a mês (DFC)</a><a class="btn mini" href="#analise">Análise</a></div>`;
+  const n = colunas(); const faturas = blocoFaturas(ym);
+  return `${pc() ? `<header class="topo"><button class="ib" data-a="tot-hoje" aria-label="Mês atual"><span class="cal-ic">${+A.hoje.slice(8)}</span></button>${navMes('totMes', ym)}<a class="ib" href="#dfc" aria-label="Mês a mês">${ic('grade')}</a></header>` : ''}
+    <div id="sinc" class="sinc"></div>
+    ${n === 1 ? mapa + calculos + movimentos + previsto + faturas + acoes : n === 3 ? (pc() ? principalELado : emColunas)(mapa + previsto, calculos + movimentos, faturas + acoes) : pc() ? principalELado(mapa + calculos + movimentos + previsto, faturas + acoes) : emColunas(mapa + calculos + previsto, faturas + movimentos + acoes)}`;
 }
 
 // ------------------------------------------------------------------ mês a mês (DFC simplificado)
 function telaDfc() {
   const C = A.C; const fim = A.ui.totMes; const prim = C.todos.map((l) => ymDe(l.data)).sort()[0] || fim;
-  const nM = pc() ? 12 : 6; const meses = Array.from({ length: nM }, (_, i) => somaMes(fim, i - (nM - 1))).filter((m) => m >= prim);
+  const nM = Math.max(6, Math.min(12, Math.floor((larguraUtil() - 220) / 82))); const meses = Array.from({ length: nM }, (_, i) => somaMes(fim, i - (nM - 1))).filter((m) => m >= prim);
   const T = meses.map((m) => totaisMes(C, m));
   const lin = (rot, k, cls = '') => `<tr class="${cls}"><td>${rot}</td>${T.map((t) => `<td class="n ${k === 'performance' ? (t[k] < 0 ? 'neg' : 'pos') : ''}">${curto(t[k])}</td>`).join('')}</tr>`;
   const cats = new Map();
@@ -244,7 +257,7 @@ function corCartao(c, i = 0) {
 function telaContas() {
   const C = A.C;
   return `${topoVoltar('contas', `<button class="ib" data-a="nova-conta" aria-label="Nova conta">${ic('mais')}</button>`)}
-    <div class="lista" style="margin-top:8px">${A.E.contas.map((c) => `<button class="item" data-editar-conta="${esc(c.id)}"><span class="bol" style="--c:${esc(c.cor || 'var(--t-neutro)')}">${esc((c.nome || '?')[0])}</span>
+    <div class="lista larga" style="margin-top:8px">${A.E.contas.map((c) => `<button class="item" data-editar-conta="${esc(c.id)}"><span class="bol" style="--c:${esc(c.cor || 'var(--t-neutro)')}">${esc((c.nome || '?')[0])}</span>
       <span class="tx"><b>${esc(c.nome)}${c.principal ? ' <span class="tag">principal</span>' : ''}${c.ativo === false ? ' <span class="tag">inativa</span>' : ''}</b><small>saldo inicial ${brl(c.saldo_inicial || 0)}${c.data_inicial ? ` em ${ddmmaa(c.data_inicial)}` : ''}${Number(c.limite) > 0 ? ` · limite ${brl(c.limite)}` : ''}</small></span>
       <span class="vl">${brl(C.saldoConta(c.id, A.hoje, true))}<small>previsto hoje ${brl(C.saldoConta(c.id, A.hoje))}</small></span></button>`).join('') || ''}</div>
     ${A.E.contas.length ? '' : `<div class="vazio"><div class="ic">${ic('banco')}</div>Crie sua conta principal (onde caem salário e boletos).<br><br><button class="btn pri" data-a="nova-conta">Criar conta</button></div>`}
@@ -262,7 +275,7 @@ function telaRepeticoes() {
   const fr = (s) => ({ mensal: (s.meses || 1) > 1 ? `a cada ${s.meses} meses` : `todo dia ${s.dia || +s.inicio.slice(8)}`, anual: 'anual', semanal: 'semanal', diaria: 'diária' }[s.freq] || s.freq);
   return `${topoVoltar('repetições')}
     <p class="txt" style="padding-top:10px">Lançamentos que se repetem. Os próximos ${A.E.config.horizonte_meses || 12} meses já aparecem nos saldos. Fixos de saída e cartão somam <b>${brl(mensal)}</b> por mês.</p>
-    <div class="lista">${ss.map((s) => { const p = prox(s); return `<button class="item${s.congelada ? ' congelado' : ''}" data-editar-serie="${esc(s.id)}">${bolinha(s.tipo)}<span class="tx"><b>${esc(s.descricao)}${s.congelada ? ` <span class="tag gelo">${ic('floco')}congelada</span>` : ''}${s.fim && s.fim < hoje ? ' <span class="tag">encerrada</span>' : ''}</b>
+    <div class="lista larga">${ss.map((s) => { const p = prox(s); return `<button class="item${s.congelada ? ' congelado' : ''}" data-editar-serie="${esc(s.id)}">${bolinha(s.tipo)}<span class="tx"><b>${esc(s.descricao)}${s.congelada ? ` <span class="tag gelo">${ic('floco')}congelada</span>` : ''}${s.fim && s.fim < hoje ? ' <span class="tag">encerrada</span>' : ''}</b>
       <small>${fr(s)}${s.dia_util ? ' (dia útil)' : ''} · ${esc(s.cartao_id ? nomeCartao(s.cartao_id) : nomeConta(s.conta_id))}${p ? ` · próxima ${ddmm(p.data)}` : ''}</small></span><span class="vl">${brl(s.valor)}</span></button>`; }).join('') || `<div class="vazio"><div class="ic">${ic('historico')}</div>Ao lançar algo, escolha "repete mensalmente" para ele aparecer aqui.</div>`}</div>
     <div class="acoes"><button class="btn" data-a="programar-salario">Programar salário (dias ${A.E.config.dia_adiantamento} e ${A.E.config.dia_salario})</button></div>`;
 }
@@ -277,7 +290,7 @@ function telaOrcamento() {
   return `${topoVoltar('orçamento', pc() ? navMes('orcMes', ym) : '')}
     <div class="resumo"><div class="kpi"><small>orçado</small><b>${brl(tot)}</b><span>${Object.keys(orc).length} categoria(s)</span></div><div class="kpi"><small>gasto nessas categorias</small><b class="${totG > tot && tot ? 'neg' : ''}">${brl(totG)}</b><span>${tot ? Math.round((totG / tot) * 100) + '% do orçado' : ''}</span></div></div>
     <p class="txt">Digite o limite de cada categoria (saídas + diários + cartão). Vazio = sem limite.</p>
-    <form data-form="orcamento" class="barras">${cats.map((c) => { const g = gastos[c] || 0; const o = orc[c]; return `<div class="barra-h"><span>${esc(c)} <small class="mut">gasto ${brl(g)}</small></span>
+    <form data-form="orcamento" class="barras larga">${cats.map((c) => { const g = gastos[c] || 0; const o = orc[c]; return `<div class="barra-h"><span>${esc(c)} <small class="mut">gasto ${brl(g)}</small></span>
       <input name="o::${esc(c)}" inputmode="decimal" value="${o ? fmtNum.format(o.valor) : ''}" placeholder="limite" style="width:120px;border:1px solid var(--linha);border-radius:9px;padding:6px 9px;text-align:right;background:var(--sup);color:var(--txt)">
       <div class="bt"><i class="${o ? (g > o.valor ? 'alerta' : 'ok') : ''}" style="width:${o ? Math.min(100, (g / (o.valor || 1)) * 100) : 0}%"></i></div></div>`; }).join('')}
       <div class="acoes" style="padding:10px 0"><button class="btn pri">Salvar orçamento</button><button class="btn" type="button" data-a="orc-copiar">Copiar de ${mesCurto(somaMes(ym, -1))}</button><button class="btn" type="button" data-a="orc-media">Sugerir pela média de 3 meses</button></div></form>`;
@@ -287,11 +300,11 @@ function telaOrcamento() {
 function telaCategorias() {
   const div = divergencias(A.E);
   const uso = (cat) => A.E.lancamentos.filter((l) => l.categoria === cat).length;
-  const grupo = (g, rot) => `<div class="sec">${rot}</div><div class="lista">${categoriasDe(A.E, g === 'entrada' ? 'entrada' : 'saida').map((c) => `<button class="item" data-cat="${esc(c)}" data-g="${g}"><span class="tx"><b>${esc(c)}</b><small>${uso(c)} lançamento(s)</small></span><span class="chev">›</span></button>`).join('')}</div>`;
+  const grupo = (g, rot) => `<div class="sec">${rot}</div><div class="lista larga">${categoriasDe(A.E, g === 'entrada' ? 'entrada' : 'saida').map((c) => `<button class="item" data-cat="${esc(c)}" data-g="${g}"><span class="tx"><b>${esc(c)}</b><small>${uso(c)} lançamento(s)</small></span><span class="chev">›</span></button>`).join('')}</div>`;
   const tags = todasTags(A.E);
   return `${topoVoltar('categorias e tags')}
     ${div.length ? `<div class="sec">descrições com categorias diferentes (${div.length})</div><p class="txt">Descrições iguais ou parecidas deveriam ter a mesma categoria. Toque para padronizar com a mais usada.</p>
-      <div class="lista">${div.slice(0, 30).map((d, i) => `<button class="item" data-div="${i}"><span class="tx"><b>${esc(d.nome)}</b><small>${d.cats.map(([c, n]) => `${esc(c)} (${n})`).join(' · ')}</small></span><span class="btn mini">padronizar</span></button>`).join('')}</div>` : ''}
+      <div class="lista larga">${div.slice(0, 30).map((d, i) => `<button class="item" data-div="${i}"><span class="tx"><b>${esc(d.nome)}</b><small>${d.cats.map(([c, n]) => `${esc(c)} (${n})`).join(' · ')}</small></span><span class="btn mini">padronizar</span></button>`).join('')}</div>` : ''}
     ${grupo('saida', 'categorias de gastos')}${grupo('entrada', 'categorias de entradas')}
     <div class="acoes"><button class="btn" data-a="nova-cat">Nova categoria</button></div>
     <div class="sec">tags</div>${tags.length ? `<div class="chips">${tags.map((t) => `<a class="chip" href="#lancamentos?q=${encodeURIComponent('#' + t)}" data-tag="${esc(t)}">#${esc(t)}</a>`).join('')}</div>` : '<p class="txt">Sem tags ainda. Use tags para marcar viagens, projetos ou pessoas (ex.: #viagem-rio).</p>'}`;
@@ -334,7 +347,7 @@ function telaAnalise() {
   const faseHtml = `<div class="fases">${FASES.map(([n], i) => `<div class="fase${i === fz.n ? ' atual' : i < fz.n ? ' feita' : ''}"><i>${i < fz.n ? ic('ok') : i + 1}</i><span>${n}</span></div>`).join('')}</div>
     <p class="txt"><b>Você está em: ${FASES[fz.n][0]}.</b> ${passo}</p>`;
   return `${topoVoltar('análise', `<a class="btn mini" href="#categorias" style="margin-left:auto">${ic('tag')} categorias e tags</a>`)}
-    <div class="sec">sua fase</div>${faseHtml}<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`;
+    ${emColunas(`<div class="sec">sua fase</div>${faseHtml}`, `<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`)}`;
 }
 
 // ------------------------------------------------------------------ sincronizar
@@ -359,17 +372,16 @@ function telaSync() {
           <p>3. Registre e copie o <b>ID do aplicativo (cliente)</b>. Cole aqui. Não precisa de segredo nem de cobrança.</p>
           <p>4. Se pedir permissões, são <b>Files.ReadWrite</b> e <b>offline_access</b> (o próprio login pede na primeira vez).</p>
           <p>Use o mesmo caminho de arquivo do PC (a pasta OneDrive\\financas-novo vira <b>financas-novo/financas.json</b>) para PC e celular usarem o mesmo arquivo.</p></details>`;
-  return `${topoVoltar('dados e sincronização')}
-    <p class="txt" style="padding-top:12px">${Nuvem.ativo() ? 'Seus dados ficam neste aparelho e no <b>financas.json</b> do seu OneDrive, sincronizados sozinhos. Cada aparelho junta o arquivo com o que tem: o que foi alterado por último vence, e exclusões são respeitadas.' : 'Seus dados ficam neste aparelho e num arquivo <b>financas.json</b> na sua pasta do OneDrive. Cada aparelho junta o arquivo com o que tem: o que foi alterado por último vence, e exclusões são respeitadas.'}</p>
+  const onde = `    <p class="txt" style="padding-top:12px">${Nuvem.ativo() ? 'Seus dados ficam neste aparelho e no <b>financas.json</b> do seu OneDrive, sincronizados sozinhos. Cada aparelho junta o arquivo com o que tem: o que foi alterado por último vence, e exclusões são respeitadas.' : 'Seus dados ficam neste aparelho e num arquivo <b>financas.json</b> na sua pasta do OneDrive. Cada aparelho junta o arquivo com o que tem: o que foi alterado por último vence, e exclusões são respeitadas.'}</p>
     ${Nuvem.podeUsar() || Nuvem.configurado() ? `<div class="sec">OneDrive automático</div>${odHtml}` : ''}
     ${fs && !Nuvem.ativo() ? `<div class="sec">arquivo neste computador</div>
       ${h ? `<div class="lista"><div class="item">${ic('arquivo')}<span class="tx"><b>${esc(h.name || 'financas.json')}</b><small>${A.sinc.estado === 'reconectar' ? 'precisa de permissão de novo (o navegador pede a cada vez que abre)' : 'conectado: cada alteração é gravada no arquivo'}</small></span></div></div>
         <div class="acoes"><button class="btn pri" data-a="${A.sinc.estado === 'reconectar' ? 'reconectar' : 'sinc-agora'}">${A.sinc.estado === 'reconectar' ? 'Reconectar' : 'Sincronizar agora'}</button><button class="btn perigo" data-a="esquecer-arquivo">Desconectar</button></div>`
       : `<div class="acoes"><button class="btn" data-a="arq-existente">Usar arquivo existente</button><button class="btn" data-a="arq-novo">Criar financas.json</button></div>`}` : ''}
-    <p class="txt">Última sincronização: <b>${ult}</b>${A.sinc.pendente ? ' · <b class="av">há alterações ainda não enviadas</b>' : ''}.</p>
-    ${blocoDados(Nuvem.ativo() || (Arquivo.suportaGravar && Arquivo.handle))}
+    <p class="txt">Última sincronização: <b>${ult}</b>${A.sinc.pendente ? ' · <b class="av">há alterações ainda não enviadas</b>' : ''}.</p>`;
+  return topoVoltar('dados e sincronização') + emColunas(onde, `${blocoDados(Nuvem.ativo() || (Arquivo.suportaGravar && Arquivo.handle))}
     <details class="como"><summary>Conflitos e versões guardadas</summary><div class="sec">conflitos resolvidos</div><div id="conflitos"><p class="txt">Carregando…</p></div>
-    <div class="sec">versões guardadas neste aparelho</div><div id="versoes"><p class="txt">Carregando…</p></div></details>`;
+    <div class="sec">versões guardadas neste aparelho</div><div id="versoes"><p class="txt">Carregando…</p></div></details>`);
 }
 async function preencherSync() {
   const cs = (await Banco.ler('conflitos')) || []; A.conflitosNovos = 0; desenharSinc();
@@ -411,8 +423,7 @@ function telaPrevisoes() {
   for (const l of L) if (['diario', 'cartao'].includes(l.tipo) && !l.serie_id && !l.parcela && l.data > M.iniJ && l.data <= hoje) { const k = l.categoria || 'Sem categoria'; cats.set(k, (cats.get(k) || 0) + (Number(l.valor) || 0)); }
   const catsOrd = [...cats.entries()].sort((a, b) => b[1] - a[1]);
   const totalMes = M.mensal(M.diaria + Object.values(M.porCartao).reduce((a, v) => a + v, 0));
-  return `${topoVoltar('previsões')}
-    <p class="txt" style="padding-top:12px">O saldo previsto conta com o que você costuma gastar em diários e no cartão, sem repetições e parcelas (essas já estão lançadas). Hoje isso dá <b>${brl(totalMes)} por mês</b>, pelos últimos ${M.janela} dias. Deixe realista: marque gastos que não se repetem e, se preferir, defina um valor fixo.</p>
+  const quanto = `<p class="txt" style="padding-top:12px">O saldo previsto conta com o que você costuma gastar em diários e no cartão, sem repetições e parcelas (essas já estão lançadas). Hoje isso dá <b>${brl(totalMes)} por mês</b>, pelos últimos ${M.janela} dias. Deixe realista: marque gastos que não se repetem e, se preferir, defina um valor fixo.</p>
     <form data-form="previsoes" class="fs">
       <label class="check"><input type="checkbox" name="previsao_diario"${c.previsao_diario !== 'nenhuma' ? ' checked' : ''}> Prever diários</label>
       <label class="check"><input type="checkbox" name="previsao_cartao"${c.previsao_cartao !== false ? ' checked' : ''}> Prever compras no cartão</label>
@@ -421,34 +432,36 @@ function telaPrevisoes() {
       <div class="prev-lista">${linha('diario', 'Diários', 'diario', Mc.calcD)}${cartoes.map((k) => linha(k.id, k.nome, 'cartao', Mc.calcC[k.id] || 0)).join('')}</div>
       ${catsOrd.length ? `<div class="sec" style="padding-left:0">categorias fora da média</div><p class="mut" style="margin:0">Gastos que não são seus ou não se repetem (ex.: compras para a família reembolsadas).</p>
         <div class="chips">${catsOrd.map(([k, v]) => `<label class="chip chk${M.excl.includes(k) ? ' on' : ''}"><input type="checkbox" name="excl" value="${esc(k)}"${M.excl.includes(k) ? ' checked' : ''} hidden>${esc(k)} <small>${curto(v)}</small></label>`).join('')}</div>` : ''}
-      <button class="btn pri largo">Salvar previsões</button></form>
-    ${cands.length ? `<div class="sec">maiores gastos dos últimos ${M.janela} dias</div><p class="txt">Tire da média o que não vai se repetir (<b>pontual</b>) ou o que não é gasto seu, como compras para a família que são devolvidas (<b>fora da média</b>).</p>
+      <button class="btn pri largo">Salvar previsões</button></form>`;
+  const maiores = `${cands.length ? `<div class="sec">maiores gastos dos últimos ${M.janela} dias</div><p class="txt">Tire da média o que não vai se repetir (<b>pontual</b>) ou o que não é gasto seu, como compras para a família que são devolvidas (<b>fora da média</b>).</p>
       <div class="lista">${cands.map(({ k, ls, total }) => { const l = ls[0]; const fora = M.exclD.includes(k);
         return `<div class="item">${bolinha(l.tipo)}<span class="tx"><b>${esc(l.descricao)}${ls.length > 1 ? ` <span class="mut" style="font-weight:500">× ${ls.length}</span>` : ''}</b><small>${ls.length > 1 ? `${ls.length} vezes desde ${ddmm(ls.map((x) => x.data).sort()[0])}` : `${ddmm(l.data)} · ${esc(ondeDe(l))}`}${l.categoria ? ' · ' + esc(l.categoria) : ''}</small></span><span class="vl">${brl(total)}</span>
         ${ls.length > 1 ? `<button class="btn mini${fora ? ' pri' : ''}" data-fora-desc="${esc(k)}">${fora ? 'fora da média' : 'tirar da média'}</button>` : `<button class="btn mini${l.pontual ? ' pri' : ''}" data-pontual="${esc(l.id)}">${l.pontual ? 'pontual' : 'é pontual?'}</button>`}</div>`; }).join('')}</div>` : ''}`;
+  return topoVoltar('previsões') + emColunas(quanto, maiores);
 }
 
 // ------------------------------------------------------------------ configurações
 function telaConfig() {
   const c = A.E.config;
   return `${topoVoltar('configurações')}
-    <form data-form="config" class="fs" style="padding-top:12px">
+    <form data-form="config" class="fs fs-col" style="padding-top:12px">${((geral, resp, soc) => (colunas() === 3 ? emColunas(geral, resp, soc) : emColunas(`<div class="fs-b">${geral}${resp}</div>`, soc)))(`<div class="fs-b">
       <a class="btn largo" href="../config/" style="text-decoration:none;color:var(--txt);display:flex;justify-content:center;gap:8px">${ic('config')} Tema, cores e conta</a>
       <div class="lado"><label>Dia do adiantamento<input name="dia_adiantamento" type="number" min="1" max="31" value="${c.dia_adiantamento}"></label><label>Dia do salário<input name="dia_salario" type="number" min="1" max="31" value="${c.dia_salario}"></label></div>
       <label class="check"><input type="checkbox" name="ajustar_dia_util"${c.ajustar_dia_util ? ' checked' : ''}> Salário em fim de semana: antecipar para sexta</label>
       <a class="btn largo" href="#previsoes" style="text-decoration:none;color:var(--txt);display:flex;justify-content:center;gap:8px">${ic('fluxo')} Ajustar previsões de gastos</a>
       <label>Repetições geradas para os próximos (meses)<input name="horizonte_meses" type="number" min="3" max="36" value="${c.horizonte_meses || 12}"></label>
-      <h3 style="margin:10px 0 0;font-size:15px">Respiro (avisar quando sobra para guardar)</h3>
+      </div>`, `<div class="fs-b"><h3 style="margin:10px 0 0;font-size:15px">Respiro (avisar quando sobra para guardar)</h3>
       <label class="check"><input type="checkbox" name="r_ativo"${c.respiro.ativo ? ' checked' : ''}> Ativo</label>
       <div class="lado"><label>Avisar a partir de (R$)<input name="r_minimo" inputmode="decimal" value="${fmtNum.format(c.respiro.minimo || 0)}"></label><label>Colchão na conta (R$)<input name="r_colchao" inputmode="decimal" value="${fmtNum.format(c.respiro.colchao || 0)}"></label></div>
       <label>Olhar os próximos (meses)<input name="r_meses" type="number" min="1" max="12" value="${c.respiro.meses || 3}"></label>
-      <h3 style="margin:10px 0 0;font-size:15px">Socorro (quando o saldo fica negativo)</h3>
+      </div>`, `<div class="fs-b"><h3 style="margin:10px 0 0;font-size:15px">Socorro (quando o saldo fica negativo)</h3>
       <label class="check"><input type="checkbox" name="s_ativo"${c.socorro.ativo ? ' checked' : ''}> Sugerir retirar dos porquinhos e devolver depois</label>
       <label class="check"><input type="checkbox" name="s_auto"${c.socorro.auto ? ' checked' : ''}> <span><b>Automático:</b> quando o saldo <b>lançado</b> (sem previsões) ficar abaixo do mínimo, já planejar a retirada dos porquinhos no dia e a devolução no primeiro dia em que der. O plano não entra no saldo; para ver como fica, toque em "ver com o socorro"</span></label>
       <label>Dividir a retirada<select name="s_dividir"><option value="proporcional"${c.socorro.dividir !== 'igual' ? ' selected' : ''}>pelo saldo de cada porquinho</option><option value="igual"${c.socorro.dividir === 'igual' ? ' selected' : ''}>igual entre os porquinhos</option></select></label>
       <div class="lado"><label>Manter na conta no mínimo (R$)<input name="s_folga" inputmode="decimal" value="${fmtNum.format(c.socorro.folga || 0)}"></label>
         <label>Devolver<select name="s_devolver"><option value="fim_mes"${c.socorro.devolver !== 'cedo' ? ' selected' : ''}>no fim do mês</option><option value="cedo"${c.socorro.devolver === 'cedo' ? ' selected' : ''}>assim que der</option></select></label></div>
       ${A.E.porquinhos.filter((p) => !p.arquivado).length ? `<p>Porquinhos que nunca entram no socorro:</p>${A.E.porquinhos.filter((p) => !p.arquivado).map((p) => `<label class="check"><input type="checkbox" name="s_excl" value="${esc(p.id)}"${(c.socorro.excluir || []).includes(p.id) ? ' checked' : ''}> ${esc(p.nome)}</label>`).join('')}` : ''}
+      </div>`)}
       <button class="btn pri largo">Salvar</button></form>
     <p class="txt">Versão ${VERSAO} · funciona sem internet depois de aberto uma vez.</p>`;
 }

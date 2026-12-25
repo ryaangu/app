@@ -66,11 +66,12 @@ function mapaGastos(ym) {
   const L = gastosDoMes(ym); const cats = agruparCats(L); const total = somaV(L);
   const cab = `<div class="sec">gastos de ${mesNome(ym)}</div>`;
   if (!cats.length) return `${cab}<p class="txt">Nenhum gasto neste mês.</p>`;
-  let vis = cats.filter((c, i) => i < (window.innerWidth >= 1440 ? 7 : 5) && c.p >= 0.05); let resto = cats.slice(vis.length);
+  const n = colunas(); const larg = pc() ? larguraUtil() - 48 - (n - 1) * (n === 3 ? 428 : 412) : (larguraUtil() - 12) / n - 12; // largura da coluna do mapa
+  let vis = cats.filter((c, i) => i < (larg >= 760 ? 7 : 5) && c.p >= 0.05); let resto = cats.slice(vis.length);
   if (resto.length === 1) { vis = cats; resto = []; }
   const itens = [...vis]; if (resto.length) itens.push({ outras: true, valor: arred(resto.reduce((a, c) => a + c.valor, 0)), p: resto.reduce((a, c) => a + c.p, 0) });
   itens.sort((a, b) => b.p - a.p); // o encaixe só fica quadrado do maior para o menor
-  const larg = window.innerWidth; const W = larg < 600 ? 360 : pc() && larg < 1440 ? 460 : 720; const H = W > 360 ? 300 : itens.length < 3 ? 220 : 340;
+  const W = larg < 480 ? 360 : larg < 640 ? 460 : 720; const H = W > 360 ? 300 : itens.length < 3 ? 220 : 340;
   const pos = ladrilhar(itens.map((c) => Math.max(c.p, itens.length < 3 ? 0.2 : itens.length < 5 ? 0.12 : 0.08)), W, H); const aberto = !!A.ui.gastosOutras;
   const bloco = (c, i) => {
     const r = pos[i]; const v = c.outras ? { ic: 'grade4', cor: '#8892A3' } : visualCat(c.categoria); const o = c.outras ? null : limiteDe(c.categoria, ym); const nome = c.outras ? 'Outras' : c.categoria;

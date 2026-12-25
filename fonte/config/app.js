@@ -6,17 +6,18 @@ const opcoes = (rot, k, ops, semTitulo) => { const v = Ajustes.ler()[k]; return 
 const ir = (href, icone, t, sub) => `<a class="item sozinho" href="${href}">${icone}<span class="tx"><b>${t}</b><small>${esc(sub)}</small></span>${ic('dir')}</a>`;
 function render() {
   const on = Nuvem.ativo(); const p = C.perfil; const pasta = Nuvem.cfg ? Nuvem.pasta() : '';
-  document.getElementById('cfg').innerHTML = `<h1 class="sub">Valem para todos os módulos${on ? ' e aparelhos' : ''}.</h1>
-    <h2 class="sec">Aparência</h2><div class="lista">
+  const tela = `<h2 class="sec">Aparência</h2><div class="lista">
       ${opcoes('Tema', 'tema', [['auto', 'Automático', ic('tela')], ['claro', 'Claro', ic('sol')], ['escuro', 'Escuro', ic('lua')]])}
       ${opcoes('Cor de destaque', 'cor', CORES_HUB.map(([k, n]) => [k, n, `<i class="cor" data-amostra="${k}"></i>`]))}</div>
-    <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>
-    <h2 class="sec">Conta e dados</h2><div class="lista">
+    <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>`;
+  const conta = `<h2 class="sec">Conta e dados</h2><div class="lista">
       <div class="item sozinho"><span class="bol">${ic('pessoa')}</span><span class="tx"><b>${on ? esc(p?.nome || 'OneDrive conectado') : 'Sem conta neste aparelho'}</b><small>${on ? esc(Nuvem.cfg.usuario || '') : 'Entre para sincronizar seus aparelhos'}</small></span>${on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</div>
       ${on ? `<button class="item sozinho" data-a="pasta"><span class="bol">${ic('pasta')}</span><span class="tx"><b>Pasta dos dados</b><small>${esc(nomePasta(pasta))}</small></span>${ic('dir')}</button>` : ''}</div>
     <h2 class="sec">Só de um módulo</h2><div class="lista">${ir('../financas/#config', MODULOS.find((m) => m.i === 'financas').ic, 'Finanças', 'Salário, previsões, respiro e socorro')}</div>
     <h2 class="sec">Aplicativo</h2><div class="lista"><div class="item sozinho"><span class="bol">${ic('sync')}</span><span class="tx"><b>Versão de ${VERSAO_HUB}</b><small>Atualiza sozinho ao trocar de tela</small></span><button class="btn" data-a="atualizar" ${C.procurando ? 'disabled' : ''}>${C.procurando ? 'Procurando…' : 'Atualizar agora'}</button></div></div>`;
+  document.getElementById('cfg').innerHTML = `<h1 class="sub">Valem para todos os módulos${on ? ' e aparelhos' : ''}.</h1>${emColunas(tela, conta)}`;
 }
+aoMudarFormato(() => { if (Nuvem.cfg) render(); });
 /** Procura versão nova já; se houver, recarrega assim que ela assumir. */
 async function atualizar() {
   if (!('serviceWorker' in navigator) || !navigator.onLine) { toast(navigator.onLine ? 'Recarregue a página para atualizar' : 'Sem internet agora'); return; }

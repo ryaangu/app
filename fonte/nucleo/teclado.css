@@ -6,4 +6,5 @@
 .tec-teclas .fn { background: transparent; color: var(--txt2); } .tec-teclas .op { background: var(--pri-suave); color: var(--pri); font-size: 24px; } .tec-teclas .ok { background: var(--pri); color: var(--pri-txt); } .tec-teclas .on { filter: brightness(.88); transform: scale(.96); }
 input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
 .com-teclado .veu { padding-bottom: var(--teclado); } .com-teclado .folha { max-height: calc(96dvh - var(--teclado)); } .com-teclado .tela { bottom: var(--teclado); } .com-teclado body { padding-bottom: var(--teclado); } .com-teclado .toast { bottom: calc(var(--teclado) + 12px); }
+@media (max-height: 480px) { .tec-faixa { height: 32px; } .tec-teclas { gap: 4px; max-width: 640px; } .tec-teclas button { height: 33px; font-size: 18px; } .tec-teclas .ok.alto { height: auto; } } /* celular deitado: sobra tela para ver o campo */
 @keyframes tec-sobe { from { transform: translateY(24px); opacity: 0; } }

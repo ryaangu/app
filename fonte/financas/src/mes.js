@@ -4,9 +4,9 @@
 // =====================================================================================
 const Mes = (() => {
   const CHAVE = { saldos: 'mes', totais: 'totMes', orcamento: 'orcMes', dfc: 'totMes', horizonte: 'hzIni', fechamento: 'fecMes' };
-  const tem = (r = rota()) => !!CHAVE[r] || r === 'lancamentos'; const passo = (r) => (r === 'horizonte' ? 3 : 1);
+  const tem = (r = rota()) => !!CHAVE[r] || r === 'lancamentos'; const passo = (r) => (r === 'horizonte' ? Math.min(3, mesesHz()) : 1);
   const ver = (r = rota()) => (r === 'lancamentos' ? filtroLanc().mes : A.ui[CHAVE[r]]);
-  function rotulo(r) { const m = ver(r); return !m ? 'todos' : r === 'horizonte' ? `${MESES[+m.slice(5) - 1]} a ${mesCurto(somaMes(m, (pc() ? 6 : 3) - 1))}` : mesCurto(m); }
+  function rotulo(r) { const m = ver(r); return !m ? 'todos' : r === 'horizonte' ? `${MESES[+m.slice(5) - 1]} a ${mesCurto(somaMes(m, mesesHz() - 1))}` : mesCurto(m); }
   function por(m, lado = 0) {
     const r = rota(); if (r === 'lancamentos') { const f = filtroLanc(); f.mes = m; f.antes = undefined; f.limite = 0; atualizarLanc(); } else { A.ui[CHAVE[r]] = m; render(); }
     if (lado && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById(r === 'lancamentos' ? 'lc-corpo' : 'raiz').animate([{ opacity: 0.35, transform: `translateX(${lado * 22}px)` }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'ease-out' });
@@ -25,7 +25,7 @@ const Mes = (() => {
     const prim = A.C.todos.reduce((m, l) => (l.data < m ? l.data : m), A.hoje).slice(0, 7); let de = somaMes(h, saldo ? -3 : -8); if (de < prim) de = prim; if (sel && sel < de) de = sel; let ate = somaMes(h, saldo ? 8 : 3); if (sel && sel > ate) ate = sel;
     const ms = []; for (let m = de; m <= ate; m = somaMes(m, 1)) ms.push(m); const info = new Map(ms.map((m) => [m, { v: 0, mal: false }]));
     if (saldo) for (const d of saldoDiario(A.C, `${de}-01`, fimDoMes(ate), contasSel())) { const x = info.get(ymDe(d.data)); x.v = d.saldo; if (d.saldo < -0.004) x.mal = true; } else for (const m of ms) info.get(m).v = somaV(gastosDoMes(m));
-    let ano = ''; const no = r === 'horizonte' ? (m) => m >= sel && m < somaMes(sel, pc() ? 6 : 3) : (m) => m === sel;
+    let ano = ''; const no = r === 'horizonte' ? (m) => m >= sel && m < somaMes(sel, mesesHz()) : (m) => m === sel;
     const quadros = ms.map((m) => { const x = info.get(m); const a = m.slice(0, 4); const cab = a !== ano ? `<div class="mq-ano">${a}</div>` : ''; ano = a; return `${cab}<button type="button" class="mq${no(m) ? ' on' : ''}${x.mal ? ' mal' : ''}" data-m="${m}" aria-pressed="${no(m)}"><b>${MESES_LONGOS[+m.slice(5) - 1]}</b><span>${saldo || x.v ? curto(x.v) : '—'}</span>${m === h ? '<small>agora</small>' : ''}</button>`; }).join('');
     const outro = { saldos: ['#horizonte', 'grade', 'ver o horizonte, dia a dia'], horizonte: ['#saldos', 'saldos', 'ver um mês em Saldos'], totais: ['#dfc', 'grade', 'comparar mês a mês'], dfc: ['#totais', 'totais', 'ver um mês em Totais'] }[r];
     const el = abrirCamada(`<p class="txt mq-t">${saldo ? 'Saldo no fim de cada mês. Em vermelho, os que passam por saldo negativo.' : 'Quanto você gastou em cada mês.'}</p><div class="mq-g">${quadros}</div><div class="mq-pe">${r === 'lancamentos' ? `<button type="button" class="btn${sel ? '' : ' pri'}" data-m="">todos os meses</button>` : ''}${outro ? `<button type="button" class="btn" data-ir="${outro[0]}">${ic(outro[1])} ${outro[2]}</button>` : ''}</div>`, { titulo: r === 'horizonte' ? 'começar em' : 'mês' });

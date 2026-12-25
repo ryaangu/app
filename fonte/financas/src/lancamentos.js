@@ -84,12 +84,23 @@ function corpoLanc() {
     lista = [...m].map(([d, ls]) => `<div class="grupo-dia"><span>${d === A.hoje ? 'hoje' : d === addDias(A.hoje, -1) ? 'ontem' : SEMANA[diaSemana(d)]}, ${f.mes ? ddmm(d) : ddmmaa(d)}</span><span>${brlSinal(saldoDe(ls))}</span></div><div class="lista">${ls.map((l) => linhaL(l)).join('')}</div>`).join('');
   } else lista = `<div class="lista">${vis.map((l) => linhaL(l, true)).join('')}</div>`;
   const pagina = ['dia', 'nada'].includes(LcVista.grupo);
+  const tudo = `${lista}${pagina && L.length > lim ? '<div class="acoes"><button class="btn" data-lc="mais">Mostrar mais</button></div>' : ''}
+    ${f._fora ? `<div class="acoes"><button class="btn mini" data-lc="futuros">mostrar também os ${f._fora} dos próximos meses</button></div>` : ''}`;
   return `<div class="lc-chips">${chips}</div>${ativos.length || n > 1 ? `<div class="lc-ativos">${ativos.join('')}${n > 1 ? '<button class="link-p" data-lc="limpar">limpar tudo</button>' : ''}</div>` : ''}
     <div class="lc-acoes"><button class="lc-bt${n ? ' on' : ''}" data-lc="filtros">${ic('filtro')}filtros${n ? ` <b>${n}</b>` : ''}</button><button class="lc-bt" data-lc="ordem" aria-label="Ordenar e agrupar">${ic('ordem')}<span>${ORDENS[LcVista.ordem]}</span></button>${sel ? '' : `<button class="lc-bt" data-lc="selecionar">${ic('check')}selecionar</button>`}<span class="esp"></span>${botaoOlho()}</div>
     <div class="lc-res"><b>${L.length} lançamento${L.length === 1 ? '' : 's'}</b>${entrou ? `<span>entrou <b class="pos">${brl(entrou)}</b></span>` : ''}${gastou ? `<span>gastou <b>${brl(gastou)}</b></span>` : ''}</div>
     ${f.sit === 'atrasados' && L.length > 1 && !sel ? `<div class="acoes"><button class="btn mini" data-a="pagar-todos">${ic('ok')} marcar atrasados como pagos</button></div>` : ''}
-    ${lista}${pagina && L.length > lim ? '<div class="acoes"><button class="btn" data-lc="mais">Mostrar mais</button></div>' : ''}
-    ${f._fora ? `<div class="acoes"><button class="btn mini" data-lc="futuros">mostrar também os ${f._fora} dos próximos meses</button></div>` : ''}`;
+    ${larguraUtil() < 1040 ? tudo : `<div class="lc-duas"><section>${tudo}</section><aside>${painelLanc(f)}</aside></div>`}`;
+}
+/** Ao lado da lista, em tela larga: gasto por categoria e por conta ou cartão do que está filtrado. Tocar filtra; tocar de novo tira. */
+function painelLanc(f) {
+  const base = filtrarLanc({ ...f, cats: [], onde: [] }).filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)); if (!base.length) return '';
+  const so = (k) => (f[k].length ? base.filter((l) => f[k].includes(k === 'cats' ? catDe(l) : ondeId(l))) : base);
+  const linha = (k, v, on, cor, ico, nome, valor, p) => `<button class="item lc-pn${on ? ' on' : ''}" data-lc="${k}" data-v="${esc(v)}" aria-pressed="${on}" style="--c:${cor}"><span class="cat-ic">${ic(ico)}</span><span class="tx"><b>${esc(nome)}</b><span class="trilho"><i style="width:${Math.max(1, p * 100)}%"></i></span></span><span class="vl">${brl(valor)}<small>${pctTxt(p)}</small></span></button>`;
+  const cats = agruparCats(so('onde')); const m = new Map(); for (const l of so('cats')) m.set(ondeId(l), (m.get(ondeId(l)) || 0) + (Number(l.valor) || 0)); const tot = [...m.values()].reduce((a, v) => a + v, 0) || 1;
+  const bloco = (t, h) => (h ? `<div class="sec">${t}</div><div class="lista">${h}</div>` : '');
+  return bloco('gasto por categoria', cats.map((c) => { const v = visualCat(c.categoria); return linha('cats', c.categoria, f.cats.includes(c.categoria), v.cor, v.ic, c.categoria, c.valor, c.p); }).join(''))
+    + bloco('por conta ou cartão', [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => linha('onde', k, f.onde.includes(k), k[0] === 'c' ? corDoCartao(k.slice(2)) : '#4E86B8', { c: 'cartao', p: 'porco', b: 'banco' }[k[0]], ondeNome(k), arred(v), v / tot)).join(''));
 }
 /** Linha com o ícone da categoria (toque nele para trocar) e a letra do tipo no canto. No modo de seleção, vira caixa de marcar. */
 function linhaL(l, mostrarData) {

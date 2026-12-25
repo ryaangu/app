@@ -955,7 +955,9 @@ document.addEventListener('submit', async (e) => {
     }, 'Orçamento salvo');
   }
 });
-let eraPc = null; window.addEventListener('resize', () => { const p = (pc() ? 1 : 0) + (window.innerWidth >= 1440 ? 1 : 0); if (eraPc !== null && p !== eraPc) render(); eraPc = p; });
+// girou o tablet ou mudou a janela: redesenha só quando muda o número de colunas ou o tipo de tela
+const formato = () => [pc(), colunas(), innerWidth >= 1440, innerWidth >= 1200, innerWidth >= 600].join(); let eraFormato = formato();
+window.addEventListener('resize', () => { const f = formato(); if (f !== eraFormato) { eraFormato = f; if (A.C) render(); } });
 window.addEventListener('hashchange', () => { A.navegou = true; A.ui.sel = null; const nova = history.state?.n === undefined; const y = Volta.trocou(); if (nova && location.hash.includes('?')) A.ui.filtro._q = null; fecharTudo(); render(); window.scrollTo(0, y); });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;

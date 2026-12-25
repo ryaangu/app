@@ -43,6 +43,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Uso principal da rotina é no celular (Android); PC também.
 
 ## Preferências de interface
+- Tela inteira em todo módulo, sem teto de largura. **PC** é tela de 1000 px ou mais **com mouse** (`pointer: fine`): barra lateral, 2 colunas, 3 a partir de 1840 px. **Toque** (celular ou tablet, em pé ou deitado) é sempre o desenho do celular: 1 coluna, 2 a partir de 700 px, 3 a partir de 1100 px. A regra está em `pc()` e `colunas()` (uma cópia no Finanças, em `telas.js`, outra no `nucleo.js`) e nas `@media`; tela nova monta as colunas com `emColunas(...)` ou `principalELado(...)`, e lista simples usa `class="lista larga"`. Janela fica no centro, com até 620 px.
 - Sem zoom e sem a página andar para o lado no celular (`hub.css` e `viewport`): toda tela cabe na largura; só listas próprias rolam de lado.
 - Nada nativo do navegador (popups, menus, seletores, calendário, dicas): tudo no estilo do app.
 - Ícones de traço, sem emojis. Cores suaves. Texto alinhado à esquerda.
