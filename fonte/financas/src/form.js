@@ -158,7 +158,7 @@ function aplicarSugestao(f, s, forte) {
 function escolherCategoria(f) {
   return new Promise((ok) => {
     const cats = categoriasDe(A.E, f.tipo);
-    const el = abrirCamada(`<div class="chips" style="padding:14px 0 18px">${cats.map((c) => `<button class="chip${c === f.categoria ? ' on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}<button class="chip add" data-nova>+ nova</button></div>`,
+    const el = abrirCamada(`<div class="chips com-ic" style="padding:14px 16px 18px">${cats.map((c) => `<button class="chip${c === f.categoria ? ' on' : ''}" data-c="${esc(c)}">${ic(visualCat(c).ic)}${esc(c)}</button>`).join('')}<button class="chip add" data-nova>+ nova</button></div>`,
       { titulo: 'categoria', aoFechar: () => ok(null) });
     const fim = (v) => { el._aoFechar = null; fecharCamada(); ok(v); };
     el.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => fim({ categoria: b.dataset.c }); });
@@ -420,14 +420,9 @@ function verFatura(cid, ref) {
   const achar = () => A.C.faturas.find((x) => x.cartao_id === cid && x.ref === ref);
   if (!achar()) return;
   let so = null; // categoria escolhida na faixa
-  const el = abrirViva(() => { const f = achar() || { compras: [], pagamentos: [], real: 0, previsto: 0, aConfirmar: 0, total: 0, devedor: 0, situacao: 'sem compras', ...datasDaFatura(A.E.cartoes.find((c) => c.id === cid) || {}, ref) };
-    const lanc = f.compras.filter((l) => !l.prevista && !l._aConfirmar); const cats = agruparCats(lanc); if (so && !cats.some((c) => c.categoria === so)) so = null;
-    const vis = (so ? lanc.filter((l) => catDe(l) === so) : lanc).sort((a, b) => a.data.localeCompare(b.data));
-    return `<div class="acoes" style="padding:14px 16px 2px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} adicionar compra</button><label class="btn">${ic('upload')} importar fatura (CSV/OFX)<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" data-cartao="${esc(cid)}" data-ref="${ref}" hidden></label></div><div class="resumo"><div class="kpi"><small>lançado</small><b>${brl(f.real)}</b><span>${f.compras.filter((l) => !l.prevista && !l._aConfirmar).length} compra(s)${f.previsto > 0.004 ? ` · + ${brl(f.previsto)} previsto = ${brl(f.total)}` : ''}</span></div><div class="kpi"><small>${f.situacao}</small><b>${brl(f.devedor)}</b><span>vence ${ddmm(f.vencimento)}</span></div></div>
-    ${cats.length > 1 ? `<div class="faixa-fat">${faixaGastos(cats, (c) => `data-fcat="${esc(c.categoria)}"`, so)}</div>` : ''}
-    <div class="sec">${so ? `${esc(so)} · ${vis.length} compra${vis.length === 1 ? '' : 's'} · ${brl(somaV(vis))}` : 'lançado'}</div><div class="lista">${vis.map((l) => linhaLanc(l, { mostrarData: true })).join('') || '<p class="txt">Nenhuma compra lançada ainda.</p>'}${so ? '' : f.pagamentos.map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>
-    ${f.aConfirmar > 0.004 ? `<div class="sec">a confirmar · ${brl(f.aConfirmar)}</div><p class="txt">Repetições que devem cair nesta fatura. Quando aparecerem no app do banco, clique em "a confirmar" (no celular, arraste para a direita) e passam para lançado.</p><div class="acoes" style="padding:0 16px 10px"><button class="btn mini" data-a="confirmar-fatura" data-id="${esc(cid)}" data-ref="${ref}">${ic('ok')} confirmar todas</button></div><div class="lista prevs">${f.compras.filter((l) => l._aConfirmar).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : ''}
-    ${f.previsto - f.aConfirmar > 0.004 ? `<div class="sec">previsto pela média · ${brl(f.previsto - f.aConfirmar)}</div><p class="txt">Estimativa pela média de gastos; some quando as compras de verdade forem lançadas. <a href="#previsoes">Ajustar</a></p><div class="lista prevs">${f.compras.filter((l) => l.prevista).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : ''}`; }, { titulo: `${esc(nomeCartao(cid))} · ${mesCurto(ref)}` });
+  const el = abrirViva(() => { const f = achar() || faturaVazia(cid, ref);
+    return `<div class="acoes" style="padding:14px 16px 2px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} adicionar compra</button><label class="btn">${ic('upload')} importar fatura (CSV/OFX)<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" data-cartao="${esc(cid)}" data-ref="${ref}" hidden></label></div><div class="resumo"><div class="kpi"><small>lançado</small><b>${brl(f.real)}</b><span>${f.compras.filter((l) => !l.prevista && !l._aConfirmar).length} compra(s)${f.previsto > 0.004 ? ` · + ${brl(f.previsto)} previsto = ${brl(f.total)}` : ''}</span></div><div class="kpi"><small>${f.situacao}</small><b>${brl(f.devedor)}</b><span>vence ${ddmm(f.vencimento)}</span></div></div>${precisaPagar(f) ? `<div class="acoes" style="padding:0 16px 4px"><button class="btn pri" data-pagar-fatura="${esc(cid)}|${ref}">${ic('ok')} pagar ${brl(f.devedor)}</button></div>` : ''}
+    ${listasFatura(f, cid, ref, so)}`; }, { titulo: `${esc(nomeCartao(cid))} · ${mesCurto(ref)}` });
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-fcat]'); if (b) { so = so === b.dataset.fcat ? null : b.dataset.fcat; atualizarVivas(); } });
 }
 
@@ -879,7 +874,6 @@ document.addEventListener('click', async (e) => {
     case 'pagar-todos': { const ids = A.C.todos.filter((l) => l._atrasado && !l.virtual).map((l) => l.id);
       const q = await escolher(`marcar ${ids.length} como pagos`, [{ valor: 'data', rotulo: 'pagos na data prevista', dica: 'cada um no próprio dia' }, { valor: 'hoje', rotulo: 'pagos hoje', dica: ddmmaa(A.hoje) }], null);
       if (q) await alterar((E) => { const out = []; for (const l of E.lancamentos) if (ids.includes(l.id)) { l.pago = true; if (q === 'hoje') l.pago_em = A.hoje; out.push(l); } return out; }, 'Marcados como pagos'); break; }
-    case 'mais-lanc': A.ui.filtro.limite = (A.ui.filtro.limite || 200) + 300; render(); break;
     case 'orc-copiar': case 'orc-media': {
       const ym = A.ui.orcMes; let base = {};
       if (ds.a === 'orc-copiar') for (const o of A.E.orcamento.filter((x) => x.mes === somaMes(ym, -1))) base[o.categoria] = o.valor;
@@ -903,14 +897,8 @@ document.addEventListener('click', async (e) => {
     default: break;
   }
 });
-let tBusca = null;
-document.addEventListener('input', (e) => {
-  const k = e.target.dataset?.filtro; if (!k || e.target.closest('.tela')) return;
-  if (k === 'busca') { clearTimeout(tBusca); tBusca = setTimeout(() => { A.ui.filtro.busca = e.target.value; const pos = e.target.selectionStart; render(); const i = document.querySelector('[data-filtro=busca]'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }, 250); }
-});
 document.addEventListener('change', async (e) => {
   const t = e.target;
-  if (t.dataset?.filtro && t.dataset.filtro !== 'busca') { A.ui.filtro[t.dataset.filtro] = t.value; A.ui.filtro._q = '__manual'; render(); return; }
   if (t.closest && t.closest('.chip.chk')) { t.closest('.chip.chk').classList.toggle('on', t.checked); return; }
   if (t.matches('input[type=file][data-a=juntar-arquivo]') && t.files[0]) { await juntarArquivo(t.files[0]); t.value = ''; fecharTudo(); return; }
   if (t.matches('input[type=file][data-a=importar-csv]') && t.files[0]) { await importarCsv(t.files[0], t.dataset.cartao ? { cartao: t.dataset.cartao, ref: t.dataset.ref } : null); t.value = ''; }
@@ -956,7 +944,7 @@ document.addEventListener('submit', async (e) => {
   }
 });
 let eraPc = null; window.addEventListener('resize', () => { const p = (pc() ? 1 : 0) + (window.innerWidth >= 1440 ? 1 : 0); if (eraPc !== null && p !== eraPc) render(); eraPc = p; });
-window.addEventListener('hashchange', () => { A.navegou = true; fecharTudo(); render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { A.navegou = true; A.ui.sel = null; if (location.hash.includes('?')) A.ui.filtro._q = null; fecharTudo(); render(); window.scrollTo(0, 0); });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;
   if (hojeISO() !== A.hoje) { materializar(A.E, hojeISO()); recalcular(); render(); }
@@ -1050,7 +1038,7 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || pilha.length) return;
   if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
   if (e.key === 'n' || e.key === 'N') { e.preventDefault(); abrirAdicionar(); }
-  else if (e.key === '/') { e.preventDefault(); irPara('#lancamentos'); setTimeout(() => document.querySelector('[data-filtro=busca]')?.focus(), 80); }
+  else if (e.key === '/') { e.preventDefault(); irPara('#lancamentos'); setTimeout(() => document.querySelector('[data-lbusca]')?.focus(), 80); }
   else if (e.key === 's' || e.key === 'S') { e.preventDefault(); abrirSimular(); }
   else if (e.key === 'h' || e.key === 'H') { A.ui.mes = ymDe(A.hoje); A.ui.rolarHoje = true; irPara('#saldos'); }
 });
@@ -1086,7 +1074,7 @@ document.addEventListener('contextmenu', (e) => {
   // em campos de texto e com texto selecionado o menu do navegador continua (copiar, colar…)
   if (t.closest('input, textarea, [contenteditable="true"]') || String(window.getSelection() || '').trim()) return;
   e.preventDefault();
-  if (t.closest('.teclado, .leque, .lq-deck, .barra .mais')) return; // têm gesto próprio
+  if (t.closest('.teclado, .leque, .lq-deck, .barra .mais, .barra [data-menu]')) return; // têm gesto próprio
   if (Date.now() - Gesto.menuEm < 800) return; // no celular o menu já abriu pelo toque longo
   if (Gesto.parar()) Gesto.menuEm = Date.now(); // toque longo do Android chegou antes do nosso: usa ele
   menuContexto(t, e.clientX, e.clientY);
@@ -1096,7 +1084,7 @@ function menuContexto(t, cx, cy) {
   const itens = []; // [rótulo, ícone, ação] ou null (separador)
   const lancEl = t.closest('[data-editar]');
   const diaEl = t.closest('[data-dia]');
-  const cardEl = t.closest('.ccard');
+  const cardEl = t.closest('.ct-det');
   const contaEl = t.closest('[data-editar-conta]');
   const pqEl = t.closest('[data-pq]');
   const serieEl = t.closest('[data-editar-serie]');
@@ -1117,13 +1105,15 @@ function menuContexto(t, cx, cy) {
     if (real) {
       itens.push(['Editar', 'lapis', () => abrirForm(real, { editar: true })]);
       itens.push(['Duplicar', 'mais', () => abrirForm({ ...real, id: null, serie_id: null, parcela: null, grupo: null, tags: [...(real.tags || [])], data: A.hoje, pago: undefined })]);
+      if (COM_CAT.includes(real.tipo)) itens.push([real.categoria ? 'Trocar categoria' : 'Dar uma categoria', 'cat', () => categorizar([real.id])]);
+      if (lancEl.closest('#lc-corpo')) itens.push(['Selecionar vários', 'check', () => entrarSel(real.id)]);
       if (real.tipo === 'cartao' && real.serie_id && (real._aConfirmar || real.confirmado)) itens.push([real.confirmado ? 'Voltar para previsto' : 'Confirmar: caiu na fatura', 'ok', () => confirmarNaFatura([real.id], !real.confirmado)]);
       if (real.tipo !== 'cartao' && real.pago !== undefined) itens.push([real.pago ? 'Marcar como não pago' : 'Marcar como pago', 'ok', () => alterar((E) => { const x = E.lancamentos.find((y) => y.id === real.id); x.pago = !x.pago; if (x.pago && x.data > A.hoje) x.pago_em = A.hoje; return [x]; }, real.pago ? 'Marcado como não pago' : 'Marcado como pago')]);
       itens.push([real.congelado ? 'Descongelar (voltar a contar)' : 'Congelar (não contar no saldo)', 'floco', () => alterar((E) => { const x = E.lancamentos.find((y) => y.id === real.id); if (x.congelado) delete x.congelado; else x.congelado = true; return [x]; }, real.congelado ? 'Descongelado: volta a contar no saldo' : 'Congelado: não conta no saldo')]);
       itens.push(null, ['Excluir', 'lixo', () => excluirLanc(real), 'perigo']);
     } else if (l) itens.push(['O que é isso?', 'ajuda', () => lancEl.click()]);
   } else if (cardEl) {
-    const cid = cardEl.querySelector('[data-a=gasto-cartao]')?.dataset.id;
+    const cid = cardEl.dataset.cid;
     const atual = A.C.faturas.find((f) => f.cartao_id === cid && f.situacao === 'aberta');
     itens.push(['Novo gasto neste cartão', 'mais', () => abrirForm({ tipo: 'cartao', cartao_id: cid })]);
     if (atual) itens.push(['Ver fatura atual', 'lista', () => verFatura(cid, atual.ref)], ['Acertar com o banco', 'ok', () => acertarFatura(cid, atual.ref)]);
@@ -1163,7 +1153,7 @@ const Gesto = { menuEm: 0, parar: () => false };
   const limpar = (el, animar) => { if (!el) return; el.classList.remove('arr', 'arr-d', 'arr-e', 'arr-pronto'); el.style.removeProperty('--dx'); el.style.removeProperty('--dxa'); if (animar) { el.classList.add('arr-volta'); setTimeout(() => el.classList.remove('arr-volta'), 220); } };
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { g = null; return; }
-    const t = e.target; if (t.closest('input, textarea, select, [contenteditable="true"], .pop, .teclado, .leque, .barra .mais')) { g = null; return; }
+    const t = e.target; if (t.closest('input, textarea, select, [contenteditable="true"], .pop, .teclado, .leque, .barra .mais, .barra [data-menu]')) { g = null; return; }
     const p = e.touches[0]; const lin = t.closest('[data-editar]');
     g = { x: p.clientX, y: p.clientY, t, lin: realDe(lin) ? lin : null, l: realDe(lin), dx: 0, modo: null };
     g.timer = setTimeout(() => { if (!g || g.modo) return; g.modo = 'menu'; Gesto.menuEm = Date.now(); navigator.vibrate?.(12); menuContexto(g.t, g.x, g.y); }, 480);

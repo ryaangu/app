@@ -14,7 +14,7 @@ const SEM_CAT = 'Sem categoria';
 // trecho do nome → ícone e cor; o que não casa ganha uma etiqueta e uma cor fixa pelo nome
 const CAT_VISUAL = [[/mercado|feira/, 'cesta', '#4FA37A'], [/deliver|restaur|comida|lanche|alimenta/, 'talher', '#D9864F'], [/combust|gasolina/, 'bomba', '#B0903A'], [/aplicativ|uber|taxi/, 'pino', '#5B8FC9'],
   [/transport|carro|moto|veicul/, 'carro', '#4E86B8'], [/eletron|celular|tecnolog/, 'celular', '#6C7FD0'], [/lazer|viage|divers/, 'ingresso', '#C46A9A'], [/\bpet/, 'pata', '#A97C5B'], [/educa|curso|estudo/, 'livro', '#8A75CC'],
-  [/vestu|roupa|compras/, 'camisa', '#C77487'], [/assinat|stream/, 'repete', '#3E9FA6'], [/morad|casa|alugu|conta/, 'casa', '#7D92B5'], [/saude|farma|cuidad/, 'cruz', '#CC6A63'], [/encarg|juros|tarifa/, 'porcento', '#9A8F86'], [/impost|taxa/, 'banco', '#8C8F6E'], [/invest|poup/, 'porco', '#2F9F94'], [/present/, 'sacola', '#BB6FB0']];
+  [/vestu|roupa|compras/, 'camisa', '#C77487'], [/assinat|stream/, 'repete', '#3E9FA6'], [/morad|casa|alugu|conta/, 'casa', '#7D92B5'], [/saude|farma|cuidad/, 'cruz', '#CC6A63'], [/encarg|juros|tarifa/, 'porcento', '#9A8F86'], [/impost|taxa/, 'banco', '#8C8F6E'], [/invest|poup/, 'porco', '#2F9F94'], [/salar|renda|entrada|reembols|comiss/, 'entrada', '#4FA37A'], [/present/, 'sacola', '#BB6FB0']];
 const CORES_CAT = ['#5B8FC9', '#4FA37A', '#C46A9A', '#B0903A', '#8A75CC', '#D9864F', '#3E9FA6', '#A97C5B'];
 function visualCat(cat) {
   if (cat === SEM_CAT) return { ic: 'tag', cor: '#8892A3' };

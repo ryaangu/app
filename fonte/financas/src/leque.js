@@ -7,7 +7,7 @@ const Leque = (() => {
   const TIPO = [['entrada', 'entrada', 'entrada'], ['saida', 'saída', 'saida'], ['diario', 'diário', 'cesta'], ['cartao', 'cartão', 'cartao'], ['economia', 'economia', 'porco']]; // tipo, rótulo, ícone
   const FAZ = { simular: () => abrirSimular(), mais: () => abrirAdicionar() };
   const azulejo = (cor, icone) => `<span class="lq-ic" style="--c:${cor}">${ic(icone)}</span>`;
-  const escolher = (k) => (FAZ[k] || (() => abrirForm({ tipo: k })))();
+  const escolher = (k) => (k[0] === '#' ? () => setTimeout(() => irPara(k), 40) : FAZ[k] || (() => abrirForm({ tipo: k })))();
 
   // ---------------------------------------------------------------- celular
   let el = null; let gesto = null; let engole = 0;
@@ -16,16 +16,27 @@ const Leque = (() => {
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px`;
     el.innerHTML = TIPO.map(([k, n, i], j) => { const a = (162 - j * 36) * Math.PI / 180; return `<button type="button" class="lq" data-k="${k}" style="--x:${(rx * Math.cos(a)).toFixed(1)}px;--y:${(-ry * Math.sin(a) - 18).toFixed(1)}px;--g:${(j - 2) * 14}deg;--d:${j * 22}ms">${azulejo(TIPOS[k].cor, i)}<b>${n}</b></button>`; }).join('')
       + `<div class="lq-pe" style="bottom:${(innerHeight - cy + ry + 78).toFixed(0)}px"><button type="button" data-k="simular">${ic('sacola')} posso comprar?</button><button type="button" data-k="mais">${ic('menu')} mais opções</button></div><button type="button" class="lq-x" data-k="x" aria-label="Fechar">${ic('mais')}</button>`;
+    armar();
+  }
+  function armar() {
     el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
     el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
     if (!history.state?.camada) history.pushState({ camada: true }, ''); navigator.vibrate?.(8);
   }
+  // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
+  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
+  function abrirMenu(b) {
+    const r = b.getBoundingClientRect(); const atual = rota(); const n = TELAS.length;
+    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Menu');
+    el.innerHTML = `<div class="lq-telas" style="bottom:${(innerHeight - r.top + 8).toFixed(0)}px;right:${Math.max(10, innerWidth - r.right + 2).toFixed(0)}px">${TELAS.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="#${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div><button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`;
+    armar();
+  }
   function sair(k) { if (!el) return; fecharCamada(); if (k) escolher(k); }
   /** Opção embaixo do dedo, com folga de alguns milímetros. */
-  function sob(x, y) { let m = null; let d = 34; el.querySelectorAll('.lq, .lq-pe button').forEach((b) => { const r = b.getBoundingClientRect(); const v = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (v < d) { d = v; m = b; } }); return m; }
+  function sob(x, y) { let m = null; let d = 34; el.querySelectorAll('.lq, .lq-op, .lq-pe button').forEach((b) => { const r = b.getBoundingClientRect(); const v = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (v < d) { d = v; m = b; } }); return m; }
   document.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' || el || !e.isPrimary) return; const b = e.target.closest?.('.barra .mais'); if (!b) return;
-    abrir(b); gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, andou: false, alvo: null };
+    if (e.pointerType === 'mouse' || el || !e.isPrimary) return; const b = e.target.closest?.('.barra .mais, .barra [data-menu]'); if (!b) return;
+    if (b.dataset.menu !== undefined) abrirMenu(b); else abrir(b); gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, andou: false, alvo: null };
   });
   document.addEventListener('pointermove', (e) => {
     if (!gesto || e.pointerId !== gesto.id || !el) return; if (!gesto.andou && Math.hypot(e.clientX - gesto.x, e.clientY - gesto.y) < 22) return;
@@ -35,6 +46,8 @@ const Leque = (() => {
   document.addEventListener('pointercancel', () => { if (gesto) { gesto.alvo?.classList.remove('on'); gesto = null; } });
   // o clique que vem depois de soltar o dedo não pode acionar o "+" nem o que apareceu embaixo
   document.addEventListener('click', (e) => { if (Date.now() < engole) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('.barra [data-menu]'); if (!b || el) return; e.preventDefault(); e.stopPropagation(); abrirMenu(b); }, true); // mouse em janela estreita, ou teclado
 
   // ---------------------------------------------------------------- PC
   let deck = null; let tm = null; const BOTAO = '.lateral [data-a="adicionar"]';

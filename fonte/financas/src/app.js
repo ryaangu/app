@@ -39,6 +39,7 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   boia: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
   entrada: '<path d="M17 7L7 17M7 9v8h8"/>', saida: '<path d="M7 17L17 7M9 7h8v8"/>',
+  filtro: '<path d="M4 6h16M7 12h10M10 18h4"/>', ordem: '<path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3"/>', cima: '<path d="M6 15l6-6 6 6"/>',
   desfaz: '<path d="M12 4L8 8l4 4M8 8h7a5 5 0 0 1 0 10H8"/>', refaz: '<path d="M12 4l4 4-4 4M16 8H9a5 5 0 0 0 0 10h7"/>',
   cesta: '<path d="M4 9h16l-1.6 10H5.6zM8 9l3-5M16 9l-3-5M10 12.5v3M14 12.5v3"/>', apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
   voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', grade: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16"/>',
@@ -314,6 +315,7 @@ function toast(msg, acao) {
 }
 const pilha = []; // folhas e telas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { tipo = 'folha', titulo, aoFechar, ajuda } = {}) {
+  document.querySelectorAll('.toast').forEach((t) => t.remove()); // o aviso não cobre a janela que abre
   const el = document.createElement('div');
   if (tipo === 'tela') { el.className = 'tela'; el.innerHTML = `<div class="in">${html}</div>`; }
   else {
@@ -337,14 +339,15 @@ function fecharCamada(viaHistorico) {
   el.remove(); el._aoFechar?.();
   if (!viaHistorico) {
     // espera um instante: se outra camada abrir logo em seguida, a entrada do histórico é reaproveitada
-    setTimeout(() => { if (!pilha.length && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0);
+    setTimeout(() => { if (!pilha.length && !A.ui.sel && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0);
   }
 }
 let ignorarPop = 0;
 window.addEventListener('popstate', () => {
   if (ignorarPop) { ignorarPop--; return; }
-  if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } // o "voltar" fecha só o teclado
-  if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render();
+  if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length || A.ui.sel) history.pushState({ camada: true }, ''); return; } // o "voltar" fecha só o teclado
+  if (A.ui.sel && !pilha.length) { sairSel(true); return; } // sai da seleção de lançamentos
+  if (pilha.length) { fecharCamada(true); if (pilha.length || A.ui.sel) history.pushState({ camada: true }, ''); } else render();
 });
 function fecharTudo() { while (pilha.length) fecharCamada(); }
 /** Janela que mostra números (fatura, dia): se redesenha a cada mudança nos dados, sem fechar nem perder a rolagem. */
@@ -471,7 +474,7 @@ function linhaLanc(l, { mostrarData, doPq } = {}) {
   const sinal = doPq && ['economia', 'resgate'].includes(l.tipo) ? -(TIPOS[l.tipo]?.sinal ?? 0) : TIPOS[l.tipo]?.sinal ?? 0;
   const cls = sinal > 0 ? 'pos' : '';
   const cong = estaCongelado(A.E, l);
-  const status = l.auto ? `<span class="tag auto">${ic('porco')}automático</span>` : cong ? `<span class="tag gelo">${ic('floco')}congelado</span>` : l.virtual ? '<span class="tag">prevista</span>' : l._aConfirmar ? `<span class="tag prev conf" data-a="confirmar-um" data-id="${esc(l.id)}"><i>${ic('ampulheta')}a confirmar</i><i>${ic('ok')}confirmar</i></span>` : l._atrasado ? '<span class="tag neg">atrasado</span>' : (!l._pago && l.tipo !== 'cartao' ? '<span class="tag">a pagar</span>' : '');
+  const status = l.auto ? `<span class="tag auto">${ic('porco')}automático</span>` : cong ? `<span class="tag gelo">${ic('floco')}congelado</span>` : l.virtual ? '<span class="tag">prevista</span>' : l._aConfirmar ? `<span class="tag prev conf" data-a="confirmar-um" data-id="${esc(l.id)}"><i>${ic('ampulheta')}a confirmar</i><i>${ic('ok')}confirmar</i></span>` : l._atrasado ? '<span class="tag neg">atrasado</span>' : (!l._pago && l.tipo !== 'cartao' ? `<span class="tag">a ${l.tipo === 'entrada' ? 'receber' : 'pagar'}</span>` : '');
   const valor = l.tipo === 'ajuste' ? `= ${brl(v)}` : `${sinal > 0 ? '+' : sinal < 0 ? '−' : ''}${brl(v).replace('−', '')}`;
   return `<button class="item${cong ? ' congelado' : !l._pago && l.tipo !== 'cartao' ? ' pend' : ''}" data-editar="${esc(l.id)}">${bolinha(l.tipo)}
     <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmm(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}</small></span>
