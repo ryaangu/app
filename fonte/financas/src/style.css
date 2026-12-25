@@ -566,6 +566,7 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .item.arr-d::before { --cd: calc(100% - var(--dxa, 0px)); justify-content: flex-start; background: var(--pos-bg); color: var(--pos); }
 .item.arr-e::before { --ce: calc(100% - var(--dxa, 0px)); justify-content: flex-end; background: var(--neg-bg); color: var(--neg); }
 .item.arr-pronto.arr-d::before { background: var(--pos); color: #fff; } .item.arr-pronto.arr-e::before { background: var(--neg); color: #fff; }
+.item.arr-n.arr-d::before { background: color-mix(in srgb, var(--pri) 20%, var(--sup)); color: var(--pri); } .item.arr-n.arr-pronto.arr-d::before { background: var(--pri); color: var(--pri-txt); }
 .item.arr > * { position: relative; z-index: 1; }
 @media (pointer: coarse) { .item, .dia, .ct-det, [data-pq] { -webkit-touch-callout: none; } }
 .tag.prev { display: inline-flex; align-items: center; gap: 3px; --prev: #6F8BC6; color: var(--prev); background: color-mix(in srgb, var(--prev) 14%, transparent); } .tag.prev .ic { width: 11px; height: 11px; }

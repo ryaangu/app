@@ -102,3 +102,13 @@ document.addEventListener('click', (e) => {
   render();
 });
 document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.fq-q, .fq-b')) { e.preventDefault(); e.target.click(); } });
+// deslizar o resumo do cartão: para a esquerda, a próxima fatura; para a direita, a anterior (o mesmo que tocar na linha do tempo)
+(() => {
+  let g = null; document.addEventListener('touchstart', (e) => { const p = e.touches[0]; g = e.touches.length === 1 && !pilha.length && e.target.closest('#raiz .ct-det') ? { x: p.clientX, y: p.clientY, em: Date.now() } : null; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!g) return; const p = e.changedTouches[0]; const dx = p.clientX - g.x; const dy = p.clientY - g.y; const vale = Date.now() - g.em < 600 && Math.abs(dx) > 64 && Math.abs(dy) < Math.abs(dx) * 0.5; g = null; if (!vale) return;
+    const s = dx < 0 ? 1 : -1; const refs = mesesFatura(A.ui.cartao).map((m) => m.ref); const r = refs[refs.indexOf(A.ui.fatRef) + s]; if (r) { A.ui.fatRef = r; A.ui.fatSo = null; render(); }
+    document.querySelector('.ct-det')?.animate(r ? [{ transform: `translateX(${s * 48}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }] : [{ transform: 'none' }, { transform: `translateX(${s * -14}px)` }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { g = null; }, { passive: true });
+})();

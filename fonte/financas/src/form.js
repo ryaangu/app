@@ -1010,7 +1010,7 @@ function menuContexto(t, cx, cy) {
 }
 
 // ------------------------------------------------------------------ gestos no celular
-// lançamento: arrastar para a direita = pago / não pago; para a esquerda = excluir (com Desfazer).
+// lançamento: arrastar para a direita = pago / não pago (compra no cartão: trocar a categoria; repetição no cartão: confirmar); para a esquerda = excluir (com Desfazer).
 // qualquer lugar: pressionar e segurar = menu de ações (o mesmo do botão direito do PC).
 const Gesto = { menuEm: 0, parar: () => false };
 (() => {
@@ -1018,8 +1018,8 @@ const Gesto = { menuEm: 0, parar: () => false };
   const LIMIAR = 0.33;
   Gesto.parar = () => { if (!g || g.modo) return false; clearTimeout(g.timer); g.modo = 'menu'; return true; };
   const realDe = (el) => { const id = el && el.dataset.editar; const l = id && A.E.lancamentos.find((x) => x.id === id); return l && !l.virtual ? l : null; };
-  const acaoDir = (l) => (l.tipo === 'cartao' ? (l.serie_id && (l._aConfirmar || l.confirmado) ? (l.confirmado ? ['previsto', 'ampulheta'] : ['confirmar', 'ok']) : null) : l.pago !== undefined ? (l.pago ? ['não pago', 'relogio'] : ['pago', 'ok']) : null);
-  const limpar = (el, animar) => { if (!el) return; el.classList.remove('arr', 'arr-d', 'arr-e', 'arr-pronto'); el.style.removeProperty('--dx'); el.style.removeProperty('--dxa'); if (animar) { el.classList.add('arr-volta'); setTimeout(() => el.classList.remove('arr-volta'), 220); } };
+  const acaoDir = (l) => (l.tipo === 'cartao' ? (l.serie_id && (l._aConfirmar || l.confirmado) ? (l.confirmado ? ['previsto', 'ampulheta'] : ['confirmar', 'ok']) : ['categoria', 'tag']) : l.pago !== undefined ? (l.pago ? ['não pago', 'relogio'] : ['pago', 'ok']) : null);
+  const limpar = (el, animar) => { if (!el) return; el.classList.remove('arr', 'arr-n', 'arr-d', 'arr-e', 'arr-pronto'); el.style.removeProperty('--dx'); el.style.removeProperty('--dxa'); if (animar) { el.classList.add('arr-volta'); setTimeout(() => el.classList.remove('arr-volta'), 220); } };
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { g = null; return; }
     const t = e.target; if (t.closest('input, textarea, select, [contenteditable="true"], .pop, .teclado, .leque, .barra .mais, .barra [data-menu]')) { g = null; return; }
@@ -1043,7 +1043,7 @@ const Gesto = { menuEm: 0, parar: () => false };
     const pronto = Math.abs(g.dx) > w * LIMIAR;
     if (pronto !== g.lin.classList.contains('arr-pronto')) { g.lin.classList.toggle('arr-pronto', pronto); if (pronto) navigator.vibrate?.(8); }
     const ad = acaoDir(g.l);
-    g.lin.dataset.arrRot = g.dx > 0 ? (ad ? ad[0] : '') : 'excluir';
+    g.lin.dataset.arrRot = g.dx > 0 ? (ad ? ad[0] : '') : 'excluir'; g.lin.classList.toggle('arr-n', g.dx > 0 && ad?.[0] === 'categoria');
   }, { passive: false });
   const fim = () => {
     if (!g) return; clearTimeout(g.timer);
@@ -1055,6 +1055,7 @@ const Gesto = { menuEm: 0, parar: () => false };
     limpar(lin, true);
     if (!pronto) return;
     if (dx < 0) excluirLanc(l, true);
+    else if (acaoDir(l)?.[0] === 'categoria') categorizar([l.id]);
     else if (l.tipo === 'cartao' && acaoDir(l)) confirmarNaFatura([l.id], !l.confirmado);
     else if (acaoDir(l)) alterar((E) => { const x = E.lancamentos.find((y) => y.id === l.id); x.pago = !x.pago; if (x.pago && x.data > A.hoje) x.pago_em = A.hoje; return [x]; }, l.pago ? 'Marcado como não pago' : 'Marcado como pago');
   };

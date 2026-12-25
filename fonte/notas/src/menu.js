@@ -41,3 +41,9 @@ document.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (seg 
 // ao soltar o dedo depois do toque longo, o clique não pode acionar o que está embaixo
 let livreEm = 0; for (const ev of ['touchend', 'touchcancel']) document.addEventListener(ev, () => { clearTimeout(seg?.t); if (seg && menuEm > seg.em) livreEm = Date.now() + 350; }, { passive: true });
 document.addEventListener('click', (e) => { if (Date.now() < livreEm) { e.stopPropagation(); e.preventDefault(); } }, true);
+// arrastar um cartão: para a direita, concluir; para a esquerda, adiar. No Kanban do celular o lado já troca de coluna, então lá não vale
+(window.ARRASTAR ||= []).push((t) => {
+  const el = t.closest('#raiz .item, #raiz .cartao'); const id = el?.querySelector('[data-a=concluir]')?.dataset.id; const x = id && A.E.itens.find((y) => y.id === id); const cols = el?.closest('.colunas'); if (!x || (cols && cols.scrollWidth > cols.clientWidth + 2)) return null;
+  const h = hojeISO(); const para = addDias(x.d && x.d > h ? x.d : h, 1);
+  return { el, dir: [x.ok ? 'reabrir' : 'concluir', x.ok ? 'neu' : 'pos', () => AC.concluir({ id })], esq: x.ok ? null : [para === addDias(h, 1) ? 'amanhã' : `para ${diaCurto(para)}`, 'neu', () => alterar((E) => { E.itens.find((y) => y.id === id).d = para; }, `Adiado para ${diaCurto(para)}`)] };
+});

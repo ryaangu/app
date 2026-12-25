@@ -44,3 +44,9 @@
 html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } html, body { overscroll-behavior: none; } body { overflow-x: clip; }
 /* texto não é selecionável: é a seleção que abre a barra de copiar e a pesquisa do Google por cima do app. Só campo de texto seleciona, para corrigir e colar (o de número tem o teclado próprio e solta a seleção sozinho, em teclado.js) */
 html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+/* gestos do toque (arrastar.js): a faixa da linha só aparece no espaço que ela deixou; a barrinha diz que a janela pode ser puxada */
+.dz { position: relative !important; overflow: hidden !important; } .dz > * { transform: translateX(var(--dz, 0px)); } .dz-volta > * { transition: transform .18s ease; }
+.dz::before { content: attr(data-dz); position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 16px; font-size: 13px; font-weight: 650; white-space: nowrap; --k: var(--pri); color: var(--k); background: color-mix(in srgb, var(--k) 20%, var(--sup)); clip-path: inset(0 100% 0 0); }
+.dz[data-dz-cor="pos"]::before { --k: var(--pos); } .dz[data-dz-cor="neg"]::before { --k: var(--neg); } .dz-d::before { clip-path: inset(0 calc(100% - var(--dz)) 0 0); } .dz-e::before { justify-content: flex-end; clip-path: inset(0 0 0 calc(100% + var(--dz))); }
+.dz-pronto::before { color: #fff; background: color-mix(in srgb, var(--k) 78%, #000); } .dz-volta::before { opacity: 0; }
+@media (pointer: coarse) { .veu > .folha > .fcab::before { content: ''; position: absolute; top: 5px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 2px; background: var(--mut); opacity: .5; } }

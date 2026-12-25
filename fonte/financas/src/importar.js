@@ -439,3 +439,5 @@ async function receberCompartilhados() {
   if (!('caches' in window)) return false; const c = await caches.open('recebidos'); const ks = await c.keys(); const fs = []; for (const k of ks) { const r = await c.match(k); const nome = decodeURIComponent(r.headers.get('x-nome') || 'print'); fs.push(new File([await r.blob()], nome, { type: r.headers.get('content-type') || '' })); await c.delete(k); }
   const imgs = fs.filter((f) => f.type.startsWith('image/')); if (imgs.length) importarPrints(imgs); else if (fs.length) importarCsv(fs[0]); return fs.length > 0;
 }
+// arrastar a linha da conferência para a esquerda é o mesmo que tocar na caixinha dela
+(window.ARRASTAR ||= []).push((t) => { const el = t.closest('.imp-i'); const b = el?.querySelector('[data-imp=marca]'); if (!b) return null; const rot = b.getAttribute('aria-label').toLowerCase(); return { el, dir: null, esq: [rot, /^não (lançar|acertar)|^excluir/.test(rot) ? 'neg' : 'pos', () => b.click()] }; });

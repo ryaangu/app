@@ -225,6 +225,12 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } html, body { overscroll-behavior: none; } body { overflow-x: clip; }
 /* texto não é selecionável: é a seleção que abre a barra de copiar e a pesquisa do Google por cima do app. Só campo de texto seleciona, para corrigir e colar (o de número tem o teclado próprio e solta a seleção sozinho, em teclado.js) */
 html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+/* gestos do toque (arrastar.js): a faixa da linha só aparece no espaço que ela deixou; a barrinha diz que a janela pode ser puxada */
+.dz { position: relative !important; overflow: hidden !important; } .dz > * { transform: translateX(var(--dz, 0px)); } .dz-volta > * { transition: transform .18s ease; }
+.dz::before { content: attr(data-dz); position: absolute; inset: 0; box-sizing: border-box; display: flex; align-items: center; padding: 0 16px; font-size: 13px; font-weight: 650; white-space: nowrap; --k: var(--pri); color: var(--k); background: color-mix(in srgb, var(--k) 20%, var(--sup)); clip-path: inset(0 100% 0 0); }
+.dz[data-dz-cor="pos"]::before { --k: var(--pos); } .dz[data-dz-cor="neg"]::before { --k: var(--neg); } .dz-d::before { clip-path: inset(0 calc(100% - var(--dz)) 0 0); } .dz-e::before { justify-content: flex-end; clip-path: inset(0 0 0 calc(100% + var(--dz))); }
+.dz-pronto::before { color: #fff; background: color-mix(in srgb, var(--k) 78%, #000); } .dz-volta::before { opacity: 0; }
+@media (pointer: coarse) { .veu > .folha > .fcab::before { content: ''; position: absolute; top: 5px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 2px; background: var(--mut); opacity: .5; } }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -382,6 +388,45 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
   });
   document.addEventListener('mouseout', (e) => { if (de && !de.contains(e.relatedTarget)) esconder(); });
   for (const t of ['scroll', 'mousedown', 'keydown']) document.addEventListener(t, esconder, true);
+})();
+// Gestos do toque em todos os módulos: puxar a janela para baixo fecha, e arrastar uma linha para o lado aciona um atalho.
+// Linha: cada módulo põe em window.ARRASTAR uma função (elemento tocado) => null ou { el, dir, esq }; dir e esq: [texto, cor ('pos', 'neg' ou 'neu'), ação] ou null.
+// Tudo aqui é atalho: a mesma ação tem sempre um botão à vista.
+(() => {
+  window.ARRASTAR ||= []; let g = null;
+  const CAMPO = 'input, textarea, select, [contenteditable="true"], .pop, .teclado, .leque, .rep-pega';
+  /** A janela de cima, se o toque puder puxá-la. Com algo preenchido, só pelo cabeçalho: puxar sem querer não pode perder o que foi feito. */
+  function janela(t) {
+    const topo = typeof pilha === 'undefined' ? null : pilha[pilha.length - 1]; if (!topo || !topo.contains(t)) return null; const el = topo.querySelector('.folha, .in'); if (!el) return null;
+    if (t.closest('.fcab, .fform')) return el; if (!topo.matches('.veu') || el.matches('.imp') || [...el.querySelectorAll('input:not([type=file]):not([type=checkbox]), textarea')].some((i) => i.value !== i.defaultValue || i === document.activeElement)) return null;
+    for (let x = t; x && x !== topo; x = x.parentElement) if (x.scrollTop > 0) return null; return el;
+  }
+  const soltarLinha = (el) => { el.classList.add('dz-volta'); el.style.setProperty('--dz', '0px'); setTimeout(() => { el.classList.remove('dz', 'dz-volta', 'dz-d', 'dz-e', 'dz-pronto'); el.style.removeProperty('--dz'); delete el.dataset.dz; delete el.dataset.dzCor; }, 200); };
+  document.addEventListener('touchstart', (e) => {
+    if (g) cancelar(); if (e.touches.length !== 1 || e.target.closest(CAMPO)) return; const p = e.touches[0]; let linha = null; for (const f of window.ARRASTAR) if ((linha = f(e.target))) break;
+    const jan = janela(e.target); if (linha || jan) g = { x: p.clientX, y: p.clientY, em: Date.now(), linha, jan, d: 0, modo: null };
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!g) return; if (e.touches.length !== 1) { cancelar(); return; } const p = e.touches[0]; const dx = p.clientX - g.x; const dy = p.clientY - g.y;
+    if (!g.modo) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
+      if (g.linha && Math.abs(dx) > Math.abs(dy) * 1.4) { g.modo = 'linha'; g.linha.el.classList.add('dz'); } else if (g.jan && dy > Math.abs(dx) * 1.2 && e.cancelable) { g.modo = 'janela'; g.jan.style.animation = 'none'; g.jan.style.transition = 'none'; } else { g = null; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+    if (g.modo === 'janela') { g.d = Math.max(0, dy); g.jan.style.transform = `translateY(${g.d}px)`; return; }
+    const { el } = g.linha; const lado = dx > 0 ? g.linha.dir : g.linha.esq; g.d = lado ? dx : Math.max(-16, Math.min(16, dx * 0.4)); // sem ação deste lado: só resiste
+    el.style.setProperty('--dz', `${g.d}px`); el.classList.toggle('dz-d', g.d > 0); el.classList.toggle('dz-e', g.d < 0); el.dataset.dz = lado?.[0] || ''; el.dataset.dzCor = lado?.[1] || '';
+    const pronto = !!lado && Math.abs(dx) > el.offsetWidth * 0.33; if (pronto !== el.classList.contains('dz-pronto')) { el.classList.toggle('dz-pronto', pronto); if (pronto) navigator.vibrate?.(8); }
+  }, { passive: false });
+  const voltar = (jan) => { jan.style.transition = 'transform .2s ease'; jan.style.transform = ''; setTimeout(() => { jan.style.transition = ''; }, 220); };
+  function cancelar() { const x = g; g = null; if (x?.modo === 'linha') soltarLinha(x.linha.el); else if (x?.modo === 'janela') voltar(x.jan); }
+  document.addEventListener('touchend', () => {
+    const x = g; g = null; if (!x?.modo) return;
+    if (x.modo === 'linha') { const pronto = x.linha.el.classList.contains('dz-pronto'); const lado = x.d > 0 ? x.linha.dir : x.linha.esq; soltarLinha(x.linha.el); if (pronto) lado[2](); return; }
+    const rapido = x.d > 50 && x.d / (Date.now() - x.em) > 0.6; if (!rapido && x.d < Math.min(150, x.jan.offsetHeight * 0.35)) { voltar(x.jan); return; }
+    x.jan.style.transition = 'transform .16s ease-in'; x.jan.style.transform = 'translateY(100dvh)'; const topo = x.jan.parentElement; topo.style.pointerEvents = 'none'; setTimeout(() => { if (pilha[pilha.length - 1] === topo) fecharCamada(); }, 150);
+  }, { passive: true });
+  document.addEventListener('touchcancel', cancelar, { passive: true });
 })();
 </script>
 <aside class="lateral" id="lateral"></aside>
@@ -1591,6 +1636,12 @@ document.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (seg 
 // ao soltar o dedo depois do toque longo, o clique não pode acionar o que está embaixo
 let livreEm = 0; for (const ev of ['touchend', 'touchcancel']) document.addEventListener(ev, () => { clearTimeout(seg?.t); if (seg && menuEm > seg.em) livreEm = Date.now() + 350; }, { passive: true });
 document.addEventListener('click', (e) => { if (Date.now() < livreEm) { e.stopPropagation(); e.preventDefault(); } }, true);
+// arrastar um cartão: para a direita, concluir; para a esquerda, adiar. No Kanban do celular o lado já troca de coluna, então lá não vale
+(window.ARRASTAR ||= []).push((t) => {
+  const el = t.closest('#raiz .item, #raiz .cartao'); const id = el?.querySelector('[data-a=concluir]')?.dataset.id; const x = id && A.E.itens.find((y) => y.id === id); const cols = el?.closest('.colunas'); if (!x || (cols && cols.scrollWidth > cols.clientWidth + 2)) return null;
+  const h = hojeISO(); const para = addDias(x.d && x.d > h ? x.d : h, 1);
+  return { el, dir: [x.ok ? 'reabrir' : 'concluir', x.ok ? 'neu' : 'pos', () => AC.concluir({ id })], esq: x.ok ? null : [para === addDias(h, 1) ? 'amanhã' : `para ${diaCurto(para)}`, 'neu', () => alterar((E) => { E.itens.find((y) => y.id === id).d = para; }, `Adiado para ${diaCurto(para)}`)] };
+});
 
 </script>
 <span id="pronto" hidden></span>
