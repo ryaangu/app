@@ -2374,6 +2374,18 @@ window.addEventListener('popstate', () => {
   if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render();
 });
 function fecharTudo() { while (pilha.length) fecharCamada(); }
+/** Janela que mostra números (fatura, dia): se redesenha a cada mudança nos dados, sem fechar nem perder a rolagem. */
+function abrirViva(html, op) {
+  const el = abrirCamada(html(), op); el._viva = html; return el;
+}
+function atualizarVivas() {
+  for (const el of pilha) if (el._viva) {
+    const c = el.querySelector('.fcorpo'); const f = c.parentElement; const y = [c.scrollTop, f.scrollTop];
+    c.innerHTML = el._viva(); c.scrollTop = y[0]; f.scrollTop = y[1];
+  }
+}
+/** Fecha o que estiver por cima da fatura ou do dia abertos, ou tudo se não houver nenhum. */
+function fecharAteViva() { while (pilha.length && !pilha[pilha.length - 1]._viva) fecharCamada(); }
 function confirmar(msg, sim = 'Confirmar') {
   return new Promise((ok) => {
     const el = abrirCamada(`<p class="txt" style="padding:18px 20px 6px;font-size:15px;color:var(--txt)">${esc(msg)}</p>
@@ -2613,7 +2625,7 @@ function render() {
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
     <button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
     <nav>${L.map((x) => x ? `<a href="#${x[0]}" class="${x[0] === pai ? 'ativo' : ''}">${ic(x[1])}<span>${x[2]}</span></a>` : '<hr>').join('')}</nav>`;
-  desenharSinc();
+  desenharSinc(); atualizarVivas();
   if (r === 'sync' || r === 'dados') preencherSync();
   const dh = document.querySelector('.dia.hoje');
   if (r === 'saldos' && dh && A.ui.rolarHoje) { A.ui.rolarHoje = false; dh.scrollIntoView({ block: 'center' }); }
@@ -3505,7 +3517,7 @@ function abrirForm(lanc, { editar } = {}) {
     else if (a === 'f-cat') { const v = await escolherCategoria(f); if (v) { f.categoria = v.categoria; f.subcategoria = null; desenhar(); } }
     else if (a === 'f-tags') { const v = await escolherTags(f.tags); if (v) { f.tags = v; desenhar(); } }
     else if (a === 'f-salvar') await salvarForm(f, lanc, editar);
-    else if (a === 'f-excluir') await excluirLanc(lanc);
+    else if (a === 'f-excluir') { if (await excluirLanc(lanc)) fecharCamada(); }
     else if (a === 'f-duplicar') { fecharCamada(); abrirForm({ ...lanc, id: null, serie_id: null, parcela: null, grupo: null, tags: [...(lanc.tags || [])], data: A.hoje, pago: undefined }); }
   });
   desenhar();
@@ -3663,16 +3675,17 @@ async function excluirLanc(l, rapido = false) {
     }
     return out;
   }, 'Excluído');
-  fecharCamada();
+  return true;
 }
 
 // ------------------------------------------------------------------ folha do dia
 function abrirDia(iso) {
+  const el = abrirViva(() => {
   const C = A.C;
   const itens = C.todos.filter((l) => (l.tipo === 'cartao' ? l.data : l._dia) === iso || (l.data === iso && l._atrasado));
   const unicos = [...new Map(itens.map((l) => [l.id, l])).values()].sort((a, b) => (TIPOS[b.tipo].sinal || 0) - (TIPOS[a.tipo].sinal || 0));
   const d = saldoDiario(C, iso, iso)[0];
-  const el = abrirCamada(`<div class="resumo"><div class="kpi"><small>saldo no início</small><b>${brl(d.inicial)}</b></div><div class="kpi"><small>saldo no fim do dia</small><b class="${d.saldo < 0 ? 'neg' : ''}">${brl(d.saldo)}</b></div></div>
+  return `<div class="resumo"><div class="kpi"><small>saldo no início</small><b>${brl(d.inicial)}</b></div><div class="kpi"><small>saldo no fim do dia</small><b class="${d.saldo < 0 ? 'neg' : ''}">${brl(d.saldo)}</b></div></div>
     ${(() => {
       if (!unicos.length) return `<div class="vazio"><div class="ic">${ic('calendario')}</div>Nada lançado neste dia.</div>`;
       // compras no cartão não saem da conta no dia: entram na fatura (que sai no vencimento)
@@ -3682,9 +3695,9 @@ function abrirDia(iso) {
         ${cart.length ? `<div class="sec">compras no cartão · vão para a fatura</div><div class="lista">${cart.map((l) => linhaLanc(l)).join('')}</div>` : ''}`;
     })()}
     ${iso === A.hoje && A.C.todos.some((l) => l._atrasado) ? '<p class="txt">Itens atrasados (de dias anteriores, ainda não pagos) contam hoje.</p>' : ''}
-    <div class="form-pe"><button class="btn pri largo" data-a="add-dia">adicionar em ${ddmm(iso)}</button></div>`,
-  { titulo: `${SEMANA[diaSemana(iso)]}, ${ddmmaa(iso)}` });
-  el.querySelector('[data-a=add-dia]').onclick = () => { fecharCamada(); abrirAdicionar({ data: iso }); };
+    <div class="form-pe"><button class="btn pri largo" data-a="add-dia">adicionar em ${ddmm(iso)}</button></div>`;
+  }, { titulo: `${SEMANA[diaSemana(iso)]}, ${ddmmaa(iso)}` });
+  el.addEventListener('click', (e) => { if (e.target.closest('[data-a=add-dia]')) abrirAdicionar({ data: iso }); });
 }
 
 // ------------------------------------------------------------------ cadastros simples
@@ -3778,16 +3791,14 @@ function acertarFatura(cid, ref) {
 async function confirmarNaFatura(ids, sim = true) {
   await alterar((E) => { const out = []; for (const id of ids) { const x = E.lancamentos.find((y) => y.id === id); if (!x) continue; if (sim) x.confirmado = true; else delete x.confirmado; out.push(x); } return out; },
     sim ? (ids.length > 1 ? `${ids.length} confirmadas na fatura` : 'Confirmado na fatura') : 'Voltou para previsto');
-  const v = A.ui.verFat; // a fatura aberta na tela: redesenha com o que mudou
-  if (v && v.el.isConnected && pilha[pilha.length - 1] === v.el) { fecharCamada(); verFatura(v.cid, v.ref); }
 }
 function verFatura(cid, ref) {
-  const f = A.C.faturas.find((x) => x.cartao_id === cid && x.ref === ref); if (!f) return;
-  abrirCamada(`<div class="acoes" style="padding:14px 16px 2px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} adicionar compra</button><label class="btn">${ic('upload')} importar fatura (CSV/OFX)<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" data-cartao="${esc(cid)}" data-ref="${ref}" hidden></label></div><div class="resumo"><div class="kpi"><small>lançado</small><b>${brl(f.real)}</b><span>${f.compras.filter((l) => !l.prevista && !l._aConfirmar).length} compra(s)${f.previsto > 0.004 ? ` · + ${brl(f.previsto)} previsto = ${brl(f.total)}` : ''}</span></div><div class="kpi"><small>${f.situacao}</small><b>${brl(f.devedor)}</b><span>vence ${ddmm(f.vencimento)}</span></div></div>
+  const achar = () => A.C.faturas.find((x) => x.cartao_id === cid && x.ref === ref);
+  if (!achar()) return;
+  abrirViva(() => { const f = achar() || { compras: [], pagamentos: [], real: 0, previsto: 0, aConfirmar: 0, total: 0, devedor: 0, situacao: 'sem compras', ...datasDaFatura(A.E.cartoes.find((c) => c.id === cid) || {}, ref) }; return `<div class="acoes" style="padding:14px 16px 2px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} adicionar compra</button><label class="btn">${ic('upload')} importar fatura (CSV/OFX)<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" data-cartao="${esc(cid)}" data-ref="${ref}" hidden></label></div><div class="resumo"><div class="kpi"><small>lançado</small><b>${brl(f.real)}</b><span>${f.compras.filter((l) => !l.prevista && !l._aConfirmar).length} compra(s)${f.previsto > 0.004 ? ` · + ${brl(f.previsto)} previsto = ${brl(f.total)}` : ''}</span></div><div class="kpi"><small>${f.situacao}</small><b>${brl(f.devedor)}</b><span>vence ${ddmm(f.vencimento)}</span></div></div>
     <div class="sec">lançado</div><div class="lista">${f.compras.filter((l) => !l.prevista && !l._aConfirmar).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('') || '<p class="txt">Nenhuma compra lançada ainda.</p>'}${f.pagamentos.map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>
     ${f.aConfirmar > 0.004 ? `<div class="sec">a confirmar · ${brl(f.aConfirmar)}</div><p class="txt">Repetições que devem cair nesta fatura. Quando aparecerem no app do banco, clique em "a confirmar" (no celular, arraste para a direita) e passam para lançado.</p><div class="acoes" style="padding:0 16px 10px"><button class="btn mini" data-a="confirmar-fatura" data-id="${esc(cid)}" data-ref="${ref}">${ic('ok')} confirmar todas</button></div><div class="lista prevs">${f.compras.filter((l) => l._aConfirmar).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : ''}
-    ${f.previsto - f.aConfirmar > 0.004 ? `<div class="sec">previsto pela média · ${brl(f.previsto - f.aConfirmar)}</div><p class="txt">Estimativa pela média de gastos; some quando as compras de verdade forem lançadas. <a href="#previsoes">Ajustar</a></p><div class="lista prevs">${f.compras.filter((l) => l.prevista).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : ''}`, { titulo: `${esc(nomeCartao(cid))} · ${mesCurto(ref)}` });
-  A.ui.verFat = { cid, ref, el: pilha[pilha.length - 1] };
+    ${f.previsto - f.aConfirmar > 0.004 ? `<div class="sec">previsto pela média · ${brl(f.previsto - f.aConfirmar)}</div><p class="txt">Estimativa pela média de gastos; some quando as compras de verdade forem lançadas. <a href="#previsoes">Ajustar</a></p><div class="lista prevs">${f.compras.filter((l) => l.prevista).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : ''}`; }, { titulo: `${esc(nomeCartao(cid))} · ${mesCurto(ref)}` });
 }
 
 // ------------------------------------------------------------------ socorro / respiro / salário
@@ -4162,7 +4173,7 @@ document.addEventListener('click', async (e) => {
   if (ds.dia) { abrirDia(ds.dia); return; }
   if (ds.editar) {
     const l = A.C.todos.find((x) => x.id === ds.editar) || A.E.lancamentos.find((x) => x.id === ds.editar); if (!l) return;
-    fecharTudo();
+    fecharAteViva();
     if (l.prevista) { abrirCamada(`<p class="txt" style="padding:16px 20px;font-size:14.5px;color:var(--txt)">${l.origem === 'orcamento' ? `É o que falta gastar do orçamento de <b>${esc(l.categoria)}</b> neste mês, dividido por semana. Diminui conforme você lança os gastos reais dessa categoria.` : l.tipo === 'cartao' ? `Previsão das compras do dia a dia no <b>${esc(nomeCartao(l.cartao_id))}</b>, pela média dos últimos 90 dias (sem parcelas, repetições e compras fora da curva). Diminui conforme você lança as compras reais.` : 'Previsão dos diários pela média dos últimos 90 dias. Diminui conforme você lança os diários reais.'}</p>
       <p class="txt">Para não usar previsões, desligue em Configurações.</p>`, { titulo: 'valor previsto' }); return; }
     if (l.auto) { abrirCamada(`<p class="txt" style="padding:16px 20px;font-size:14.5px;color:var(--txt)">Plano do <b>socorro automático</b>: ${l.tipo === 'resgate' ? `tirar ${brl(l.valor)} de <b>${esc(nomePq(l.porquinho_id))}</b> em ${ddmm(l.data)}, porque o saldo passaria do limite da conta nesse dia.` : `devolver ${brl(l.valor)} para <b>${esc(nomePq(l.porquinho_id))}</b> em ${ddmm(l.data)}, quando o saldo já aguenta sem voltar a passar do limite.`}</p>

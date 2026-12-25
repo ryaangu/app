@@ -31,6 +31,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Os dados locais ficam no IndexedDB do navegador (`financas` e `notas`); não renomear os bancos sem migrar.
 - Desfazer/refazer guarda só os registros que mudaram (`Historico` no Finanças, `alterar`/`desfazer` no Notas); nunca voltar o estado inteiro, que apagaria o que chegou de outro aparelho.
 - Registros têm `upd`; exclusões viram marcas em `excluidos`; `juntar` fica com a versão mais recente. Não sobrescrever o arquivo da nuvem sem juntar.
+- Finanças: janela que mostra números (fatura, dia) usa `abrirViva`: continua aberta ao incluir, editar ou excluir e se redesenha a cada `render`.
 - Uso principal da rotina é no celular (Android); PC também.
 
 ## Preferências de interface

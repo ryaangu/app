@@ -345,6 +345,18 @@ window.addEventListener('popstate', () => {
   if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render();
 });
 function fecharTudo() { while (pilha.length) fecharCamada(); }
+/** Janela que mostra números (fatura, dia): se redesenha a cada mudança nos dados, sem fechar nem perder a rolagem. */
+function abrirViva(html, op) {
+  const el = abrirCamada(html(), op); el._viva = html; return el;
+}
+function atualizarVivas() {
+  for (const el of pilha) if (el._viva) {
+    const c = el.querySelector('.fcorpo'); const f = c.parentElement; const y = [c.scrollTop, f.scrollTop];
+    c.innerHTML = el._viva(); c.scrollTop = y[0]; f.scrollTop = y[1];
+  }
+}
+/** Fecha o que estiver por cima da fatura ou do dia abertos, ou tudo se não houver nenhum. */
+function fecharAteViva() { while (pilha.length && !pilha[pilha.length - 1]._viva) fecharCamada(); }
 function confirmar(msg, sim = 'Confirmar') {
   return new Promise((ok) => {
     const el = abrirCamada(`<p class="txt" style="padding:18px 20px 6px;font-size:15px;color:var(--txt)">${esc(msg)}</p>
