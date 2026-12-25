@@ -41,5 +41,25 @@
    "short_name": "Posso comprar?",
    "url": "./financas/#novo=simular"
   }
- ]
+ ],
+ "share_target": {
+  "action": "./financas/receber",
+  "method": "POST",
+  "enctype": "multipart/form-data",
+  "params": {
+   "files": [
+    {
+     "name": "arquivos",
+     "accept": [
+      "image/*",
+      "text/csv",
+      "text/comma-separated-values",
+      "application/x-ofx",
+      ".csv",
+      ".ofx"
+     ]
+    }
+   ]
+  }
+ }
 }

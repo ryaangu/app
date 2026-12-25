@@ -400,8 +400,8 @@ function blocoDados(odAtivo) {
     <details class="como"${odAtivo ? '' : ' open'}><summary>Arquivo, backup e importação</summary>
       <p class="txt"><b>Juntar um arquivo</b> (financas.json de outro aparelho ou backup do app antigo): tudo é juntado sem duplicar. <b>Salvar arquivo</b> baixa uma cópia completa.</p>
       <div class="acoes"><label class="btn">${ic('upload')} Juntar arquivo<input type="file" accept=".json,application/json" data-a="juntar-arquivo" hidden></label><button class="btn" data-a="salvar-arquivo">${ic('download')} Salvar arquivo</button></div>
-      <p class="txt"><b>Extrato ou fatura do banco</b> (CSV ou OFX, como os do Nubank e Itaú): o app mostra o que é novo e ignora o que você já lançou; a categoria vem de descrições parecidas.</p>
-      <div class="acoes"><label class="btn">${ic('upload')} Importar extrato ou fatura<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" hidden></label><button class="btn perigo" data-a="apagar-tudo">Apagar tudo neste aparelho</button></div></details>`;
+      <p class="txt"><b>Extrato ou fatura do banco</b> (print da tela, CSV ou OFX): o app mostra o que é novo e ignora o que você já lançou; a categoria vem de descrições parecidas.</p>
+      <div class="acoes"><button class="btn" data-a="importar">${ic('foto')} Importar extrato ou fatura</button><button class="btn perigo" data-a="apagar-tudo">Apagar tudo neste aparelho</button></div></details>`;
 }
 
 // ------------------------------------------------------------------ previsões (deixar a projeção realista)

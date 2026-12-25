@@ -1,6 +1,6 @@
 // =====================================================================================
 //  Fechamento do mês, conferência com o banco e as opções dos lançamentos frequentes
-//  E.config.fechados: { 'aaaa-mm': dia } · E.config.conferido: dia · E.config.frequentes: { nome: { f: fixo, o: escondido, n: apelido } }
+//  E.config.fechados: { 'aaaa-mm': dia } · E.config.conferido: dia · E.config.frequentes: { nome: { f: posição entre os fixos, o: escondido, n: apelido } }
 // =====================================================================================
 const mesFechar = () => (+A.hoje.slice(8) <= 10 ? somaMes(ymDe(A.hoje), -1) : ymDe(A.hoje));
 const temGasto = (ym) => A.E.lancamentos.some((l) => ymDe(l.data) === ym && !l.cancelado);
@@ -54,9 +54,38 @@ document.addEventListener('click', async (e) => {
   else if (k === 'fechar') { await alterar((E) => { E.config.fechados = { ...(E.config.fechados || {}), [ym]: A.hoje }; return [E.config]; }, `${mesNome(ym)[0].toUpperCase()}${mesNome(ym).slice(1)} fechado`); window.scrollTo(0, 0); }
 }, true);
 
-// ------------------------------------------------------------------ frequentes: fixar, renomear, esconder
-async function opcoesFrequente(x) {
-  const op = await escolher(x.nome, [{ valor: 'f', rotulo: x.fixo ? 'soltar' : 'fixar no "+"', dica: x.fixo ? 'volta a depender do uso' : 'aparece sempre, em primeiro' }, { valor: 'n', rotulo: 'renomear', dica: 'vale para os próximos; os antigos continuam contando' }, { valor: 'o', rotulo: 'esconder', dica: 'não aparece mais em "repetir"' }], null); if (!op) return;
-  const novo = op === 'n' ? await pedirTexto('renomear', { valor: x.nome }) : null; if (op === 'n' && !novo) return;
-  await alterar((E) => { const c = { ...(E.config.frequentes || {}) }; const y = { ...(c[x.k] || {}) }; if (op === 'f') { if (y.f) delete y.f; else y.f = 1; } else if (op === 'o') { y.o = 1; delete y.f; } else y.n = novo.trim(); c[x.k] = y; E.config.frequentes = c; return [E.config]; }, { f: x.fixo ? `${x.nome} solto` : `${x.nome} fixado`, o: `${x.nome} escondido`, n: `Agora é ${novo}` }[op]);
+// ------------------------------------------------------------------ frequentes: fixar, renomear, ordenar, esconder
+Object.assign(IC, { tacha: '<path d="M9 4h6l-1 6 3 3.5H7L10 10 9 4z"/><path d="M12 13.5V20"/>', pega: '<path d="M5 9h14M5 15h14"/>' });
+/** Janela do "repetir" do "+": tudo à vista, e cada toque já vale. foco: nome em que a pessoa segurou, para abrir nele. */
+function organizarFrequentes(foco = null) {
+  let nomeando = null; const cabem = pc() ? 3 : 4; let arr = null; let el = null;
+  const linha = (x) => { const v = visualCat(x.categoria || SEM_CAT); const icone = `<span class="cat-ic" style="--c:${v.cor}">${ic(v.ic)}</span>`; const sub = [ondeDe(x.preset), x.preset.valor && brl(x.preset.valor)].filter(Boolean).join(' · ');
+    if (nomeando === x.k) return `<form class="item rep-i" data-re="${esc(x.k)}">${icone}<input class="rep-nome" value="${esc(el?.querySelector('.rep-nome')?.value ?? x.nome)}" maxlength="40" aria-label="Novo nome" enterkeyhint="done"><button class="btn mini pri">pronto</button></form>`;
+    return `<div class="item rep-i${x.fixo ? ' fixo' : ''}${x.k === foco ? ' foco' : ''}" data-re="${esc(x.k)}">${x.fixo ? `<button type="button" class="rep-pega" data-rea="pega" aria-label="Mudar a ordem de ${esc(x.nome)}: arraste ou use as setas">${ic('pega')}</button>` : ''}${icone}
+      <button type="button" class="tx" data-rea="nome" aria-label="Renomear ${esc(x.nome)}"><b>${esc(x.nome)}${ic('lapis')}</b><small>${esc(sub)}</small></button>${x.oculto ? '<button type="button" class="btn mini" data-rea="mostrar">mostrar</button>' : `<button type="button" class="ib${x.fixo ? ' on' : ''}" data-rea="fixar" aria-pressed="${x.fixo}" aria-label="${x.fixo ? 'Soltar' : 'Fixar'}">${ic('tacha')}</button><button type="button" class="ib" data-rea="esconder" aria-label="Esconder">${ic('olhoN')}</button>`}</div>`; };
+  el = abrirViva(() => {
+    const xs = frequentes(60, { todos: true }); const fixos = xs.filter((x) => x.fixo && !x.oculto); const uso = xs.filter((x) => !x.fixo && !x.oculto).slice(0, 12); const ocultos = xs.filter((x) => x.oculto); const sec = (t, ls) => (ls.length ? `<div class="sec">${t}</div><div class="lista rep-l">${ls.map(linha).join('')}</div>` : '');
+    return `<p class="txt">No "+" cabem ${cabem}: primeiro os fixos, na ordem daqui, depois os que você mais usa. Toque no nome para renomear.</p>${sec('fixos', fixos)}${sec('mais usados', uso)}${sec('escondidos', ocultos)}${xs.length ? '' : '<div class="vazio">Quando você repetir um gasto, ele aparece aqui.</div>'}`;
+  }, { titulo: 'repetir' });
+  const corpo = el.querySelector('.fcorpo'); el.querySelector('.folha').classList.add('rep-j');
+  const grava = (fn, msg) => alterar((E) => { const c = structuredClone(E.config.frequentes || {}); fn(c); const fs = Object.keys(c).filter((k) => c[k].f).sort((a, b) => c[a].f - c[b].f); fs.forEach((k, i) => { c[k].f = i + 1; }); for (const k in c) if (!Object.keys(c[k]).length) delete c[k]; E.config.frequentes = c; return [E.config]; }, msg);
+  const nomear = async (f) => { const k = f.dataset.re; const n = f.querySelector('input').value.trim(); const x = frequentes(60, { todos: true }).find((y) => y.k === k); nomeando = null; if (!x || !n || n === x.nome) { atualizarVivas(); return; } await grava((c) => { c[k] = { ...c[k] }; if (n === x.original) delete c[k].n; else c[k].n = n; }, `Agora é ${n}`); };
+  corpo.addEventListener('submit', (e) => { e.preventDefault(); e.stopPropagation(); nomear(e.target); });
+  corpo.addEventListener('focusout', (e) => { const f = e.target.closest('form'); if (f && !f.contains(e.relatedTarget) && nomeando) nomear(f); });
+  corpo.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rea]'); if (!b) return; e.stopPropagation(); const k = b.closest('[data-re]').dataset.re; const nome = b.closest('.rep-i').querySelector('b').textContent; foco = null;
+    if (b.dataset.rea === 'nome') { nomeando = k; atualizarVivas(); const i = corpo.querySelector('.rep-nome'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    else if (b.dataset.rea === 'fixar') { const ja = b.getAttribute('aria-pressed') === 'true'; grava((c) => { c[k] = { ...c[k] }; if (ja) delete c[k].f; else c[k].f = 1e6; }, ja ? `${nome} solto` : `${nome} fixado`); }
+    else if (b.dataset.rea === 'esconder') grava((c) => { c[k] = { ...c[k], o: 1 }; delete c[k].f; }, `${nome} escondido`);
+    else if (b.dataset.rea === 'mostrar') grava((c) => { c[k] = { ...c[k] }; delete c[k].o; }, `${nome} de volta`);
+  });
+  // ordem dos fixos: arrastar pela alça; quem sai do lugar são os vizinhos, então o dedo não perde a linha
+  const ordem = () => [...corpo.querySelectorAll('.rep-i.fixo')].map((x) => x.dataset.re); const gravaOrdem = () => grava((c) => ordem().forEach((k, i) => { c[k] = { ...c[k], f: i + 1 }; }));
+  corpo.addEventListener('pointerdown', (e) => { const p = e.target.closest('.rep-pega'); if (!p) return; e.preventDefault(); arr = { l: p.closest('.rep-i'), era: ordem().join() }; arr.l.classList.add('pego'); navigator.vibrate?.(8); });
+  const mover = (e) => { if (!arr) return; const v = [...corpo.querySelectorAll('.rep-i.fixo')].find((x) => { if (x === arr.l) return false; const r = x.getBoundingClientRect(); return e.clientY > r.top && e.clientY < r.bottom; }); if (!v) return; const r = v.getBoundingClientRect(); const acima = arr.l.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_PRECEDING; if (acima ? e.clientY < r.top + r.height * 0.6 : e.clientY > r.top + r.height * 0.4) { if (acima) arr.l.after(v); else arr.l.before(v); navigator.vibrate?.(5); } };
+  const largar = () => { if (!arr) return; const a = arr; arr = null; a.l.classList.remove('pego'); if (ordem().join() !== a.era) gravaOrdem(); };
+  document.addEventListener('pointermove', mover); document.addEventListener('pointerup', largar); document.addEventListener('pointercancel', largar);
+  corpo.addEventListener('keydown', async (e) => { const p = e.target.closest('.rep-pega'); if (!p || !['ArrowUp', 'ArrowDown'].includes(e.key)) return; e.preventDefault(); const l = p.closest('.rep-i'); const k = l.dataset.re; const v = e.key === 'ArrowUp' ? l.previousElementSibling : l.nextElementSibling; if (!v) return; if (e.key === 'ArrowUp') l.after(v); else l.before(v); await gravaOrdem(); [...corpo.querySelectorAll('.rep-i')].find((x) => x.dataset.re === k)?.querySelector('.rep-pega')?.focus(); });
+  el._aoFechar = () => { document.removeEventListener('pointermove', mover); document.removeEventListener('pointerup', largar); document.removeEventListener('pointercancel', largar); };
+  corpo.querySelector('.foco')?.scrollIntoView({ block: 'center' });
 }

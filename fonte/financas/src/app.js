@@ -11,7 +11,7 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
   relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   relatorio: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7M9 9h2"/>',
   config: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  mais: '<path d="M12 5v14M5 12h14"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>', pontos: '<circle cx="5.5" cy="12" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="18.5" cy="12" r="1.1"/>',
   editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   lixo: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
@@ -440,7 +440,7 @@ function abrirCalendario(inp) {
     el.innerHTML = `<div class="cal-topo"><button type="button" class="ib" data-m="-1" aria-label="Mês anterior">${ic('esq')}</button><b>${MESES_LONGOS[m - 1]} de ${y}</b><button type="button" class="ib" data-m="1" aria-label="Próximo mês">${ic('dir')}</button></div>
       <div class="cal-grade">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => `<span class="cal-sem">${d}</span>`).join('')}
       ${cel.map((d) => `<button type="button" class="cal-dia${ymDe(d) !== ym ? ' fora' : ''}${d === A.hoje ? ' hoje' : ''}${d === inp.value ? ' sel' : ''}" data-d="${d}">${+d.slice(8)}</button>`).join('')}</div>
-      <div class="cal-pe">${!inp.required ? '<button type="button" class="link-p" data-limpar>limpar</button>' : '<span></span>'}<button type="button" class="link-p" data-d="${A.hoje}">hoje</button></div>`;
+      <div class="cal-pe">${!inp.required ? '<button type="button" class="link-p" data-limpar>limpar</button>' : `<button type="button" class="link-p" data-d="${addDias(A.hoje, -1)}">ontem</button>`}<button type="button" class="link-p" data-d="${A.hoje}">hoje</button>${inp.required ? `<button type="button" class="link-p" data-d="${addDias(A.hoje, 1)}">amanhã</button>` : ''}</div>`;
     el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { ym = somaMes(ym, +b.dataset.m); desenhar(); }; });
     el.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => { const mudou = inp.value !== b.dataset.d; inp.value = b.dataset.d; fecharPop(); inp.focus(); if (mudou) emitir(inp); }; });
     el.querySelector('[data-limpar]')?.addEventListener('click', () => { inp.value = ''; fecharPop(); emitir(inp); });

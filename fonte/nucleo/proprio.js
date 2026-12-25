@@ -28,7 +28,7 @@
     const usar = () => { e.preventDefault(); e.stopImmediatePropagation(); esconder(); }; const cmd = (c, v) => document.execCommand(c, false, v);
     const campo = t.closest('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]), textarea, [contenteditable="true"]');
     if (campo) {
-      if (e.pointerType === 'touch') { e.stopImmediatePropagation(); return; } // no celular, segurar no texto é o jeito de selecionar
+      if (e.pointerType === 'touch') { if (campo.dataset.calc) e.preventDefault(); e.stopImmediatePropagation(); return; } // no celular, segurar no campo é o jeito de colar
       usar(); if (document.activeElement !== campo) campo.focus();
       let tem = true; try { if (campo.selectionStart !== null && campo.selectionStart === campo.selectionEnd) tem = false; } catch { /* tipo sem seleção */ }
       const colar = async () => { let v; try { v = await navigator.clipboard.readText(); } catch { avisar('Use Ctrl+V para colar'); return; } campo.focus(); if (v) cmd('insertText', v); };
@@ -36,7 +36,6 @@
       window.menuHub([...(tem && !trava ? [['Recortar', I.recortar, () => { campo.focus(); cmd('cut'); }]] : []), ...(tem ? [['Copiar', I.copiar, () => { campo.focus(); cmd('copy'); }]] : []), ...(trava ? [] : [['Colar', I.colar, colar]]), ...(campo.value === '' ? [] : [['Selecionar tudo', I.tudo, () => { campo.focus(); if (campo.select) campo.select(); else cmd('selectAll'); }]])], e.clientX, e.clientY, { manterFoco: true });
       return;
     }
-    const sel = getSelection(); if (e.pointerType !== 'touch' && String(sel).trim() && sel.containsNode(t, true)) { usar(); window.menuHub([['Copiar', I.copiar, () => cmd('copy')]], e.clientX, e.clientY, { manterFoco: true }); return; }
     const a = t.closest('.hub-deck a, .mod'); if (a) { usar(); window.menuHub([['Abrir', I.abrir, () => location.assign(a.href)], ['Abrir em outra aba', I.aba, () => open(a.href, '_blank', 'noopener')]], e.clientX, e.clientY); return; }
     if (t.closest('.hub')) usar();
   }, true);

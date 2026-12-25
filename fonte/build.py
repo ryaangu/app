@@ -104,8 +104,10 @@ def main():
     m = json.loads((d / 'manifest.webmanifest').read_text(encoding='utf-8'))
     m.update(name='Hub', short_name='Hub'); m['icons'][0]['src'] = 'hub.svg'
     for x in m['shortcuts']: x['url'] = x['url'].replace('./', './financas/', 1)
+    m['share_target'] = {'action': './financas/receber', 'method': 'POST', 'enctype': 'multipart/form-data', 'params': {'files': [{'name': 'arquivos', 'accept': ['image/*', 'text/csv', 'text/comma-separated-values', 'application/x-ofx', '.csv', '.ofx']}]}}  # Android: "compartilhar" um print direto para o Hub
     m['shortcuts'].insert(2, {'name': 'Nova nota', 'short_name': 'Nota', 'url': './notas/#novo'})
     (RAIZ / 'manifest.webmanifest').write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding='utf-8')
+    (RAIZ / 'ocr').mkdir(exist_ok=True); (RAIZ / 'ocr/leitor.js').write_text(ler('ocr/leitor.js'), encoding='utf-8')  # o motor (motor.bin, por.bin, tesseract-core.js) já fica na pasta
     (RAIZ / 'sw.js').write_text(ler('nucleo/sw.js').replace('__VERSAO__', time.strftime('%Y%m%d%H%M%S')), encoding='utf-8')
     (RAIZ / 'notas').mkdir(exist_ok=True); (RAIZ / 'notas/index.html').write_text(notas(), encoding='utf-8')
     print('hub pronto')

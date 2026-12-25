@@ -199,10 +199,12 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 .mhub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mhub svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--txt2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .mhub .perigo, .mhub .perigo svg { color: var(--neg); stroke: var(--neg); } .mhub hr { border: 0; border-top: 1px solid var(--linha); margin: 5px 0; }
 .dica-pop { position: fixed; z-index: 400; max-width: 280px; padding: 7px 10px; border-radius: 8px; background: var(--txt); color: var(--bg); font-size: 12.5px; font-weight: 500; line-height: 1.35; box-shadow: var(--sombra-forte); pointer-events: none; }
 * { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
-@media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+@media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } }
 ::-webkit-calendar-picker-indicator { display: none !important; }
-/* como app: sem zoom e sem a página andar para o lado (as listas que rolam de lado continuam) */
-html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } body { overflow-x: clip; }
+/* como app: sem zoom, sem a página andar para o lado (as listas que rolam de lado continuam) e sem puxar para recarregar */
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } html, body { overscroll-behavior: none; } body { overflow-x: clip; }
+/* texto não é selecionável: é a seleção que abre a barra de copiar e a pesquisa do Google por cima do app. Só campo de texto seleciona, para corrigir e colar (o de número tem o teclado próprio e solta a seleção sozinho, em teclado.js) */
+html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -325,7 +327,7 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
     const usar = () => { e.preventDefault(); e.stopImmediatePropagation(); esconder(); }; const cmd = (c, v) => document.execCommand(c, false, v);
     const campo = t.closest('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]), textarea, [contenteditable="true"]');
     if (campo) {
-      if (e.pointerType === 'touch') { e.stopImmediatePropagation(); return; } // no celular, segurar no texto é o jeito de selecionar
+      if (e.pointerType === 'touch') { if (campo.dataset.calc) e.preventDefault(); e.stopImmediatePropagation(); return; } // no celular, segurar no campo é o jeito de colar
       usar(); if (document.activeElement !== campo) campo.focus();
       let tem = true; try { if (campo.selectionStart !== null && campo.selectionStart === campo.selectionEnd) tem = false; } catch { /* tipo sem seleção */ }
       const colar = async () => { let v; try { v = await navigator.clipboard.readText(); } catch { avisar('Use Ctrl+V para colar'); return; } campo.focus(); if (v) cmd('insertText', v); };
@@ -333,7 +335,6 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
       window.menuHub([...(tem && !trava ? [['Recortar', I.recortar, () => { campo.focus(); cmd('cut'); }]] : []), ...(tem ? [['Copiar', I.copiar, () => { campo.focus(); cmd('copy'); }]] : []), ...(trava ? [] : [['Colar', I.colar, colar]]), ...(campo.value === '' ? [] : [['Selecionar tudo', I.tudo, () => { campo.focus(); if (campo.select) campo.select(); else cmd('selectAll'); }]])], e.clientX, e.clientY, { manterFoco: true });
       return;
     }
-    const sel = getSelection(); if (e.pointerType !== 'touch' && String(sel).trim() && sel.containsNode(t, true)) { usar(); window.menuHub([['Copiar', I.copiar, () => cmd('copy')]], e.clientX, e.clientY, { manterFoco: true }); return; }
     const a = t.closest('.hub-deck a, .mod'); if (a) { usar(); window.menuHub([['Abrir', I.abrir, () => location.assign(a.href)], ['Abrir em outra aba', I.aba, () => open(a.href, '_blank', 'noopener')]], e.clientX, e.clientY); return; }
     if (t.closest('.hub')) usar();
   }, true);
@@ -691,7 +692,7 @@ const Teclado = (() => {
   }
   function tecla(k) {
     if (!dono) return; const i = conta.length - 1; const at = conta[i]; const naConta = at !== undefined && !ehOp(at);
-    if (k === 'ok') { fechar(); return; }
+    if (k === 'ok') { const d = dono; fechar(); if (d.isConnected) d.dispatchEvent(new CustomEvent('pronto', { bubbles: true })); return; }
     if (cru()) {
       const v = dono.value; let n = novo && !'apagar'.includes(k) ? '' : v;
       if (k === 'c') n = ''; else if (k === 'apagar') { n = v.replace(/\D+$/, dono.dataset.calc === 'faixa' ? '-' : ''); n = n.slice(0, -1); if (n === '+') n = ''; } else if (k === '-') { if (novo) n = v; if (!/\d$/.test(n) || n.includes('-')) return; n += '-'; } else if (k === '+') { if (n) return; n = '+'; } else n += k;
@@ -749,6 +750,8 @@ const Teclado = (() => {
     const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach((i) => { i.dataset.calc = tipoDe(i); i.inputMode = 'none'; });
     preparar(document);
     new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) preparar(n.parentNode || n); if (dono && !dono.isConnected) fechar(); }).observe(document.body, { childList: true, subtree: true });
+    // segurar o dedo no número não seleciona: a barra de copiar do navegador não tem o que fazer aqui
+    document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a?.matches?.('[data-calc]') && a.selectionStart !== a.selectionEnd) a.setSelectionRange(a.value.length, a.value.length); });
     document.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-calc]') && !e.target.readOnly) abrir(e.target); });
     document.addEventListener('focusout', (e) => { if (e.target !== dono) return; const ver = () => { if (!dono || document.activeElement === dono) return; if (popAberto) { fecha = setTimeout(ver, 150); return; } fechar(); }; clearTimeout(fecha); fecha = setTimeout(ver, 60); });
     // colou ou digitou num teclado físico: a conta recomeça do que ficou no campo

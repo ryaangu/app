@@ -1,0 +1,8 @@
+Leitor de texto dos prints (OCR). Roda no aparelho; nenhuma imagem é enviada.
+
+tesseract-core.js e motor.bin: Tesseract OCR compilado para WebAssembly, do projeto naptha/tesseract.js-core
+  versão 7.0.0 (arquivos tesseract-core-simd-lstm.js e .wasm), sem alteração; motor.bin é o .wasm comprimido em gzip.
+por.bin: modelo do português "por" do projeto tesseract-ocr/tessdata_fast, comprimido em gzip.
+Os três usam a Licença Apache 2.0 (arquivo LICENSE).
+
+leitor.js: deste repositório (fonte/ocr/leitor.js), copiado pelo build.

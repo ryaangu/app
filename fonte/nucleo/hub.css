@@ -38,7 +38,9 @@
 .mhub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mhub svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--txt2); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .mhub .perigo, .mhub .perigo svg { color: var(--neg); stroke: var(--neg); } .mhub hr { border: 0; border-top: 1px solid var(--linha); margin: 5px 0; }
 .dica-pop { position: fixed; z-index: 400; max-width: 280px; padding: 7px 10px; border-radius: 8px; background: var(--txt); color: var(--bg); font-size: 12.5px; font-weight: 500; line-height: 1.35; box-shadow: var(--sombra-forte); pointer-events: none; }
 * { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
-@media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+@media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } }
 ::-webkit-calendar-picker-indicator { display: none !important; }
-/* como app: sem zoom e sem a página andar para o lado (as listas que rolam de lado continuam) */
-html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } body { overflow-x: clip; }
+/* como app: sem zoom, sem a página andar para o lado (as listas que rolam de lado continuam) e sem puxar para recarregar */
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } html, body { overscroll-behavior: none; } body { overflow-x: clip; }
+/* texto não é selecionável: é a seleção que abre a barra de copiar e a pesquisa do Google por cima do app. Só campo de texto seleciona, para corrigir e colar (o de número tem o teclado próprio e solta a seleção sozinho, em teclado.js) */
+html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }

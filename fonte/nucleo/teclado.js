@@ -62,7 +62,7 @@ const Teclado = (() => {
   }
   function tecla(k) {
     if (!dono) return; const i = conta.length - 1; const at = conta[i]; const naConta = at !== undefined && !ehOp(at);
-    if (k === 'ok') { fechar(); return; }
+    if (k === 'ok') { const d = dono; fechar(); if (d.isConnected) d.dispatchEvent(new CustomEvent('pronto', { bubbles: true })); return; }
     if (cru()) {
       const v = dono.value; let n = novo && !'apagar'.includes(k) ? '' : v;
       if (k === 'c') n = ''; else if (k === 'apagar') { n = v.replace(/\D+$/, dono.dataset.calc === 'faixa' ? '-' : ''); n = n.slice(0, -1); if (n === '+') n = ''; } else if (k === '-') { if (novo) n = v; if (!/\d$/.test(n) || n.includes('-')) return; n += '-'; } else if (k === '+') { if (n) return; n = '+'; } else n += k;
@@ -120,6 +120,8 @@ const Teclado = (() => {
     const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach((i) => { i.dataset.calc = tipoDe(i); i.inputMode = 'none'; });
     preparar(document);
     new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) preparar(n.parentNode || n); if (dono && !dono.isConnected) fechar(); }).observe(document.body, { childList: true, subtree: true });
+    // segurar o dedo no número não seleciona: a barra de copiar do navegador não tem o que fazer aqui
+    document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a?.matches?.('[data-calc]') && a.selectionStart !== a.selectionEnd) a.setSelectionRange(a.value.length, a.value.length); });
     document.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-calc]') && !e.target.readOnly) abrir(e.target); });
     document.addEventListener('focusout', (e) => { if (e.target !== dono) return; const ver = () => { if (!dono || document.activeElement === dono) return; if (popAberto) { fecha = setTimeout(ver, 150); return; } fechar(); }; clearTimeout(fecha); fecha = setTimeout(ver, 60); });
     // colou ou digitou num teclado físico: a conta recomeça do que ficou no campo

@@ -65,16 +65,17 @@ function recorteDias(dias, ym) {
 }
 
 // ------------------------------------------------------------------ lançamentos frequentes (no "+")
-function frequentes(n = 4) {
+/** Primeiro os fixos, na ordem que o dono deu; depois, os mais usados. todos: inclui os escondidos (oculto). */
+function frequentes(n = 4, { todos = false } = {}) {
   const cfg = A.E.config.frequentes || {}; const apelido = new Map(Object.entries(cfg).filter(([, x]) => x.n).map(([k, x]) => [norm(x.n), k])); const de = addDias(A.hoje, -90); const deFixo = addDias(A.hoje, -365); const ds = diaSemana(A.hoje); const m = new Map();
   for (const l of A.E.lancamentos) {
     if (!['diario', 'saida', 'cartao'].includes(l.tipo) || l.serie_id || l.grupo || l.parcela || l.cancelado || l.congelado || l.data > A.hoje || l.data < deFixo) continue;
-    let k = norm(l.descricao || ''); if (!k || Object.values(TIPOS).some((t) => norm(t.nome) === k)) continue; k = apelido.get(k) || k; if (cfg[k]?.o || (l.data < de && !cfg[k]?.f)) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(l);
+    let k = norm(l.descricao || ''); if (!k || Object.values(TIPOS).some((t) => norm(t.nome) === k)) continue; k = apelido.get(k) || k; if ((cfg[k]?.o && !todos) || (l.data < de && !cfg[k]?.f && !cfg[k]?.o)) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(l);
   }
-  return [...m].filter(([k, ls]) => ls.length > 1 || cfg[k]?.f).map(([k, ls]) => {
+  return [...m].filter(([k, ls]) => ls.length > 1 || cfg[k]?.f || cfg[k]?.o).map(([k, ls]) => {
     ls.sort((a, b) => b.data.localeCompare(a.data)); const usos = new Map(); for (const l of ls) { const c = `${l.tipo}|${l.cartao_id || ''}|${l.conta_id || ''}`; usos.set(c, (usos.get(c) || 0) + 1); }
     const [tipo, cartao, conta] = [...usos].sort((a, b) => b[1] - a[1])[0][0].split('|'); const u = ls[0]; const v3 = ls.slice(0, 3).map((l) => Number(l.valor)); const fixo = v3.length === 3 && v3.every((v) => v === v3[0]); const nome = cfg[k]?.n || u.descricao;
     // cada compra vale 1; dos últimos 30 dias, o dobro; no mesmo dia da semana de hoje, mais ainda
-    return { k, fixo: !!cfg[k]?.f, peso: ls.reduce((a, l) => a + (diasAte(l.data) > -30 ? 2 : 1) * (diaSemana(l.data) === ds ? 2.5 : 1), 0) + (cfg[k]?.f ? 1e6 : 0), nome, categoria: u.categoria, preset: { tipo, descricao: nome, categoria: u.categoria || null, ...(tipo === 'cartao' ? { cartao_id: cartao } : { conta_id: conta || A.C.principal }), ...(fixo ? { valor: v3[0] } : {}) } };
+    return { k, fixo: !!cfg[k]?.f, oculto: !!cfg[k]?.o, original: u.descricao, peso: ls.reduce((a, l) => a + (diasAte(l.data) > -30 ? 2 : 1) * (diaSemana(l.data) === ds ? 2.5 : 1), 0) + (cfg[k]?.f ? 1e9 - cfg[k].f * 1e6 : 0), nome, categoria: u.categoria, preset: { tipo, descricao: nome, categoria: u.categoria || null, ...(tipo === 'cartao' ? { cartao_id: cartao } : { conta_id: conta || A.C.principal }), ...(fixo ? { valor: v3[0] } : {}) } };
   }).filter((x) => x.preset.tipo !== 'cartao' || cartoesAtivos().some((c) => c.id === x.preset.cartao_id)).sort((a, b) => b.peso - a.peso).slice(0, n);
 }
