@@ -147,7 +147,7 @@ async function categorizar(ids) {
 }
 
 // ------------------------------------------------------------------ seleção em lote
-function entrarSel(id) { document.querySelectorAll('.toast').forEach((t) => t.remove()); A.ui.sel = new Set(id ? [id] : []); if (!history.state?.camada) history.pushState({ camada: true }, ''); atualizarLanc(); }
+function entrarSel(id) { document.querySelectorAll('.toast').forEach((t) => t.remove()); A.ui.sel = new Set(id ? [id] : []); if (!history.state?.camada) marcarCamada(); atualizarLanc(); }
 function sairSel(viaHistorico) { if (!A.ui.sel) return; A.ui.sel = null; if (!viaHistorico && !pilha.length && history.state?.camada) { ignorarPop++; history.back(); } atualizarLanc(); }
 function barraSel() {
   const s = A.ui.sel; if (!s) return ''; const xs = A.E.lancamentos.filter((l) => s.has(l.id)); const b = (k, i, r, cls = '') => `<button data-lc="lote" data-v="${k}" class="${cls}"${xs.length ? '' : ' disabled'}>${ic(i)}<span>${r}</span></button>`;

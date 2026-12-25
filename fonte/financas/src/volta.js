@@ -12,14 +12,13 @@ const Volta = (() => {
   const marcar = () => { if (!history.state?.camada) history.replaceState({ n: atual }, ''); }; marcar();
   window.addEventListener('scroll', () => { if (location.hash === hash && !pilha.length) y = scrollY; }, { passive: true });
   // tocar na barra de baixo ou na lateral é começar de novo, não um desvio
-  document.addEventListener('click', (e) => { const a = e.target.closest?.('.barra a, .lateral nav a'); if (a) { raiz = true; setTimeout(() => { raiz = false; }, 120); if (a.getAttribute('href') === location.hash) { trilha = []; desenhar(); window.scrollTo(0, 0); } } }, true);
+  document.addEventListener('click', (e) => { const a = e.target.closest?.('.barra a, .lateral nav a'); if (!a) return; if (a.getAttribute('href') === (location.hash || '#saldos')) { e.preventDefault(); trilha = []; desenhar(); window.scrollTo(0, 0); } else { raiz = true; setTimeout(() => { raiz = false; }, 700); } }, true);
   function foto() { const ui = {}; for (const [k, v] of Object.entries(A.ui)) if (!FICA.includes(k)) ui[k] = v; return { hash, y, ui: JSON.parse(JSON.stringify(ui)) }; }
   /** Chamado a cada troca de tela. Devolve a altura da rolagem (0 em tela nova). */
   function trocou() {
     pos.set(atual, foto()); const n = history.state?.n; const volta = n !== undefined && n < atual; const antes = atual;
     if (n === undefined) { atual += 1; history.replaceState({ n: atual }, ''); for (const k of [...pos.keys()]) if (k >= atual) pos.delete(k); if (raiz) trilha = []; else trilha.push(antes); } else { atual = n; trilha = volta ? trilha.filter((k) => k < n) : [...trilha, antes]; }
     raiz = false; hash = location.hash; const p = n !== undefined && pos.get(atual); if (p) { for (const k of Object.keys(A.ui)) if (!FICA.includes(k) && !(k in p.ui)) delete A.ui[k]; Object.assign(A.ui, JSON.parse(JSON.stringify(p.ui))); }
-    if (alvo !== null) { const d = alvo - atual; alvo = null; if (volta && d < 0) history.go(d); }
     y = p ? p.y : 0; return y;
   }
   function desenhar() {
@@ -29,8 +28,13 @@ const Volta = (() => {
     const [nome] = lugar(pos.get(t[t.length - 1]).hash);
     el.innerHTML = `${t.length > 1 ? `<button type="button" class="vt-mais" aria-label="Ver o caminho feito">${ic('cima')}</button>` : ''}<button type="button" class="vt-ir" aria-label="Voltar para ${nome}">${ic('voltar')}<span>${nome}</span></button>`;
   }
-  /** Vai direto para uma parada. Espera a janela que estava aberta sair do histórico e, se parar no meio, completa. */
-  function ir(n, t = 0) { if (history.state?.camada && t < 12) { setTimeout(() => ir(n, t + 1), 30); return; } const d = n - atual; alvo = d ? n : null; if (d) history.go(d); }
+  /** Vai direto para uma parada. Confere aonde chegou: se sobrou alguma entrada no meio, continua até o número certo. */
+  function ir(n, t = 0) { if (history.state?.camada && t < 25) { setTimeout(() => ir(n, t + 1), 20); return; } const d = n - atual; alvo = d < 0 ? n : null; if (d) history.go(d); }
+  window.addEventListener('popstate', () => {
+    if (alvo === null) return; const st = history.state; if (!st || st.n === undefined) { alvo = null; return; }
+    if (st.n > alvo) { setTimeout(() => history.go(-1), 0); return; }
+    alvo = null; if (st.camada && !pilha.length && !A.ui.sel) { ignorarPop++; history.back(); } // parou na entrada de uma janela já fechada: desce para a tela
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('.volta button'); if (!b) return; e.stopPropagation(); const t = trilha.filter((n) => pos.has(n));
     if (b.classList.contains('vt-ir')) ir(t[t.length - 1]); else Leque.telas(b.parentElement, t.slice(-6).map((n) => [`~${n}`, ...lugar(pos.get(n).hash)]), 'Caminho');

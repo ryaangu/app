@@ -784,7 +784,11 @@ async function importarCsv(file, pre = null) { // pre: { cartao, ref } quando ve
 }
 
 // ------------------------------------------------------------------ eventos
-function irPara(h) { if (location.hash === h) render(); else location.hash = h; }
+/** Troca de tela. Se uma janela acabou de fechar, espera ela sair do histórico: senão ficaria uma parada sobrando no caminho. */
+function irPara(h, t = 0) {
+  if (A.ui.sel) sairSel(); if (history.state?.camada && !pilha.length && t < 25) { setTimeout(() => irPara(h, t + 1), 20); return; }
+  if (location.hash === h) render(); else location.hash = h;
+}
 document.addEventListener('click', async (e) => {
   if (e.target.closest('.tela') && e.target.closest('.tela') !== pilha[pilha.length - 1]) return;
   const fechar = e.target.closest('[data-fechar]'); if (fechar) { fecharCamada(); return; }

@@ -2454,7 +2454,7 @@ function abrirCamada(html, { tipo = 'folha', titulo, aoFechar, ajuda } = {}) {
   document.body.appendChild(el);
   pilha.push(el);
   // uma única entrada no histórico enquanto houver camadas: o "voltar" do celular fecha a de cima
-  if (!history.state || !history.state.camada) history.pushState({ camada: true }, '');
+  if (!history.state || !history.state.camada) marcarCamada();
   return el;
 }
 function fecharCamada(viaHistorico) {
@@ -2468,10 +2468,12 @@ function fecharCamada(viaHistorico) {
 let ignorarPop = 0;
 window.addEventListener('popstate', () => {
   if (ignorarPop) { ignorarPop--; return; }
-  if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length || A.ui.sel) history.pushState({ camada: true }, ''); return; } // o "voltar" fecha só o teclado
+  if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length || A.ui.sel) marcarCamada(); return; } // o "voltar" fecha só o teclado
   if (A.ui.sel && !pilha.length) { sairSel(true); return; } // sai da seleção de lançamentos
-  if (pilha.length) { fecharCamada(true); if (pilha.length || A.ui.sel) history.pushState({ camada: true }, ''); } else render();
+  if (pilha.length) { fecharCamada(true); if (pilha.length || A.ui.sel) marcarCamada(); } else render();
 });
+/** Entrada do histórico de uma janela: leva o número da tela embaixo dela, para o "voltar" nunca se perder. */
+function marcarCamada() { history.pushState({ camada: true, n: history.state?.n }, ''); }
 function fecharTudo() { while (pilha.length) fecharCamada(); }
 /** Janela que mostra números (fatura, dia): se redesenha a cada mudança nos dados, sem fechar nem perder a rolagem. */
 function abrirViva(html, op) {
@@ -3393,7 +3395,7 @@ async function categorizar(ids) {
 }
 
 // ------------------------------------------------------------------ seleção em lote
-function entrarSel(id) { document.querySelectorAll('.toast').forEach((t) => t.remove()); A.ui.sel = new Set(id ? [id] : []); if (!history.state?.camada) history.pushState({ camada: true }, ''); atualizarLanc(); }
+function entrarSel(id) { document.querySelectorAll('.toast').forEach((t) => t.remove()); A.ui.sel = new Set(id ? [id] : []); if (!history.state?.camada) marcarCamada(); atualizarLanc(); }
 function sairSel(viaHistorico) { if (!A.ui.sel) return; A.ui.sel = null; if (!viaHistorico && !pilha.length && history.state?.camada) { ignorarPop++; history.back(); } atualizarLanc(); }
 function barraSel() {
   const s = A.ui.sel; if (!s) return ''; const xs = A.E.lancamentos.filter((l) => s.has(l.id)); const b = (k, i, r, cls = '') => `<button data-lc="lote" data-v="${k}" class="${cls}"${xs.length ? '' : ' disabled'}>${ic(i)}<span>${r}</span></button>`;
@@ -3760,14 +3762,13 @@ const Volta = (() => {
   const marcar = () => { if (!history.state?.camada) history.replaceState({ n: atual }, ''); }; marcar();
   window.addEventListener('scroll', () => { if (location.hash === hash && !pilha.length) y = scrollY; }, { passive: true });
   // tocar na barra de baixo ou na lateral é começar de novo, não um desvio
-  document.addEventListener('click', (e) => { const a = e.target.closest?.('.barra a, .lateral nav a'); if (a) { raiz = true; setTimeout(() => { raiz = false; }, 120); if (a.getAttribute('href') === location.hash) { trilha = []; desenhar(); window.scrollTo(0, 0); } } }, true);
+  document.addEventListener('click', (e) => { const a = e.target.closest?.('.barra a, .lateral nav a'); if (!a) return; if (a.getAttribute('href') === (location.hash || '#saldos')) { e.preventDefault(); trilha = []; desenhar(); window.scrollTo(0, 0); } else { raiz = true; setTimeout(() => { raiz = false; }, 700); } }, true);
   function foto() { const ui = {}; for (const [k, v] of Object.entries(A.ui)) if (!FICA.includes(k)) ui[k] = v; return { hash, y, ui: JSON.parse(JSON.stringify(ui)) }; }
   /** Chamado a cada troca de tela. Devolve a altura da rolagem (0 em tela nova). */
   function trocou() {
     pos.set(atual, foto()); const n = history.state?.n; const volta = n !== undefined && n < atual; const antes = atual;
     if (n === undefined) { atual += 1; history.replaceState({ n: atual }, ''); for (const k of [...pos.keys()]) if (k >= atual) pos.delete(k); if (raiz) trilha = []; else trilha.push(antes); } else { atual = n; trilha = volta ? trilha.filter((k) => k < n) : [...trilha, antes]; }
     raiz = false; hash = location.hash; const p = n !== undefined && pos.get(atual); if (p) { for (const k of Object.keys(A.ui)) if (!FICA.includes(k) && !(k in p.ui)) delete A.ui[k]; Object.assign(A.ui, JSON.parse(JSON.stringify(p.ui))); }
-    if (alvo !== null) { const d = alvo - atual; alvo = null; if (volta && d < 0) history.go(d); }
     y = p ? p.y : 0; return y;
   }
   function desenhar() {
@@ -3777,8 +3778,13 @@ const Volta = (() => {
     const [nome] = lugar(pos.get(t[t.length - 1]).hash);
     el.innerHTML = `${t.length > 1 ? `<button type="button" class="vt-mais" aria-label="Ver o caminho feito">${ic('cima')}</button>` : ''}<button type="button" class="vt-ir" aria-label="Voltar para ${nome}">${ic('voltar')}<span>${nome}</span></button>`;
   }
-  /** Vai direto para uma parada. Espera a janela que estava aberta sair do histórico e, se parar no meio, completa. */
-  function ir(n, t = 0) { if (history.state?.camada && t < 12) { setTimeout(() => ir(n, t + 1), 30); return; } const d = n - atual; alvo = d ? n : null; if (d) history.go(d); }
+  /** Vai direto para uma parada. Confere aonde chegou: se sobrou alguma entrada no meio, continua até o número certo. */
+  function ir(n, t = 0) { if (history.state?.camada && t < 25) { setTimeout(() => ir(n, t + 1), 20); return; } const d = n - atual; alvo = d < 0 ? n : null; if (d) history.go(d); }
+  window.addEventListener('popstate', () => {
+    if (alvo === null) return; const st = history.state; if (!st || st.n === undefined) { alvo = null; return; }
+    if (st.n > alvo) { setTimeout(() => history.go(-1), 0); return; }
+    alvo = null; if (st.camada && !pilha.length && !A.ui.sel) { ignorarPop++; history.back(); } // parou na entrada de uma janela já fechada: desce para a tela
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('.volta button'); if (!b) return; e.stopPropagation(); const t = trilha.filter((n) => pos.has(n));
     if (b.classList.contains('vt-ir')) ir(t[t.length - 1]); else Leque.telas(b.parentElement, t.slice(-6).map((n) => [`~${n}`, ...lugar(pos.get(n).hash)]), 'Caminho');
@@ -3986,7 +3992,7 @@ const Leque = (() => {
     for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
     el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
     el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
-    if (!history.state?.camada) history.pushState({ camada: true }, ''); navigator.vibrate?.(8);
+    if (!history.state?.camada) marcarCamada(); navigator.vibrate?.(8);
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
   const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
@@ -4821,7 +4827,11 @@ async function importarCsv(file, pre = null) { // pre: { cartao, ref } quando ve
 }
 
 // ------------------------------------------------------------------ eventos
-function irPara(h) { if (location.hash === h) render(); else location.hash = h; }
+/** Troca de tela. Se uma janela acabou de fechar, espera ela sair do histórico: senão ficaria uma parada sobrando no caminho. */
+function irPara(h, t = 0) {
+  if (A.ui.sel) sairSel(); if (history.state?.camada && !pilha.length && t < 25) { setTimeout(() => irPara(h, t + 1), 20); return; }
+  if (location.hash === h) render(); else location.hash = h;
+}
 document.addEventListener('click', async (e) => {
   if (e.target.closest('.tela') && e.target.closest('.tela') !== pilha[pilha.length - 1]) return;
   const fechar = e.target.closest('[data-fechar]'); if (fechar) { fecharCamada(); return; }

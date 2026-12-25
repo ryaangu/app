@@ -36,7 +36,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - `saldoPorquinho` conta só o que está pago; atrasado e a pagar ficam fora do guardado, do economizado e do quanto o socorro pode tirar (`disponivelPorquinho`).
 - Valor na tela sempre por `brl`, `brlSinal` ou `curto`: são eles que escondem tudo com o olho (`Oculto.on`). Nunca escrever valor direto no HTML; só os campos de digitar mostram o número.
 - No celular, Saldos mostra de ontem a 7 dias à frente, com "ver o mês inteiro"; no PC, o mês todo.
-- Navegação do Finanças: cada tela no histórico tem um número (`history.state.n`) e `Volta` guarda rolagem e `A.ui` de cada uma. Ao usar `history.replaceState`, manter o `state`. A barra de baixo e a lateral começam um caminho novo.
+- Navegação do Finanças: cada tela no histórico tem um número (`history.state.n`) e `Volta` guarda rolagem e `A.ui` de cada uma. Ao usar `history.replaceState`, manter o `state`. Janela entra no histórico por `marcarCamada()` e troca de tela é sempre por `irPara()`, que espera a janela sair. A barra de baixo e a lateral começam um caminho novo.
 - Finanças no celular: o que se usa muito fica embaixo (mês à esquerda, voltar à direita, acima da barra). Saldos e Totais não têm cabeçalho no celular.
 - Uso principal da rotina é no celular (Android); PC também.
 

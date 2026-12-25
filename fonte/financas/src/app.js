@@ -333,7 +333,7 @@ function abrirCamada(html, { tipo = 'folha', titulo, aoFechar, ajuda } = {}) {
   document.body.appendChild(el);
   pilha.push(el);
   // uma única entrada no histórico enquanto houver camadas: o "voltar" do celular fecha a de cima
-  if (!history.state || !history.state.camada) history.pushState({ camada: true }, '');
+  if (!history.state || !history.state.camada) marcarCamada();
   return el;
 }
 function fecharCamada(viaHistorico) {
@@ -347,10 +347,12 @@ function fecharCamada(viaHistorico) {
 let ignorarPop = 0;
 window.addEventListener('popstate', () => {
   if (ignorarPop) { ignorarPop--; return; }
-  if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length || A.ui.sel) history.pushState({ camada: true }, ''); return; } // o "voltar" fecha só o teclado
+  if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length || A.ui.sel) marcarCamada(); return; } // o "voltar" fecha só o teclado
   if (A.ui.sel && !pilha.length) { sairSel(true); return; } // sai da seleção de lançamentos
-  if (pilha.length) { fecharCamada(true); if (pilha.length || A.ui.sel) history.pushState({ camada: true }, ''); } else render();
+  if (pilha.length) { fecharCamada(true); if (pilha.length || A.ui.sel) marcarCamada(); } else render();
 });
+/** Entrada do histórico de uma janela: leva o número da tela embaixo dela, para o "voltar" nunca se perder. */
+function marcarCamada() { history.pushState({ camada: true, n: history.state?.n }, ''); }
 function fecharTudo() { while (pilha.length) fecharCamada(); }
 /** Janela que mostra números (fatura, dia): se redesenha a cada mudança nos dados, sem fechar nem perder a rolagem. */
 function abrirViva(html, op) {
