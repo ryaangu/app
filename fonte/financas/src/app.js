@@ -39,7 +39,7 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   boia: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
   entrada: '<path d="M17 7L7 17M7 9v8h8"/>', saida: '<path d="M7 17L17 7M9 7h8v8"/>',
-  apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
+  cesta: '<path d="M4 9h16l-1.6 10H5.6zM8 9l3-5M16 9l-3-5M10 12.5v3M14 12.5v3"/>', apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
   voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', grade: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16"/>',
   saldos: '<path d="M4 6h16M4 12h16M4 18h16M9 6v12"/>', totais: '<path d="M5 6h6M8 3v6M14 5l5 5M19 5l-5 5M5 15h6M5 19h6M14 17h6"/>',
   lapis: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',

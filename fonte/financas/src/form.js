@@ -1072,6 +1072,7 @@ document.addEventListener('contextmenu', (e) => {
   // em campos de texto e com texto selecionado o menu do navegador continua (copiar, colar…)
   if (t.closest('input, textarea, [contenteditable="true"]') || String(window.getSelection() || '').trim()) return;
   e.preventDefault();
+  if (t.closest('.teclado, .leque, .lq-deck, .barra .mais')) return; // têm gesto próprio
   if (Date.now() - Gesto.menuEm < 800) return; // no celular o menu já abriu pelo toque longo
   if (Gesto.parar()) Gesto.menuEm = Date.now(); // toque longo do Android chegou antes do nosso: usa ele
   menuContexto(t, e.clientX, e.clientY);
@@ -1146,7 +1147,7 @@ const Gesto = { menuEm: 0, parar: () => false };
   const limpar = (el, animar) => { if (!el) return; el.classList.remove('arr', 'arr-d', 'arr-e', 'arr-pronto'); el.style.removeProperty('--dx'); el.style.removeProperty('--dxa'); if (animar) { el.classList.add('arr-volta'); setTimeout(() => el.classList.remove('arr-volta'), 220); } };
   document.addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { g = null; return; }
-    const t = e.target; if (t.closest('input, textarea, select, [contenteditable="true"], .pop')) { g = null; return; }
+    const t = e.target; if (t.closest('input, textarea, select, [contenteditable="true"], .pop, .teclado, .leque, .barra .mais')) { g = null; return; }
     const p = e.touches[0]; const lin = t.closest('[data-editar]');
     g = { x: p.clientX, y: p.clientY, t, lin: realDe(lin) ? lin : null, l: realDe(lin), dx: 0, modo: null };
     g.timer = setTimeout(() => { if (!g || g.modo) return; g.modo = 'menu'; Gesto.menuEm = Date.now(); navigator.vibrate?.(12); menuContexto(g.t, g.x, g.y); }, 480);

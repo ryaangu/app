@@ -1,0 +1,57 @@
+// =====================================================================================
+//  Leque do "+": lançar direto, sem passar pela janela completa.
+//  Celular: abre ao encostar no "+"; toque numa opção, ou arraste o dedo até ela e solte (um gesto só).
+//  PC: abre ao passar o mouse em "Adicionar"; o clique continua abrindo a janela completa.
+// =====================================================================================
+const Leque = (() => {
+  const TIPO = [['entrada', 'entrada', 'entrada'], ['saida', 'saída', 'saida'], ['diario', 'diário', 'cesta'], ['cartao', 'cartão', 'cartao'], ['economia', 'economia', 'porco']]; // tipo, rótulo, ícone
+  const FAZ = { simular: () => abrirSimular(), mais: () => abrirAdicionar() };
+  const azulejo = (cor, icone) => `<span class="lq-ic" style="--c:${cor}">${ic(icone)}</span>`;
+  const escolher = (k) => (FAZ[k] || (() => abrirForm({ tipo: k })))();
+
+  // ---------------------------------------------------------------- celular
+  let el = null; let gesto = null; let engole = 0;
+  function abrir(mais) {
+    const r = mais.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const rx = Math.min(142, innerWidth / 2 - 40); const ry = 152;
+    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px`;
+    el.innerHTML = TIPO.map(([k, n, i], j) => { const a = (162 - j * 36) * Math.PI / 180; return `<button type="button" class="lq" data-k="${k}" style="--x:${(rx * Math.cos(a)).toFixed(1)}px;--y:${(-ry * Math.sin(a) - 18).toFixed(1)}px;--g:${(j - 2) * 14}deg;--d:${j * 22}ms">${azulejo(TIPOS[k].cor, i)}<b>${n}</b></button>`; }).join('')
+      + `<div class="lq-pe" style="bottom:${(innerHeight - cy + ry + 78).toFixed(0)}px"><button type="button" data-k="simular">${ic('sacola')} posso comprar?</button><button type="button" data-k="mais">${ic('menu')} mais opções</button></div><button type="button" class="lq-x" data-k="x" aria-label="Fechar">${ic('mais')}</button>`;
+    el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
+    el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
+    if (!history.state?.camada) history.pushState({ camada: true }, ''); navigator.vibrate?.(8);
+  }
+  function sair(k) { if (!el) return; fecharCamada(); if (k) escolher(k); }
+  /** Opção embaixo do dedo, com folga de alguns milímetros. */
+  function sob(x, y) { let m = null; let d = 34; el.querySelectorAll('.lq, .lq-pe button').forEach((b) => { const r = b.getBoundingClientRect(); const v = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); if (v < d) { d = v; m = b; } }); return m; }
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || el || !e.isPrimary) return; const b = e.target.closest?.('.barra .mais'); if (!b) return;
+    abrir(b); gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, andou: false, alvo: null };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!gesto || e.pointerId !== gesto.id || !el) return; if (!gesto.andou && Math.hypot(e.clientX - gesto.x, e.clientY - gesto.y) < 22) return;
+    gesto.andou = true; const a = sob(e.clientX, e.clientY); if (a === gesto.alvo) return; gesto.alvo?.classList.remove('on'); a?.classList.add('on'); gesto.alvo = a; if (a) navigator.vibrate?.(6);
+  });
+  document.addEventListener('pointerup', (e) => { if (!gesto || e.pointerId !== gesto.id) return; const g = gesto; gesto = null; engole = Date.now() + 350; if (g.andou && el) sair(g.alvo?.dataset.k); }); // soltou sem andar: o leque fica aberto para tocar
+  document.addEventListener('pointercancel', () => { if (gesto) { gesto.alvo?.classList.remove('on'); gesto = null; } });
+  // o clique que vem depois de soltar o dedo não pode acionar o "+" nem o que apareceu embaixo
+  document.addEventListener('click', (e) => { if (Date.now() < engole) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // ---------------------------------------------------------------- PC
+  let deck = null; let tm = null; const BOTAO = '.lateral [data-a="adicionar"]';
+  function fechar() { clearTimeout(tm); if (!deck) return; const d = deck; deck = null; d.classList.remove('aberto'); setTimeout(() => d.remove(), 160); }
+  function abrirDeck() {
+    if (deck || pilha.length) return; const b = document.querySelector(BOTAO); if (!b) return; const r = b.getBoundingClientRect();
+    deck = document.createElement('div'); deck.className = 'lq-deck'; deck.style.cssText = `left:${r.left}px;top:${r.bottom + 6}px;width:${Math.max(r.width, 284)}px`;
+    const linha = (k, cor, i, n, s) => `<button type="button" data-k="${k}">${azulejo(cor, i)}<span><b>${n}</b><small>${s}</small></span></button>`;
+    deck.innerHTML = TIPO.map(([k, , i]) => linha(k, TIPOS[k].cor, i, TIPOS[k].nome, TIPOS[k].dica)).join('') + '<hr>' + linha('simular', 'var(--t-neutro)', 'sacola', 'posso comprar?', 'simula antes de gastar');
+    deck.addEventListener('click', (e) => { e.stopPropagation(); const k = e.target.closest('[data-k]')?.dataset.k; if (k) { fechar(); escolher(k); } });
+    document.body.appendChild(deck); deck.offsetWidth; deck.classList.add('aberto');
+  }
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType !== 'mouse') return; const dentro = e.target.closest?.(`${BOTAO}, .lq-deck`); clearTimeout(tm);
+    if (dentro) { if (!deck) tm = setTimeout(abrirDeck, 130); } else if (deck) tm = setTimeout(fechar, 220);
+  });
+  document.addEventListener('pointerdown', (e) => { clearTimeout(tm); if (deck && !deck.contains(e.target)) fechar(); }, true);
+  document.addEventListener('keydown', () => { clearTimeout(tm); fechar(); }, true); window.addEventListener('blur', fechar);
+  return { aberto: () => !!el || !!deck };
+})();
