@@ -424,7 +424,7 @@ function saldoDiario(C, ini, fim, idsContas) {
   const info = Object.fromEntries(C.E.contas.map((c) => [c.id, c]));
   // saldo no fim do dia anterior a ini
   let s = 0;
-  for (const id of sel) s += C.saldoAlvo('c:' + id, addDias(ini, -1), false);
+  for (const id of sel) if (!(info[id]?.data_inicial >= ini)) s += C.saldoAlvo('c:' + id, addDias(ini, -1), false); // conta aberta dentro do período: o saldo inicial entra no dia dela, abaixo
   const porDia = new Map();
   for (const x of C.movs) {
     if (!alvos.has(x.alvo) || x.data < ini || x.data > fim) continue;

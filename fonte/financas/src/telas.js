@@ -28,13 +28,13 @@ function render() {
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
     <button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
     <nav>${L.map((x) => x ? `<a href="#${x[0]}" class="${x[0] === pai ? 'ativo' : ''}">${ic(x[1])}<span>${x[2]}</span></a>` : '<hr>').join('')}</nav>`;
-  desenharSinc(); atualizarVivas(); ajustarCartoes(); Volta.desenhar();
+  desenharSinc(); atualizarVivas(); ajustarCartoes(); Volta.desenhar(); Mes.desenhar();
   if (r === 'sync' || r === 'dados') preencherSync();
   const dh = document.querySelector('.dia.hoje');
   if (r === 'saldos' && dh && A.ui.rolarHoje) { A.ui.rolarHoje = false; if (pc() || A.ui.mesTodo === A.ui.mes) dh.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); }
 }
 const topoVoltar = (titulo, extra = '') => `<header class="topo"><button class="ib" data-voltar aria-label="Voltar">${ic('voltar')}</button><h1>${titulo}</h1>${extra}</header><div id="sinc" class="sinc"></div>`;
-const navMes = (chave, ym) => `<div class="meio"><button class="ib" data-mes="${chave}" data-d="-1" aria-label="Mês anterior">${ic('esq')}</button><b>${mesCurto(ym)}</b><button class="ib" data-mes="${chave}" data-d="1" aria-label="Próximo mês">${ic('dir')}</button></div>`;
+const navMes = (chave, ym) => `<div class="meio"><button class="ib" data-mes="${chave}" data-d="-1" aria-label="Mês anterior">${ic('esq')}</button><button class="lc-mes" data-mn="0">${mesCurto(ym)}${ic('baixo', 'mini')}</button><button class="ib" data-mes="${chave}" data-d="1" aria-label="Próximo mês">${ic('dir')}</button></div>`;
 
 // ------------------------------------------------------------------ saldos (início)
 const COLS = { todos: 'movimento do dia', entrada: 'entradas', saida: 'saídas', diario: 'diários', economia: 'economias', cartao: 'cartão', fatura: 'faturas' };
@@ -97,8 +97,8 @@ function telaSaldos() {
   const lista = `${largo ? `<div class="dias-cab pcx"><span>dia</span>${COLS_PC.map((t) => `<span class="ct">${dotTipo(t)}<span class="ctx">${{ entrada: "entradas", saida: "saídas", diario: "diários", economia: "economias", cartao: "cartão", fatura: "faturas" }[t]}</span></span>`).join('')}<span>saldos</span></div>` : `<div class="dias-cab"><span>dia</span><button class="sel-tipo" data-a="col-tipo">${col !== 'todos' ? dotTipo(col) : ''}${COLS[col]} ${ic('baixo', 'mini')}</button><span class="x">entradas</span><span class="x">saídas</span><span>saldos</span></div>`}
     <div class="dias">${linhas.slice(de, ate).join('')}${ate - de < dias.length ? `<button class="item lc-mais" data-a="mes-todo">ver ${MESES_LONGOS[+ym.slice(5) - 1]} inteiro</button>` : ''}</div>`;
   const grafico = `<div class="sec">saldo previsto · próximos 3 meses</div>${graficoPrevisto('saldos', proj, { sel })}`;
-  return `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
-      ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>
+  return `${pc() ? `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
+      ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>` : ''}
     <div id="sinc" class="sinc"></div>
     ${pc() ? `<div class="duas"><aside class="lado">${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${avisos}${grafico}${blocoGastos(ym, sel)}</aside><section class="principal">${lista}</section></div>`
     : `${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${urgente ? avisos : ''}${lista}${urgente ? '' : avisos}${blocoGastos(ym, sel)}${grafico}`}`;
@@ -146,8 +146,7 @@ function telaHorizonte() {
     return h + '</div>';
   };
   const menor = serie.reduce((m, d) => (!m || d.saldo < m.saldo ? d : m), null);
-  return `<header class="topo"><button class="ib" data-voltar aria-label="Voltar">${ic('voltar')}</button><h1>horizonte de saldos</h1>
-      <button class="ib" data-hz="-1" aria-label="Meses anteriores">${ic('esq')}</button><button class="ib" data-hz="1" aria-label="Próximos meses">${ic('dir')}</button></header>
+  return `<header class="topo"><button class="ib" data-voltar aria-label="Voltar">${ic('voltar')}</button><h1>horizonte</h1>${pc() ? `<button class="ib" data-hz="-1" aria-label="Meses anteriores">${ic('esq')}</button><button class="ib" data-hz="1" aria-label="Próximos meses">${ic('dir')}</button>` : ''}</header>
     <div id="sinc" class="sinc"></div>
     <p class="txt" style="padding-top:10px">Saldo previsto no fim de cada dia, somando suas contas. Menor saldo do período: <b class="${menor && menor.saldo < 0 ? 'neg' : ''}">${menor ? brl(menor.saldo) : '—'}</b>${menor ? ` em ${ddmm(menor.data)}` : ''}.</p>
     ${graficoPrevisto('horizonte', serie, { sel: contasSel() })}
@@ -163,7 +162,7 @@ function telaTotais() {
   const orc = A.E.orcamento.filter((o) => o.mes === ym);
   const gastoCat = Object.fromEntries(cats.map((c) => [c.categoria, c.valor]));
   const mov = [['entrada', t.entradas], ['saida', t.saidas], ['diario', t.diarios], ['economia', t.economias], ['cartao', t.cartao]];
-  return `<header class="topo"><button class="ib" data-a="tot-hoje" aria-label="Mês atual"><span class="cal-ic">${+A.hoje.slice(8)}</span></button>${navMes('totMes', ym)}<a class="ib" href="#dfc" aria-label="Mês a mês">${ic('grade')}</a></header>
+  return `${pc() ? `<header class="topo"><button class="ib" data-a="tot-hoje" aria-label="Mês atual"><span class="cal-ic">${+A.hoje.slice(8)}</span></button>${navMes('totMes', ym)}<a class="ib" href="#dfc" aria-label="Mês a mês">${ic('grade')}</a></header>` : ''}
     <div id="sinc" class="sinc"></div>
     <div class="duas"><section class="principal">
     ${mapaGastos(ym)}
@@ -202,7 +201,7 @@ function telaDfc() {
   const cats = new Map();
   meses.forEach((m, i) => { for (const c of porCategoria(C, m)) { if (!cats.has(c.categoria)) cats.set(c.categoria, new Array(meses.length).fill(0)); cats.get(c.categoria)[i] = c.valor; } });
   const catsOrd = [...cats.entries()].sort((a, b) => b[1].reduce((x, y) => x + y, 0) - a[1].reduce((x, y) => x + y, 0));
-  return `${topoVoltar('mês a mês', navMes('totMes', fim))}
+  return `${topoVoltar('mês a mês', pc() ? navMes('totMes', fim) : '')}
     <p class="txt" style="padding-top:10px">Os ${meses.length} meses até ${mesCurto(fim)}, pelo dia de cada lançamento (cartão pela data da compra). Valores resumidos (mil = milhares de reais).</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th></th>${meses.map((m) => `<th class="n">${mesCurto(m)}</th>`).join('')}</tr></thead><tbody>
       ${lin('Entradas', 'entradas')}${lin('Saídas', 'saidas')}${lin('Diários', 'diarios')}${lin('Cartão', 'cartao')}${lin('Economias (líquido)', 'economias')}${lin('Previsão de diários', 'previsao')}${lin('Performance', 'performance', 'tot')}
@@ -274,7 +273,7 @@ function telaOrcamento() {
   const orc = Object.fromEntries(A.E.orcamento.filter((o) => o.mes === ym).map((o) => [o.categoria, o]));
   const cats = [...new Set([...Object.keys(orc), ...Object.keys(gastos), ...categoriasDe(A.E, 'saida').slice(0, 14)])];
   const tot = Object.values(orc).reduce((a, o) => a + o.valor, 0); const totG = cats.filter((c) => orc[c]).reduce((a, c) => a + (gastos[c] || 0), 0);
-  return `${topoVoltar('orçamento', navMes('orcMes', ym))}
+  return `${topoVoltar('orçamento', pc() ? navMes('orcMes', ym) : '')}
     <div class="resumo"><div class="kpi"><small>orçado</small><b>${brl(tot)}</b><span>${Object.keys(orc).length} categoria(s)</span></div><div class="kpi"><small>gasto nessas categorias</small><b class="${totG > tot && tot ? 'neg' : ''}">${brl(totG)}</b><span>${tot ? Math.round((totG / tot) * 100) + '% do orçado' : ''}</span></div></div>
     <p class="txt">Digite o limite de cada categoria (saídas + diários + cartão). Vazio = sem limite.</p>
     <form data-form="orcamento" class="barras">${cats.map((c) => { const g = gastos[c] || 0; const o = orc[c]; return `<div class="barra-h"><span>${esc(c)} <small class="mut">gasto ${brl(g)}</small></span>

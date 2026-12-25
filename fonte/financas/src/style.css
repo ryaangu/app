@@ -734,3 +734,14 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 @media (min-width: 1000px) { .volta { bottom: 22px; right: 24px; } .tem-volta .toast:not(.centro) { bottom: 24px; } .pv { margin-left: 24px; margin-right: 24px; } .duas .pv { margin-left: 0; margin-right: 0; } }
 @media (prefers-reduced-motion: reduce) { .volta { animation: none; } }
 .toast { width: max-content; max-width: calc(100vw - 32px); }
+
+/* mês ao alcance do polegar (mes.js) */
+.mesn { position: fixed; z-index: 29; left: 12px; bottom: calc(var(--barra) + 14px + env(safe-area-inset-bottom)); display: flex; align-items: center; border: 1px solid var(--borda2); border-radius: 15px; background: var(--sup); box-shadow: var(--sombra-forte); overflow: hidden; }
+.mesn button { display: grid; place-items: center; height: 48px; width: 44px; border: 0; background: none; color: var(--txt); } .mesn .ic { width: 20px; height: 20px; color: var(--pri); } .mesn .mn-n { width: auto; min-width: 66px; padding: 0 4px; font-size: 15px; font-weight: 650; white-space: nowrap; } .mesn .fora { color: var(--pri); } .mesn button:active { background: var(--sup2); }
+.tem-mes .app { padding-bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } .tem-mes .toast:not(.centro) { bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } .tem-mes .volta { max-width: calc(100vw - 196px); } .volta .vt-ir { min-width: 0; } .volta .vt-ir span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vt-mais { flex: none; }
+body:has(.lc-barra) .mesn, body:has(input:focus) .mesn, body:has(input:focus) .volta { display: none; } .sem-topo .dias-cab { top: 0; }
+.mq-t { padding: 12px 16px 4px !important; } .mq-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px 8px; } .mq-ano { grid-column: 1 / -1; padding: 8px 2px 0; font-size: 12.5px; font-weight: 650; color: var(--mut); }
+.mq { position: relative; min-width: 0; min-height: 66px; padding: 10px 11px; border: 2px solid transparent; border-radius: 14px; background: color-mix(in srgb, var(--t-economia) 14%, var(--sup)); color: var(--txt); text-align: left; } .mq b { display: block; font-size: 14px; font-weight: 650; } .mq span { font-size: 13px; color: var(--txt2); white-space: nowrap; } .mq.mal { background: color-mix(in srgb, var(--neg) 15%, var(--sup)); } .mq.on { border-color: var(--pri); } .mq small { position: absolute; right: 9px; top: -7px; padding: 1px 7px; border-radius: 99px; background: var(--pri); color: var(--pri-txt); font-size: 11px; font-weight: 650; }
+.mq-pe { display: grid; gap: 8px; padding: 6px 16px 8px; } .mq-pe .btn { min-height: 46px; }
+.topo .lc-mes { cursor: pointer; }
+body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }

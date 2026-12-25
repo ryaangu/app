@@ -46,7 +46,7 @@ const saldoDe = (L) => arred(L.reduce((a, l) => a + (TIPOS[l.tipo]?.sinal || 0) 
 function telaLancamentos() {
   const f = filtroLanc();
   return `<header class="topo"><button class="ib" data-voltar aria-label="Voltar">${ic('voltar')}</button>
-      <div class="meio"><button class="ib" data-lc="mes" data-d="-1" aria-label="Mês anterior">${ic('esq')}</button><button class="lc-mes" data-lc="meses" id="lc-mes">${rotMes(f)}</button><button class="ib" data-lc="mes" data-d="1" aria-label="Próximo mês">${ic('dir')}</button></div>
+      ${pc() ? `<div class="meio"><button class="ib" data-lc="mes" data-d="-1" aria-label="Mês anterior">${ic('esq')}</button><button class="lc-mes" data-mn="0" id="lc-mes">${rotMes(f)}</button><button class="ib" data-lc="mes" data-d="1" aria-label="Próximo mês">${ic('dir')}</button></div>` : '<h1>lançamentos</h1>'}
       <a class="ib" href="#repeticoes" aria-label="Repetições">${ic('repete')}</a></header>
     <div class="lc-topo"><label class="lc-busca">${ic('busca')}<input data-lbusca enterkeyhint="search" placeholder="nome, categoria, #tag ou valor" aria-label="Buscar lançamentos" value="${esc(f.busca)}"><button class="lc-x" data-lc="limpar-busca" aria-label="Limpar busca"${f.busca ? '' : ' hidden'}>${ic('fechar')}</button></label></div>
     <div id="lc-corpo">${corpoLanc()}</div>${barraSel()}`;
@@ -55,7 +55,7 @@ const rotMes = (f) => `${f.mes ? mesCurto(f.mes) : 'todos os meses'}${ic('baixo'
 function atualizarLanc() {
   const c = document.getElementById('lc-corpo'); if (!c) return; const x = c.querySelector('.lc-chips')?.scrollLeft || 0;
   const f = filtroLanc(); c.innerHTML = corpoLanc(); const n = c.querySelector('.lc-chips'); if (n) n.scrollLeft = x;
-  document.getElementById('lc-mes').innerHTML = rotMes(f); document.querySelector('.lc-x').hidden = !f.busca;
+  const lm = document.getElementById('lc-mes'); if (lm) lm.innerHTML = rotMes(f); Mes.desenhar(); document.querySelector('.lc-x').hidden = !f.busca;
   document.querySelector('.lc-barra')?.remove(); document.getElementById('raiz').insertAdjacentHTML('beforeend', barraSel());
 }
 function corpoLanc() {
@@ -126,11 +126,6 @@ function abrirOrdem(b) {
   el.classList.add('lc-pop'); { const r = b.getBoundingClientRect(); el.style.top = `${Math.max(8, Math.min(r.bottom + 6, innerHeight - el.offsetHeight - 8))}px`; }
   el.addEventListener('click', (e) => { const x = e.target.closest('[data-k]'); if (!x) return; LcVista[x.dataset.k] = x.dataset.v; guardarVista(); fecharPop(); atualizarLanc(); });
 }
-async function escolherMes() {
-  const f = filtroLanc(); const ms = [...new Set([...A.C.todos.map((l) => ymDe(l.data)), ymDe(A.hoje)])].sort().reverse(); const fut = ms.filter((m) => m > ymDe(A.hoje)).slice(-3); const pas = ms.filter((m) => m <= ymDe(A.hoje));
-  const v = await escolher('mês', [{ valor: '*', rotulo: 'todos os meses' }, ...pas.map((m) => ({ valor: m, rotulo: mesNome(m), dica: m === ymDe(A.hoje) ? 'mês atual' : '' })), ...fut.reverse().map((m) => ({ valor: m, rotulo: mesNome(m), dica: 'previsto' }))], f.mes || '*');
-  if (v) { f.mes = v === '*' ? '' : v; f.antes = undefined; f.limite = 0; atualizarLanc(); }
-}
 /** Buscar ou ver atrasados vale para todos os meses; ao sair, volta para o mês em que estava. */
 function soltarMes(f, solto) { if (solto) { if (f.mes) { f.antes = f.mes; f.mes = ''; } } else if (f.antes !== undefined && !f.busca && f.sit !== 'atrasados') { f.mes = f.antes; f.antes = undefined; } }
 
@@ -176,7 +171,6 @@ document.addEventListener('click', (e) => {
   const pronto = () => { atualizarLanc(); atualizarVivas(); };
   switch (lc) {
     case 'mes': f.mes = f.mes ? somaMes(f.mes, +b.dataset.d) : ymDe(A.hoje); f.antes = undefined; f.limite = 0; pronto(); break;
-    case 'meses': escolherMes(); break;
     case 'tipo': troca('tipos'); pronto(); break;
     case 'cats': case 'onde': case 'tags': troca(lc); pronto(); break;
     case 'sit': f.sit = f.sit === v ? '' : v; soltarMes(f, f.sit === 'atrasados'); f.limite = 0; pronto(); break;
