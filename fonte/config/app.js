@@ -32,7 +32,7 @@ const AC = {
   entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, pasta: () => escolherPasta({ pronto: () => { render(); Ajustes.sincronizar(true); } }), fechar: () => fecharCamada(),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) AC[b.dataset.a]?.(b.dataset); });
-document.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!e.target.closest('.veu, .toast')) menuHub(MODULOS.filter((m) => m.i !== 'config').map((m) => [`Abrir ${m.n}`, IC.dir, () => location.assign('../' + m.c)]), e.clientX, e.clientY); });
+document.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!e.target.closest('.veu, .toast')) menuHub(MODULOS.filter((m) => m.i !== 'config').map((m) => [`Abrir ${m.n}`, IC.dir, () => irModulo('../' + m.c)]), e.clientX, e.clientY); });
 window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } });
 window.addEventListener('hub:ajustes', render);
 (async () => {
