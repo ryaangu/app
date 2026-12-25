@@ -41,3 +41,5 @@
 * { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
 @media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 ::-webkit-calendar-picker-indicator { display: none !important; }
+/* como app: sem zoom e sem a página andar para o lado (as listas que rolam de lado continuam) */
+html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } body { overflow-x: clip; }

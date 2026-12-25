@@ -37,6 +37,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Uso principal da rotina é no celular (Android); PC também.
 
 ## Preferências de interface
+- Sem zoom e sem a página andar para o lado no celular (`hub.css` e `viewport`): toda tela cabe na largura; só listas próprias rolam de lado.
 - Nada nativo do navegador (popups, menus, seletores, calendário, dicas): tudo no estilo do app.
 - Ícones de traço, sem emojis. Cores suaves. Texto alinhado à esquerda.
 - Gráficos sem grades nem eixos, com rótulos de dados.

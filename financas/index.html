@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1C1D1B" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -343,7 +343,7 @@ body { font: 14.5px/1.45 var(--fonte); -webkit-font-smoothing: antialiased; }
 .barra a.ativo { color: var(--pri); } .barra a.ativo::before { background: var(--pri); }
 .barra .mais { width: 52px; height: 52px; border-radius: 15px; background: var(--pri); color: var(--pri-txt); box-shadow: 0 6px 18px color-mix(in srgb, var(--pri) 40%, transparent); margin-top: -14px; }
 /* folhas e formulário */
-.veu { background: rgba(14, 19, 26, .45); }
+.veu { background: rgba(14, 19, 26, .45); touch-action: none; }
 .folha { border-radius: 16px 16px 0 0; box-shadow: var(--sombra-forte); }
 .folha .fcab h2, .tela h2 { font-family: var(--fonte-disp); font-size: 19px; }
 .tela { background: var(--bg); }
@@ -712,7 +712,9 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 
 /* menu da barra em deck (leque.js) */
 .barra [data-menu] { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.lq-telas { position: absolute; display: grid; gap: 6px; justify-items: stretch; width: min(272px, calc(100vw - 20px)); max-height: calc(100dvh - 96px); overflow: auto; scrollbar-width: none; }
+.lq-telas { position: absolute; display: grid; gap: 6px; justify-items: stretch; width: min(272px, calc(100vw - 20px)); touch-action: none; }
+.leque * { touch-action: none; } /* o dedo escolhe a opção, nunca rola a tela de trás */
+@media (max-height: 640px) { .lq-telas { grid-template-columns: 1fr 1fr; width: min(520px, calc(100vw - 20px)); } .leque .lq-op { min-height: 46px; } }
 .leque .lq-op { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 14px 6px 7px; border: 1px solid var(--linha); border-radius: 14px; background: var(--sup); box-shadow: var(--sombra); text-align: left; transform-origin: 100% 100%; animation: lq-sobe .3s cubic-bezier(.2, 1.05, .35, 1) var(--d) backwards; transition: background .12s, transform .12s; }
 .lq-op b { font-size: 15px; font-weight: 600; } .lq-op.atual { border-color: color-mix(in srgb, var(--c) 60%, var(--linha)); } .leque .lq-op.on, .leque .lq-op:active { background: color-mix(in srgb, var(--c) 26%, var(--sup)); transform: translateX(-6px); }
 @keyframes lq-sobe { from { opacity: 0; transform: translateY(var(--y)) rotate(var(--g)); } }
@@ -764,6 +766,8 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 @media (min-width: 1000px) { .ct-deck, .lt { padding-left: 24px; padding-right: 24px; } .ct-det { margin-left: 24px; margin-right: 24px; } #raiz > .fq { padding-left: 24px; padding-right: 24px; } .duas .fq { padding-left: 0; padding-right: 0; } }
 .ct-det .cc-lim .trilho { flex: none; } .lt-m b.prev { color: #6F8BC6; font-style: italic; }
 @media (min-width: 1000px) { #raiz > .faixa-fat { padding-left: 24px; padding-right: 24px; } }
+.fq-n { flex: 1; } .fq-n small, .fq-p, .ct-c small { overflow: hidden; text-overflow: ellipsis; } .fq-p { white-space: nowrap; }
+.fq { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } .fq-q { padding-left: 11px; padding-right: 10px; } .fq-t { gap: 8px; }
 
 </style>
 <style>
@@ -810,6 +814,8 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 * { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
 @media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 ::-webkit-calendar-picker-indicator { display: none !important; }
+/* como app: sem zoom e sem a página andar para o lado (as listas que rolam de lado continuam) */
+html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } body { overflow-x: clip; }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -3571,7 +3577,7 @@ const diaMes = (iso) => `${+iso.slice(8)} ${MESES[+iso.slice(5, 7) - 1]}`;
 const SIT_FAT = { aberta: ['', 'aberta'], fechada: ['av', 'fechada'], vencida: ['neg', 'vencida'], paga: ['pos', 'paga'] };
 function quandoVence(f) {
   if (f.situacao === 'paga') return 'paga'; const d = diasAte(f.vencimento);
-  return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d === -1 ? 'venceu ontem' : d < 0 ? `venceu há ${-d} dias` : d <= 45 ? `vence em ${d} dias` : `vence em ${ddmmaa(f.vencimento)}`;
+  return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d === -1 ? 'venceu ontem' : d < 0 ? `venceu há ${-d} dias` : d <= 45 ? `em ${d} dias` : `em ${Math.round(d / 30.4)} meses`;
 }
 const precisaPagar = (f) => ['fechada', 'vencida'].includes(f.situacao) && f.devedor > 0.004;
 
@@ -3579,11 +3585,11 @@ const precisaPagar = (f) => ['fechada', 'vencida'].includes(f.situacao) && f.dev
 function quadrosFaturas(fs) {
   return `<div class="fq">${[...fs].sort((a, b) => a.vencimento.localeCompare(b.vencimento) || b.total - a.total).map((f) => { const [cls, rot] = SIT_FAT[f.situacao]; const chave = `${esc(f.cartao_id)}|${f.ref}`; const pct = f.total > 0 ? Math.min(100, (f.pago / f.total) * 100) : 0;
     return `<div class="fq-q${f.situacao === 'paga' ? ' paga' : ''}" role="button" tabindex="0" style="--c:${corDoCartao(f.cartao_id)}" data-ver-fatura="${chave}" aria-label="Fatura ${esc(nomeCartao(f.cartao_id))}, ${brl(f.total)}, ${rot}"><span class="fq-t"><span class="fq-dia"><b>${+f.vencimento.slice(8)}</b><small>${MESES[+f.vencimento.slice(5, 7) - 1]}</small></span><span class="fq-n"><b>${esc(nomeCurtoCartao(f.cartao_id))}</b><small class="${cls}">${f.situacao === 'paga' ? `${ic('ok')} paga` : quandoVence(f)}</small></span></span>
-      <strong>${brl(f.total)}</strong>${f.previsto > 0.004 ? `<small class="fq-p">${brl(f.previsto)} ainda previsto</small>` : ''}${pct > 0 && pct < 100 ? `<small class="fq-p">pago ${brl(f.pago)}, falta ${brl(f.devedor)}</small>` : ''}${precisaPagar(f) ? `<span class="btn mini fq-b" role="button" tabindex="0" data-pagar-fatura="${chave}">pagar</span>` : ''}${pct > 0 && pct < 100 ? `<i class="fq-l"><i style="width:${pct}%"></i></i>` : ''}</div>`; }).join('')}</div>`;
+      <strong>${brl(f.total)}</strong>${f.previsto > 0.004 ? `<small class="fq-p">${brl(f.previsto)} previsto</small>` : ''}${pct > 0 && pct < 100 ? `<small class="fq-p">pago ${brl(f.pago)}, falta ${brl(f.devedor)}</small>` : ''}${precisaPagar(f) ? `<span class="btn mini fq-b" role="button" tabindex="0" data-pagar-fatura="${chave}">pagar</span>` : ''}${pct > 0 && pct < 100 ? `<i class="fq-l"><i style="width:${pct}%"></i></i>` : ''}</div>`; }).join('')}</div>`;
 }
 function blocoFaturas(ym) {
   const fs = A.C.faturas.filter((f) => f.ref === ym && f.total > 0.004); if (!fs.length) return ''; const tot = arred(fs.reduce((a, f) => a + f.total, 0)); const falta = arred(fs.reduce((a, f) => a + Math.max(0, f.devedor), 0));
-  return `<div class="sec">faturas de ${mesNome(ym)}</div><div class="gt"><b>${brl(tot)}</b><span class="ritmo ${falta > 0.004 ? '' : 'menos'}">${falta > 0.004 ? (falta < tot - 0.004 ? `falta pagar ${brl(falta)}` : 'nada pago ainda') : 'tudo pago'}</span></div>${quadrosFaturas(fs)}`;
+  return `<div class="sec">faturas de ${mesNome(ym)}</div><div class="gt"><b>${brl(tot)}</b><span class="ritmo ${falta > 0.004 ? '' : 'menos'}">${falta > 0.004 ? (falta < tot - 0.004 ? `falta pagar ${brl(falta)}` : fs.every((f) => f.situacao === 'aberta') ? `${brl(fs.reduce((a, f) => a + f.real, 0))} já lançado` : 'nada pago ainda') : 'tudo pago'}</span></div>${quadrosFaturas(fs)}`;
 }
 
 // ------------------------------------------------------------------ linha do tempo
@@ -3811,6 +3817,7 @@ const Leque = (() => {
     armar();
   }
   function armar() {
+    for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
     el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
     el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
     if (!history.state?.camada) history.pushState({ camada: true }, ''); navigator.vibrate?.(8);

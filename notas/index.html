@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161D26" media="(prefers-color-scheme: dark)">
 <title>Notas</title>
@@ -128,7 +128,7 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 .link { border: 0; background: none; min-height: 44px; padding: 0 4px; font-weight: 600; color: var(--pri); display: inline-flex; align-items: center; gap: 6px; } .link.neg { color: var(--neg); } .link .ic { width: 17px; height: 17px; }
 .vazio { padding: 36px 20px; display: flex; flex-wrap: wrap; gap: 8px; } .vazio p { width: 100%; margin: 0 0 6px; color: var(--txt2); } .txt { margin: 0; padding: 14px 16px; color: var(--txt2); }
 /* janelas */
-.veu { position: fixed; inset: 0; background: rgba(14,19,26,.45); display: flex; align-items: flex-end; justify-content: center; animation: some .15s; } @keyframes some { from { opacity: 0; } }
+.veu { position: fixed; inset: 0; touch-action: none; background: rgba(14,19,26,.45); display: flex; align-items: flex-end; justify-content: center; animation: some .15s; } @keyframes some { from { opacity: 0; } }
 .folha { background: var(--sup); width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; border-radius: 16px 16px 0 0; box-shadow: var(--sombra-forte); overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
 .fcab { position: sticky; top: 0; z-index: 2; background: var(--sup); display: flex; align-items: center; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--linha); } .fcab h2 { flex: 1; margin: 0; font: 650 19px var(--fonte-disp); overflow-wrap: anywhere; }
 .fcorpo { padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 14px; } .fcorpo > .txt { padding: 0; font-size: 15px; color: var(--txt); }
@@ -193,6 +193,8 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 * { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
 @media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 ::-webkit-calendar-picker-indicator { display: none !important; }
+/* como app: sem zoom e sem a página andar para o lado (as listas que rolam de lado continuam) */
+html { touch-action: pan-x pan-y; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } body { overflow-x: clip; }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }

@@ -10,7 +10,7 @@ const diaMes = (iso) => `${+iso.slice(8)} ${MESES[+iso.slice(5, 7) - 1]}`;
 const SIT_FAT = { aberta: ['', 'aberta'], fechada: ['av', 'fechada'], vencida: ['neg', 'vencida'], paga: ['pos', 'paga'] };
 function quandoVence(f) {
   if (f.situacao === 'paga') return 'paga'; const d = diasAte(f.vencimento);
-  return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d === -1 ? 'venceu ontem' : d < 0 ? `venceu há ${-d} dias` : d <= 45 ? `vence em ${d} dias` : `vence em ${ddmmaa(f.vencimento)}`;
+  return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d === -1 ? 'venceu ontem' : d < 0 ? `venceu há ${-d} dias` : d <= 45 ? `em ${d} dias` : `em ${Math.round(d / 30.4)} meses`;
 }
 const precisaPagar = (f) => ['fechada', 'vencida'].includes(f.situacao) && f.devedor > 0.004;
 
@@ -18,11 +18,11 @@ const precisaPagar = (f) => ['fechada', 'vencida'].includes(f.situacao) && f.dev
 function quadrosFaturas(fs) {
   return `<div class="fq">${[...fs].sort((a, b) => a.vencimento.localeCompare(b.vencimento) || b.total - a.total).map((f) => { const [cls, rot] = SIT_FAT[f.situacao]; const chave = `${esc(f.cartao_id)}|${f.ref}`; const pct = f.total > 0 ? Math.min(100, (f.pago / f.total) * 100) : 0;
     return `<div class="fq-q${f.situacao === 'paga' ? ' paga' : ''}" role="button" tabindex="0" style="--c:${corDoCartao(f.cartao_id)}" data-ver-fatura="${chave}" aria-label="Fatura ${esc(nomeCartao(f.cartao_id))}, ${brl(f.total)}, ${rot}"><span class="fq-t"><span class="fq-dia"><b>${+f.vencimento.slice(8)}</b><small>${MESES[+f.vencimento.slice(5, 7) - 1]}</small></span><span class="fq-n"><b>${esc(nomeCurtoCartao(f.cartao_id))}</b><small class="${cls}">${f.situacao === 'paga' ? `${ic('ok')} paga` : quandoVence(f)}</small></span></span>
-      <strong>${brl(f.total)}</strong>${f.previsto > 0.004 ? `<small class="fq-p">${brl(f.previsto)} ainda previsto</small>` : ''}${pct > 0 && pct < 100 ? `<small class="fq-p">pago ${brl(f.pago)}, falta ${brl(f.devedor)}</small>` : ''}${precisaPagar(f) ? `<span class="btn mini fq-b" role="button" tabindex="0" data-pagar-fatura="${chave}">pagar</span>` : ''}${pct > 0 && pct < 100 ? `<i class="fq-l"><i style="width:${pct}%"></i></i>` : ''}</div>`; }).join('')}</div>`;
+      <strong>${brl(f.total)}</strong>${f.previsto > 0.004 ? `<small class="fq-p">${brl(f.previsto)} previsto</small>` : ''}${pct > 0 && pct < 100 ? `<small class="fq-p">pago ${brl(f.pago)}, falta ${brl(f.devedor)}</small>` : ''}${precisaPagar(f) ? `<span class="btn mini fq-b" role="button" tabindex="0" data-pagar-fatura="${chave}">pagar</span>` : ''}${pct > 0 && pct < 100 ? `<i class="fq-l"><i style="width:${pct}%"></i></i>` : ''}</div>`; }).join('')}</div>`;
 }
 function blocoFaturas(ym) {
   const fs = A.C.faturas.filter((f) => f.ref === ym && f.total > 0.004); if (!fs.length) return ''; const tot = arred(fs.reduce((a, f) => a + f.total, 0)); const falta = arred(fs.reduce((a, f) => a + Math.max(0, f.devedor), 0));
-  return `<div class="sec">faturas de ${mesNome(ym)}</div><div class="gt"><b>${brl(tot)}</b><span class="ritmo ${falta > 0.004 ? '' : 'menos'}">${falta > 0.004 ? (falta < tot - 0.004 ? `falta pagar ${brl(falta)}` : 'nada pago ainda') : 'tudo pago'}</span></div>${quadrosFaturas(fs)}`;
+  return `<div class="sec">faturas de ${mesNome(ym)}</div><div class="gt"><b>${brl(tot)}</b><span class="ritmo ${falta > 0.004 ? '' : 'menos'}">${falta > 0.004 ? (falta < tot - 0.004 ? `falta pagar ${brl(falta)}` : fs.every((f) => f.situacao === 'aberta') ? `${brl(fs.reduce((a, f) => a + f.real, 0))} já lançado` : 'nada pago ainda') : 'tudo pago'}</span></div>${quadrosFaturas(fs)}`;
 }
 
 // ------------------------------------------------------------------ linha do tempo

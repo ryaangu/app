@@ -19,6 +19,7 @@ const Leque = (() => {
     armar();
   }
   function armar() {
+    for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
     el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
     el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
     if (!history.state?.camada) history.pushState({ camada: true }, ''); navigator.vibrate?.(8);

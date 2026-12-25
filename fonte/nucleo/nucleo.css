@@ -29,7 +29,7 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 .link { border: 0; background: none; min-height: 44px; padding: 0 4px; font-weight: 600; color: var(--pri); display: inline-flex; align-items: center; gap: 6px; } .link.neg { color: var(--neg); } .link .ic { width: 17px; height: 17px; }
 .vazio { padding: 36px 20px; display: flex; flex-wrap: wrap; gap: 8px; } .vazio p { width: 100%; margin: 0 0 6px; color: var(--txt2); } .txt { margin: 0; padding: 14px 16px; color: var(--txt2); }
 /* janelas */
-.veu { position: fixed; inset: 0; background: rgba(14,19,26,.45); display: flex; align-items: flex-end; justify-content: center; animation: some .15s; } @keyframes some { from { opacity: 0; } }
+.veu { position: fixed; inset: 0; touch-action: none; background: rgba(14,19,26,.45); display: flex; align-items: flex-end; justify-content: center; animation: some .15s; } @keyframes some { from { opacity: 0; } }
 .folha { background: var(--sup); width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; border-radius: 16px 16px 0 0; box-shadow: var(--sombra-forte); overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
 .fcab { position: sticky; top: 0; z-index: 2; background: var(--sup); display: flex; align-items: center; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--linha); } .fcab h2 { flex: 1; margin: 0; font: 650 19px var(--fonte-disp); overflow-wrap: anywhere; }
 .fcorpo { padding: 14px 20px 20px; display: flex; flex-direction: column; gap: 14px; } .fcorpo > .txt { padding: 0; font-size: 15px; color: var(--txt); }

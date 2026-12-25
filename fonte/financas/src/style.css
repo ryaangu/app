@@ -327,7 +327,7 @@ body { font: 14.5px/1.45 var(--fonte); -webkit-font-smoothing: antialiased; }
 .barra a.ativo { color: var(--pri); } .barra a.ativo::before { background: var(--pri); }
 .barra .mais { width: 52px; height: 52px; border-radius: 15px; background: var(--pri); color: var(--pri-txt); box-shadow: 0 6px 18px color-mix(in srgb, var(--pri) 40%, transparent); margin-top: -14px; }
 /* folhas e formulário */
-.veu { background: rgba(14, 19, 26, .45); }
+.veu { background: rgba(14, 19, 26, .45); touch-action: none; }
 .folha { border-radius: 16px 16px 0 0; box-shadow: var(--sombra-forte); }
 .folha .fcab h2, .tela h2 { font-family: var(--fonte-disp); font-size: 19px; }
 .tela { background: var(--bg); }
@@ -696,7 +696,9 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 
 /* menu da barra em deck (leque.js) */
 .barra [data-menu] { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.lq-telas { position: absolute; display: grid; gap: 6px; justify-items: stretch; width: min(272px, calc(100vw - 20px)); max-height: calc(100dvh - 96px); overflow: auto; scrollbar-width: none; }
+.lq-telas { position: absolute; display: grid; gap: 6px; justify-items: stretch; width: min(272px, calc(100vw - 20px)); touch-action: none; }
+.leque * { touch-action: none; } /* o dedo escolhe a opção, nunca rola a tela de trás */
+@media (max-height: 640px) { .lq-telas { grid-template-columns: 1fr 1fr; width: min(520px, calc(100vw - 20px)); } .leque .lq-op { min-height: 46px; } }
 .leque .lq-op { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 14px 6px 7px; border: 1px solid var(--linha); border-radius: 14px; background: var(--sup); box-shadow: var(--sombra); text-align: left; transform-origin: 100% 100%; animation: lq-sobe .3s cubic-bezier(.2, 1.05, .35, 1) var(--d) backwards; transition: background .12s, transform .12s; }
 .lq-op b { font-size: 15px; font-weight: 600; } .lq-op.atual { border-color: color-mix(in srgb, var(--c) 60%, var(--linha)); } .leque .lq-op.on, .leque .lq-op:active { background: color-mix(in srgb, var(--c) 26%, var(--sup)); transform: translateX(-6px); }
 @keyframes lq-sobe { from { opacity: 0; transform: translateY(var(--y)) rotate(var(--g)); } }
@@ -748,3 +750,5 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 @media (min-width: 1000px) { .ct-deck, .lt { padding-left: 24px; padding-right: 24px; } .ct-det { margin-left: 24px; margin-right: 24px; } #raiz > .fq { padding-left: 24px; padding-right: 24px; } .duas .fq { padding-left: 0; padding-right: 0; } }
 .ct-det .cc-lim .trilho { flex: none; } .lt-m b.prev { color: #6F8BC6; font-style: italic; }
 @media (min-width: 1000px) { #raiz > .faixa-fat { padding-left: 24px; padding-right: 24px; } }
+.fq-n { flex: 1; } .fq-n small, .fq-p, .ct-c small { overflow: hidden; text-overflow: ellipsis; } .fq-p { white-space: nowrap; }
+.fq { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } .fq-q { padding-left: 11px; padding-right: 10px; } .fq-t { gap: 8px; }
