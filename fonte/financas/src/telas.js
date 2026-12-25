@@ -140,6 +140,7 @@ function telaSaldos() {
     <div class="duas"><aside class="lado">${filtroContas()}<div class="resumo"><div class="kpi"><small>saldo hoje</small><b class="${realHoje < 0 ? 'neg' : ''}">${brl(realHoje)}</b><span>${usoHoje.uso > 0.004 ? `usando ${brl(usoHoje.uso)} do limite · resta ${brl(usoHoje.resta)}` : Math.abs(prevHoje - realHoje) > 0.01 ? `com pendências: ${brl(prevHoje)}` : 'tudo em dia'}</span></div>
       <div class="kpi"><small>fim de ${MESES[+ym.slice(5) - 1]}</small><b class="${fimMes.saldo < 0 ? 'neg' : ''}">${brl(fimMes.saldo)}</b><span>menor: ${brl(Math.min(...dias.map((d) => d.saldo)))}</span></div></div>
     ${blocoLivre()}
+    ${blocoGastos(ym, sel)}
     <div class="sec">saldo previsto · próximos 3 meses</div><div class="grafico">${graficoSaldo(proj, { altura: 150, largura: pc() ? 360 : 360 })}</div>
     ${avisos}</aside><section class="principal">
     ${largo ? `<div class="dias-cab pcx"><span>dia</span>${COLS_PC.map((t) => `<span class="ct">${dotTipo(t)}<span class="ctx">${{ entrada: "entradas", saida: "saídas", diario: "diários", economia: "economias", cartao: "cartão", fatura: "faturas" }[t]}</span></span>`).join('')}<span>saldos</span></div>` : `<div class="dias-cab"><span>dia</span><button class="sel-tipo" data-a="col-tipo">${col !== 'todos' ? dotTipo(col) : ''}${COLS[col]} ${ic('baixo', 'mini')}</button><span class="x">entradas</span><span class="x">saídas</span><span>saldos</span></div>`}
@@ -221,7 +222,6 @@ function telaTotais() {
   const t = totaisMes(C, ym);
   const pctEco = Math.round(t.economizado * 100);
   const cats = porCategoria(C, ym);
-  const maxCat = Math.max(1, ...cats.map((c) => c.valor));
   const orc = A.E.orcamento.filter((o) => o.mes === ym);
   const gastoCat = Object.fromEntries(cats.map((c) => [c.categoria, c.valor]));
   const fats = C.faturas.filter((f) => f.ref === ym);
@@ -229,12 +229,13 @@ function telaTotais() {
   return `<header class="topo"><button class="ib" data-a="tot-hoje" aria-label="Mês atual"><span class="cal-ic">${+A.hoje.slice(8)}</span></button>${navMes('totMes', ym)}<a class="ib" href="#dfc" aria-label="Mês a mês">${ic('grade')}</a></header>
     <div id="sinc" class="sinc"></div>
     <div class="duas"><section class="principal">
+    ${mapaGastos(ym)}
     <div class="sec">cálculos do mês</div>
     <div class="lista">
       <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b><span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span></span>
         <span class="vl"><b class="${t.performance < 0 ? 'neg' : t.performance > 0 ? 'pos' : ''}">${brl(t.performance)}</b><small>${t.performance > 0.004 ? 'sobrando' : t.performance < -0.004 ? 'faltando' : 'zerado'}</small></span></button>
       <a class="calc" href="#economias" style="color:inherit;text-decoration:none"><span class="tx"><b>economizado</b><span class="formula">${dotTipo('economia')}<span class="trilho"><i style="width:${Math.max(0, Math.min(100, pctEco))}%"></i></span>${dotTipo('entrada')}</span></span>
-        <span class="vl"><b>${pctEco}%</b><small>${t.economias > 0 ? brl(t.economias) + ' guardados' : 'nada guardado'}</small></span></a>
+        <span class="vl"><b>${pctEco}%</b><small>${t.guardado > 0 ? brl(t.guardado) + ' guardados' : 'nada guardado'}${t.aGuardar > 0.004 ? ` · ${brl(t.aGuardar)} a guardar` : ''}</small></span></a>
       <button class="calc" data-a="explicar" data-k="custo"><span class="tx"><b>custo de vida</b><span class="formula">${dotTipo('saida')}+${dotTipo('diario')}+${dotTipo('cartao')}${t.previsao ? '+ previsão' : ''}</span></span>
         <span class="vl"><b>${brl(t.custoVida)}</b><small>${t.entradas ? Math.round((t.custoVida / t.entradas) * 100) + '% das entradas' : ''}</small></span></button>
       <button class="calc" data-a="explicar" data-k="diario"><span class="tx"><b>diário médio</b><span class="formula">${dotTipo('diario')} / ${t.diasPassados} dias</span></span>
@@ -251,8 +252,6 @@ function telaTotais() {
       </div><p class="txt">Essas previsões entram no saldo projetado, no horizonte e no socorro, e diminuem conforme você lança os gastos reais. <a href="#previsoes">Ajustar previsões</a></p>` : ''}
     </section><aside class="lado">
     ${fats.length ? `<div class="sec">faturas que vencem no mês</div><div class="lista">${fats.map((f) => `<a class="item" href="#cartoes">${bolinha('cartao', true)}<span class="tx"><b>${esc(nomeCartao(f.cartao_id))}</b><small>vence ${ddmm(f.vencimento)} · ${f.situacao}</small></span><span class="vl">${brl(f.total)}${f.pago ? `<small>pago ${brl(f.pago)}</small>` : ''}</span></a>`).join('')}</div>` : ''}
-    <div class="sec">gastos por categoria</div>
-    ${cats.length ? `<div class="barras">${cats.map((c) => { const o = orc.find((x) => x.categoria === c.categoria); return `<div class="barra-h"><span>${esc(c.categoria)}${o ? ` <small class="mut">de ${brl(o.valor)}</small>` : ''}</span><b>${brl(c.valor)}</b><div class="bt"><i class="${o ? (c.valor > o.valor ? 'alerta' : 'ok') : ''}" style="width:${Math.max(2, (o ? Math.min(1, c.valor / o.valor) : c.valor / maxCat) * 100)}%"></i></div></div>`; }).join('')}</div>` : '<p class="txt">Nenhum gasto neste mês.</p>'}
     ${orc.filter((o) => !gastoCat[o.categoria]).length ? `<p class="txt">Orçado sem gastos ainda: ${orc.filter((o) => !gastoCat[o.categoria]).map((o) => `${esc(o.categoria)} (${brl(o.valor)})`).join(', ')}.</p>` : ''}
     <div class="acoes"><a class="btn mini" href="#orcamento">Orçamento</a><a class="btn mini" href="#dfc">Mês a mês (DFC)</a><a class="btn mini" href="#analise">Análise</a></div></aside></div>`;
 }
@@ -283,7 +282,8 @@ function telaEconomias() {
   const ano = A.hoje.slice(0, 4);
   const mesesAno = Array.from({ length: 12 }, (_, i) => `${ano}-${pad2(i + 1)}`);
   const tm = mesesAno.map((m) => totaisMes(C, m));
-  const ecoAno = tm.reduce((a, t) => a + t.economias, 0); const entAno = tm.reduce((a, t) => a + t.entradas, 0);
+  const ecoAno = arred(tm.reduce((a, t) => a + t.guardado, 0)); const entAno = arred(tm.reduce((a, t) => a + t.recebido, 0));
+  const atras = C.todos.filter((l) => l._atrasado && l.tipo === 'economia' && !l.virtual && pqs.some((p) => p.id === l.porquinho_id)); const totAtras = arred(atras.reduce((a, l) => a + (Number(l.valor) || 0), 0));
   const so = A.E.config.socorro?.auto ? { precisa: false } : socorro(C); const rs = respiro(C);
   const bloco = [];
   if (A.E.config.socorro?.auto) {
@@ -307,6 +307,7 @@ function telaEconomias() {
     <div id="sinc" class="sinc"></div>
     <div class="resumo"><div class="kpi"><small>total guardado</small><b>${brl(total)}</b><span>${pqs.length} porquinho(s)</span></div>
       <div class="kpi"><small>economizado em ${ano}</small><b>${entAno ? Math.round((ecoAno / entAno) * 100) : 0}%</b><span>${brl(ecoAno)} de ${brl(entAno)}</span></div></div>
+    ${atras.length ? `<div class="avisos"><button class="aviso av" data-ir="#lancamentos?f=atrasados&tipo=economia"><span class="ico">${ic('relogio')}</span><span><b>${brl(totAtras)} ainda não guardados</b>, de ${atras.length} economia${atras.length > 1 ? 's' : ''} atrasada${atras.length > 1 ? 's' : ''}. Só entram no total quando você marcar como pagas.</span></button></div>` : ''}
     <div class="duas"><section class="principal">
     <div class="sec">porquinhos</div>
     ${pqs.length ? `<div class="pqs">${pqs.map((p) => { const s = C.saldoPorquinho(p.id); const pct = p.meta ? Math.min(100, Math.max(0, (s / p.meta) * 100)) : 0; return `<div class="pq"><button class="pq-corpo" data-pq="${esc(p.id)}">
@@ -316,7 +317,7 @@ function telaEconomias() {
       : `<div class="vazio"><div class="ic">${ic('porco')}</div>Crie um porquinho para guardar dinheiro: reserva, viagem, CDB…<br><br><button class="btn pri" data-a="novo-pq">Criar porquinho</button></div>`}
     </section><aside class="lado">${bloco.join('')}
     <div class="sec">economizado por mês em ${ano}</div>
-    <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = t.entradas ? Math.round((t.economias / t.entradas) * 100) : 0; return t.entradas || t.economias ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.economias)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>
+    <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = Math.round(t.economizado * 100); return t.recebido || t.guardado ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.guardado)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>
     </aside></div>`;
 }
 
@@ -485,9 +486,9 @@ function telaAnalise() {
   if (t.entradas && t.cartao / t.entradas > 0.5) achados.push(['av', 'Cartão pesado', `As compras no cartão deste mês são ${Math.round((t.cartao / t.entradas) * 100)}% das entradas.`, '#cartoes']);
   const cats = porCategoria(C, ym); const media = {};
   for (const m of ant) for (const c of porCategoria(C, m)) media[c.categoria] = (media[c.categoria] || 0) + c.valor / 3;
-  for (const c of cats.slice(0, 8)) { const m = media[c.categoria] || 0; if (m > 50 && c.valor > m * 1.3) achados.push(['av', `${c.categoria} acima do normal`, `${brl(c.valor)} neste mês contra média de ${brl(m)} nos 3 meses anteriores (+${Math.round((c.valor / m - 1) * 100)}%).`, `#lancamentos?mes=${ym}`]); }
+  for (const c of cats.slice(0, 8)) { const m = media[c.categoria] || 0; if (m > 50 && c.valor > m * 1.3) achados.push(['av', `${c.categoria} acima do normal`, `${brl(c.valor)} neste mês contra média de ${brl(m)} nos 3 meses anteriores (+${Math.round((c.valor / m - 1) * 100)}%).`, `gasto:${c.categoria}`]); }
   const orc = A.E.orcamento.filter((o) => o.mes === ym);
-  for (const o of orc) { const g = cats.find((c) => c.categoria === o.categoria)?.valor || 0; if (g > o.valor) achados.push(['neg', `Orçamento estourado: ${o.categoria}`, `${brl(g)} de ${brl(o.valor)}.`, '#orcamento']); }
+  for (const o of orc) { const g = cats.find((c) => c.categoria === o.categoria)?.valor || 0; if (g > o.valor) achados.push(['neg', `Orçamento estourado: ${o.categoria}`, `${brl(g)} de ${brl(o.valor)}.`, `gasto:${o.categoria}`]); }
   const fixos = A.E.series.filter((s) => !s.congelada && (!s.fim || s.fim >= A.hoje) && ['saida', 'cartao'].includes(s.tipo));
   const totFix = fixos.reduce((a, s) => a + (s.freq === 'anual' ? s.valor / 12 : s.valor), 0);
   const entFix = A.E.series.filter((s) => !s.congelada && (!s.fim || s.fim >= A.hoje) && s.tipo === 'entrada').reduce((a, s) => a + s.valor, 0);
@@ -508,7 +509,7 @@ function telaAnalise() {
   const faseHtml = `<div class="fases">${FASES.map(([n], i) => `<div class="fase${i === fz.n ? ' atual' : i < fz.n ? ' feita' : ''}"><i>${i < fz.n ? ic('ok') : i + 1}</i><span>${n}</span></div>`).join('')}</div>
     <p class="txt"><b>Você está em: ${FASES[fz.n][0]}.</b> ${passo}</p>`;
   return `${topoVoltar('análise', `<a class="btn mini" href="#categorias" style="margin-left:auto">${ic('tag')} categorias e tags</a>`)}
-    <div class="sec">sua fase</div>${faseHtml}<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`;
+    <div class="sec">sua fase</div>${faseHtml}<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`;
 }
 
 // ------------------------------------------------------------------ sincronizar

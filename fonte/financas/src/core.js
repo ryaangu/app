@@ -322,7 +322,8 @@ function calcular(E, hoje = hojeISO()) {
 
   return { E, hoje, principal, contas, cartoes, faturas, virtuais, todos, movs, saldoAlvo,
     saldoConta: (id, ate = hoje, soReal = false) => arred(saldoAlvo('c:' + id, ate, soReal)),
-    saldoPorquinho: (id, ate = hoje, soReal = false) => arred(saldoAlvo('p:' + id, ate, soReal)) };
+    // porquinho: por padrão só o que foi de fato guardado ou resgatado (pago); atrasado e a pagar ficam de fora
+    saldoPorquinho: (id, ate = hoje, soReal = true) => arred(saldoAlvo('p:' + id, ate, soReal)) };
 }
 
 /**
@@ -468,7 +469,10 @@ function totaisMes(C, ym) {
   t.mediaDiaria = arred(mediasPrevisao(C.E, C.E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(C.E, l)), hoje).diaria);
   t.custoVida = arred(t.saidas + t.diarios + t.cartao + t.previsao);
   t.performance = arred(t.entradas - t.saidas - t.diarios - t.economias - t.cartao - t.previsao);
-  t.economizado = t.entradas > 0 ? t.economias / t.entradas : 0;
+  // economizado: só o que já foi guardado sobre o que já entrou; o resto é plano
+  const feito = (tp) => L.filter((l) => l.tipo === tp && l._pago).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+  t.guardado = arred(feito('economia') - feito('resgate')); t.aGuardar = arred(t.aplicado - feito('economia')); t.recebido = arred(feito('entrada'));
+  t.economizado = t.recebido > 0 ? t.guardado / t.recebido : 0;
   const passados = ym === ymDe(hoje) ? +hoje.slice(8, 10) : ym < ymDe(hoje) ? +fimDoMes(ym).slice(8, 10) : 0;
   t.diasPassados = passados;
   t.diarioMedio = passados ? arred(L.filter((l) => l.tipo === 'diario' && l.data <= hoje).reduce((a, l) => a + (Number(l.valor) || 0), 0) / passados) : 0;
@@ -601,7 +605,7 @@ function redistribuirEconomias(C, meses = 12) {
 /** Quanto o porquinho rendeu até hoje: saldo atual − (o que foi guardado − o que foi resgatado). Inclui rendimentos e ajustes de saldo. */
 function rendeuPorquinho(C, id) {
   const hoje = C.hoje; let liquido = 0;
-  const ls = C.E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(C.E, l) && l.porquinho_id === id && l.data <= hoje && ['economia', 'resgate', 'ajuste'].includes(l.tipo))
+  const ls = C.E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(C.E, l) && l.porquinho_id === id && l.pago && (l.pago_em || l.data) <= hoje && ['economia', 'resgate', 'ajuste'].includes(l.tipo))
     .sort((a, b) => (a.data + (a.criado || a.upd || '')).localeCompare(b.data + (b.criado || b.upd || '')));
   for (const l of ls) {
     if (l.tipo === 'economia') liquido += Number(l.valor) || 0;
@@ -658,6 +662,8 @@ function respiro(C) {
  * e devolve no primeiro dia em que dá (de preferência no mesmo mês): quando o saldo, já devolvendo, fica acima do mínimo
  * pelos 35 dias seguintes. Repete para cada aperto (ex.: cada fatura alta). Devolve itens virtuais para a projeção.
  */
+/** Quanto dá para tirar do porquinho: o que está lá, menos resgates já programados para hoje ou atrasados. Economia ainda não feita não conta. */
+const disponivelPorquinho = (C, id) => Math.min(C.saldoPorquinho(id), C.saldoPorquinho(id, C.hoje, false));
 function socorroAutomatico(Creal, meses = 3) {
   const E = Creal.E; const cfg = E.config.socorro || {};
   if (!cfg.auto || cfg.ativo === false) return [];
@@ -665,7 +671,7 @@ function socorroAutomatico(Creal, meses = 3) {
   const fim = addMeses(hoje, meses); const fimSerie = addMeses(fim, 2);
   const dias = saldoDiario(Creal, hoje, fimSerie); if (!dias.length) return [];
   const excl = new Set(cfg.excluir || []);
-  const saldoPq = Object.fromEntries(E.porquinhos.filter((p) => !p.arquivado && !excl.has(p.id)).map((p) => [p.id, Math.max(0, Creal.saldoPorquinho(p.id, hoje))]));
+  const saldoPq = Object.fromEntries(E.porquinhos.filter((p) => !p.arquivado && !excl.has(p.id)).map((p) => [p.id, Math.max(0, disponivelPorquinho(Creal, p.id))]));
   const S = dias.map((d) => d.saldo); const datas = dias.map((d) => d.data);
   const mov = []; let fora = 0; // fora = quanto está retirado e ainda não devolvido
   const conta = Creal.principal;
@@ -734,7 +740,7 @@ function socorro(C) {
   const etapas = []; let acum = 0;
   for (const d of janela) if (d.saldo + acum < folga - 0.005) { const extra = Math.ceil((folga - (d.saldo + acum)) / 50) * 50; etapas.push({ data: d.data, valor: extra, saldoSem: d.saldo }); acum += extra; }
   const excl = new Set(cfg.excluir || []);
-  const pqs = C.E.porquinhos.filter((p) => !p.arquivado && !excl.has(p.id)).map((p) => ({ p, saldo: C.saldoPorquinho(p.id), retirar: 0 })).filter((x) => x.saldo > 0.5);
+  const pqs = C.E.porquinhos.filter((p) => !p.arquivado && !excl.has(p.id)).map((p) => ({ p, saldo: disponivelPorquinho(C, p.id), retirar: 0 })).filter((x) => x.saldo > 0.5);
   const total = arred(pqs.reduce((a, x) => a + x.saldo, 0));
   for (const e of etapas) {
     const resta = (x) => arred(x.saldo - x.retirar);

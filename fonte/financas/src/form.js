@@ -419,10 +419,16 @@ async function confirmarNaFatura(ids, sim = true) {
 function verFatura(cid, ref) {
   const achar = () => A.C.faturas.find((x) => x.cartao_id === cid && x.ref === ref);
   if (!achar()) return;
-  abrirViva(() => { const f = achar() || { compras: [], pagamentos: [], real: 0, previsto: 0, aConfirmar: 0, total: 0, devedor: 0, situacao: 'sem compras', ...datasDaFatura(A.E.cartoes.find((c) => c.id === cid) || {}, ref) }; return `<div class="acoes" style="padding:14px 16px 2px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} adicionar compra</button><label class="btn">${ic('upload')} importar fatura (CSV/OFX)<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" data-cartao="${esc(cid)}" data-ref="${ref}" hidden></label></div><div class="resumo"><div class="kpi"><small>lançado</small><b>${brl(f.real)}</b><span>${f.compras.filter((l) => !l.prevista && !l._aConfirmar).length} compra(s)${f.previsto > 0.004 ? ` · + ${brl(f.previsto)} previsto = ${brl(f.total)}` : ''}</span></div><div class="kpi"><small>${f.situacao}</small><b>${brl(f.devedor)}</b><span>vence ${ddmm(f.vencimento)}</span></div></div>
-    <div class="sec">lançado</div><div class="lista">${f.compras.filter((l) => !l.prevista && !l._aConfirmar).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('') || '<p class="txt">Nenhuma compra lançada ainda.</p>'}${f.pagamentos.map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>
+  let so = null; // categoria escolhida na faixa
+  const el = abrirViva(() => { const f = achar() || { compras: [], pagamentos: [], real: 0, previsto: 0, aConfirmar: 0, total: 0, devedor: 0, situacao: 'sem compras', ...datasDaFatura(A.E.cartoes.find((c) => c.id === cid) || {}, ref) };
+    const lanc = f.compras.filter((l) => !l.prevista && !l._aConfirmar); const cats = agruparCats(lanc); if (so && !cats.some((c) => c.categoria === so)) so = null;
+    const vis = (so ? lanc.filter((l) => catDe(l) === so) : lanc).sort((a, b) => a.data.localeCompare(b.data));
+    return `<div class="acoes" style="padding:14px 16px 2px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} adicionar compra</button><label class="btn">${ic('upload')} importar fatura (CSV/OFX)<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" data-cartao="${esc(cid)}" data-ref="${ref}" hidden></label></div><div class="resumo"><div class="kpi"><small>lançado</small><b>${brl(f.real)}</b><span>${f.compras.filter((l) => !l.prevista && !l._aConfirmar).length} compra(s)${f.previsto > 0.004 ? ` · + ${brl(f.previsto)} previsto = ${brl(f.total)}` : ''}</span></div><div class="kpi"><small>${f.situacao}</small><b>${brl(f.devedor)}</b><span>vence ${ddmm(f.vencimento)}</span></div></div>
+    ${cats.length > 1 ? `<div class="faixa-fat">${faixaGastos(cats, (c) => `data-fcat="${esc(c.categoria)}"`, so)}</div>` : ''}
+    <div class="sec">${so ? `${esc(so)} · ${vis.length} compra${vis.length === 1 ? '' : 's'} · ${brl(somaV(vis))}` : 'lançado'}</div><div class="lista">${vis.map((l) => linhaLanc(l, { mostrarData: true })).join('') || '<p class="txt">Nenhuma compra lançada ainda.</p>'}${so ? '' : f.pagamentos.map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>
     ${f.aConfirmar > 0.004 ? `<div class="sec">a confirmar · ${brl(f.aConfirmar)}</div><p class="txt">Repetições que devem cair nesta fatura. Quando aparecerem no app do banco, clique em "a confirmar" (no celular, arraste para a direita) e passam para lançado.</p><div class="acoes" style="padding:0 16px 10px"><button class="btn mini" data-a="confirmar-fatura" data-id="${esc(cid)}" data-ref="${ref}">${ic('ok')} confirmar todas</button></div><div class="lista prevs">${f.compras.filter((l) => l._aConfirmar).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : ''}
     ${f.previsto - f.aConfirmar > 0.004 ? `<div class="sec">previsto pela média · ${brl(f.previsto - f.aConfirmar)}</div><p class="txt">Estimativa pela média de gastos; some quando as compras de verdade forem lançadas. <a href="#previsoes">Ajustar</a></p><div class="lista prevs">${f.compras.filter((l) => l.prevista).sort((a, b) => a.data.localeCompare(b.data)).map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : ''}`; }, { titulo: `${esc(nomeCartao(cid))} · ${mesCurto(ref)}` });
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-fcat]'); if (b) { so = so === b.dataset.fcat ? null : b.dataset.fcat; atualizarVivas(); } });
 }
 
 // ------------------------------------------------------------------ socorro / respiro / salário
@@ -785,7 +791,7 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('.tela') && e.target.closest('.tela') !== pilha[pilha.length - 1]) return;
   const fechar = e.target.closest('[data-fechar]'); if (fechar) { fecharCamada(); return; }
   if (e.target.closest('.tela')) return; // a tela de formulário trata os próprios cliques
-  const b = e.target.closest('[data-a],[data-ir],[data-voltar],[data-mes],[data-hz],[data-dia],[data-editar],[data-editar-conta],[data-editar-cartao],[data-editar-serie],[data-pq],[data-pagar-fatura],[data-acertar-fatura],[data-ver-fatura],[data-cat],[data-div],[data-exportar],[data-versao],[data-conflito],[data-pontual],[data-fora-desc]');
+  const b = e.target.closest('[data-a],[data-ir],[data-voltar],[data-mes],[data-hz],[data-dia],[data-editar],[data-editar-conta],[data-editar-cartao],[data-editar-serie],[data-pq],[data-pagar-fatura],[data-acertar-fatura],[data-ver-fatura],[data-gasto],[data-cat],[data-div],[data-exportar],[data-versao],[data-conflito],[data-pontual],[data-fora-desc]');
   if (!b || b.matches('input[type=file]')) return;
   const ds = b.dataset;
   if (b.tagName === 'A' && !ds.pq) { if (pilha.length) { const h = b.getAttribute('href'); e.preventDefault(); fecharTudo(); setTimeout(() => irPara(h), 30); } return; }
@@ -795,6 +801,7 @@ document.addEventListener('click', async (e) => {
   if (ds.mes) { const k = ds.mes; A.ui[k] = somaMes(A.ui[k], +ds.d); render(); return; }
   if (ds.hz) { A.ui.hzIni = somaMes(A.ui.hzIni, +ds.hz * 3); render(); return; }
   if (ds.dia) { abrirDia(ds.dia); return; }
+  if (ds.gasto) { abrirGasto(ds.gasto, ds.ym, ds.ct ? contasSel() : null); return; }
   if (ds.editar) {
     const l = A.C.todos.find((x) => x.id === ds.editar) || A.socorroAuto.find((x) => x.id === ds.editar) || A.E.lancamentos.find((x) => x.id === ds.editar); if (!l) return;
     fecharAteViva();
@@ -847,6 +854,8 @@ document.addEventListener('click', async (e) => {
       }, 'Socorro registrado');
       break;
     }
+    case 'gastos-outras': A.ui.gastosOutras = !A.ui.gastosOutras; render(); break;
+    case 'ver-gastos': A.ui.totMes = ds.ym; irPara('#totais'); break;
     case 'vista-soc': A.ui.verSocorro = !A.ui.verSocorro; recalcular(); render(); break;
     case 'vista-prev': A.ui.soReal = ds.v === '1'; try { localStorage.setItem('fin:soReal', A.ui.soReal ? '1' : ''); } catch { /* */ } recalcular(); render(); break;
     case 'redistribuir': abrirRedistribuir(); break;

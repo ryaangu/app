@@ -6,7 +6,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 ## O que existe
 - **Publicado (não editar à mão, sai do build):** raiz = casa do hub (`index.html`: perfil, módulos, entrar e sair), `financas/index.html`, `notas/index.html`, `config/index.html`, `sw.js`, `manifest.webmanifest` (nome do app: Hub), `hub.svg` (ícone da aba e do app instalado).
 - `python3 fonte/build.py` monta tudo e grava na raiz; dar push publica. `python3 fonte/build.py --exemplo ARQUIVO` gera uma prévia do Notas com dados inventados.
-- `fonte/financas/`: código do Finanças (`core.js` cálculo; `nuvem.js` OneDrive; `app.js` estado e componentes; `telas.js`; `form.js`; `leque.js` atalhos do "+", em arco no celular e em deck no PC; `style.css`). `nuvem.json`: ID do aplicativo na Microsoft (público, não é segredo).
+- `fonte/financas/`: código do Finanças (`core.js` cálculo; `nuvem.js` OneDrive; `app.js` estado e componentes; `telas.js`; `form.js`; `gastos.js` gastos por categoria: mapa de blocos em Totais, faixa em Saldos e na fatura, janela da categoria; ícones e cores em `CAT_VISUAL`; `leque.js` atalhos do "+", em arco no celular e em deck no PC; `style.css`). `nuvem.json`: ID do aplicativo na Microsoft (público, não é segredo).
 - `fonte/nucleo/`: base dos módulos novos (`nucleo.js` datas, ícones, janelas, calendário, OneDrive; `nucleo.css`, `cores.css`), o seletor de módulos em deck (`hub.css`, `seletor.js`: hover no PC, toque no celular), `proprio.js` (em todas as páginas: menu do botão direito `menuHub`, aviso de campo obrigatório e dicas no lugar dos do navegador), `hub.js` (só no Finanças: segue a pasta dos dados), o `sw.js` e `icones/` (Notas e Hub, mesma paleta da carteira do Finanças; módulo novo ganha um ali). O Finanças não usa o núcleo: tem a própria cópia.
 - `fonte/nucleo/teclado.js` e `teclado.css`: teclado de números próprio, em tela de toque. **Todo campo numérico de todo módulo usa ele**, automático pelo `inputmode` (`decimal` tem calculadora; `numeric`, `tel`), `type="number"`, `data-faixa` ou `data-mes`. Módulo novo com campo numérico inclui o arquivo e trata `Teclado.aberto()` no `popstate`.
 - `fonte/hub/`: a casa do hub; `fonte/config/`: módulo Configurações (os dois usam o núcleo).
@@ -33,6 +33,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Registros têm `upd`; exclusões viram marcas em `excluidos`; `juntar` fica com a versão mais recente. Não sobrescrever o arquivo da nuvem sem juntar.
 - Finanças: janela que mostra números (fatura, dia) usa `abrirViva`: continua aberta ao incluir, editar ou excluir e se redesenha a cada `render`.
 - Socorro automático é só plano: o saldo não o conta, a não ser com "ver com o socorro" ligado (`A.ui.verSocorro`, não é guardado). `A.socorroAuto` alimenta os avisos e Economias sempre.
+- `saldoPorquinho` conta só o que está pago; atrasado e a pagar ficam fora do guardado, do economizado e do quanto o socorro pode tirar (`disponivelPorquinho`).
 - Uso principal da rotina é no celular (Android); PC também.
 
 ## Preferências de interface
