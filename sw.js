@@ -1,5 +1,5 @@
 // Funciona sem internet: guarda o hub no aparelho e atualiza quando houver versão nova.
-const CACHE = 'hub-20261225034941';
+const CACHE = 'hub-20261225154649';
 const ARQUIVOS = ['./', 'financas/', 'notas/', 'config/', 'manifest.webmanifest', 'hub.svg', 'ocr/leitor.js'];
 const OCR = 'ocr-1'; // motor de leitura de prints (cerca de 2 MB): guardado no primeiro uso, não muda a cada versão. Trocou o motor, mude o número
 const FICAM = [CACHE, OCR, 'recebidos'];

@@ -561,9 +561,10 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .item.arr, .item.arr-volta { position: relative; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .item.arr > * { transform: translateX(var(--dx, 0)); }
 .item.arr-volta > * { transition: transform .2s ease; transform: translateX(0); }
-.item.arr::before { content: attr(data-arr-rot); position: absolute; top: 0; bottom: 0; width: var(--dxa, 0); overflow: hidden; white-space: nowrap; display: flex; align-items: center; padding: 0 18px; font-size: 13px; font-weight: 650; color: var(--mut); background: var(--fundo, var(--sup)); }
-.item.arr-d::before { left: 0; justify-content: flex-start; background: var(--pos-bg); color: var(--pos); }
-.item.arr-e::before { right: 0; justify-content: flex-end; background: var(--neg-bg); color: var(--neg); }
+/* a faixa ocupa a linha toda e só aparece no espaço que a linha deixou: nunca fica embaixo do texto */
+.item.arr::before { content: attr(data-arr-rot); position: absolute; inset: 0; box-sizing: border-box; clip-path: inset(0 var(--cd, 0px) 0 var(--ce, 0px)); white-space: nowrap; display: flex; align-items: center; padding: 0 18px; font-size: 13px; font-weight: 650; color: var(--mut); background: var(--fundo, var(--sup)); }
+.item.arr-d::before { --cd: calc(100% - var(--dxa, 0px)); justify-content: flex-start; background: var(--pos-bg); color: var(--pos); }
+.item.arr-e::before { --ce: calc(100% - var(--dxa, 0px)); justify-content: flex-end; background: var(--neg-bg); color: var(--neg); }
 .item.arr-pronto.arr-d::before { background: var(--pos); color: #fff; } .item.arr-pronto.arr-e::before { background: var(--neg); color: #fff; }
 .item.arr > * { position: relative; z-index: 1; }
 @media (pointer: coarse) { .item, .dia, .ct-det, [data-pq] { -webkit-touch-callout: none; } }
