@@ -246,7 +246,7 @@ async function salvarForm(f, original, editar) {
         return [s, primeira];
       }, `${TIPOS[r.tipo].nome} lançada, repetindo ${{ mensal: 'todo mês', semanal: 'toda semana', diaria: 'todo dia', anual: 'todo ano' }[f.repete]}`);
     } else {
-      await alterar((E) => { const x = { ...r, id: uid('L') }; E.lancamentos.push(x); return [x]; }, `${TIPOS[r.tipo].nome} adicionada`);
+      await alterar((E) => { const x = { ...r, id: uid('L') }; E.lancamentos.push(x); return [x]; }, `${TIPOS[r.tipo].nome} ${['entrada', 'saida', 'economia', 'transferencia'].includes(r.tipo) ? 'adicionada' : 'adicionado'}`);
     }
     fecharCamada(); return;
   }
@@ -887,7 +887,8 @@ document.addEventListener('click', async (e) => {
     case 'sinc-agora': await sincronizar(true); break;
     case 'esquecer-arquivo': if (await confirmar('Desconectar o arquivo? Os dados continuam neste aparelho e no arquivo.', 'Desconectar')) { await Arquivo.esquecer(); A.sinc.estado = 'sem'; render(); } break;
     case 'salvar-arquivo': await salvarArquivoManual(); break;
-    case 'desfazer': await desfazerUltima(); break;
+    case 'desfazer': await Historico.aplicar(false); break;
+    case 'refazer': await Historico.aplicar(true); break;
     case 'ajuda-folha': { const el = b.closest('.veu'); if (el?._ajuda) toast(el._ajuda); break; }
     case 'apagar-tudo': if (await confirmar('Apagar todos os dados deste aparelho? O arquivo de sincronização não é apagado.', 'Apagar tudo')) { A.E = vazio(); await Banco.gravar('estado', A.E); await Arquivo.esquecer(); recalcular(); render(); boasVindas(); } break;
     default: break;
@@ -1032,6 +1033,10 @@ function abrirAtalho() {
   history.replaceState(null, '', location.pathname + '#saldos'); render();
   if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) abrirForm({ tipo: m[1] }); else abrirAdicionar();
 }
+document.addEventListener('keydown', (e) => { // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (dentro de um campo de texto, vale para o texto)
+  const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || pilha.length || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+  e.preventDefault(); if (!e.repeat) Historico.aplicar(k === 'y' || e.shiftKey);
+});
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || pilha.length) return;
   if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
@@ -1125,6 +1130,8 @@ function menuContexto(t, cx, cy) {
     itens.push(['Guardar', 'mais', () => abrirForm({ tipo: 'economia', porquinho_id: id })], ['Resgatar', 'fluxo', () => abrirForm({ tipo: 'resgate', porquinho_id: id })], ['Rendimento (pelo saldo atual)', 'totais', () => rendimentoPeloSaldo(id)], ['Ajustar saldo', 'ok', () => abrirForm({ tipo: 'ajuste', porquinho_id: id, alvoPq: true })], null, ['Editar porquinho', 'lapis', () => formPorquinho(A.E.porquinhos.find((p) => p.id === id))]);
   }
   if (itens.length) itens.push(null);
+  const volta = Historico.feitos.at(-1); const vai = Historico.desfeitos.at(-1); const curtoMsg = (m) => (m.length > 26 ? m.slice(0, 25) + '…' : m);
+  if (volta) itens.push([`Desfazer: ${curtoMsg(volta.msg)}`, 'desfaz', () => Historico.aplicar(false), '', 'Ctrl+Z']); if (vai) itens.push([`Refazer: ${curtoMsg(vai.msg)}`, 'refaz', () => Historico.aplicar(true), '', 'Ctrl+Y']); if (volta || vai) itens.push(null);
   itens.push(['Novo lançamento', 'mais', () => abrirAdicionar(), '', 'N'], ['Posso comprar?', 'sacola', () => abrirSimular(), '', 'S'], ['Buscar lançamentos', 'busca', () => irPara('#lancamentos'), '', '/'], ['Ir para hoje', 'cal', () => { A.ui.mes = ymDe(A.hoje); irPara('#saldos'); }, '', 'H']);
   const ancora = { getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) };
   const el = abrirPop(ancora, `<div class="pop-lista menu-ctx" role="menu">${itens.map((x, i) => (x ? `<button type="button" role="menuitem" class="pop-op${x[3] ? ' ' + x[3] : ''}" data-i="${i}"><span class="mi">${ic(x[1])}${esc(x[0])}</span>${x[4] ? `<kbd>${x[4]}</kbd>` : ''}</button>` : '<hr>')).join('').replace(/^<hr>|<hr>$/g, '')}</div>`, 210);

@@ -9,12 +9,12 @@ const fotografar = (E) => { const m = new Map(); for (const c of COLECOES) for (
 let fila = Promise.resolve();
 const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)));
 /** Muda o estado com fn(E): marca sozinho o que mudou (upd), o que saiu (excluidos) e guarda como desfazer. */
-function alterar(fn, msg, { semDesenhar, semDesfazer } = {}) {
+function alterar(fn, msg, { semDesenhar, semDesfazer, refez } = {}) {
   const antes = fotografar(A.E); fn(A.E); const dif = marcar(antes);
   if (!dif.length) { if (!semDesenhar) render(); return; }
   gravarLocal(); pendente();
   if (!semDesenhar) render();
-  if (msg) toast(msg, semDesfazer ? null : () => desfazer(dif));
+  if (msg) toast(msg, semDesfazer ? null : () => desfazer(dif, refez === false), refez === false ? 'Refazer' : 'Desfazer'); // refez: false = acabou de desfazer; true = acabou de refazer
 }
 function marcar(antes) {
   const t = agoraISO(); const dif = []; const vistos = new Set();
@@ -27,8 +27,8 @@ function marcar(antes) {
   if (dif.length) A.E.atualizado = t;
   return dif;
 }
-function desfazer(dif) {
-  alterar((E) => { for (const [c, id, j] of dif) { E[c] = E[c].filter((r) => r.id !== id); if (j) E[c].push(JSON.parse(j)); } }, 'Desfeito', { semDesfazer: true });
+function desfazer(dif, refazer = false) {
+  alterar((E) => { for (const [c, id, j] of dif) { E[c] = E[c].filter((r) => r.id !== id); if (j) E[c].push(JSON.parse(j)); } }, refazer ? 'Refeito' : 'Desfeito', { refez: refazer });
 }
 
 // ------------------------------------------------------------------ sincronização

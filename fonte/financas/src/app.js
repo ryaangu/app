@@ -39,6 +39,7 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   boia: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
   entrada: '<path d="M17 7L7 17M7 9v8h8"/>', saida: '<path d="M7 17L17 7M9 7h8v8"/>',
+  desfaz: '<path d="M12 4L8 8l4 4M8 8h7a5 5 0 0 1 0 10H8"/>', refaz: '<path d="M12 4l4 4-4 4M16 8H9a5 5 0 0 0 0 10h7"/>',
   cesta: '<path d="M4 9h16l-1.6 10H5.6zM8 9l3-5M16 9l-3-5M10 12.5v3M14 12.5v3"/>', apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
   voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', grade: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16"/>',
   saldos: '<path d="M4 6h16M4 12h16M4 18h16M9 6v12"/>', totais: '<path d="M5 6h6M8 3v6M14 5l5 5M19 5l-5 5M5 15h6M5 19h6M14 17h6"/>',
@@ -57,7 +58,6 @@ const A = {
   E: vazio(), C: null, hoje: hojeISO(),
   ui: { mes: ymDe(hojeISO()), colTipo: 'diario', hzIni: ymDe(hojeISO()), totMes: ymDe(hojeISO()), orcMes: ymDe(hojeISO()), filtro: {} },
   sinc: { estado: 'sem', msg: 'Sem arquivo de sincronização', ultimo: null, assinaturaArquivo: null, pendente: false },
-  desfazer: null,
 };
 
 // ------------------------------------------------------------------ gravação
@@ -90,12 +90,12 @@ async function alterar(fn, msg, { semDesfazer } = {}) {
   for (const r of tocados) if (r && typeof r === 'object') { r.upd = t; if (r.tipo && !r.criado && !idsAntes.has(r.id)) r.criado = t; }
   materializar(A.E, A.hoje);
   A.E.atualizado = t;
-  if (!semDesfazer) A.desfazer = antes;
+  if (!semDesfazer) Historico.anotar(JSON.parse(antes), A.E, msg);
   recalcular();
   await gravarLocal();
   marcarPendente();
   render();
-  if (msg) toast(msg, !semDesfazer);
+  if (msg) toast(msg, semDesfazer ? null : 'desfazer');
 }
 function excluirRegistro(E, colecao, id, t) {
   E[colecao] = E[colecao].filter((r) => r.id !== id);
@@ -111,10 +111,41 @@ async function restaurarPara(ant, msg) {
   for (const c of COLECOES) for (const r of A.E[c]) if (!idsAntes.has(r.id)) ant.excluidos[r.id] = t;
   for (const id of idsAntes) delete ant.excluidos[id];
   ant.config.upd = t;
-  A.E = normalizar(ant); A.E.atualizado = t; A.desfazer = null;
+  A.E = normalizar(ant); A.E.atualizado = t; Historico.limpar();
   recalcular(); await gravarLocal(); marcarPendente(); render(); toast(msg);
 }
-async function desfazerUltima() { if (A.desfazer) await restaurarPara(JSON.parse(A.desfazer), 'Desfeito'); }
+/**
+ * Desfazer e refazer em vários passos. Cada passo guarda só os registros que a ação mudou (antes e depois),
+ * para não mexer no que chegou de outro aparelho nesse meio tempo. Vale enquanto a aba existir, inclusive trocando de módulo.
+ */
+const Historico = {
+  feitos: [], desfeitos: [], MAX: 30,
+  carregar() { try { const h = JSON.parse(sessionStorage.getItem('fin:historico')); if (h) { this.feitos = h.f || []; this.desfeitos = h.d || []; } } catch { /* */ } },
+  guardar() { try { sessionStorage.setItem('fin:historico', JSON.stringify({ f: this.feitos, d: this.desfeitos })); } catch { try { sessionStorage.removeItem('fin:historico'); } catch { /* */ } } },
+  limpar() { this.feitos = []; this.desfeitos = []; this.guardar(); },
+  anotar(antes, depois, msg) {
+    const txt = (r) => (r === undefined ? undefined : JSON.stringify(r, (k, v) => (k === 'upd' || k[0] === '_' ? undefined : v))); const m = [];
+    for (const c of COLECOES) {
+      const x = new Map(antes[c].map((r) => [r.id, txt(r)])); const y = new Map(depois[c].map((r) => [r.id, txt(r)]));
+      for (const id of new Set([...x.keys(), ...y.keys()])) if (x.get(id) !== y.get(id)) m.push([c, id, x.get(id) ?? null, y.get(id) ?? null]);
+    }
+    for (const k of new Set([...Object.keys(antes.config), ...Object.keys(depois.config)])) { const x = txt(antes.config[k]); const y = txt(depois.config[k]); if (k !== 'upd' && x !== y) m.push(['config', k, x ?? null, y ?? null]); }
+    if (!m.length) return; this.feitos.push({ msg: msg || 'alteração', m }); if (this.feitos.length > this.MAX) this.feitos.shift(); this.desfeitos = []; this.guardar();
+  },
+  async aplicar(refazer) {
+    const p = (refazer ? this.desfeitos : this.feitos).pop(); if (!p) { toast(refazer ? 'Nada para refazer' : 'Nada para desfazer'); return; }
+    const t = agoraISO(); const E = A.E;
+    for (const [c, id, antes, depois] of p.m) {
+      const v = refazer ? depois : antes;
+      if (c === 'config') { if (v === null) delete E.config[id]; else E.config[id] = JSON.parse(v); E.config.upd = t; continue; }
+      const i = E[c].findIndex((r) => r.id === id);
+      if (v === null) { if (i >= 0) E[c].splice(i, 1); E.excluidos[id] = t; } else { const r = { ...JSON.parse(v), upd: t }; if (i >= 0) E[c][i] = r; else E[c].push(r); delete E.excluidos[id]; }
+    }
+    (refazer ? this.feitos : this.desfeitos).push(p); this.guardar(); E.atualizado = t;
+    recalcular(); await gravarLocal(); marcarPendente(); render(); toast(`${refazer ? 'Refeito' : 'Desfeito'}: ${p.msg.charAt(0).toLowerCase()}${p.msg.slice(1)}`, refazer ? 'desfazer' : 'refazer');
+  },
+};
+Historico.carregar();
 // versões locais: uma por dia (antes da primeira alteração do dia) e antes de importar/juntar/restaurar
 async function guardarVersao(motivo, forcar) {
   const vs = (await Banco.ler('versoes')) || [];
@@ -272,11 +303,12 @@ function desenharSinc() {
 }
 
 // ------------------------------------------------------------------ componentes
-function toast(msg, comDesfazer) {
+/** acao: 'desfazer' ou 'refazer' põe o botão no aviso. */
+function toast(msg, acao) {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   const t = document.createElement('div'); t.className = pilha.length ? 'toast centro' : 'toast';
-  t.innerHTML = `<span>${esc(msg)}</span>${comDesfazer && A.desfazer ? '<button data-a="desfazer">Desfazer</button>' : ''}`;
-  document.body.appendChild(t); setTimeout(() => t.remove(), comDesfazer ? 5000 : 2800);
+  t.innerHTML = `<span>${esc(msg)}</span>${(acao === 'desfazer' && Historico.feitos.length) || (acao === 'refazer' && Historico.desfeitos.length) ? `<button data-a="${acao}">${acao === 'refazer' ? 'Refazer' : 'Desfazer'}</button>` : ''}`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), acao === 'refazer' ? 8000 : acao ? 5000 : 2800);
 }
 const pilha = []; // folhas e telas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { tipo = 'folha', titulo, aoFechar, ajuda } = {}) {
@@ -469,7 +501,7 @@ function mascaraValor(txt) {
 }
 document.addEventListener('input', (e) => {
   const inp = e.target;
-  if (!inp.matches || !inp.matches('input[inputmode="decimal"], input[data-calc]:not([type="number"])') || inp.dataset.semMascara !== undefined) return;
+  if (!inp.matches || !inp.matches('input[inputmode="decimal"], input[data-calc="valor"]') || inp.dataset.semMascara !== undefined) return;
   let antes = inp.value; const pos = inp.selectionStart ?? antes.length;
   // ponto digitado (sem vírgula ainda) vira vírgula de centavos
   if (e.data === '.' && !antes.includes(',') && antes[pos - 1] === '.') antes = antes.slice(0, pos - 1) + ',' + antes.slice(pos);

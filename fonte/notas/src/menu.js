@@ -31,7 +31,7 @@ function itensMenu(t) {
   return [['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]];
 }
 function abrirMenu(t, x, y) {
-  if (t.closest('.veu, .pop, .toast, .mhub, .hub, input, textarea')) return false; fecharPop();
+  if (t.closest('.veu, .pop, .toast, .mhub, .hub, .teclado, input, textarea')) return false; fecharPop();
   menuHub(itensMenu(t) || [['Novo cartão', IC.mais, () => AC.adicionar({})], ['Novo quadro', IC.quadros, novoQuadro], ['Buscar', IC.busca, () => { location.hash = 'buscar'; setTimeout(() => document.getElementById('busca')?.focus(), 80); }]], x, y); return true;
 }
 let menuEm = 0; let seg = null; // toque longo: o nosso tempo ou o aviso do Android, o que vier primeiro

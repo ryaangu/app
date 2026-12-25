@@ -33,6 +33,7 @@ const IC = {
   coracao: '<path d="M12 20C6 15.5 3.5 12.5 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3.5-2.5 6.5-8.5 11z"/>', remedio: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>', musica: '<circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6l10-2v11.5"/>',
   pessoa: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-4 3.500-6 7-6s6.200 2 7 6"/>', etiqueta: '<path d="M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500z"/><circle cx="8.500" cy="8.500" r="1.300"/>',
   sync: '<path d="M20 11a8 8 0 0 0-14.500-4.500L3.500 8.500M3.500 4v4.500H8M4 13a8 8 0 0 0 14.500 4.500l2-2M20.500 20v-4.500H16"/>', tela: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/>',
+  apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
   casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', cafe: '<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/>', alvo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', lapis: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', idioma: '<path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -52,12 +53,12 @@ function criarBanco(nome, prefixo) {
 
 // ------------------------------------------------------------------ janelas, avisos e calendário
 let acaoDesfazer = null;
-function toast(msg, desfazer) {
+function toast(msg, desfazer, rotulo = 'Desfazer') {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   acaoDesfazer = desfazer || null;
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? '<button data-a="desfazer">Desfazer</button>' : ''}`;
-  document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? 5000 : 2800);
+  t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? `<button data-a="desfazer">${rotulo}</button>` : ''}`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? (rotulo === 'Refazer' ? 8000 : 5000) : 2800);
 }
 const pilha = []; let ignorarPop = 0; // janelas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { titulo, aoFechar, larga } = {}) {

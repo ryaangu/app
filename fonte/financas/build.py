@@ -2,7 +2,7 @@ import pathlib, base64, json
 R = pathlib.Path(__file__).parent
 src = R / 'src'; dist = R / 'dist'; dist.mkdir(exist_ok=True)
 css = (src / 'style.css').read_text()
-js = '\n'.join((src / f).read_text() for f in ['core.js', 'nuvem.js', 'app.js', 'telas.js', 'teclado.js', 'leque.js', 'form.js'])
+js = '\n'.join((src / f).read_text() if '/' not in f else (R.parent / f).read_text() for f in ['core.js', 'nuvem.js', 'app.js', 'telas.js', 'nucleo/teclado.js', 'leque.js', 'form.js'])
 # ID do aplicativo do OneDrive (não é segredo): se existir nuvem.json, vai embutido e o usuário só precisa entrar
 _nc = R / 'nuvem.json'
 js = 'const ONEDRIVE_PADRAO = ' + (_nc.read_text().strip() if _nc.exists() else 'null') + ';\n' + js

@@ -193,6 +193,15 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 * { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
 @media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 ::-webkit-calendar-picker-indicator { display: none !important; }
+/* teclado de números (teclado.js, só em tela de toque) */
+.teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
+.tec-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 520px; margin: 0 auto; } .tec-teclas .zero { grid-column: span 3; } .tec-teclas .ok.alto { grid-row: 3 / span 2; grid-column: 4; height: auto; }
+.tec-teclas button { height: 48px; border: 0; border-radius: 10px; background: var(--sup2); color: var(--txt); font: 600 21px var(--fonte-disp); display: grid; place-items: center; padding: 0; } .tec-teclas .ic { width: 23px; height: 23px; }
+.tec-teclas .fn { background: transparent; color: var(--txt2); } .tec-teclas .op { background: var(--pri-suave); color: var(--pri); font-size: 24px; } .tec-teclas .ok { background: var(--pri); color: var(--pri-txt); } .tec-teclas .on { filter: brightness(.88); transform: scale(.96); }
+input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
+.com-teclado .veu { padding-bottom: var(--teclado); } .com-teclado .folha { max-height: calc(96dvh - var(--teclado)); } .com-teclado .tela { bottom: var(--teclado); } .com-teclado body { padding-bottom: var(--teclado); } .com-teclado .toast { bottom: calc(var(--teclado) + 12px); }
+@keyframes tec-sobe { from { transform: translateY(24px); opacity: 0; } }
 [data-amostra="azul"] { --amostra: #2F55D4; } @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) [data-amostra="azul"] { --amostra: #7F9CFF; } } :root[data-tema="escuro"] [data-amostra="azul"] { --amostra: #7F9CFF; }
 [data-amostra="ardosia"] { --amostra: #4A5B78; } @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) [data-amostra="ardosia"] { --amostra: #A3B4D1; } } :root[data-tema="escuro"] [data-amostra="ardosia"] { --amostra: #A3B4D1; }
 :root[data-cor="ardosia"][data-cor] { --pri: #4A5B78; --foco: #4A5B78; --pri-suave: color-mix(in srgb, #4A5B78 12%, #FFFFFF); } @media (prefers-color-scheme: dark) { :root[data-cor="ardosia"]:not([data-tema="claro"]) { --pri: #A3B4D1; --foco: #A3B4D1; --pri-suave: color-mix(in srgb, #A3B4D1 18%, #161D26); } } :root[data-cor="ardosia"][data-tema="escuro"] { --pri: #A3B4D1; --foco: #A3B4D1; --pri-suave: color-mix(in srgb, #A3B4D1 18%, #161D26); }
@@ -375,6 +384,7 @@ const IC = {
   coracao: '<path d="M12 20C6 15.5 3.5 12.5 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3.5-2.5 6.5-8.5 11z"/>', remedio: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>', musica: '<circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6l10-2v11.5"/>',
   pessoa: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-4 3.500-6 7-6s6.200 2 7 6"/>', etiqueta: '<path d="M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500z"/><circle cx="8.500" cy="8.500" r="1.300"/>',
   sync: '<path d="M20 11a8 8 0 0 0-14.500-4.500L3.500 8.500M3.500 4v4.500H8M4 13a8 8 0 0 0 14.500 4.500l2-2M20.500 20v-4.500H16"/>', tela: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/>',
+  apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
   casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', cafe: '<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/>', alvo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', lapis: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', idioma: '<path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -394,12 +404,12 @@ function criarBanco(nome, prefixo) {
 
 // ------------------------------------------------------------------ janelas, avisos e calendário
 let acaoDesfazer = null;
-function toast(msg, desfazer) {
+function toast(msg, desfazer, rotulo = 'Desfazer') {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   acaoDesfazer = desfazer || null;
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? '<button data-a="desfazer">Desfazer</button>' : ''}`;
-  document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? 5000 : 2800);
+  t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? `<button data-a="desfazer">${rotulo}</button>` : ''}`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? (rotulo === 'Refazer' ? 8000 : 5000) : 2800);
 }
 const pilha = []; let ignorarPop = 0; // janelas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { titulo, aoFechar, larga } = {}) {
@@ -593,6 +603,136 @@ function escolherPasta({ livre = () => true, travar = () => {}, pronto = () => {
 }
 
 // =====================================================================================
+//  Teclado de números do hub, no lugar do teclado do celular (só em tela de toque). Vale para todo campo numérico de todos os módulos.
+//  Tipos: valor (com calculadora), int, faixa ("8-12"), mes (mm/aaaa) e fone. Em "valor", o campo mostra sempre o resultado; a conta aparece na faixa de cima.
+//  "conta" alterna números e operações: ['120', '+', '45,90', '×', '2']. Um número pode terminar em %.
+// =====================================================================================
+const Teclado = (() => {
+  const OPS = '+−×÷';
+  const ehOp = (x) => typeof x === 'string' && x.length === 1 && OPS.includes(x);
+  const paraNum = (s) => Number(s.replace('%', '').replace(',', '.'));
+  /** Multiplicação e divisão antes; "200 + 10%" soma 10% de 200, como nas calculadoras. null = vazio; NaN = conta impossível. */
+  function calcular(conta) {
+    const c = conta.slice(); while (c.length && (ehOp(c[c.length - 1]) || c[c.length - 1] === '-')) c.pop();
+    if (!c.length) return null;
+    let total = 0; let sinal = 1; let termo = null;
+    for (let i = 0; i < c.length; i += 2) {
+      const op = i ? c[i - 1] : null; let v = paraNum(c[i]); const pct = c[i].endsWith('%');
+      if (op === '×' || op === '÷') { if (pct) v /= 100; if (op === '÷' && v === 0) return NaN; termo = op === '×' ? termo * v : termo / v; continue; }
+      if (op) { total += sinal * termo; sinal = op === '+' ? 1 : -1; }
+      termo = pct ? (op && c[i + 1] !== '×' && c[i + 1] !== '÷' ? total * v / 100 : v / 100) : v;
+    }
+    const r = total + sinal * termo; return Math.sign(r) * Math.round((Math.abs(r) + 1e-9) * 100) / 100 || 0;
+  }
+  const mostrar = (s) => { const neg = s.startsWith('-'); const [int, dec] = s.replace(/[-%]/g, '').split(','); return (neg ? '−' : '') + int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec !== undefined ? ',' + dec : '') + (s.endsWith('%') ? '%' : ''); };
+
+  let el = null; let dono = null; let conta = []; let novo = false; let mudou = false; let meu = false; let rep = null; let fecha = null;
+  const MOEDA = typeof fmtNum !== 'undefined'; // no Finanças o valor sai com milhar, centavos e R$; nos outros, número puro
+  const tipoDe = (i) => (i.dataset.mes !== undefined ? 'mes' : i.dataset.faixa !== undefined ? 'faixa' : i.inputMode === 'tel' || i.type === 'tel' ? 'fone' : i.type === 'number' || i.inputMode === 'numeric' ? 'int' : 'valor');
+  const cru = () => dono.dataset.calc !== 'valor';
+  const EXTRA = { faixa: '-', fone: '+' };
+  /** Campos sem conta: arruma o que foi digitado. */
+  function arrumar(t) {
+    const d = t.replace(/\D/g, ''); const k = dono.dataset.calc;
+    if (k === 'mes') return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2, 6)}` : d;
+    if (k === 'fone') {
+      const br = (x) => (x.length < 3 ? x : `(${x.slice(0, 2)}) ${x.length > 10 ? `${x.slice(2, 7)}-${x.slice(7, 11)}` : x.length > 6 ? `${x.slice(2, 6)}-${x.slice(6)}` : x.slice(2)}`);
+      if (!t.trim().startsWith('+')) return br(d.slice(0, 11)); return d.startsWith('55') ? `+55 ${br(d.slice(2, 13))}`.trimEnd() : '+' + d.slice(0, 15);
+    }
+    if (k === 'faixa') { const [a, ...b] = t.replace(/[^\d-]/g, '').split('-'); return a ? a + (b.length ? '-' + b.join('') : '') : ''; }
+    return d.replace(/^0+(?=\d)/, '').slice(0, 9);
+  }
+  const semMilhar = (x) => x.replace(/^-?,/, (m) => m.replace(',', '0,'));
+  const temConta = () => conta.length > 1 || (conta[0] || '').endsWith('%');
+  const deValor = (v) => { const n = MOEDA ? lerNumero(v) : lerNum(v); return n !== null && Number.isFinite(n) && n !== 0 ? [String(Math.round(n * 100) / 100).replace('.', ',')] : []; };
+
+  function escrever() {
+    const r = calcular(conta); let v = '';
+    if (temConta()) v = r === null || Number.isNaN(r) ? '' : MOEDA ? fmtNum.format(r) : num(r).replace(/\./g, ''); else if (conta.length) v = MOEDA ? mascaraValor(conta[0]) : semMilhar(conta[0]);
+    por(v); if (dono) desenhar(r);
+  }
+  function por(v, apagou = false) {
+    const antes = dono;
+    if (dono.value !== v) { mudou = true; meu = true; dono.value = v; dono.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: apagou ? 'deleteContentBackward' : 'insertText' })); meu = false; }
+    if (!antes.isConnected) { fechar(); return; }
+    try { dono.setSelectionRange(v.length, v.length); } catch { /* campo numérico */ }
+  }
+  function desenhar(r = cru() ? null : calcular(conta)) {
+    dono.classList.toggle('calc-novo', novo && !!dono.value);
+    const l = dono.closest('label'); const rot = dono.getAttribute('aria-label') || l?.querySelector('.rot, span')?.textContent || (l && [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())?.textContent) || 'Valor';
+    const f = el.querySelector('.tec-faixa');
+    f.innerHTML = !cru() && temConta() ? `<span class="tec-conta">${conta.map((x) => (ehOp(x) ? ` <i>${x}</i> ` : mostrar(x))).join('')}</span><b>${Number.isNaN(r) ? 'não dá para dividir por zero' : r === null ? '' : `= ${MOEDA ? brl(r) : num(r)}`}</b>` : `<span class="tec-rot">${esc(rot.trim())}</span>`;
+    const c = f.querySelector('.tec-conta'); if (c) c.scrollLeft = c.scrollWidth;
+  }
+  function tecla(k) {
+    if (!dono) return; const i = conta.length - 1; const at = conta[i]; const naConta = at !== undefined && !ehOp(at);
+    if (k === 'ok') { fechar(); return; }
+    if (cru()) {
+      const v = dono.value; let n = novo && !'apagar'.includes(k) ? '' : v;
+      if (k === 'c') n = ''; else if (k === 'apagar') { n = v.replace(/\D+$/, dono.dataset.calc === 'faixa' ? '-' : ''); n = n.slice(0, -1); if (n === '+') n = ''; } else if (k === '-') { if (novo) n = v; if (!/\d$/.test(n) || n.includes('-')) return; n += '-'; } else if (k === '+') { if (n) return; n = '+'; } else n += k;
+      novo = false; por(n === '+' ? '+' : arrumar(n), k === 'apagar' || k === 'c'); if (dono) desenhar(); return;
+    }
+    if (k === 'c') conta = [];
+    else if (k === 'apagar') { if (naConta && at.length > 1) conta[i] = at.slice(0, -1); else conta.pop(); }
+    else if (OPS.includes(k)) {
+      if (at === undefined) { if (k === '−') conta = ['-']; } else if (at === '-') return; else if (ehOp(at)) conta[i] = k; else { conta[i] = at.replace(/,$/, ''); conta.push(k); }
+    } else if (k === '%') { if (!naConta || at === '-' || at.endsWith('%')) return; conta[i] = at.replace(/,$/, '') + '%'; }
+    else {
+      if (novo) conta = []; const j = conta.length - 1; let x = conta[j]; const vazio = x === undefined || ehOp(x); if (vazio) x = ''; if (x.endsWith('%')) return;
+      const casas = conta.length > 1 && '×÷'.includes(conta[vazio ? j : j - 1]) ? 4 : 2; // "40 × 0,375"
+      for (const d of k) {
+        if (d === ',') { if (!x.includes(',')) x = (/\d/.test(x) ? x : x + '0') + ','; } else if (x.includes(',')) { if (x.split(',')[1].length < casas) x += d; } else if (x.replace('-', '').length < 9) x = x.replace(/^(-?)0$/, '$1') + d;
+      }
+      if (vazio) conta.push(x); else conta[j] = x;
+    }
+    novo = false; escrever();
+  }
+  function montar() {
+    const t = (k, r, c = '', a = '') => `<button type="button" tabindex="-1" data-k="${k}" class="${c}"${a ? ` aria-label="${a}"` : ''}>${r}</button>`; const n = (ks) => [...ks].map((k) => t(k, k)).join('');
+    const ap = t('apagar', ic('apagar'), 'fn', 'Apagar'); const ok = t('ok', ic('ok'), 'ok', 'Pronto');
+    el.className = `teclado${cru() ? ' so-num' : ''}`;
+    el.innerHTML = `<div class="tec-faixa" aria-live="polite"></div><div class="tec-teclas">${cru() ? n('789') + ap + n('456') + t('c', 'C', 'fn', 'Limpar') + n('123') + (EXTRA[dono.dataset.calc] ? t(EXTRA[dono.dataset.calc], EXTRA[dono.dataset.calc] === '-' ? '–' : '+', 'op', EXTRA[dono.dataset.calc] === '-' ? 'até' : 'Mais') : '') + t('0', '0', 'zero') + t('ok', ic('ok'), EXTRA[dono.dataset.calc] ? 'ok' : 'ok alto', 'Pronto')
+      : t('c', 'C', 'fn', 'Limpar') + t('%', '%', 'fn', 'Por cento') + t('÷', '÷', 'op', 'Dividir') + ap + n('789') + t('×', '×', 'op', 'Multiplicar') + n('456') + t('−', '−', 'op', 'Menos') + n('123') + t('+', '+', 'op', 'Mais') + t(',', ',', '', 'Vírgula') + t('0', '0') + t('00', '00') + ok}</div>`;
+  }
+  function abrir(inp) {
+    clearTimeout(fecha); if (dono === inp) return; if (dono) soltar();
+    dono = inp; conta = cru() ? [] : deValor(inp.value); novo = cru() ? !!inp.value : conta.length > 0; mudou = false;
+    if (!el) {
+      el = document.createElement('div'); document.body.appendChild(el);
+      // responde ao encostar o dedo (mais rápido que o clique) e não tira o foco do campo
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k; clearInterval(rep); if (k === 'ok') return; b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 110); navigator.vibrate?.(6); tecla(k);
+        if (k === 'apagar') rep = setTimeout(() => { rep = setInterval(() => tecla('apagar'), 70); }, 420); });
+      for (const v of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(v, () => { clearTimeout(rep); clearInterval(rep); });
+      el.addEventListener('mousedown', (e) => e.preventDefault());
+      el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); });
+      el.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-k]'); if (b && (b.dataset.k === 'ok' || e.detail === 0)) tecla(b.dataset.k); }); // detail 0: leitor de tela
+    }
+    if (!pilha.length && !history.state?.teclado) history.pushState({ teclado: true }, ''); // numa tela sem janela, o "voltar" também fecha só o teclado
+    montar(); desenhar(); document.documentElement.style.setProperty('--teclado', `${el.offsetHeight}px`); document.documentElement.classList.add('com-teclado');
+    requestAnimationFrame(() => dono?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+  }
+  /** Solta o campo e avisa a mudança, como o navegador faria ao sair dele. */
+  function soltar() { const d = dono; dono = null; d.classList.remove('calc-novo'); if (mudou && d.isConnected) d.dispatchEvent(new Event('change', { bubbles: true })); mudou = false; }
+  function fechar(peloVoltar = false) {
+    clearTimeout(fecha); clearTimeout(rep); clearInterval(rep); if (!el) return; const d = dono; el.remove(); el = null; document.documentElement.classList.remove('com-teclado'); if (d) { soltar(); if (document.activeElement === d) d.blur(); }
+    if (peloVoltar !== true && history.state?.teclado) { ignorarPop++; history.back(); }
+  }
+
+  if (window.matchMedia('(pointer: coarse)').matches) {
+    const CAMPOS = 'input[inputmode="decimal"]:not([data-sem-mascara]), input[inputmode="numeric"], input[inputmode="tel"], input[type="number"], input[type="tel"], input[data-faixa]';
+    // o teclado do celular não abre: precisa estar marcado antes do toque
+    const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach((i) => { i.dataset.calc = tipoDe(i); i.inputMode = 'none'; });
+    preparar(document);
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) preparar(n.parentNode || n); if (dono && !dono.isConnected) fechar(); }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-calc]') && !e.target.readOnly) abrir(e.target); });
+    document.addEventListener('focusout', (e) => { if (e.target !== dono) return; const ver = () => { if (!dono || document.activeElement === dono) return; if (popAberto) { fecha = setTimeout(ver, 150); return; } fechar(); }; clearTimeout(fecha); fecha = setTimeout(ver, 60); });
+    // colou ou digitou num teclado físico: a conta recomeça do que ficou no campo
+    document.addEventListener('input', (e) => { if (meu || e.target !== dono) return; mudou = false; novo = false; conta = cru() ? [] : deValor(dono.value); desenhar(); });
+  }
+  return { calcular, fechar, aberto: () => !!el };
+})();
+
+// =====================================================================================
 //  Notas: dados, modelos de quadro, junção entre aparelhos e contas (sem tela)
 // =====================================================================================
 const VERSAO = 2; // 2: currículo
@@ -722,12 +862,12 @@ const fotografar = (E) => { const m = new Map(); for (const c of COLECOES) for (
 let fila = Promise.resolve();
 const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)));
 /** Muda o estado com fn(E): marca sozinho o que mudou (upd), o que saiu (excluidos) e guarda como desfazer. */
-function alterar(fn, msg, { semDesenhar, semDesfazer } = {}) {
+function alterar(fn, msg, { semDesenhar, semDesfazer, refez } = {}) {
   const antes = fotografar(A.E); fn(A.E); const dif = marcar(antes);
   if (!dif.length) { if (!semDesenhar) render(); return; }
   gravarLocal(); pendente();
   if (!semDesenhar) render();
-  if (msg) toast(msg, semDesfazer ? null : () => desfazer(dif));
+  if (msg) toast(msg, semDesfazer ? null : () => desfazer(dif, refez === false), refez === false ? 'Refazer' : 'Desfazer'); // refez: false = acabou de desfazer; true = acabou de refazer
 }
 function marcar(antes) {
   const t = agoraISO(); const dif = []; const vistos = new Set();
@@ -740,8 +880,8 @@ function marcar(antes) {
   if (dif.length) A.E.atualizado = t;
   return dif;
 }
-function desfazer(dif) {
-  alterar((E) => { for (const [c, id, j] of dif) { E[c] = E[c].filter((r) => r.id !== id); if (j) E[c].push(JSON.parse(j)); } }, 'Desfeito', { semDesfazer: true });
+function desfazer(dif, refazer = false) {
+  alterar((E) => { for (const [c, id, j] of dif) { E[c] = E[c].filter((r) => r.id !== id); if (j) E[c].push(JSON.parse(j)); } }, refazer ? 'Refeito' : 'Desfeito', { refez: refazer });
 }
 
 // ------------------------------------------------------------------ sincronização
@@ -1269,7 +1409,7 @@ function editarExercicio(x) {
     const nome = ed.nome.trim(); if (!nome) { toast('Dê um nome ao exercício'); return; } fecharCamada();
     alterar((E) => { let y = E.exercicios.find((z) => z.id === x.id); if (!y) { y = { id: uid('X'), q: x.q, ord: 0 }; E.exercicios.push(y); } if (y.c !== ed.c) { y.c = ed.c; y.ord = proxOrd(E.exercicios.filter((z) => z !== y && z.q === y.q && z.c === y.c)); } Object.assign(y, { nome, series: Math.min(20, Math.max(1, Math.round(lerNum(ed.series) || 3))), reps: String(ed.reps).trim(), carga: lerNum(ed.carga) || 0 }); }, novo ? 'Exercício adicionado' : 'Exercício atualizado');
   };
-  const f = formulario(novo ? 'Novo exercício' : 'Editar exercício', ed, () => `${campo('Nome', 'nome', ed.nome)}<div class="tres">${campo('Séries', 'series', ed.series, 'inputmode="numeric"')}${campo('Repetições', 'reps', ed.reps, 'placeholder="10 ou 8-12"')}${campo('Carga (kg)', 'carga', ed.carga, NUMERO)}</div>${chipsDe('Divisão', q.cols.map((c) => [c.id, c.nome]), ed.c, 'c')}
+  const f = formulario(novo ? 'Novo exercício' : 'Editar exercício', ed, () => `${campo('Nome', 'nome', ed.nome)}<div class="tres">${campo('Séries', 'series', ed.series, 'inputmode="numeric"')}${campo('Repetições', 'reps', ed.reps, 'data-faixa placeholder="10 ou 8-12"')}${campo('Carga (kg)', 'carga', ed.carga, NUMERO)}</div>${chipsDe('Divisão', q.cols.map((c) => [c.id, c.nome]), ed.c, 'c')}
     <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button>${novo ? '' : `<div class="lk"><button type="button" class="link" data-f="sobe">${ic('cima')} Subir na lista</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir</button></div>`}</div>`, { salvar, mudar: { ok: () => { salvar(); return false; }, sobe: () => { subir('exercicios', x); return false; }, excluir: () => { fecharCamada(); alterar((E) => { E.exercicios = E.exercicios.filter((y) => y.id !== x.id); }, 'Exercício excluído. Os treinos feitos continuam'); return false; } } });
   if (novo) focar(f.corpo, 'input');
 }
@@ -1293,7 +1433,7 @@ function fazerTreino(T, andamento) {
     }, andamento ? `${T.div} registrado${recs.length ? ` · recorde em ${recs.map((r) => r.nome).join(', ')}` : ''}` : 'Treino atualizado'); };
     setTimeout(fechar, todas ? 40 : 0);
   };
-  const f = formulario(T.div, T, () => `<div class="chips"><button type="button" class="chip" data-f="dia">${ic('cal')} ${diaCurto(T.d)}</button></div>${T.ex.map((x, i) => `<section class="exe"><h3>${esc(x.nome)}</h3>${x.ant ? `<small>${esc(x.ant)}</small>` : ''}${x.s.map((s, j) => `<div class="serie${s.ok ? ' ok' : ''}"><span>${j + 1}</span><input class="inp" ${NUMERO} data-k="ex.${i}.s.${j}.r" value="${esc(s.r)}" aria-label="${esc(x.nome)}, série ${j + 1}, repetições" autocomplete="off"><em>rep.</em><input class="inp" ${NUMERO} data-k="ex.${i}.s.${j}.k" value="${esc(s.k)}" aria-label="${esc(x.nome)}, série ${j + 1}, carga em kg" autocomplete="off"><em>kg</em><button type="button" class="cx${s.ok ? ' on' : ''}" data-f="feita" data-v="${i}.${j}" aria-pressed="${!!s.ok}" aria-label="Série ${j + 1} feita"><i>${ic('ok')}</i></button></div>`).join('')}<div class="lk"><button type="button" class="link" data-f="mais" data-v="${i}">${ic('mais')} Série</button>${x.s.length > 1 ? `<button type="button" class="link" data-f="menos" data-v="${i}">Tirar série</button>` : ''}</div></section>`).join('')}
+  const f = formulario(T.div, T, () => `<div class="chips"><button type="button" class="chip" data-f="dia">${ic('cal')} ${diaCurto(T.d)}</button></div>${T.ex.map((x, i) => `<section class="exe"><h3>${esc(x.nome)}</h3>${x.ant ? `<small>${esc(x.ant)}</small>` : ''}${x.s.map((s, j) => `<div class="serie${s.ok ? ' ok' : ''}"><span>${j + 1}</span><input class="inp" inputmode="numeric" data-k="ex.${i}.s.${j}.r" value="${esc(s.r)}" aria-label="${esc(x.nome)}, série ${j + 1}, repetições" autocomplete="off"><em>rep.</em><input class="inp" ${NUMERO} data-k="ex.${i}.s.${j}.k" value="${esc(s.k)}" aria-label="${esc(x.nome)}, série ${j + 1}, carga em kg" autocomplete="off"><em>kg</em><button type="button" class="cx${s.ok ? ' on' : ''}" data-f="feita" data-v="${i}.${j}" aria-pressed="${!!s.ok}" aria-label="Série ${j + 1} feita"><i>${ic('ok')}</i></button></div>`).join('')}<div class="lk"><button type="button" class="link" data-f="mais" data-v="${i}">${ic('mais')} Série</button>${x.s.length > 1 ? `<button type="button" class="link" data-f="menos" data-v="${i}">Tirar série</button>` : ''}</div></section>`).join('')}
     <div class="pe"><button type="button" class="btn pri largo" data-f="ok">${andamento ? 'Concluir treino' : 'Salvar'}</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} ${andamento ? 'Descartar treino' : 'Excluir treino'}</button></div>`, { larga: true, aoFechar: () => { guardar(); if (!fim) render(); }, mudar: {
     ok: () => { concluirT(); return false; }, dia: (v, b) => { abrirCalendario(b, T.d, (d) => { f.ler(); T.d = d; f.desenhar(); guardar(); }, hojeISO()); return false; },
     feita: (v) => { const [i, j] = v.split('.'); const s = T.ex[i].s[j]; s.ok = !s.ok; if (s.ok) navigator.vibrate?.(8); guardar(); }, mais: (i) => { const s = T.ex[i].s; s.push({ ...s[s.length - 1], ok: !andamento }); guardar(); }, menos: (i) => { T.ex[i].s.pop(); guardar(); },
@@ -1341,7 +1481,7 @@ document.addEventListener('drop', (e) => {
 });
 
 // ------------------------------------------------------------------ início
-window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render(); });
+window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render(); });
 window.addEventListener('hashchange', () => { if (!pilha.length) render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { A.salvarAberto?.(); return; } if (!pilha.length) render(); if (Nuvem.ativo()) sincronizar(); });
 window.addEventListener('pagehide', () => A.salvarAberto?.());
@@ -1391,7 +1531,7 @@ function itensMenu(t) {
   return [['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]];
 }
 function abrirMenu(t, x, y) {
-  if (t.closest('.veu, .pop, .toast, .mhub, .hub, input, textarea')) return false; fecharPop();
+  if (t.closest('.veu, .pop, .toast, .mhub, .hub, .teclado, input, textarea')) return false; fecharPop();
   menuHub(itensMenu(t) || [['Novo cartão', IC.mais, () => AC.adicionar({})], ['Novo quadro', IC.quadros, novoQuadro], ['Buscar', IC.busca, () => { location.hash = 'buscar'; setTimeout(() => document.getElementById('busca')?.focus(), 80); }]], x, y); return true;
 }
 let menuEm = 0; let seg = null; // toque longo: o nosso tempo ou o aviso do Android, o que vier primeiro

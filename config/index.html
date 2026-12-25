@@ -193,6 +193,15 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 * { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
 @media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 ::-webkit-calendar-picker-indicator { display: none !important; }
+/* teclado de números (teclado.js, só em tela de toque) */
+.teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
+.tec-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 520px; margin: 0 auto; } .tec-teclas .zero { grid-column: span 3; } .tec-teclas .ok.alto { grid-row: 3 / span 2; grid-column: 4; height: auto; }
+.tec-teclas button { height: 48px; border: 0; border-radius: 10px; background: var(--sup2); color: var(--txt); font: 600 21px var(--fonte-disp); display: grid; place-items: center; padding: 0; } .tec-teclas .ic { width: 23px; height: 23px; }
+.tec-teclas .fn { background: transparent; color: var(--txt2); } .tec-teclas .op { background: var(--pri-suave); color: var(--pri); font-size: 24px; } .tec-teclas .ok { background: var(--pri); color: var(--pri-txt); } .tec-teclas .on { filter: brightness(.88); transform: scale(.96); }
+input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
+.com-teclado .veu { padding-bottom: var(--teclado); } .com-teclado .folha { max-height: calc(96dvh - var(--teclado)); } .com-teclado .tela { bottom: var(--teclado); } .com-teclado body { padding-bottom: var(--teclado); } .com-teclado .toast { bottom: calc(var(--teclado) + 12px); }
+@keyframes tec-sobe { from { transform: translateY(24px); opacity: 0; } }
 [data-amostra="azul"] { --amostra: #2F55D4; } @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) [data-amostra="azul"] { --amostra: #7F9CFF; } } :root[data-tema="escuro"] [data-amostra="azul"] { --amostra: #7F9CFF; }
 [data-amostra="ardosia"] { --amostra: #4A5B78; } @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) [data-amostra="ardosia"] { --amostra: #A3B4D1; } } :root[data-tema="escuro"] [data-amostra="ardosia"] { --amostra: #A3B4D1; }
 :root[data-cor="ardosia"][data-cor] { --pri: #4A5B78; --foco: #4A5B78; --pri-suave: color-mix(in srgb, #4A5B78 12%, #FFFFFF); } @media (prefers-color-scheme: dark) { :root[data-cor="ardosia"]:not([data-tema="claro"]) { --pri: #A3B4D1; --foco: #A3B4D1; --pri-suave: color-mix(in srgb, #A3B4D1 18%, #161D26); } } :root[data-cor="ardosia"][data-tema="escuro"] { --pri: #A3B4D1; --foco: #A3B4D1; --pri-suave: color-mix(in srgb, #A3B4D1 18%, #161D26); }
@@ -304,7 +313,7 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 </script>
 <main id="cfg"></main>
 <script>
-const HUB_RAIZ = '../'; const VERSAO_HUB = '24/12 às 21:50'; const CORES_HUB = [["azul", "Azul"], ["ardosia", "Ardósia"], ["petroleo", "Petróleo"], ["verde", "Verde"], ["terracota", "Terracota"], ["ameixa", "Ameixa"]]; const ONEDRIVE_PADRAO = {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
+const HUB_RAIZ = '../'; const VERSAO_HUB = '24/12 às 22:00'; const CORES_HUB = [["azul", "Azul"], ["ardosia", "Ardósia"], ["petroleo", "Petróleo"], ["verde", "Verde"], ["terracota", "Terracota"], ["ameixa", "Ameixa"]]; const ONEDRIVE_PADRAO = {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
 const MODULOS = [{"i": "financas", "n": "Finanças", "c": "financas/", "sub": "Saldos, faturas e previsões", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"132\" y=\"118\" width=\"232\" height=\"120\" rx=\"30\" fill=\"#7F92BC\" transform=\"rotate(-9 248 178)\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"236\" rx=\"44\" fill=\"#C8D2E8\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"56\" rx=\"28\" fill=\"#AEBBDA\"/><rect x=\"300\" y=\"248\" width=\"120\" height=\"84\" rx=\"28\" fill=\"#8C9DC6\"/><circle cx=\"342\" cy=\"290\" r=\"13\" fill=\"#3B4C72\"/></svg>"}, {"i": "notas", "n": "Notas", "c": "notas/", "sub": "Cartões, quadros e check-ins", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"136\" y=\"104\" width=\"232\" height=\"296\" rx=\"40\" fill=\"#7F92BC\" transform=\"rotate(-9 252 252)\"/><path d=\"M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z\" fill=\"#C8D2E8\"/><path d=\"M312 108L408 204H340A28 28 0 0 1 312 176Z\" fill=\"#8C9DC6\"/><rect x=\"184\" y=\"250\" width=\"176\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/><rect x=\"184\" y=\"322\" width=\"112\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/></svg>"}, {"i": "config", "n": "Configurações", "c": "config/", "sub": "Tema, cores, conta e dados", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><g fill=\"#8C9DC6\"><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(0 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(45 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(90 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(135 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(180 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(225 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(270 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(315 256 256)\"/></g><circle cx=\"256\" cy=\"256\" r=\"122\" fill=\"#C8D2E8\"/><circle cx=\"256\" cy=\"256\" r=\"50\" fill=\"#3B4C72\"/></svg>"}];
 
 // =====================================================================================
@@ -342,6 +351,7 @@ const IC = {
   coracao: '<path d="M12 20C6 15.5 3.5 12.5 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3.5-2.5 6.5-8.5 11z"/>', remedio: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>', musica: '<circle cx="7" cy="17.5" r="2.5"/><circle cx="17" cy="15.5" r="2.5"/><path d="M9.5 17.5V6l10-2v11.5"/>',
   pessoa: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-4 3.500-6 7-6s6.200 2 7 6"/>', etiqueta: '<path d="M4 4h7.500l8.500 8.500-7.500 7.500L4 11.500z"/><circle cx="8.500" cy="8.500" r="1.300"/>',
   sync: '<path d="M20 11a8 8 0 0 0-14.500-4.500L3.500 8.500M3.500 4v4.500H8M4 13a8 8 0 0 0 14.500 4.500l2-2M20.500 20v-4.500H16"/>', tela: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/>',
+  apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
   casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', cafe: '<path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/>', alvo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', lapis: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', idioma: '<path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
 };
 const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
@@ -361,12 +371,12 @@ function criarBanco(nome, prefixo) {
 
 // ------------------------------------------------------------------ janelas, avisos e calendário
 let acaoDesfazer = null;
-function toast(msg, desfazer) {
+function toast(msg, desfazer, rotulo = 'Desfazer') {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   acaoDesfazer = desfazer || null;
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? '<button data-a="desfazer">Desfazer</button>' : ''}`;
-  document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? 5000 : 2800);
+  t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? `<button data-a="desfazer">${rotulo}</button>` : ''}`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? (rotulo === 'Refazer' ? 8000 : 5000) : 2800);
 }
 const pilha = []; let ignorarPop = 0; // janelas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { titulo, aoFechar, larga } = {}) {

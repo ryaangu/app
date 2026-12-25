@@ -666,15 +666,6 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .tag.conf { cursor: pointer; } .tag.conf i { font-style: normal; display: inline-flex; align-items: center; gap: 3px; } .tag.conf i + i { display: none; }
 @media (hover: hover) { .item:hover .tag.conf i:first-child { display: none; } .item:hover .tag.conf i + i { display: inline-flex; } .tag.conf:hover { background: var(--prev); color: #fff; } }
 
-/* teclado de valores com calculadora (teclado.js, só em tela de toque) */
-.teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-.tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
-.tec-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 520px; margin: 0 auto; } .so-num .tec-teclas { grid-template-columns: repeat(3, 1fr); }
-.tec-teclas button { height: 48px; border: 0; border-radius: 10px; background: var(--sup2); color: var(--txt); font: 600 21px var(--fonte-disp); display: grid; place-items: center; padding: 0; } .tec-teclas .ic { width: 23px; height: 23px; }
-.tec-teclas .fn { background: transparent; color: var(--txt2); } .tec-teclas .op { background: var(--pri-suave); color: var(--pri); font-size: 24px; } .tec-teclas .ok { background: var(--pri); color: var(--pri-txt); } .tec-teclas .on { filter: brightness(.88); transform: scale(.96); }
-input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
-.com-teclado .veu { padding-bottom: var(--teclado); } .com-teclado .folha { max-height: calc(96dvh - var(--teclado)); } .com-teclado .tela { bottom: var(--teclado); } .com-teclado body { padding-bottom: var(--teclado); } .com-teclado .toast { bottom: calc(var(--teclado) + 12px); }
-
 /* leque do "+" (leque.js) */
 .barra .mais { touch-action: none; }
 .lq-ic { width: 38px; height: 38px; flex: none; border-radius: 11px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--sup)); } .lq-ic .ic { width: 21px; height: 21px; }
@@ -736,6 +727,15 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
 * { scrollbar-width: thin; scrollbar-color: var(--borda2) transparent; } ::selection { background: color-mix(in srgb, var(--pri) 30%, transparent); }
 @media (pointer: coarse) { .mhub button, .pop-op { min-height: 44px; } button, a, .item, .cartao, .hab { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 ::-webkit-calendar-picker-indicator { display: none !important; }
+/* teclado de números (teclado.js, só em tela de toque) */
+.teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
+.tec-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 520px; margin: 0 auto; } .tec-teclas .zero { grid-column: span 3; } .tec-teclas .ok.alto { grid-row: 3 / span 2; grid-column: 4; height: auto; }
+.tec-teclas button { height: 48px; border: 0; border-radius: 10px; background: var(--sup2); color: var(--txt); font: 600 21px var(--fonte-disp); display: grid; place-items: center; padding: 0; } .tec-teclas .ic { width: 23px; height: 23px; }
+.tec-teclas .fn { background: transparent; color: var(--txt2); } .tec-teclas .op { background: var(--pri-suave); color: var(--pri); font-size: 24px; } .tec-teclas .ok { background: var(--pri); color: var(--pri-txt); } .tec-teclas .on { filter: brightness(.88); transform: scale(.96); }
+input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
+.com-teclado .veu { padding-bottom: var(--teclado); } .com-teclado .folha { max-height: calc(96dvh - var(--teclado)); } .com-teclado .tela { bottom: var(--teclado); } .com-teclado body { padding-bottom: var(--teclado); } .com-teclado .toast { bottom: calc(var(--teclado) + 12px); }
+@keyframes tec-sobe { from { transform: translateY(24px); opacity: 0; } }
 [data-amostra="azul"] { --amostra: #2F55D4; } @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) [data-amostra="azul"] { --amostra: #7F9CFF; } } :root[data-tema="escuro"] [data-amostra="azul"] { --amostra: #7F9CFF; }
 [data-amostra="ardosia"] { --amostra: #4A5B78; } @media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) [data-amostra="ardosia"] { --amostra: #A3B4D1; } } :root[data-tema="escuro"] [data-amostra="ardosia"] { --amostra: #A3B4D1; }
 :root[data-cor="ardosia"][data-cor] { --pri: #4A5B78; --foco: #4A5B78; --pri-suave: color-mix(in srgb, #4A5B78 12%, #FFFFFF); } @media (prefers-color-scheme: dark) { :root[data-cor="ardosia"]:not([data-tema="claro"]) { --pri: #A3B4D1; --foco: #A3B4D1; --pri-suave: color-mix(in srgb, #A3B4D1 18%, #161D26); } } :root[data-cor="ardosia"][data-tema="escuro"] { --pri: #A3B4D1; --foco: #A3B4D1; --pri-suave: color-mix(in srgb, #A3B4D1 18%, #161D26); }
@@ -2068,6 +2068,7 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   boia: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
   entrada: '<path d="M17 7L7 17M7 9v8h8"/>', saida: '<path d="M7 17L17 7M9 7h8v8"/>',
+  desfaz: '<path d="M12 4L8 8l4 4M8 8h7a5 5 0 0 1 0 10H8"/>', refaz: '<path d="M12 4l4 4-4 4M16 8H9a5 5 0 0 0 0 10h7"/>',
   cesta: '<path d="M4 9h16l-1.6 10H5.6zM8 9l3-5M16 9l-3-5M10 12.5v3M14 12.5v3"/>', apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
   voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', grade: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16"/>',
   saldos: '<path d="M4 6h16M4 12h16M4 18h16M9 6v12"/>', totais: '<path d="M5 6h6M8 3v6M14 5l5 5M19 5l-5 5M5 15h6M5 19h6M14 17h6"/>',
@@ -2086,7 +2087,6 @@ const A = {
   E: vazio(), C: null, hoje: hojeISO(),
   ui: { mes: ymDe(hojeISO()), colTipo: 'diario', hzIni: ymDe(hojeISO()), totMes: ymDe(hojeISO()), orcMes: ymDe(hojeISO()), filtro: {} },
   sinc: { estado: 'sem', msg: 'Sem arquivo de sincronização', ultimo: null, assinaturaArquivo: null, pendente: false },
-  desfazer: null,
 };
 
 // ------------------------------------------------------------------ gravação
@@ -2119,12 +2119,12 @@ async function alterar(fn, msg, { semDesfazer } = {}) {
   for (const r of tocados) if (r && typeof r === 'object') { r.upd = t; if (r.tipo && !r.criado && !idsAntes.has(r.id)) r.criado = t; }
   materializar(A.E, A.hoje);
   A.E.atualizado = t;
-  if (!semDesfazer) A.desfazer = antes;
+  if (!semDesfazer) Historico.anotar(JSON.parse(antes), A.E, msg);
   recalcular();
   await gravarLocal();
   marcarPendente();
   render();
-  if (msg) toast(msg, !semDesfazer);
+  if (msg) toast(msg, semDesfazer ? null : 'desfazer');
 }
 function excluirRegistro(E, colecao, id, t) {
   E[colecao] = E[colecao].filter((r) => r.id !== id);
@@ -2140,10 +2140,41 @@ async function restaurarPara(ant, msg) {
   for (const c of COLECOES) for (const r of A.E[c]) if (!idsAntes.has(r.id)) ant.excluidos[r.id] = t;
   for (const id of idsAntes) delete ant.excluidos[id];
   ant.config.upd = t;
-  A.E = normalizar(ant); A.E.atualizado = t; A.desfazer = null;
+  A.E = normalizar(ant); A.E.atualizado = t; Historico.limpar();
   recalcular(); await gravarLocal(); marcarPendente(); render(); toast(msg);
 }
-async function desfazerUltima() { if (A.desfazer) await restaurarPara(JSON.parse(A.desfazer), 'Desfeito'); }
+/**
+ * Desfazer e refazer em vários passos. Cada passo guarda só os registros que a ação mudou (antes e depois),
+ * para não mexer no que chegou de outro aparelho nesse meio tempo. Vale enquanto a aba existir, inclusive trocando de módulo.
+ */
+const Historico = {
+  feitos: [], desfeitos: [], MAX: 30,
+  carregar() { try { const h = JSON.parse(sessionStorage.getItem('fin:historico')); if (h) { this.feitos = h.f || []; this.desfeitos = h.d || []; } } catch { /* */ } },
+  guardar() { try { sessionStorage.setItem('fin:historico', JSON.stringify({ f: this.feitos, d: this.desfeitos })); } catch { try { sessionStorage.removeItem('fin:historico'); } catch { /* */ } } },
+  limpar() { this.feitos = []; this.desfeitos = []; this.guardar(); },
+  anotar(antes, depois, msg) {
+    const txt = (r) => (r === undefined ? undefined : JSON.stringify(r, (k, v) => (k === 'upd' || k[0] === '_' ? undefined : v))); const m = [];
+    for (const c of COLECOES) {
+      const x = new Map(antes[c].map((r) => [r.id, txt(r)])); const y = new Map(depois[c].map((r) => [r.id, txt(r)]));
+      for (const id of new Set([...x.keys(), ...y.keys()])) if (x.get(id) !== y.get(id)) m.push([c, id, x.get(id) ?? null, y.get(id) ?? null]);
+    }
+    for (const k of new Set([...Object.keys(antes.config), ...Object.keys(depois.config)])) { const x = txt(antes.config[k]); const y = txt(depois.config[k]); if (k !== 'upd' && x !== y) m.push(['config', k, x ?? null, y ?? null]); }
+    if (!m.length) return; this.feitos.push({ msg: msg || 'alteração', m }); if (this.feitos.length > this.MAX) this.feitos.shift(); this.desfeitos = []; this.guardar();
+  },
+  async aplicar(refazer) {
+    const p = (refazer ? this.desfeitos : this.feitos).pop(); if (!p) { toast(refazer ? 'Nada para refazer' : 'Nada para desfazer'); return; }
+    const t = agoraISO(); const E = A.E;
+    for (const [c, id, antes, depois] of p.m) {
+      const v = refazer ? depois : antes;
+      if (c === 'config') { if (v === null) delete E.config[id]; else E.config[id] = JSON.parse(v); E.config.upd = t; continue; }
+      const i = E[c].findIndex((r) => r.id === id);
+      if (v === null) { if (i >= 0) E[c].splice(i, 1); E.excluidos[id] = t; } else { const r = { ...JSON.parse(v), upd: t }; if (i >= 0) E[c][i] = r; else E[c].push(r); delete E.excluidos[id]; }
+    }
+    (refazer ? this.feitos : this.desfeitos).push(p); this.guardar(); E.atualizado = t;
+    recalcular(); await gravarLocal(); marcarPendente(); render(); toast(`${refazer ? 'Refeito' : 'Desfeito'}: ${p.msg.charAt(0).toLowerCase()}${p.msg.slice(1)}`, refazer ? 'desfazer' : 'refazer');
+  },
+};
+Historico.carregar();
 // versões locais: uma por dia (antes da primeira alteração do dia) e antes de importar/juntar/restaurar
 async function guardarVersao(motivo, forcar) {
   const vs = (await Banco.ler('versoes')) || [];
@@ -2301,11 +2332,12 @@ function desenharSinc() {
 }
 
 // ------------------------------------------------------------------ componentes
-function toast(msg, comDesfazer) {
+/** acao: 'desfazer' ou 'refazer' põe o botão no aviso. */
+function toast(msg, acao) {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   const t = document.createElement('div'); t.className = pilha.length ? 'toast centro' : 'toast';
-  t.innerHTML = `<span>${esc(msg)}</span>${comDesfazer && A.desfazer ? '<button data-a="desfazer">Desfazer</button>' : ''}`;
-  document.body.appendChild(t); setTimeout(() => t.remove(), comDesfazer ? 5000 : 2800);
+  t.innerHTML = `<span>${esc(msg)}</span>${(acao === 'desfazer' && Historico.feitos.length) || (acao === 'refazer' && Historico.desfeitos.length) ? `<button data-a="${acao}">${acao === 'refazer' ? 'Refazer' : 'Desfazer'}</button>` : ''}`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), acao === 'refazer' ? 8000 : acao ? 5000 : 2800);
 }
 const pilha = []; // folhas e telas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { tipo = 'folha', titulo, aoFechar, ajuda } = {}) {
@@ -2498,7 +2530,7 @@ function mascaraValor(txt) {
 }
 document.addEventListener('input', (e) => {
   const inp = e.target;
-  if (!inp.matches || !inp.matches('input[inputmode="decimal"], input[data-calc]:not([type="number"])') || inp.dataset.semMascara !== undefined) return;
+  if (!inp.matches || !inp.matches('input[inputmode="decimal"], input[data-calc="valor"]') || inp.dataset.semMascara !== undefined) return;
   let antes = inp.value; const pos = inp.selectionStart ?? antes.length;
   // ponto digitado (sem vírgula ainda) vira vírgula de centavos
   if (e.data === '.' && !antes.includes(',') && antes[pos - 1] === '.') antes = antes.slice(0, pos - 1) + ',' + antes.slice(pos);
@@ -3143,20 +3175,21 @@ function telaConfig() {
 }
 
 // =====================================================================================
-//  Teclado de valores com calculadora (só em tela de toque). O campo mostra sempre o resultado; a conta aparece na faixa de cima.
+//  Teclado de números do hub, no lugar do teclado do celular (só em tela de toque). Vale para todo campo numérico de todos os módulos.
+//  Tipos: valor (com calculadora), int, faixa ("8-12"), mes (mm/aaaa) e fone. Em "valor", o campo mostra sempre o resultado; a conta aparece na faixa de cima.
 //  "conta" alterna números e operações: ['120', '+', '45,90', '×', '2']. Um número pode terminar em %.
 // =====================================================================================
 const Teclado = (() => {
   const OPS = '+−×÷';
   const ehOp = (x) => typeof x === 'string' && x.length === 1 && OPS.includes(x);
-  const num = (s) => Number(s.replace('%', '').replace(',', '.'));
+  const paraNum = (s) => Number(s.replace('%', '').replace(',', '.'));
   /** Multiplicação e divisão antes; "200 + 10%" soma 10% de 200, como nas calculadoras. null = vazio; NaN = conta impossível. */
   function calcular(conta) {
     const c = conta.slice(); while (c.length && (ehOp(c[c.length - 1]) || c[c.length - 1] === '-')) c.pop();
     if (!c.length) return null;
     let total = 0; let sinal = 1; let termo = null;
     for (let i = 0; i < c.length; i += 2) {
-      const op = i ? c[i - 1] : null; let v = num(c[i]); const pct = c[i].endsWith('%');
+      const op = i ? c[i - 1] : null; let v = paraNum(c[i]); const pct = c[i].endsWith('%');
       if (op === '×' || op === '÷') { if (pct) v /= 100; if (op === '÷' && v === 0) return NaN; termo = op === '×' ? termo * v : termo / v; continue; }
       if (op) { total += sinal * termo; sinal = op === '+' ? 1 : -1; }
       termo = pct ? (op && c[i + 1] !== '×' && c[i + 1] !== '÷' ? total * v / 100 : v / 100) : v;
@@ -3166,29 +3199,51 @@ const Teclado = (() => {
   const mostrar = (s) => { const neg = s.startsWith('-'); const [int, dec] = s.replace(/[-%]/g, '').split(','); return (neg ? '−' : '') + int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (dec !== undefined ? ',' + dec : '') + (s.endsWith('%') ? '%' : ''); };
 
   let el = null; let dono = null; let conta = []; let novo = false; let mudou = false; let meu = false; let rep = null; let fecha = null;
-  const simples = () => dono?.type === 'number';
+  const MOEDA = typeof fmtNum !== 'undefined'; // no Finanças o valor sai com milhar, centavos e R$; nos outros, número puro
+  const tipoDe = (i) => (i.dataset.mes !== undefined ? 'mes' : i.dataset.faixa !== undefined ? 'faixa' : i.inputMode === 'tel' || i.type === 'tel' ? 'fone' : i.type === 'number' || i.inputMode === 'numeric' ? 'int' : 'valor');
+  const cru = () => dono.dataset.calc !== 'valor';
+  const EXTRA = { faixa: '-', fone: '+' };
+  /** Campos sem conta: arruma o que foi digitado. */
+  function arrumar(t) {
+    const d = t.replace(/\D/g, ''); const k = dono.dataset.calc;
+    if (k === 'mes') return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2, 6)}` : d;
+    if (k === 'fone') {
+      const br = (x) => (x.length < 3 ? x : `(${x.slice(0, 2)}) ${x.length > 10 ? `${x.slice(2, 7)}-${x.slice(7, 11)}` : x.length > 6 ? `${x.slice(2, 6)}-${x.slice(6)}` : x.slice(2)}`);
+      if (!t.trim().startsWith('+')) return br(d.slice(0, 11)); return d.startsWith('55') ? `+55 ${br(d.slice(2, 13))}`.trimEnd() : '+' + d.slice(0, 15);
+    }
+    if (k === 'faixa') { const [a, ...b] = t.replace(/[^\d-]/g, '').split('-'); return a ? a + (b.length ? '-' + b.join('') : '') : ''; }
+    return d.replace(/^0+(?=\d)/, '').slice(0, 9);
+  }
+  const semMilhar = (x) => x.replace(/^-?,/, (m) => m.replace(',', '0,'));
   const temConta = () => conta.length > 1 || (conta[0] || '').endsWith('%');
-  const deValor = (v) => { const n = lerNumero(v); return Number.isFinite(n) && n !== 0 ? [String(Math.round(n * 100) / 100).replace('.', ',')] : []; };
+  const deValor = (v) => { const n = MOEDA ? lerNumero(v) : lerNum(v); return n !== null && Number.isFinite(n) && n !== 0 ? [String(Math.round(n * 100) / 100).replace('.', ',')] : []; };
 
   function escrever() {
     const r = calcular(conta); let v = '';
-    if (temConta()) v = r === null || Number.isNaN(r) ? '' : fmtNum.format(r); else if (conta.length) v = simples() ? conta[0] : mascaraValor(conta[0]);
+    if (temConta()) v = r === null || Number.isNaN(r) ? '' : MOEDA ? fmtNum.format(r) : num(r).replace(/\./g, ''); else if (conta.length) v = MOEDA ? mascaraValor(conta[0]) : semMilhar(conta[0]);
+    por(v); if (dono) desenhar(r);
+  }
+  function por(v, apagou = false) {
     const antes = dono;
-    if (dono.value !== v) { mudou = true; meu = true; dono.value = v; dono.dispatchEvent(new Event('input', { bubbles: true })); meu = false; }
+    if (dono.value !== v) { mudou = true; meu = true; dono.value = v; dono.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: apagou ? 'deleteContentBackward' : 'insertText' })); meu = false; }
     if (!antes.isConnected) { fechar(); return; }
     try { dono.setSelectionRange(v.length, v.length); } catch { /* campo numérico */ }
-    desenhar(r);
   }
-  function desenhar(r = calcular(conta)) {
+  function desenhar(r = cru() ? null : calcular(conta)) {
     dono.classList.toggle('calc-novo', novo && !!dono.value);
     const l = dono.closest('label'); const rot = dono.getAttribute('aria-label') || l?.querySelector('.rot, span')?.textContent || (l && [...l.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())?.textContent) || 'Valor';
     const f = el.querySelector('.tec-faixa');
-    f.innerHTML = temConta() ? `<span class="tec-conta">${conta.map((x) => (ehOp(x) ? ` <i>${x}</i> ` : mostrar(x))).join('')}</span><b>${Number.isNaN(r) ? 'não dá para dividir por zero' : r === null ? '' : `= ${brl(r)}`}</b>` : `<span class="tec-rot">${esc(rot.trim())}</span>`;
+    f.innerHTML = !cru() && temConta() ? `<span class="tec-conta">${conta.map((x) => (ehOp(x) ? ` <i>${x}</i> ` : mostrar(x))).join('')}</span><b>${Number.isNaN(r) ? 'não dá para dividir por zero' : r === null ? '' : `= ${MOEDA ? brl(r) : num(r)}`}</b>` : `<span class="tec-rot">${esc(rot.trim())}</span>`;
     const c = f.querySelector('.tec-conta'); if (c) c.scrollLeft = c.scrollWidth;
   }
   function tecla(k) {
     if (!dono) return; const i = conta.length - 1; const at = conta[i]; const naConta = at !== undefined && !ehOp(at);
     if (k === 'ok') { fechar(); return; }
+    if (cru()) {
+      const v = dono.value; let n = novo && !'apagar'.includes(k) ? '' : v;
+      if (k === 'c') n = ''; else if (k === 'apagar') { n = v.replace(/\D+$/, dono.dataset.calc === 'faixa' ? '-' : ''); n = n.slice(0, -1); if (n === '+') n = ''; } else if (k === '-') { if (novo) n = v; if (!/\d$/.test(n) || n.includes('-')) return; n += '-'; } else if (k === '+') { if (n) return; n = '+'; } else n += k;
+      novo = false; por(n === '+' ? '+' : arrumar(n), k === 'apagar' || k === 'c'); if (dono) desenhar(); return;
+    }
     if (k === 'c') conta = [];
     else if (k === 'apagar') { if (naConta && at.length > 1) conta[i] = at.slice(0, -1); else conta.pop(); }
     else if (OPS.includes(k)) {
@@ -3207,13 +3262,13 @@ const Teclado = (() => {
   function montar() {
     const t = (k, r, c = '', a = '') => `<button type="button" tabindex="-1" data-k="${k}" class="${c}"${a ? ` aria-label="${a}"` : ''}>${r}</button>`; const n = (ks) => [...ks].map((k) => t(k, k)).join('');
     const ap = t('apagar', ic('apagar'), 'fn', 'Apagar'); const ok = t('ok', ic('ok'), 'ok', 'Pronto');
-    el.className = `teclado${simples() ? ' so-num' : ''}`;
-    el.innerHTML = `<div class="tec-faixa" aria-live="polite"></div><div class="tec-teclas">${simples() ? n('789456123') + ap + t('0', '0') + ok
+    el.className = `teclado${cru() ? ' so-num' : ''}`;
+    el.innerHTML = `<div class="tec-faixa" aria-live="polite"></div><div class="tec-teclas">${cru() ? n('789') + ap + n('456') + t('c', 'C', 'fn', 'Limpar') + n('123') + (EXTRA[dono.dataset.calc] ? t(EXTRA[dono.dataset.calc], EXTRA[dono.dataset.calc] === '-' ? '–' : '+', 'op', EXTRA[dono.dataset.calc] === '-' ? 'até' : 'Mais') : '') + t('0', '0', 'zero') + t('ok', ic('ok'), EXTRA[dono.dataset.calc] ? 'ok' : 'ok alto', 'Pronto')
       : t('c', 'C', 'fn', 'Limpar') + t('%', '%', 'fn', 'Por cento') + t('÷', '÷', 'op', 'Dividir') + ap + n('789') + t('×', '×', 'op', 'Multiplicar') + n('456') + t('−', '−', 'op', 'Menos') + n('123') + t('+', '+', 'op', 'Mais') + t(',', ',', '', 'Vírgula') + t('0', '0') + t('00', '00') + ok}</div>`;
   }
   function abrir(inp) {
     clearTimeout(fecha); if (dono === inp) return; if (dono) soltar();
-    dono = inp; conta = simples() ? (inp.value ? [inp.value] : []) : deValor(inp.value); novo = conta.length > 0; mudou = false;
+    dono = inp; conta = cru() ? [] : deValor(inp.value); novo = cru() ? !!inp.value : conta.length > 0; mudou = false;
     if (!el) {
       el = document.createElement('div'); document.body.appendChild(el);
       // responde ao encostar o dedo (mais rápido que o clique) e não tira o foco do campo
@@ -3236,15 +3291,15 @@ const Teclado = (() => {
   }
 
   if (window.matchMedia('(pointer: coarse)').matches) {
-    const CAMPOS = 'input[inputmode="decimal"]:not([data-sem-mascara]), input[type="number"]';
+    const CAMPOS = 'input[inputmode="decimal"]:not([data-sem-mascara]), input[inputmode="numeric"], input[inputmode="tel"], input[type="number"], input[type="tel"], input[data-faixa]';
     // o teclado do celular não abre: precisa estar marcado antes do toque
-    const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach((i) => { i.dataset.calc = ''; i.inputMode = 'none'; });
+    const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach((i) => { i.dataset.calc = tipoDe(i); i.inputMode = 'none'; });
     preparar(document);
     new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) preparar(n.parentNode || n); if (dono && !dono.isConnected) fechar(); }).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-calc]') && !e.target.readOnly) abrir(e.target); });
     document.addEventListener('focusout', (e) => { if (e.target !== dono) return; const ver = () => { if (!dono || document.activeElement === dono) return; if (popAberto) { fecha = setTimeout(ver, 150); return; } fechar(); }; clearTimeout(fecha); fecha = setTimeout(ver, 60); });
     // colou ou digitou num teclado físico: a conta recomeça do que ficou no campo
-    document.addEventListener('input', (e) => { if (meu || e.target !== dono) return; mudou = false; novo = false; conta = simples() ? (dono.value ? [dono.value] : []) : deValor(dono.value); desenhar(); });
+    document.addEventListener('input', (e) => { if (meu || e.target !== dono) return; mudou = false; novo = false; conta = cru() ? [] : deValor(dono.value); desenhar(); });
   }
   return { calcular, fechar, aberto: () => !!el };
 })();
@@ -3555,7 +3610,7 @@ async function salvarForm(f, original, editar) {
         return [s, primeira];
       }, `${TIPOS[r.tipo].nome} lançada, repetindo ${{ mensal: 'todo mês', semanal: 'toda semana', diaria: 'todo dia', anual: 'todo ano' }[f.repete]}`);
     } else {
-      await alterar((E) => { const x = { ...r, id: uid('L') }; E.lancamentos.push(x); return [x]; }, `${TIPOS[r.tipo].nome} adicionada`);
+      await alterar((E) => { const x = { ...r, id: uid('L') }; E.lancamentos.push(x); return [x]; }, `${TIPOS[r.tipo].nome} ${['entrada', 'saida', 'economia', 'transferencia'].includes(r.tipo) ? 'adicionada' : 'adicionado'}`);
     }
     fecharCamada(); return;
   }
@@ -4196,7 +4251,8 @@ document.addEventListener('click', async (e) => {
     case 'sinc-agora': await sincronizar(true); break;
     case 'esquecer-arquivo': if (await confirmar('Desconectar o arquivo? Os dados continuam neste aparelho e no arquivo.', 'Desconectar')) { await Arquivo.esquecer(); A.sinc.estado = 'sem'; render(); } break;
     case 'salvar-arquivo': await salvarArquivoManual(); break;
-    case 'desfazer': await desfazerUltima(); break;
+    case 'desfazer': await Historico.aplicar(false); break;
+    case 'refazer': await Historico.aplicar(true); break;
     case 'ajuda-folha': { const el = b.closest('.veu'); if (el?._ajuda) toast(el._ajuda); break; }
     case 'apagar-tudo': if (await confirmar('Apagar todos os dados deste aparelho? O arquivo de sincronização não é apagado.', 'Apagar tudo')) { A.E = vazio(); await Banco.gravar('estado', A.E); await Arquivo.esquecer(); recalcular(); render(); boasVindas(); } break;
     default: break;
@@ -4341,6 +4397,10 @@ function abrirAtalho() {
   history.replaceState(null, '', location.pathname + '#saldos'); render();
   if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) abrirForm({ tipo: m[1] }); else abrirAdicionar();
 }
+document.addEventListener('keydown', (e) => { // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (dentro de um campo de texto, vale para o texto)
+  const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || pilha.length || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+  e.preventDefault(); if (!e.repeat) Historico.aplicar(k === 'y' || e.shiftKey);
+});
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || pilha.length) return;
   if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]')) return;
@@ -4434,6 +4494,8 @@ function menuContexto(t, cx, cy) {
     itens.push(['Guardar', 'mais', () => abrirForm({ tipo: 'economia', porquinho_id: id })], ['Resgatar', 'fluxo', () => abrirForm({ tipo: 'resgate', porquinho_id: id })], ['Rendimento (pelo saldo atual)', 'totais', () => rendimentoPeloSaldo(id)], ['Ajustar saldo', 'ok', () => abrirForm({ tipo: 'ajuste', porquinho_id: id, alvoPq: true })], null, ['Editar porquinho', 'lapis', () => formPorquinho(A.E.porquinhos.find((p) => p.id === id))]);
   }
   if (itens.length) itens.push(null);
+  const volta = Historico.feitos.at(-1); const vai = Historico.desfeitos.at(-1); const curtoMsg = (m) => (m.length > 26 ? m.slice(0, 25) + '…' : m);
+  if (volta) itens.push([`Desfazer: ${curtoMsg(volta.msg)}`, 'desfaz', () => Historico.aplicar(false), '', 'Ctrl+Z']); if (vai) itens.push([`Refazer: ${curtoMsg(vai.msg)}`, 'refaz', () => Historico.aplicar(true), '', 'Ctrl+Y']); if (volta || vai) itens.push(null);
   itens.push(['Novo lançamento', 'mais', () => abrirAdicionar(), '', 'N'], ['Posso comprar?', 'sacola', () => abrirSimular(), '', 'S'], ['Buscar lançamentos', 'busca', () => irPara('#lancamentos'), '', '/'], ['Ir para hoje', 'cal', () => { A.ui.mes = ymDe(A.hoje); irPara('#saldos'); }, '', 'H']);
   const ancora = { getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY, width: 0, height: 0 }) };
   const el = abrirPop(ancora, `<div class="pop-lista menu-ctx" role="menu">${itens.map((x, i) => (x ? `<button type="button" role="menuitem" class="pop-op${x[3] ? ' ' + x[3] : ''}" data-i="${i}"><span class="mi">${ic(x[1])}${esc(x[0])}</span>${x[4] ? `<kbd>${x[4]}</kbd>` : ''}</button>` : '<hr>')).join('').replace(/^<hr>|<hr>$/g, '')}</div>`, 210);
