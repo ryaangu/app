@@ -329,6 +329,9 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
     const l = c.closest('label'); const nome = (c.getAttribute('aria-label') || (l && ([...l.childNodes].find((n) => n.textContent.trim() && !n.contains(c))?.textContent)) || c.placeholder || '').trim().replace(/[:*]\s*$/, '');
     avisar(`${nome ? nome + ': ' : ''}${v.valueMissing ? 'preencha este campo' : v.rangeUnderflow ? `o mínimo é ${c.min}` : v.rangeOverflow ? `o máximo é ${c.max}` : 'valor inválido'}`);
   }, true);
+  // sem sugestões do navegador (valores já digitados, cartões, endereços) em nenhum campo nem formulário
+  const semSugestao = (r) => { for (const c of r.querySelectorAll('input:not([autocomplete="off"]), textarea:not([autocomplete="off"]), form:not([autocomplete="off"])')) c.setAttribute('autocomplete', 'off'); };
+  semSugestao(document); new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) semSugestao(n.parentNode || n); }).observe(document.documentElement, { childList: true, subtree: true });
   // links e imagens não viram "fantasma" ao arrastar
   document.addEventListener('dragstart', (e) => { if (!e.target.closest?.('[draggable="true"]')) e.preventDefault(); });
 
