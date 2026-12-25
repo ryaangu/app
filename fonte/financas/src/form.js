@@ -566,7 +566,7 @@ function abrirSimular(p = {}) {
         <div class="item"><span class="tx"><b>respiro</b><small>quanto daria para guardar</small></span><span class="vl"><small class="mut">${brl(r.antes.respiro)} →</small> <b>${brl(r.depois.respiro)}</b></span></div>
         ${r.quando ? `<div class="item"><span class="tx"><b>quando cabe</b><small>à vista, sem ficar abaixo do colchão</small></span><span class="vl"><b class="pos">${ddmm(r.quando)}</b></span></div>` : ''}
       </div>
-      <div class="grafico">${graficoSaldo(r.depois.serie.filter((d) => d.data <= addMeses(A.hoje, 6)), { altura: 120, largura: 360 })}</div>`;
+      ${graficoPrevisto('simular', r.depois.serie.filter((d) => d.data <= addMeses(A.hoje, 6)), { movimentos: false })}`;
   };
   el.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(calc, 250); });
   el.addEventListener('change', () => { clearTimeout(tm); calc(); });
@@ -950,7 +950,7 @@ document.addEventListener('submit', async (e) => {
   }
 });
 let eraPc = null; window.addEventListener('resize', () => { const p = (pc() ? 1 : 0) + (window.innerWidth >= 1440 ? 1 : 0); if (eraPc !== null && p !== eraPc) render(); eraPc = p; });
-window.addEventListener('hashchange', () => { A.navegou = true; A.ui.sel = null; if (location.hash.includes('?')) A.ui.filtro._q = null; fecharTudo(); render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { A.navegou = true; A.ui.sel = null; const nova = history.state?.n === undefined; const y = Volta.trocou(); if (nova && location.hash.includes('?')) A.ui.filtro._q = null; fecharTudo(); render(); window.scrollTo(0, y); });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;
   if (hojeISO() !== A.hoje) { materializar(A.E, hojeISO()); recalcular(); render(); }
@@ -1033,7 +1033,7 @@ function interpretarTexto(txt) {
 function abrirAtalho() {
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
-  history.replaceState(null, '', location.pathname + '#saldos'); render();
+  history.replaceState(history.state, '', location.pathname + '#saldos'); render();
   if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) abrirForm({ tipo: m[1] }); else abrirAdicionar();
 }
 document.addEventListener('keydown', (e) => { // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (dentro de um campo de texto, vale para o texto)

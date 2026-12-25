@@ -51,10 +51,10 @@ function blocoInicio(ym, dias, sel) {
   const lv = livrePorDia(C, sel); const dd = diarioEmDia(A.E, hoje); const cor = (v) => (v < -0.004 ? 'neg' : '');
   const nota = uso.uso > 0.004 ? `usando ${brl(uso.uso)} do limite, restam ${brl(uso.resta)}` : Math.abs(comPend - real) > 0.01 ? `${brl(comPend)} contando o que está pendente` : 'nada pendente até hoje';
   const at = (a, i, r, cls = '') => `<button class="${cls}" ${a}><span>${ic(i)}</span><small>${r}</small></button>`;
-  return `<section class="ini"><small>saldo hoje</small><strong class="${cor(real)}">${brl(real)}</strong><span class="ini-n">${nota}</span>
+  return `<section class="ini"><small class="ini-t">saldo hoje${dd.feitoHoje ? `<em>${ic('chama')}${dd.seq > 1 ? `${dd.seq} dias seguidos` : 'diário em dia'}</em>` : ''}</small><strong class="${cor(real)}">${brl(real)}</strong><span class="ini-n">${nota}</span>
       <div class="ini-2"><button data-dia="${fim.data}"><small>fim de ${MESES_LONGOS[+ym.slice(5) - 1]}</small><b class="${cor(fim.saldo)}">${brl(fim.saldo)}</b><span data-dica="em ${ddmm(menor.data)}">menor: ${brl(menor.saldo)}</span></button>
         <button data-a="explicar" data-k="livre"><small>livre por dia</small><b class="${lv.valor <= 0 ? 'neg' : ''}">${brl(lv.valor)}</b><span>${lv.gastoHoje ? `hoje já gastou ${brl(lv.gastoHoje)}` : lv.valor > 0 ? 'até o fim do mês' : `aperto em ${ddmm(lv.menor.data)}`}</span></button></div></section>
-    <div class="ini-at">${at('data-a="lancar-diario"', 'cesta', 'diário')}${dd.feitoHoje ? at('disabled', 'ok', dd.seq > 1 ? `${dd.seq} dias em dia` : 'em dia', 'feito') : at('data-a="nao-gastei"', 'ok', 'não gastei')}${at('data-a="simular"', 'sacola', 'posso comprar?')}${at('data-ir="#lancamentos"', 'lista', 'lançamentos')}</div>`;
+    <div class="ini-at">${at('data-a="lancar-diario"', 'cesta', 'diário')}${at('data-a="simular"', 'sacola', 'posso comprar?')}${at('data-ir="#lancamentos"', 'lista', 'lançamentos')}${dd.feitoHoje ? at('data-ir="#cartoes"', 'cartao', 'cartões') : at('data-a="nao-gastei"', 'ok', 'não gastei')}</div>`;
 }
 /** No celular, o mês atual começa mostrando de ontem até os próximos 7 dias. */
 function recorteDias(dias, ym) {

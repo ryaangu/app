@@ -9,7 +9,7 @@ const Leque = (() => {
   const azulejo = (cor, icone) => `<span class="lq-ic" style="--c:${cor}">${ic(icone)}</span>`;
   let freq = []; // os gastos que mais se repetem, já preenchidos (falta o valor)
   const chipFr = (x, i) => `<button type="button" data-k="f:${i}" style="--c:${visualCat(x.categoria || SEM_CAT).cor}">${ic(visualCat(x.categoria || SEM_CAT).ic)}<span>${esc(x.nome)}</span></button>`;
-  const escolher = (k) => (k.startsWith('f:') ? () => abrirForm(freq[+k.slice(2)].preset) : k[0] === '#' ? () => setTimeout(() => irPara(k), 40) : FAZ[k] || (() => abrirForm({ tipo: k })))();
+  const escolher = (k) => (k.startsWith('f:') ? () => abrirForm(freq[+k.slice(2)].preset) : k[0] === '~' ? () => setTimeout(() => Volta.ir(+k.slice(1)), 60) : k[0] === '#' ? () => setTimeout(() => irPara(k), 40) : FAZ[k] || (() => abrirForm({ tipo: k })))();
 
   // ---------------------------------------------------------------- celular
   let el = null; let gesto = null; let engole = 0;
@@ -29,10 +29,10 @@ const Leque = (() => {
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
   const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
-  function abrirMenu(b) {
-    const r = b.getBoundingClientRect(); const atual = rota(); const n = TELAS.length;
-    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Menu');
-    el.innerHTML = `<div class="lq-telas" style="bottom:${(innerHeight - r.top + 8).toFixed(0)}px;right:${Math.max(10, innerWidth - r.right + 2).toFixed(0)}px">${TELAS.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="#${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div><button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`;
+  function abrirMenu(b, telas = TELAS.map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu') {
+    const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
+    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
+    el.innerHTML = `<div class="lq-telas" style="bottom:${(innerHeight - r.top + 8).toFixed(0)}px;right:${Math.max(10, innerWidth - r.right + 2).toFixed(0)}px">${telas.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div><button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`;
     armar();
   }
   function sair(k) { if (!el) return; fecharCamada(); if (k) escolher(k); }
@@ -71,5 +71,5 @@ const Leque = (() => {
   });
   document.addEventListener('pointerdown', (e) => { clearTimeout(tm); if (deck && !deck.contains(e.target)) fechar(); }, true);
   document.addEventListener('keydown', () => { clearTimeout(tm); fechar(); }, true); window.addEventListener('blur', fechar);
-  return { aberto: () => !!el || !!deck };
+  return { aberto: () => !!el || !!deck, telas: abrirMenu };
 })();

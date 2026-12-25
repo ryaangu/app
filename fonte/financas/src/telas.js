@@ -7,35 +7,6 @@ const ABAS = [
   { id: 'economias', nome: 'economias', ic: 'porco' }, { id: 'menu', nome: 'menu', ic: 'menu' },
 ];
 const contasSel = () => (A.ui.contas && A.ui.contas.length ? A.ui.contas : null);
-/** Linha do saldo previsto, sem grade nem eixos: rótulos em hoje, no menor saldo e no fim de cada mês. */
-function graficoSaldo(dias, { altura = 160, largura } = {}) {
-  if (!dias.length) return '';
-  const W = largura || (pc() ? 640 : 360); const H = altura; const pt = 26; const pb = 22; const pl = 8; const pr = 8;
-  const vals = dias.map((d) => d.saldo); const min = Math.min(...vals, 0); const max = Math.max(...vals, 0);
-  const span = max - min || 1;
-  const x = (i) => pl + (i / Math.max(1, dias.length - 1)) * (W - pl - pr);
-  const y = (v) => pt + (1 - (v - min) / span) * (H - pt - pb);
-  const pts = dias.map((d, i) => `${x(i).toFixed(1)},${y(d.saldo).toFixed(1)}`);
-  // degraus (o saldo muda de um dia para o outro)
-  let path = `M${pts[0]}`; for (let i = 1; i < dias.length; i++) path += ` H${x(i).toFixed(1)} V${y(dias[i].saldo).toFixed(1)}`;
-  const z = y(0);
-  const area = `${path} V${z.toFixed(1)} H${x(0).toFixed(1)} Z`;
-  // rótulos
-  const marcas = new Map();
-  const add = (i, rot) => { if (i >= 0 && i < dias.length && !marcas.has(i)) marcas.set(i, rot); };
-  const iH = dias.findIndex((d) => d.data === A.hoje); if (iH >= 0) add(iH, 'hoje'); add(0, ddmm(dias[0].data));
-  let iMin = 0; dias.forEach((d, i) => { if (d.saldo < dias[iMin].saldo) iMin = i; }); add(iMin, 'menor');
-  dias.forEach((d, i) => { if (d.data === fimDoMes(ymDe(d.data))) add(i, mesCurto(ymDe(d.data))); });
-  add(dias.length - 1, ddmm(dias[dias.length - 1].data));
-  const ord = [...marcas.entries()].sort((a, b) => a[0] - b[0]);
-  const vis = []; for (const [i, r] of ord) { if (!vis.length || x(i) - x(vis[vis.length - 1][0]) > 58 || r === 'menor') { if (r === 'menor' && vis.length && x(i) - x(vis[vis.length - 1][0]) <= 54) vis.pop(); vis.push([i, r]); } }
-  const rot = vis.map(([i, r]) => { const v = dias[i].saldo; const xx = Math.min(W - 30, Math.max(30, x(i))); const yy = y(v);
-    return `<circle cx="${x(i).toFixed(1)}" cy="${yy.toFixed(1)}" r="3.2" class="${v < 0 ? 'gn' : 'gp'}"/><text x="${xx.toFixed(1)}" y="${(yy - 8).toFixed(1)}" text-anchor="middle" class="gv ${v < 0 ? 'neg' : ''}">${curto(v)}</text><text x="${xx.toFixed(1)}" y="${H - 5}" text-anchor="middle" class="gr">${r}</text>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="graf" role="img" aria-label="Saldo previsto">
-    <defs><clipPath id="gneg"><rect x="0" y="${z.toFixed(1)}" width="${W}" height="${H}"/></clipPath><clipPath id="gpos"><rect x="0" y="0" width="${W}" height="${z.toFixed(1)}"/></clipPath></defs>
-    <path d="${area}" class="ga-p" clip-path="url(#gpos)"/><path d="${area}" class="ga-n" clip-path="url(#gneg)"/>
-    <path d="${path}" class="gl"/>${rot}</svg>`;
-}
 const rota = () => (location.hash.slice(1) || 'saldos').split('?')[0];
 
 function render() {
@@ -57,7 +28,7 @@ function render() {
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
     <button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
     <nav>${L.map((x) => x ? `<a href="#${x[0]}" class="${x[0] === pai ? 'ativo' : ''}">${ic(x[1])}<span>${x[2]}</span></a>` : '<hr>').join('')}</nav>`;
-  desenharSinc(); atualizarVivas(); ajustarCartoes();
+  desenharSinc(); atualizarVivas(); ajustarCartoes(); Volta.desenhar();
   if (r === 'sync' || r === 'dados') preencherSync();
   const dh = document.querySelector('.dia.hoje');
   if (r === 'saldos' && dh && A.ui.rolarHoje) { A.ui.rolarHoje = false; if (pc() || A.ui.mesTodo === A.ui.mes) dh.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); }
@@ -125,7 +96,7 @@ function telaSaldos() {
   const [de, ate] = recorteDias(dias, ym);
   const lista = `${largo ? `<div class="dias-cab pcx"><span>dia</span>${COLS_PC.map((t) => `<span class="ct">${dotTipo(t)}<span class="ctx">${{ entrada: "entradas", saida: "saídas", diario: "diários", economia: "economias", cartao: "cartão", fatura: "faturas" }[t]}</span></span>`).join('')}<span>saldos</span></div>` : `<div class="dias-cab"><span>dia</span><button class="sel-tipo" data-a="col-tipo">${col !== 'todos' ? dotTipo(col) : ''}${COLS[col]} ${ic('baixo', 'mini')}</button><span class="x">entradas</span><span class="x">saídas</span><span>saldos</span></div>`}
     <div class="dias">${linhas.slice(de, ate).join('')}${ate - de < dias.length ? `<button class="item lc-mais" data-a="mes-todo">ver ${MESES_LONGOS[+ym.slice(5) - 1]} inteiro</button>` : ''}</div>`;
-  const grafico = `<div class="sec">saldo previsto · próximos 3 meses</div><div class="grafico">${graficoSaldo(proj, { altura: 150, largura: 360 })}</div>`;
+  const grafico = `<div class="sec">saldo previsto · próximos 3 meses</div>${graficoPrevisto('saldos', proj, { sel })}`;
   return `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
       ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>
     <div id="sinc" class="sinc"></div>
@@ -179,7 +150,7 @@ function telaHorizonte() {
       <button class="ib" data-hz="-1" aria-label="Meses anteriores">${ic('esq')}</button><button class="ib" data-hz="1" aria-label="Próximos meses">${ic('dir')}</button></header>
     <div id="sinc" class="sinc"></div>
     <p class="txt" style="padding-top:10px">Saldo previsto no fim de cada dia, somando suas contas. Menor saldo do período: <b class="${menor && menor.saldo < 0 ? 'neg' : ''}">${menor ? brl(menor.saldo) : '—'}</b>${menor ? ` em ${ddmm(menor.data)}` : ''}.</p>
-    <div class="grafico">${graficoSaldo(serie, { altura: pc() ? 190 : 160, largura: pc() ? 1100 : 360 })}</div>
+    ${graficoPrevisto('horizonte', serie, { sel: contasSel() })}
     <div class="hz" style="grid-template-columns:repeat(${nM},1fr)">${meses.map(col).join('')}</div>`;
 }
 

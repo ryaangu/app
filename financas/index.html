@@ -418,15 +418,6 @@ details.como summary { color: var(--pri); }
 @media (min-width: 1400px) { .duas { grid-template-columns: minmax(0, 1fr) 420px; } }
 
 /* gráfico de saldo (sem grade nem eixos) */
-.grafico { background: var(--sup); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: var(--sombra); margin: 0 12px 12px; padding: 6px 4px 0; }
-.graf { width: 100%; height: auto; display: block; overflow: visible; }
-.graf .gl { fill: none; stroke: var(--pri); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.graf .ga-p { fill: color-mix(in srgb, var(--pri) 10%, transparent); }
-.graf .ga-n { fill: var(--neg-bg); }
-.graf circle.gp { fill: var(--pri); } .graf circle.gn { fill: var(--neg); }
-.graf .gv { font: 600 12px var(--fonte); fill: var(--txt); } .graf .gv.neg { fill: var(--neg); }
-.graf .gr { font: 500 10.5px var(--fonte); fill: var(--mut); }
-@media (min-width: 1000px) { .grafico { margin-left: 24px; margin-right: 24px; } .duas .grafico, .duas .filtro-contas { margin-left: 0; margin-right: 0; padding-left: 0; } .filtro-contas { padding-left: 24px; } }
 
 .rapido { display: flex; gap: 8px; padding: 14px 16px 8px; }
 .rapido input { flex: 1; min-width: 0; border: 1px solid var(--borda2); border-radius: 9px; padding: 12px 13px; font-size: 15px; background: var(--sup); color: var(--txt); outline-color: var(--pri); }
@@ -729,7 +720,7 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .ini { margin: 8px 12px 10px; padding: 16px 16px 14px; background: var(--sup); border: 1px solid var(--linha); border-radius: 18px; box-shadow: var(--sombra); } .ini small { display: block; font-size: 12.5px; font-weight: 550; color: var(--txt2); }
 .ini > strong { display: block; font-family: var(--fonte-disp); font-size: 35px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap; } .ini .neg { color: var(--neg); } .ini-n { display: block; font-size: 13px; color: var(--mut); }
 .ini-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; } .ini-2 button { min-width: 0; padding: 10px 12px; border: 0; border-radius: 13px; background: var(--sup2); color: var(--txt); text-align: left; } .ini-2 b { display: block; font-family: var(--fonte-disp); font-size: 18px; font-weight: 680; letter-spacing: -.02em; white-space: nowrap; } .ini-2 span { display: block; font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ini-at { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 10px 8px; } .ini-at button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; color: var(--txt); } .ini-at span { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--pri) 13%, var(--sup)); color: var(--pri); transition: transform .12s; } .ini-at button:active span { transform: scale(.94); } .ini-at .ic { width: 23px; height: 23px; } .ini-at small { font-size: 12px; font-weight: 600; text-align: center; line-height: 1.2; } .ini-at .feito { cursor: default; } .ini-at .feito span { background: var(--pos-bg); color: var(--pos); }
+.ini-at { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 10px 8px; } .ini-at button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; color: var(--txt); } .ini-at span { width: 50px; height: 50px; display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--pri) 13%, var(--sup)); color: var(--pri); transition: transform .12s; } .ini-at button:active span { transform: scale(.94); } .ini-at .ic { width: 23px; height: 23px; } .ini-at small { font-size: 12px; font-weight: 600; text-align: center; line-height: 1.2; }
 .px-sec { display: flex; justify-content: space-between; gap: 10px; } .px-sec span + span { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: var(--txt2); white-space: nowrap; }
 .item.px-i { padding: 10px 12px; gap: 11px; } .px .fq-dia { background: var(--sup2); } .px .tx small { font-size: 13px; } .px strong { font-weight: 650; color: var(--txt); } .px strong.pos { color: var(--pos); } .px em { font-style: normal; font-weight: 600; color: var(--txt); } .px em.neg { color: var(--neg); }
 .btn.px-ok { flex: none; min-height: 38px; padding: 0 11px; border-radius: 11px; gap: 5px; } .px-ok .ic { width: 15px; height: 15px; } .px-vazio { display: flex; align-items: center; gap: 8px; margin: 0 12px 12px; padding: 13px 14px; border: 1px solid var(--linha); border-radius: var(--raio); background: var(--sup); color: var(--txt2); font-size: 14px; } .px-vazio .ic { width: 18px; height: 18px; color: var(--pos); }
@@ -740,6 +731,25 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .ct-c { position: relative; overflow: hidden; } .meta-i .trilho { display: block; height: 6px; margin-top: 7px; border: 0; background: var(--sup2); border-radius: 99px; overflow: hidden; } .meta-i .trilho i { display: block; height: 100%; border-radius: 99px; background: var(--c); } .meta-i .tx small { white-space: normal; } .ct-l b.pos { color: var(--pos); }
 @media (min-width: 1000px) { .visao { padding: 10px 20px 0 24px; } .duas .ini, .duas .ct-det { margin-left: 0; margin-right: 0; } .duas .ini-at { padding-left: 0; padding-right: 0; } .duas .px-vazio { margin-left: 0; margin-right: 0; } }
 .lc-acoes { align-items: center; padding-right: 6px; } .lc-acoes .lc-bt { padding: 0 8px; flex: none; } .lc-acoes .lc-bt[data-lc="ordem"] { flex: 0 1 auto; min-width: 0; } .lc-bt[data-lc="ordem"] span { overflow: hidden; text-overflow: ellipsis; }
+
+.ini-t { display: flex !important; justify-content: space-between; align-items: center; } .ini-t em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-weight: 600; color: var(--aviso); } .ini-t .ic { width: 15px; height: 15px; }
+/* saldo previsto por semana (previsto.js) */
+.pv { margin: 0 12px 12px; padding: 14px 14px 12px; background: var(--sup); border: 1px solid var(--linha); border-radius: 16px; box-shadow: var(--sombra); }
+.pv-r b { display: block; font-size: 16px; font-weight: 680; } .pv-r.mal b { color: var(--neg); } .pv-r span { font-size: 13px; color: var(--txt2); }
+.pv-cols { display: flex; height: 176px; margin: 10px 0 4px; touch-action: pan-y; -webkit-user-select: none; user-select: none; } .pv-c { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 22px 0 0; border: 0; background: none; color: var(--mut); cursor: pointer; }
+.pv-a { position: relative; flex: 1; margin-bottom: 22px; } .pv-a i { position: absolute; left: 12%; right: 12%; max-width: 30px; margin: 0 auto; border-radius: 5px; background: color-mix(in srgb, var(--t-economia) 52%, var(--sup)); transition: background .15s; } .pv-c.neg i { background: color-mix(in srgb, var(--neg) 60%, var(--sup)); } .pv-c.lim i { background: color-mix(in srgb, var(--aviso) 55%, var(--sup)); }
+.pv-c.on i { background: var(--t-economia); } .pv-c.neg.on i { background: var(--neg); } .pv-c.lim.on i { background: var(--aviso); } @media (hover: hover) { .pv-c:hover i { filter: saturate(1.4); } }
+.pv-a b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12.5px; font-weight: 650; color: var(--txt); white-space: nowrap; } .pv-a b.pe { left: 0; transform: none; } .pv-a b.pd { left: auto; right: 0; transform: none; } .pv-c.neg b { color: var(--neg); }
+.pv-c small { height: 16px; font-size: 12px; font-weight: 600; text-align: left; padding-left: 12%; white-space: nowrap; overflow: visible; } .pv-dica { margin: 6px 0 0; font-size: 12.5px; color: var(--mut); }
+.pv-det { margin-top: 8px; padding-top: 11px; border-top: 1px solid var(--linha); } .pv-dt { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; } .pv-dt small { font-size: 12.5px; color: var(--txt2); } .pv-dt b { display: block; font-family: var(--fonte-disp); font-size: 20px; font-weight: 680; letter-spacing: -.02em; line-height: 1.2; } .pv-dt .neg { color: var(--neg); } .pv-dt .lim { color: var(--aviso); }
+.pv-m { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13.5px; color: var(--txt2); } .pv-m span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pv-m b { font-weight: 600; color: var(--txt); white-space: nowrap; } .pv-m .pos { color: var(--pos); }
+/* voltar para onde estava (volta.js) */
+.volta { position: fixed; z-index: 29; right: 12px; bottom: calc(var(--barra) + 14px + env(safe-area-inset-bottom)); display: flex; border: 1px solid var(--borda2); border-radius: 15px; background: var(--sup); box-shadow: var(--sombra-forte); overflow: hidden; animation: vt .22s cubic-bezier(.2, 1.1, .35, 1); } @keyframes vt { from { opacity: 0; transform: translateX(24px); } }
+.volta button { display: flex; align-items: center; gap: 6px; height: 48px; border: 0; background: none; color: var(--txt); font-size: 14.5px; font-weight: 600; } .volta .ic { width: 19px; height: 19px; } .vt-ir { padding: 0 16px 0 11px; } .vt-ir .ic { color: var(--pri); } .vt-mais { width: 44px; justify-content: center; border-right: 1px solid var(--linha) !important; color: var(--txt2) !important; } .volta button:active { background: var(--sup2); }
+.tem-volta .app { padding-bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } .tem-volta .toast:not(.centro) { bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } body:has(.lc-barra) .volta { display: none; }
+@media (min-width: 1000px) { .volta { bottom: 22px; right: 24px; } .tem-volta .toast:not(.centro) { bottom: 24px; } .pv { margin-left: 24px; margin-right: 24px; } .duas .pv { margin-left: 0; margin-right: 0; } }
+@media (prefers-reduced-motion: reduce) { .volta { animation: none; } }
+.toast { width: max-content; max-width: calc(100vw - 32px); }
 
 </style>
 <style>
@@ -1990,7 +2000,7 @@ const Nuvem = {
     const q = new URLSearchParams(location.search);
     if (!q.has('code') && !q.has('error')) return false;
     let pk = null; try { pk = JSON.parse(sessionStorage.getItem('od:pkce') || 'null'); sessionStorage.removeItem('od:pkce'); } catch { /* */ }
-    const limpar = () => history.replaceState(null, '', location.pathname + (pk?.volta || '#saldos'));
+    const limpar = () => history.replaceState(history.state, '', location.pathname + (pk?.volta || '#saldos'));
     if (q.has('error')) { limpar(); if (!pk?.silencioso) toast('OneDrive: ' + (q.get('error_description') || q.get('error')).slice(0, 140)); A.sinc.estado = 'entrar'; return true; }
     if (!pk || pk.state !== q.get('state') || !this.cfg?.clientId) { limpar(); return true; }
     try {
@@ -2644,35 +2654,6 @@ const ABAS = [
   { id: 'economias', nome: 'economias', ic: 'porco' }, { id: 'menu', nome: 'menu', ic: 'menu' },
 ];
 const contasSel = () => (A.ui.contas && A.ui.contas.length ? A.ui.contas : null);
-/** Linha do saldo previsto, sem grade nem eixos: rótulos em hoje, no menor saldo e no fim de cada mês. */
-function graficoSaldo(dias, { altura = 160, largura } = {}) {
-  if (!dias.length) return '';
-  const W = largura || (pc() ? 640 : 360); const H = altura; const pt = 26; const pb = 22; const pl = 8; const pr = 8;
-  const vals = dias.map((d) => d.saldo); const min = Math.min(...vals, 0); const max = Math.max(...vals, 0);
-  const span = max - min || 1;
-  const x = (i) => pl + (i / Math.max(1, dias.length - 1)) * (W - pl - pr);
-  const y = (v) => pt + (1 - (v - min) / span) * (H - pt - pb);
-  const pts = dias.map((d, i) => `${x(i).toFixed(1)},${y(d.saldo).toFixed(1)}`);
-  // degraus (o saldo muda de um dia para o outro)
-  let path = `M${pts[0]}`; for (let i = 1; i < dias.length; i++) path += ` H${x(i).toFixed(1)} V${y(dias[i].saldo).toFixed(1)}`;
-  const z = y(0);
-  const area = `${path} V${z.toFixed(1)} H${x(0).toFixed(1)} Z`;
-  // rótulos
-  const marcas = new Map();
-  const add = (i, rot) => { if (i >= 0 && i < dias.length && !marcas.has(i)) marcas.set(i, rot); };
-  const iH = dias.findIndex((d) => d.data === A.hoje); if (iH >= 0) add(iH, 'hoje'); add(0, ddmm(dias[0].data));
-  let iMin = 0; dias.forEach((d, i) => { if (d.saldo < dias[iMin].saldo) iMin = i; }); add(iMin, 'menor');
-  dias.forEach((d, i) => { if (d.data === fimDoMes(ymDe(d.data))) add(i, mesCurto(ymDe(d.data))); });
-  add(dias.length - 1, ddmm(dias[dias.length - 1].data));
-  const ord = [...marcas.entries()].sort((a, b) => a[0] - b[0]);
-  const vis = []; for (const [i, r] of ord) { if (!vis.length || x(i) - x(vis[vis.length - 1][0]) > 58 || r === 'menor') { if (r === 'menor' && vis.length && x(i) - x(vis[vis.length - 1][0]) <= 54) vis.pop(); vis.push([i, r]); } }
-  const rot = vis.map(([i, r]) => { const v = dias[i].saldo; const xx = Math.min(W - 30, Math.max(30, x(i))); const yy = y(v);
-    return `<circle cx="${x(i).toFixed(1)}" cy="${yy.toFixed(1)}" r="3.2" class="${v < 0 ? 'gn' : 'gp'}"/><text x="${xx.toFixed(1)}" y="${(yy - 8).toFixed(1)}" text-anchor="middle" class="gv ${v < 0 ? 'neg' : ''}">${curto(v)}</text><text x="${xx.toFixed(1)}" y="${H - 5}" text-anchor="middle" class="gr">${r}</text>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="graf" role="img" aria-label="Saldo previsto">
-    <defs><clipPath id="gneg"><rect x="0" y="${z.toFixed(1)}" width="${W}" height="${H}"/></clipPath><clipPath id="gpos"><rect x="0" y="0" width="${W}" height="${z.toFixed(1)}"/></clipPath></defs>
-    <path d="${area}" class="ga-p" clip-path="url(#gpos)"/><path d="${area}" class="ga-n" clip-path="url(#gneg)"/>
-    <path d="${path}" class="gl"/>${rot}</svg>`;
-}
 const rota = () => (location.hash.slice(1) || 'saldos').split('?')[0];
 
 function render() {
@@ -2694,7 +2675,7 @@ function render() {
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
     <button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
     <nav>${L.map((x) => x ? `<a href="#${x[0]}" class="${x[0] === pai ? 'ativo' : ''}">${ic(x[1])}<span>${x[2]}</span></a>` : '<hr>').join('')}</nav>`;
-  desenharSinc(); atualizarVivas(); ajustarCartoes();
+  desenharSinc(); atualizarVivas(); ajustarCartoes(); Volta.desenhar();
   if (r === 'sync' || r === 'dados') preencherSync();
   const dh = document.querySelector('.dia.hoje');
   if (r === 'saldos' && dh && A.ui.rolarHoje) { A.ui.rolarHoje = false; if (pc() || A.ui.mesTodo === A.ui.mes) dh.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); }
@@ -2762,7 +2743,7 @@ function telaSaldos() {
   const [de, ate] = recorteDias(dias, ym);
   const lista = `${largo ? `<div class="dias-cab pcx"><span>dia</span>${COLS_PC.map((t) => `<span class="ct">${dotTipo(t)}<span class="ctx">${{ entrada: "entradas", saida: "saídas", diario: "diários", economia: "economias", cartao: "cartão", fatura: "faturas" }[t]}</span></span>`).join('')}<span>saldos</span></div>` : `<div class="dias-cab"><span>dia</span><button class="sel-tipo" data-a="col-tipo">${col !== 'todos' ? dotTipo(col) : ''}${COLS[col]} ${ic('baixo', 'mini')}</button><span class="x">entradas</span><span class="x">saídas</span><span>saldos</span></div>`}
     <div class="dias">${linhas.slice(de, ate).join('')}${ate - de < dias.length ? `<button class="item lc-mais" data-a="mes-todo">ver ${MESES_LONGOS[+ym.slice(5) - 1]} inteiro</button>` : ''}</div>`;
-  const grafico = `<div class="sec">saldo previsto · próximos 3 meses</div><div class="grafico">${graficoSaldo(proj, { altura: 150, largura: 360 })}</div>`;
+  const grafico = `<div class="sec">saldo previsto · próximos 3 meses</div>${graficoPrevisto('saldos', proj, { sel })}`;
   return `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
       ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>
     <div id="sinc" class="sinc"></div>
@@ -2816,7 +2797,7 @@ function telaHorizonte() {
       <button class="ib" data-hz="-1" aria-label="Meses anteriores">${ic('esq')}</button><button class="ib" data-hz="1" aria-label="Próximos meses">${ic('dir')}</button></header>
     <div id="sinc" class="sinc"></div>
     <p class="txt" style="padding-top:10px">Saldo previsto no fim de cada dia, somando suas contas. Menor saldo do período: <b class="${menor && menor.saldo < 0 ? 'neg' : ''}">${menor ? brl(menor.saldo) : '—'}</b>${menor ? ` em ${ddmm(menor.data)}` : ''}.</p>
-    <div class="grafico">${graficoSaldo(serie, { altura: pc() ? 190 : 160, largura: pc() ? 1100 : 360 })}</div>
+    ${graficoPrevisto('horizonte', serie, { sel: contasSel() })}
     <div class="hz" style="grid-template-columns:repeat(${nM},1fr)">${meses.map(col).join('')}</div>`;
 }
 
@@ -3696,10 +3677,10 @@ function blocoInicio(ym, dias, sel) {
   const lv = livrePorDia(C, sel); const dd = diarioEmDia(A.E, hoje); const cor = (v) => (v < -0.004 ? 'neg' : '');
   const nota = uso.uso > 0.004 ? `usando ${brl(uso.uso)} do limite, restam ${brl(uso.resta)}` : Math.abs(comPend - real) > 0.01 ? `${brl(comPend)} contando o que está pendente` : 'nada pendente até hoje';
   const at = (a, i, r, cls = '') => `<button class="${cls}" ${a}><span>${ic(i)}</span><small>${r}</small></button>`;
-  return `<section class="ini"><small>saldo hoje</small><strong class="${cor(real)}">${brl(real)}</strong><span class="ini-n">${nota}</span>
+  return `<section class="ini"><small class="ini-t">saldo hoje${dd.feitoHoje ? `<em>${ic('chama')}${dd.seq > 1 ? `${dd.seq} dias seguidos` : 'diário em dia'}</em>` : ''}</small><strong class="${cor(real)}">${brl(real)}</strong><span class="ini-n">${nota}</span>
       <div class="ini-2"><button data-dia="${fim.data}"><small>fim de ${MESES_LONGOS[+ym.slice(5) - 1]}</small><b class="${cor(fim.saldo)}">${brl(fim.saldo)}</b><span data-dica="em ${ddmm(menor.data)}">menor: ${brl(menor.saldo)}</span></button>
         <button data-a="explicar" data-k="livre"><small>livre por dia</small><b class="${lv.valor <= 0 ? 'neg' : ''}">${brl(lv.valor)}</b><span>${lv.gastoHoje ? `hoje já gastou ${brl(lv.gastoHoje)}` : lv.valor > 0 ? 'até o fim do mês' : `aperto em ${ddmm(lv.menor.data)}`}</span></button></div></section>
-    <div class="ini-at">${at('data-a="lancar-diario"', 'cesta', 'diário')}${dd.feitoHoje ? at('disabled', 'ok', dd.seq > 1 ? `${dd.seq} dias em dia` : 'em dia', 'feito') : at('data-a="nao-gastei"', 'ok', 'não gastei')}${at('data-a="simular"', 'sacola', 'posso comprar?')}${at('data-ir="#lancamentos"', 'lista', 'lançamentos')}</div>`;
+    <div class="ini-at">${at('data-a="lancar-diario"', 'cesta', 'diário')}${at('data-a="simular"', 'sacola', 'posso comprar?')}${at('data-ir="#lancamentos"', 'lista', 'lançamentos')}${dd.feitoHoje ? at('data-ir="#cartoes"', 'cartao', 'cartões') : at('data-a="nao-gastei"', 'ok', 'não gastei')}</div>`;
 }
 /** No celular, o mês atual começa mostrando de ontem até os próximos 7 dias. */
 function recorteDias(dias, ym) {
@@ -3720,6 +3701,86 @@ function frequentes(n = 4) {
     return { peso: ls.reduce((a, l) => a + (diasAte(l.data) > -30 ? 2 : 1), 0), nome: u.descricao, categoria: u.categoria, preset: { tipo, descricao: u.descricao, categoria: u.categoria || null, ...(tipo === 'cartao' ? { cartao_id: cartao } : { conta_id: conta || A.C.principal }), ...(fixo ? { valor: v3[0] } : {}) } };
   }).filter((x) => x.preset.tipo !== 'cartao' || cartoesAtivos().some((c) => c.id === x.preset.cartao_id)).sort((a, b) => b.peso - a.peso).slice(0, n);
 }
+
+// =====================================================================================
+//  Saldo previsto: uma barra por semana com o menor saldo dela (para cima, azul; para baixo, falta dinheiro).
+//  Tocar ou deslizar o dedo mostra a semana e o que mais mexe nela.
+// =====================================================================================
+const PREV = new Map(); // id → dados do gráfico na tela
+function semanasDe(dias) {
+  const out = []; for (let i = 0; i < dias.length; i += 7) { const s = dias.slice(i, i + 7); if (s.length < 3 && out.length) { out[out.length - 1].ate = s[s.length - 1].data; for (const d of s) if (d.saldo < out[out.length - 1].menor.saldo) out[out.length - 1].menor = d; } else out.push({ de: s[0].data, ate: s[s.length - 1].data, menor: s.reduce((m, d) => (d.saldo < m.saldo ? d : m)) }); }
+  return out;
+}
+/** id: um por lugar da tela. movimentos: false quando a série é uma simulação. */
+function graficoPrevisto(id, dias, { sel = null, movimentos = true } = {}) {
+  if (!dias.length) return ''; PREV.set(id, { dias, sel, movimentos, sem: semanasDe(dias), on: null }); return `<div class="pv" data-pv="${id}">${miolo(id)}</div>`;
+}
+function miolo(id) {
+  const { dias, sel, sem } = PREV.get(id); const lim = limiteContas(A.E, sel); const cor = (v) => (v < -lim - 0.004 ? 'neg' : v < -0.004 ? 'lim' : '');
+  const menor = dias.reduce((m, d) => (d.saldo < m.saldo ? d : m)); const prim = dias.find((d) => d.saldo < -0.004); const nNeg = sem.filter((s) => s.menor.saldo < -0.004).length;
+  const max = Math.max(0, ...sem.map((s) => s.menor.saldo)); const min = Math.min(0, ...sem.map((s) => s.menor.saldo)); const vao = max - min || 1; const z = (max / vao) * 100; // altura do zero, em %
+  const iMenor = sem.findIndex((s) => s.menor.data === menor.data); const iMaior = sem.reduce((m, s, i) => (s.menor.saldo > sem[m].menor.saldo ? i : m), 0); const borda = (i) => (i < sem.length * 0.16 ? 'pe' : i > sem.length * 0.84 ? 'pd' : '');
+  const cols = sem.map((s, i) => { const v = s.menor.saldo; const h = Math.max(1.5, (Math.abs(v) / vao) * 100); const m = ymDe(s.de); const novo = i === 0 || ymDe(sem[i - 1].de) !== m; const rot = i === iMenor || (i === iMaior && v > 0.004); // a mais alta e a mais baixa, que nunca ficam atrás de outra barra; o valor da semana tocada aparece embaixo, por extenso
+    return `<button type="button" class="pv-c ${cor(v)}" data-i="${i}" aria-label="Semana de ${ddmm(s.de)}: menor saldo ${brl(v)}"><span class="pv-a"><i style="${v < 0 ? `top:${z}%` : `bottom:${100 - z}%`};height:${h}%"></i>${rot ? `<b class="${borda(i)}" style="${v < 0 ? `top:calc(${z + h}% + 3px)` : `bottom:calc(${100 - z + h}% + 3px)`}">${curto(v)}</b>` : ''}</span><small>${novo ? MESES[+m.slice(5) - 1] : ''}</small></button>`; }).join('');
+  const resumo = !prim ? `<b>No azul o tempo todo</b><span>o menor saldo é ${brl(menor.saldo)}, em ${ddmm(menor.data)}</span>` : `<b>${prim.data === dias[0].data ? 'Já começa no vermelho' : `Falta dinheiro a partir de ${ddmm(prim.data)}`}</b><span>o pior é ${brl(menor.saldo)}, em ${ddmm(menor.data)} · ${nNeg} de ${sem.length} semanas no vermelho</span>`;
+  return `<div class="pv-r ${prim ? 'mal' : ''}">${resumo}</div><div class="pv-cols">${cols}</div><div class="pv-d">${detalhePv(id)}</div>`;
+}
+function detalhePv(id) {
+  const { sel, movimentos, sem, on } = PREV.get(id); const lim = limiteContas(A.E, sel); const cor = (v) => (v < -lim - 0.004 ? 'neg' : v < -0.004 ? 'lim' : '');
+  let det = '<p class="pv-dica">Cada barra é o menor saldo da semana. Toque ou deslize para ver.</p>';
+  if (on !== null) { const s = sem[on]; const ls = !movimentos ? [] : A.C.todos.filter((l) => l.tipo !== 'cartao' && TIPOS[l.tipo].sinal && (l._dia || l.data) >= s.de && (l._dia || l.data) <= s.ate && daConta(l, sel)).sort((a, b) => b.valor - a.valor).slice(0, 3);
+    det = `<div class="pv-det"><div class="pv-dt"><span><small>${ddmm(s.de)} a ${ddmm(s.ate)}</small><b class="${cor(s.menor.saldo)}">${brl(s.menor.saldo)}</b><small>no dia ${ddmm(s.menor.data)}</small></span>${movimentos ? `<button type="button" class="btn mini" data-dia="${s.menor.data}">ver o dia</button>` : ''}</div>${ls.map((l) => `<div class="pv-m"><span>${esc(l.descricao || TIPOS[l.tipo].nome)}</span><b class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${TIPOS[l.tipo].sinal > 0 ? '+' : '−'}${brl(l.valor)}</b></div>`).join('')}</div>`; }
+  return det;
+}
+(() => {
+  let g = null;
+  const mostrar = (pv, i) => { const p = PREV.get(pv.dataset.pv); if (!p || p.on === i) return; p.on = i; pv.querySelectorAll('.pv-c').forEach((c, j) => c.classList.toggle('on', j === i)); pv.querySelector('.pv-d').innerHTML = detalhePv(pv.dataset.pv); } // as barras ficam: trocar o que está sob o dedo interrompe o gesto;
+  const qual = (pv, x) => { const cs = [...pv.querySelectorAll('.pv-c')]; const r0 = cs[0].getBoundingClientRect(); const r1 = cs[cs.length - 1].getBoundingClientRect(); return Math.max(0, Math.min(cs.length - 1, Math.floor(((x - r0.left) / (r1.right - r0.left)) * cs.length))); };
+  document.addEventListener('pointerdown', (e) => { const c = e.target.closest?.('.pv-cols'); if (c) g = { id: e.pointerId, pv: c.closest('.pv'), x: e.clientX, andou: false }; });
+  document.addEventListener('pointermove', (e) => { if (!g || e.pointerId !== g.id) return; if (!g.andou && Math.abs(e.clientX - g.x) < 8) return; g.andou = true; mostrar(g.pv, qual(g.pv, e.clientX)); });
+  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { if (g?.andou) { const f = Date.now(); g = { fim: f }; setTimeout(() => { if (g?.fim === f) g = null; }, 60); } else g = null; });
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('.pv-c'); if (!b || g?.fim) return; e.preventDefault(); const pv = b.closest('.pv'); const i = +b.dataset.i; mostrar(pv, PREV.get(pv.dataset.pv).on === i ? null : i); });
+})();
+
+// =====================================================================================
+//  Volta: quando um botão leva para outra área, um botão no canto de baixo traz de volta para o mesmo ponto
+//  (mesma rolagem, mês, cartão e filtros). Com mais de uma parada, a setinha abre o caminho feito.
+//  A barra de baixo (e a lateral, no PC) começa um caminho novo.
+// =====================================================================================
+const Volta = (() => {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const LUGAR = { saldos: ['saldos', 'saldos', '#5B8FC9'], horizonte: ['horizonte', 'grade', '#6C7FD0'], totais: ['totais', 'totais', '#D9864F'], economias: ['economias', 'porco', '#2F9F94'], lancamentos: ['lançamentos', 'lista', '#5B8FC9'], cartoes: ['cartões', 'cartao', '#8A75CC'], contas: ['contas', 'banco', '#4E86B8'], repeticoes: ['repetições', 'repete', '#3E9FA6'], orcamento: ['orçamento', 'alvo', '#D9864F'], analise: ['análise', 'lampada', '#B0903A'], categorias: ['categorias', 'tag', '#C46A9A'], sync: ['dados', 'sync', '#4FA37A'], config: ['configurações', 'config', '#7D92B5'], previsoes: ['previsões', 'fluxo', '#7D92B5'], dfc: ['mês a mês', 'grade', '#7D92B5'], menu: ['menu', 'menu', '#7D92B5'] };
+  const lugar = (hash) => LUGAR[(hash.slice(1) || 'saldos').split('?')[0]] || LUGAR.saldos;
+  const FICA = ['soReal', 'verSocorro', 'contas', 'colTipo', 'sel', 'rolarHoje']; // escolhas gerais: não voltam ao que eram
+  const pos = new Map(); let atual = history.state?.n || 0; let hash = location.hash; let trilha = []; let raiz = false; let y = 0; let alvo = null;
+  const marcar = () => { if (!history.state?.camada) history.replaceState({ n: atual }, ''); }; marcar();
+  window.addEventListener('scroll', () => { if (location.hash === hash && !pilha.length) y = scrollY; }, { passive: true });
+  // tocar na barra de baixo ou na lateral é começar de novo, não um desvio
+  document.addEventListener('click', (e) => { const a = e.target.closest?.('.barra a, .lateral nav a'); if (a) { raiz = true; setTimeout(() => { raiz = false; }, 120); if (a.getAttribute('href') === location.hash) { trilha = []; desenhar(); window.scrollTo(0, 0); } } }, true);
+  function foto() { const ui = {}; for (const [k, v] of Object.entries(A.ui)) if (!FICA.includes(k)) ui[k] = v; return { hash, y, ui: JSON.parse(JSON.stringify(ui)) }; }
+  /** Chamado a cada troca de tela. Devolve a altura da rolagem (0 em tela nova). */
+  function trocou() {
+    pos.set(atual, foto()); const n = history.state?.n; const volta = n !== undefined && n < atual; const antes = atual;
+    if (n === undefined) { atual += 1; history.replaceState({ n: atual }, ''); for (const k of [...pos.keys()]) if (k >= atual) pos.delete(k); if (raiz) trilha = []; else trilha.push(antes); } else { atual = n; trilha = volta ? trilha.filter((k) => k < n) : [...trilha, antes]; }
+    raiz = false; hash = location.hash; const p = n !== undefined && pos.get(atual); if (p) { for (const k of Object.keys(A.ui)) if (!FICA.includes(k) && !(k in p.ui)) delete A.ui[k]; Object.assign(A.ui, JSON.parse(JSON.stringify(p.ui))); }
+    if (alvo !== null) { const d = alvo - atual; alvo = null; if (volta && d < 0) history.go(d); }
+    y = p ? p.y : 0; return y;
+  }
+  function desenhar() {
+    let el = document.querySelector('.volta'); const t = trilha.filter((n) => pos.has(n)); document.body.classList.toggle('tem-volta', t.length > 0);
+    if (!t.length) { el?.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'volta'; document.body.appendChild(el); }
+    const [nome] = lugar(pos.get(t[t.length - 1]).hash);
+    el.innerHTML = `${t.length > 1 ? `<button type="button" class="vt-mais" aria-label="Ver o caminho feito">${ic('cima')}</button>` : ''}<button type="button" class="vt-ir" aria-label="Voltar para ${nome}">${ic('voltar')}<span>${nome}</span></button>`;
+  }
+  /** Vai direto para uma parada. Espera a janela que estava aberta sair do histórico e, se parar no meio, completa. */
+  function ir(n, t = 0) { if (history.state?.camada && t < 12) { setTimeout(() => ir(n, t + 1), 30); return; } const d = n - atual; alvo = d ? n : null; if (d) history.go(d); }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('.volta button'); if (!b) return; e.stopPropagation(); const t = trilha.filter((n) => pos.has(n));
+    if (b.classList.contains('vt-ir')) ir(t[t.length - 1]); else Leque.telas(b.parentElement, t.slice(-6).map((n) => [`~${n}`, ...lugar(pos.get(n).hash)]), 'Caminho');
+  }, true);
+  return { trocou, desenhar, ir };
+})();
 
 // =====================================================================================
 //  Teclado de números do hub, no lugar do teclado do celular (só em tela de toque). Vale para todo campo numérico de todos os módulos.
@@ -3862,7 +3923,7 @@ const Leque = (() => {
   const azulejo = (cor, icone) => `<span class="lq-ic" style="--c:${cor}">${ic(icone)}</span>`;
   let freq = []; // os gastos que mais se repetem, já preenchidos (falta o valor)
   const chipFr = (x, i) => `<button type="button" data-k="f:${i}" style="--c:${visualCat(x.categoria || SEM_CAT).cor}">${ic(visualCat(x.categoria || SEM_CAT).ic)}<span>${esc(x.nome)}</span></button>`;
-  const escolher = (k) => (k.startsWith('f:') ? () => abrirForm(freq[+k.slice(2)].preset) : k[0] === '#' ? () => setTimeout(() => irPara(k), 40) : FAZ[k] || (() => abrirForm({ tipo: k })))();
+  const escolher = (k) => (k.startsWith('f:') ? () => abrirForm(freq[+k.slice(2)].preset) : k[0] === '~' ? () => setTimeout(() => Volta.ir(+k.slice(1)), 60) : k[0] === '#' ? () => setTimeout(() => irPara(k), 40) : FAZ[k] || (() => abrirForm({ tipo: k })))();
 
   // ---------------------------------------------------------------- celular
   let el = null; let gesto = null; let engole = 0;
@@ -3882,10 +3943,10 @@ const Leque = (() => {
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
   const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
-  function abrirMenu(b) {
-    const r = b.getBoundingClientRect(); const atual = rota(); const n = TELAS.length;
-    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Menu');
-    el.innerHTML = `<div class="lq-telas" style="bottom:${(innerHeight - r.top + 8).toFixed(0)}px;right:${Math.max(10, innerWidth - r.right + 2).toFixed(0)}px">${TELAS.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="#${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div><button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`;
+  function abrirMenu(b, telas = TELAS.map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu') {
+    const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
+    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
+    el.innerHTML = `<div class="lq-telas" style="bottom:${(innerHeight - r.top + 8).toFixed(0)}px;right:${Math.max(10, innerWidth - r.right + 2).toFixed(0)}px">${telas.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div><button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`;
     armar();
   }
   function sair(k) { if (!el) return; fecharCamada(); if (k) escolher(k); }
@@ -3924,7 +3985,7 @@ const Leque = (() => {
   });
   document.addEventListener('pointerdown', (e) => { clearTimeout(tm); if (deck && !deck.contains(e.target)) fechar(); }, true);
   document.addEventListener('keydown', () => { clearTimeout(tm); fechar(); }, true); window.addEventListener('blur', fechar);
-  return { aberto: () => !!el || !!deck };
+  return { aberto: () => !!el || !!deck, telas: abrirMenu };
 })();
 
 // =====================================================================================
@@ -4495,7 +4556,7 @@ function abrirSimular(p = {}) {
         <div class="item"><span class="tx"><b>respiro</b><small>quanto daria para guardar</small></span><span class="vl"><small class="mut">${brl(r.antes.respiro)} →</small> <b>${brl(r.depois.respiro)}</b></span></div>
         ${r.quando ? `<div class="item"><span class="tx"><b>quando cabe</b><small>à vista, sem ficar abaixo do colchão</small></span><span class="vl"><b class="pos">${ddmm(r.quando)}</b></span></div>` : ''}
       </div>
-      <div class="grafico">${graficoSaldo(r.depois.serie.filter((d) => d.data <= addMeses(A.hoje, 6)), { altura: 120, largura: 360 })}</div>`;
+      ${graficoPrevisto('simular', r.depois.serie.filter((d) => d.data <= addMeses(A.hoje, 6)), { movimentos: false })}`;
   };
   el.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(calc, 250); });
   el.addEventListener('change', () => { clearTimeout(tm); calc(); });
@@ -4879,7 +4940,7 @@ document.addEventListener('submit', async (e) => {
   }
 });
 let eraPc = null; window.addEventListener('resize', () => { const p = (pc() ? 1 : 0) + (window.innerWidth >= 1440 ? 1 : 0); if (eraPc !== null && p !== eraPc) render(); eraPc = p; });
-window.addEventListener('hashchange', () => { A.navegou = true; A.ui.sel = null; if (location.hash.includes('?')) A.ui.filtro._q = null; fecharTudo(); render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { A.navegou = true; A.ui.sel = null; const nova = history.state?.n === undefined; const y = Volta.trocou(); if (nova && location.hash.includes('?')) A.ui.filtro._q = null; fecharTudo(); render(); window.scrollTo(0, y); });
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState !== 'visible') return;
   if (hojeISO() !== A.hoje) { materializar(A.E, hojeISO()); recalcular(); render(); }
@@ -4962,7 +5023,7 @@ function interpretarTexto(txt) {
 function abrirAtalho() {
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
-  history.replaceState(null, '', location.pathname + '#saldos'); render();
+  history.replaceState(history.state, '', location.pathname + '#saldos'); render();
   if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) abrirForm({ tipo: m[1] }); else abrirAdicionar();
 }
 document.addEventListener('keydown', (e) => { // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (dentro de um campo de texto, vale para o texto)

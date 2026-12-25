@@ -36,7 +36,7 @@ const Nuvem = {
     const q = new URLSearchParams(location.search);
     if (!q.has('code') && !q.has('error')) return false;
     let pk = null; try { pk = JSON.parse(sessionStorage.getItem('od:pkce') || 'null'); sessionStorage.removeItem('od:pkce'); } catch { /* */ }
-    const limpar = () => history.replaceState(null, '', location.pathname + (pk?.volta || '#saldos'));
+    const limpar = () => history.replaceState(history.state, '', location.pathname + (pk?.volta || '#saldos'));
     if (q.has('error')) { limpar(); if (!pk?.silencioso) toast('OneDrive: ' + (q.get('error_description') || q.get('error')).slice(0, 140)); A.sinc.estado = 'entrar'; return true; }
     if (!pk || pk.state !== q.get('state') || !this.cfg?.clientId) { limpar(); return true; }
     try {
