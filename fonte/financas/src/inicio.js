@@ -32,14 +32,16 @@ function proximos(sel, dias = 7) {
   return A.C.todos.filter((l) => !l._pago && l.tipo !== 'cartao' && l.tipo !== 'ajuste' && !l.prevista && !l.auto && l.data <= ate && daConta(l, sel) && (Number(l.valor) || 0) > 0.004)
     .sort((a, b) => a.data.localeCompare(b.data) || (TIPOS[b.tipo].sinal - TIPOS[a.tipo].sinal) || b.valor - a.valor);
 }
+function linhaProximo(l) {
+    const d = diasAte(l.data); const fat = l.virtual && l.tipo === 'fatura'; const quando = d < 0 ? `<em class="neg">há ${-d} dia${d < -1 ? 's' : ''}</em>` : d === 0 ? '<em>hoje</em>' : d === 1 ? 'amanhã' : `em ${d} dias`; const chave = fat ? `${esc(l.cartao_id)}|${l.fatura}` : '';
+    const nome = fat ? `Fatura ${nomeCurtoCartao(l.cartao_id)}` : l.descricao || TIPOS[l.tipo].nome; const rot = FEITO[l.tipo] || 'paguei';
+    return `<button class="item px-i" ${fat ? `data-ver-fatura="${chave}"` : `data-editar="${esc(l.id)}"`}><span class="fq-dia"><b>${+l.data.slice(8)}</b><small>${MESES[+l.data.slice(5, 7) - 1]}</small></span><span class="tx"><b>${esc(nome)}</b><small><strong class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${brl(l.valor)}</strong> · ${quando}</small></span><span class="btn mini px-ok" role="button" tabindex="0" ${fat ? `data-pagar-fatura="${chave}"` : `data-a="px-ok" data-id="${esc(l.id)}"`} aria-label="${rot}: ${esc(nome)}">${fat ? '' : ic('ok')}${rot}</span></button>`;
+}
 function blocoProximos(sel) {
   const L = proximos(sel); const soma = (s) => arred(L.filter((l) => TIPOS[l.tipo].sinal === s).reduce((a, l) => a + (Number(l.valor) || 0), 0)); const sai = soma(-1); const entra = soma(1);
   if (!L.length) return `<div class="sec">próximos 7 dias</div><div class="px-vazio">${ic('ok')} Nada para pagar ou receber.</div>`;
   const lim = A.ui.pxTudo ? L.length : pc() ? 5 : 3; const vis = L.slice(0, L.length === lim + 1 ? lim + 1 : lim);
-  return `<div class="sec px-sec"><span>próximos 7 dias</span><span>${[sai ? `saem ${brl(sai)}` : '', entra ? `entram ${brl(entra)}` : ''].filter(Boolean).join(' · ')}</span></div><div class="lista px">${vis.map((l) => {
-    const d = diasAte(l.data); const fat = l.virtual && l.tipo === 'fatura'; const quando = d < 0 ? `<em class="neg">atrasado há ${-d} dia${d < -1 ? 's' : ''}</em>` : d === 0 ? '<em>hoje</em>' : d === 1 ? 'amanhã' : `em ${d} dias`; const chave = fat ? `${esc(l.cartao_id)}|${l.fatura}` : '';
-    const nome = fat ? `Fatura ${nomeCurtoCartao(l.cartao_id)}` : l.descricao || TIPOS[l.tipo].nome; const rot = FEITO[l.tipo] || 'paguei';
-    return `<button class="item px-i" ${fat ? `data-ver-fatura="${chave}"` : `data-editar="${esc(l.id)}"`}><span class="fq-dia"><b>${+l.data.slice(8)}</b><small>${MESES[+l.data.slice(5, 7) - 1]}</small></span><span class="tx"><b>${esc(nome)}</b><small><strong class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${brl(l.valor)}</strong> · ${quando}</small></span><span class="btn mini px-ok" role="button" tabindex="0" ${fat ? `data-pagar-fatura="${chave}"` : `data-a="px-ok" data-id="${esc(l.id)}"`} aria-label="${rot}: ${esc(nome)}">${fat ? '' : ic('ok')}${rot}</span></button>`; }).join('')}
+  return `<div class="sec px-sec"><span>próximos 7 dias</span><span>${[sai ? `saem ${brl(sai)}` : '', entra ? `entram ${brl(entra)}` : ''].filter(Boolean).join(' · ')}</span></div><div class="lista px">${vis.map(linhaProximo).join('')}
     ${L.length > vis.length ? `<button class="item lc-mais" data-a="px-tudo">ver mais ${L.length - vis.length}</button>` : ''}</div>`;
 }
 const marcarFeito = (id) => { const l = A.E.lancamentos.find((x) => x.id === id); if (!l) return null; return alterar((E) => { const x = E.lancamentos.find((y) => y.id === id); x.pago = true; if (x.data > A.hoje) x.pago_em = A.hoje; return [x]; }, `${l.descricao || TIPOS[l.tipo].nome}: ${{ entrada: 'recebido', economia: 'guardado', resgate: 'resgatado', transferencia: 'transferido', rendimento: 'recebido' }[l.tipo] || 'pago'}`); };
@@ -64,14 +66,15 @@ function recorteDias(dias, ym) {
 
 // ------------------------------------------------------------------ lançamentos frequentes (no "+")
 function frequentes(n = 4) {
-  const de = addDias(A.hoje, -90); const m = new Map();
+  const cfg = A.E.config.frequentes || {}; const apelido = new Map(Object.entries(cfg).filter(([, x]) => x.n).map(([k, x]) => [norm(x.n), k])); const de = addDias(A.hoje, -90); const deFixo = addDias(A.hoje, -365); const ds = diaSemana(A.hoje); const m = new Map();
   for (const l of A.E.lancamentos) {
-    if (!['diario', 'saida', 'cartao'].includes(l.tipo) || l.serie_id || l.grupo || l.parcela || l.cancelado || l.congelado || l.data < de || l.data > A.hoje) continue;
-    const k = norm(l.descricao || ''); if (!k || Object.values(TIPOS).some((t) => norm(t.nome) === k)) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(l);
+    if (!['diario', 'saida', 'cartao'].includes(l.tipo) || l.serie_id || l.grupo || l.parcela || l.cancelado || l.congelado || l.data > A.hoje || l.data < deFixo) continue;
+    let k = norm(l.descricao || ''); if (!k || Object.values(TIPOS).some((t) => norm(t.nome) === k)) continue; k = apelido.get(k) || k; if (cfg[k]?.o || (l.data < de && !cfg[k]?.f)) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(l);
   }
-  return [...m.values()].filter((ls) => ls.length > 1).map((ls) => {
+  return [...m].filter(([k, ls]) => ls.length > 1 || cfg[k]?.f).map(([k, ls]) => {
     ls.sort((a, b) => b.data.localeCompare(a.data)); const usos = new Map(); for (const l of ls) { const c = `${l.tipo}|${l.cartao_id || ''}|${l.conta_id || ''}`; usos.set(c, (usos.get(c) || 0) + 1); }
-    const [tipo, cartao, conta] = [...usos].sort((a, b) => b[1] - a[1])[0][0].split('|'); const u = ls[0]; const v3 = ls.slice(0, 3).map((l) => Number(l.valor)); const fixo = v3.length === 3 && v3.every((v) => v === v3[0]);
-    return { peso: ls.reduce((a, l) => a + (diasAte(l.data) > -30 ? 2 : 1), 0), nome: u.descricao, categoria: u.categoria, preset: { tipo, descricao: u.descricao, categoria: u.categoria || null, ...(tipo === 'cartao' ? { cartao_id: cartao } : { conta_id: conta || A.C.principal }), ...(fixo ? { valor: v3[0] } : {}) } };
+    const [tipo, cartao, conta] = [...usos].sort((a, b) => b[1] - a[1])[0][0].split('|'); const u = ls[0]; const v3 = ls.slice(0, 3).map((l) => Number(l.valor)); const fixo = v3.length === 3 && v3.every((v) => v === v3[0]); const nome = cfg[k]?.n || u.descricao;
+    // cada compra vale 1; dos últimos 30 dias, o dobro; no mesmo dia da semana de hoje, mais ainda
+    return { k, fixo: !!cfg[k]?.f, peso: ls.reduce((a, l) => a + (diasAte(l.data) > -30 ? 2 : 1) * (diaSemana(l.data) === ds ? 2.5 : 1), 0) + (cfg[k]?.f ? 1e6 : 0), nome, categoria: u.categoria, preset: { tipo, descricao: nome, categoria: u.categoria || null, ...(tipo === 'cartao' ? { cartao_id: cartao } : { conta_id: conta || A.C.principal }), ...(fixo ? { valor: v3[0] } : {}) } };
   }).filter((x) => x.preset.tipo !== 'cartao' || cartoesAtivos().some((c) => c.id === x.preset.cartao_id)).sort((a, b) => b.peso - a.peso).slice(0, n);
 }

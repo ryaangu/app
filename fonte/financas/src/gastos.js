@@ -121,12 +121,13 @@ function abrirGasto(cat, ymIni, sel) {
     if (b.dataset.gmes) { ym = b.dataset.gmes; so = null; atualizarVivas(); } else if (b.dataset.glocal) { so = so === b.dataset.glocal ? null : b.dataset.glocal; atualizarVivas(); } else formLimite(cat, ym);
   });
 }
-function formLimite(cat, ym) {
+function formLimite(cat, ym, costume = 0) {
   const o = limiteDe(cat, ym);
-  formSimples(`limite de ${mesNome(ym)}`, [{ k: 'valor', r: `Quanto quer gastar no máximo em ${esc(cat)} (R$)`, tipo: 'num', obrig: true }], { valor: o ? o.valor : '' }, {
+  formSimples(`limite de ${mesNome(ym)}`, [{ k: 'valor', r: `Quanto quer gastar no máximo em ${esc(cat)} (R$)`, tipo: 'num', obrig: true }], { valor: o ? o.valor : costume ? Math.round(costume / 10) * 10 : '' }, {
+    extra: costume ? `<p class="mut">Costuma dar ${brl(costume)} por mês.</p>` : '',
     aoSalvar: async (d) => {
       if (!(d.valor > 0)) return 'Informe um valor maior que zero';
-      await alterar((E) => { let x = E.orcamento.find((y) => y.mes === ym && y.categoria === cat); if (x) x.valor = arred(d.valor); else { x = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: arred(d.valor) }; E.orcamento.push(x); } return [x]; }, 'Limite salvo');
+      await alterar((E) => { let x = E.orcamento.find((y) => y.mes === ym && y.categoria === cat); if (x) x.valor = arred(d.valor); else { x = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: arred(d.valor) }; delete E.excluidos[x.id]; E.orcamento.push(x); } return [x]; }, 'Limite salvo');
     },
     aoExcluir: o ? async () => { await alterar((E, t) => { excluirRegistro(E, 'orcamento', o.id, t); return []; }, 'Limite retirado'); return true; } : null,
   });

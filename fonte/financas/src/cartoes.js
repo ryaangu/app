@@ -10,7 +10,7 @@ const diaMes = (iso) => `${+iso.slice(8)} ${MESES[+iso.slice(5, 7) - 1]}`;
 const SIT_FAT = { aberta: ['', 'aberta'], fechada: ['av', 'fechada'], vencida: ['neg', 'vencida'], paga: ['pos', 'paga'] };
 function quandoVence(f) {
   if (f.situacao === 'paga') return 'paga'; const d = diasAte(f.vencimento);
-  return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d === -1 ? 'venceu ontem' : d < 0 ? `venceu há ${-d} dias` : d <= 45 ? `em ${d} dias` : `em ${Math.round(d / 30.4)} meses`;
+  return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d === -1 ? 'venceu ontem' : d < 0 ? `há ${-d} dias` : d <= 45 ? `em ${d} dias` : `em ${Math.round(d / 30.4)} meses`;
 }
 const precisaPagar = (f) => ['fechada', 'vencida'].includes(f.situacao) && f.devedor > 0.004;
 
@@ -66,7 +66,7 @@ function detalheFatura(cid, ref) {
   const fs = A.C.faturas.filter((x) => x.cartao_id === cid); const usado = fs.reduce((a, x) => a + Math.max(0, x.compras.filter((l) => !l.serie_id || l.data <= A.hoje).reduce((s, l) => s + (Number(l.valor) || 0), 0) - x.pago), 0); // compras firmes ainda não pagas
   const lim = Number(c.limite) || 0; const disp = lim - usado; const lin = (r, v, cls = '') => `<div><span>${r}</span><b class="${cls}">${v}</b></div>`;
   return `<section class="ct-det" data-cid="${esc(cid)}" style="--c:${corDoCartao(cid)}"><div class="ct-h"><span class="${sit[0]}">fatura ${sit[1]}</span><strong>${brl(f.real)}</strong></div>
-      <div class="ct-l">${f.previsto > 0.004 ? lin('com o previsto', brl(f.total)) : ''}${f.pago > 0.004 && f.devedor > 0.004 ? lin('já pago', brl(f.pago)) + lin('falta pagar', brl(f.devedor)) : ''}${f.situacao === 'aberta' ? lin('melhor dia de compra', diaMes(f.fechamento)) : lin('fechou em', diaMes(f.fechamento))}${lin('vencimento', `${diaMes(f.vencimento)}${f.situacao === 'paga' ? '' : ` · ${quandoVence(f).replace(/^vence /, '').replace(/^venceu/, 'venceu')}`}`, f.situacao === 'vencida' ? 'neg' : '')}</div>
+      <div class="ct-l">${f.previsto > 0.004 ? lin('com o previsto', brl(f.total)) : ''}${f.pago > 0.004 && f.devedor > 0.004 ? lin('já pago', brl(f.pago)) + lin('falta pagar', brl(f.devedor)) : ''}${f.situacao === 'aberta' ? lin('melhor dia de compra', diaMes(f.fechamento)) : lin('fechou em', diaMes(f.fechamento))}${lin('vencimento', `${diaMes(f.vencimento)}${f.situacao === 'paga' ? '' : ` · ${quandoVence(f).replace(/^vence /, '')}`}`, f.situacao === 'vencida' ? 'neg' : '')}</div>
       ${lim > 0 ? `<div class="cc-lim"><span class="trilho"><i style="width:${Math.min(100, Math.max(0, (usado / lim) * 100))}%"></i></span><div><span>usado ${brl(usado)}</span><span class="${disp < 0 ? 'neg' : ''}">disponível <b>${brl(disp)}</b></span></div></div>` : ''}
       <div class="ct-a">${f.devedor > 0.004 && f.real > 0.004 ? `<button class="btn ${precisaPagar(f) ? 'pri' : ''}" data-pagar-fatura="${chave}">${ic('ok')} ${precisaPagar(f) ? 'pagar' : 'antecipar'}</button>` : ''}<button class="btn${precisaPagar(f) ? '' : ' pri'}" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} compra</button>
         <button class="btn" data-acertar-fatura="${chave}">${ic('alvo')} acertar com o banco</button><label class="btn">${ic('upload')} importar<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" data-cartao="${esc(cid)}" data-ref="${ref}" hidden></label><button class="btn" data-editar-cartao="${esc(cid)}">${ic('lapis')} cartão</button></div></section>

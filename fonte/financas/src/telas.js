@@ -13,7 +13,7 @@ function render() {
   const r = rota();
   const telas = { saldos: telaSaldos, horizonte: telaHorizonte, totais: telaTotais, economias: telaEconomias, menu: telaMenu, lancamentos: telaLancamentos,
     cartoes: telaCartoes, contas: telaContas, repeticoes: telaRepeticoes, orcamento: telaOrcamento, categorias: telaCategorias, analise: telaAnalise,
-    sync: telaSync, dados: telaSync, previsoes: telaPrevisoes, config: telaConfig, dfc: telaDfc };
+    sync: telaSync, dados: telaSync, previsoes: telaPrevisoes, config: telaConfig, dfc: telaDfc, plano: telaPlano, fechamento: telaFechamento };
   const fn = telas[r] || telaSaldos;
   const aba = ['horizonte'].includes(r) ? 'saldos' : ['saldos', 'totais', 'economias'].includes(r) ? r : 'menu';
   document.getElementById('raiz').innerHTML = `${fn()}`;
@@ -22,7 +22,7 @@ function render() {
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
   const L = [['saldos', 'saldos', 'Saldos'], ['horizonte', 'grade', 'Horizonte'], ['totais', 'totais', 'Totais'], ['economias', 'porco', 'Economias'], null,
     ['lancamentos', 'lista', 'Lançamentos'], ['cartoes', 'cartao', 'Cartões e faturas'], ['contas', 'banco', 'Contas'],
-    ['orcamento', 'alvo', 'Orçamento'], ['analise', 'lampada', 'Análise'], null,
+    ['orcamento', 'alvo', 'Orçamento'], ['analise', 'lampada', 'Análise'], ['plano', 'boia', 'Plano'], null,
     ['sync', 'sync', 'Dados e sincronização'], ['config', 'config', 'Configurações']];
   const pai = { repeticoes: 'lancamentos', dfc: 'totais', categorias: 'analise', dados: 'sync', previsoes: 'config' }[r] || r;
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
@@ -100,8 +100,8 @@ function telaSaldos() {
   return `${pc() ? `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
       ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>` : ''}
     <div id="sinc" class="sinc"></div>
-    ${pc() ? `<div class="duas"><aside class="lado">${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${avisos}${grafico}${blocoGastos(ym, sel)}</aside><section class="principal">${lista}</section></div>`
-    : `${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${urgente ? avisos : ''}${lista}${urgente ? '' : avisos}${blocoGastos(ym, sel)}${grafico}`}`;
+    ${pc() ? `<div class="duas"><aside class="lado">${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${avisosRotina()}${avisos}${grafico}${blocoGastos(ym, sel)}</aside><section class="principal">${lista}</section></div>`
+    : `${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${urgente ? avisos : ''}${avisosRotina()}${lista}${urgente ? '' : avisos}${blocoGastos(ym, sel)}${grafico}`}`;
 }
 function avisosHtml(C) {
   const out = [];
@@ -189,7 +189,7 @@ function telaTotais() {
     </section><aside class="lado">
     ${blocoFaturas(ym)}
     ${orc.filter((o) => !gastoCat[o.categoria]).length ? `<p class="txt">Orçado sem gastos ainda: ${orc.filter((o) => !gastoCat[o.categoria]).map((o) => `${esc(o.categoria)} (${brl(o.valor)})`).join(', ')}.</p>` : ''}
-    <div class="acoes"><a class="btn mini" href="#orcamento">Orçamento</a><a class="btn mini" href="#dfc">Mês a mês (DFC)</a><a class="btn mini" href="#analise">Análise</a></div></aside></div>`;
+    <div class="acoes"><button class="btn mini" data-fe="abrir" data-v="${ym}">Fechamento</button><a class="btn mini" href="#orcamento">Orçamento</a><a class="btn mini" href="#dfc">Mês a mês (DFC)</a><a class="btn mini" href="#analise">Análise</a></div></aside></div>`;
 }
 
 // ------------------------------------------------------------------ mês a mês (DFC simplificado)
@@ -248,6 +248,7 @@ function telaContas() {
       <span class="tx"><b>${esc(c.nome)}${c.principal ? ' <span class="tag">principal</span>' : ''}${c.ativo === false ? ' <span class="tag">inativa</span>' : ''}</b><small>saldo inicial ${brl(c.saldo_inicial || 0)}${c.data_inicial ? ` em ${ddmmaa(c.data_inicial)}` : ''}${Number(c.limite) > 0 ? ` · limite ${brl(c.limite)}` : ''}</small></span>
       <span class="vl">${brl(C.saldoConta(c.id, A.hoje, true))}<small>previsto hoje ${brl(C.saldoConta(c.id, A.hoje))}</small></span></button>`).join('') || ''}</div>
     ${A.E.contas.length ? '' : `<div class="vazio"><div class="ic">${ic('banco')}</div>Crie sua conta principal (onde caem salário e boletos).<br><br><button class="btn pri" data-a="nova-conta">Criar conta</button></div>`}
+    <div class="acoes"><button class="btn pri" data-fe="conferir">${ic('ok')} Conferir com o banco</button></div>
     <p class="txt">Para acertar o saldo de uma data, use um <b>ajuste de saldo</b> (você informa o saldo real e o app calcula a diferença).</p>
     <div class="acoes"><button class="btn" data-a="novo-tipo" data-tipo="ajuste">${dotTipo('ajuste')} Ajustar saldo</button><button class="btn" data-a="novo-tipo" data-tipo="transferencia">${dotTipo('transferencia')} Transferir</button></div>`;
 }
@@ -415,7 +416,7 @@ function telaPrevisoes() {
     <form data-form="previsoes" class="fs">
       <label class="check"><input type="checkbox" name="previsao_diario"${c.previsao_diario !== 'nenhuma' ? ' checked' : ''}> Prever diários</label>
       <label class="check"><input type="checkbox" name="previsao_cartao"${c.previsao_cartao !== false ? ' checked' : ''}> Prever compras no cartão</label>
-      <label class="check"><input type="checkbox" name="orcamento_na_projecao"${c.orcamento_na_projecao !== false ? ' checked' : ''}> Mês com orçamento: usar o que falta gastar no lugar da média</label>
+      <label class="check"><input type="checkbox" name="orcamento_na_projecao"${c.orcamento_na_projecao !== false ? ' checked' : ''}> Mês com orçamento: nas categorias com limite, usar o que falta gastar no lugar da média</label>
       <div class="sec" style="padding-left:0">quanto prever por mês</div>
       <div class="prev-lista">${linha('diario', 'Diários', 'diario', Mc.calcD)}${cartoes.map((k) => linha(k.id, k.nome, 'cartao', Mc.calcC[k.id] || 0)).join('')}</div>
       ${catsOrd.length ? `<div class="sec" style="padding-left:0">categorias fora da média</div><p class="mut" style="margin:0">Gastos que não são seus ou não se repetem (ex.: compras para a família reembolsadas).</p>

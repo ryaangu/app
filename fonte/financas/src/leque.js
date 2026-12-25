@@ -28,7 +28,7 @@ const Leque = (() => {
     if (!history.state?.camada) marcarCamada(); navigator.vibrate?.(8);
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
-  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
+  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['plano', 'plano', 'boia', '#CC6A63'], ['fechamento', 'fechamento do mês', 'cal', '#6C7FD0'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
   function abrirMenu(b, telas = TELAS.map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu') {
     const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
@@ -47,6 +47,12 @@ const Leque = (() => {
     gesto.andou = true; const a = sob(e.clientX, e.clientY); if (a === gesto.alvo) return; gesto.alvo?.classList.remove('on'); a?.classList.add('on'); gesto.alvo = a; if (a) navigator.vibrate?.(6);
   });
   document.addEventListener('pointerup', (e) => { if (!gesto || e.pointerId !== gesto.id) return; const g = gesto; gesto = null; engole = Date.now() + 350; if (g.andou && el) sair(g.alvo?.dataset.k); }); // soltou sem andar: o leque fica aberto para tocar
+  // segurar num item de "repetir": fixar, renomear ou esconder (no PC, botão direito)
+  let seg = null; let segurou = false; const soltar = () => { if (segurou) { segurou = false; engole = Date.now() + 300; } if (seg) { clearTimeout(seg.t); seg = null; } };
+  const opcoes = (k) => { const x = freq[+k.slice(2)]; if (el) { segurou = true; fecharCamada(); } else fechar(); setTimeout(() => opcoesFrequente(x), 60); };
+  document.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('.lq-fr button'); soltar(); if (b && el) seg = { x: e.clientX, y: e.clientY, t: setTimeout(() => { seg = null; navigator.vibrate?.(12); opcoes(b.dataset.k); }, 480) }; }, true);
+  document.addEventListener('pointermove', (e) => { if (seg && Math.hypot(e.clientX - seg.x, e.clientY - seg.y) > 10) soltar(); }, true); for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, soltar, true);
+  document.addEventListener('contextmenu', (e) => { const b = e.target.closest?.('.lq-deck [data-k^="f:"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); opcoes(b.dataset.k); }, true);
   document.addEventListener('pointercancel', () => { if (gesto) { gesto.alvo?.classList.remove('on'); gesto = null; } });
   // o clique que vem depois de soltar o dedo não pode acionar o "+" nem o que apareceu embaixo
   document.addEventListener('click', (e) => { if (Date.now() < engole) { e.stopPropagation(); e.preventDefault(); } }, true);

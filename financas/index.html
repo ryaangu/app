@@ -655,7 +655,7 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .barra [data-menu] { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .lq-telas { position: absolute; display: grid; gap: 6px; justify-items: stretch; width: min(272px, calc(100vw - 20px)); touch-action: none; }
 .leque * { touch-action: none; } /* o dedo escolhe a opção, nunca rola a tela de trás */
-@media (max-height: 640px) { .lq-telas { grid-template-columns: 1fr 1fr; width: min(520px, calc(100vw - 20px)); } .leque .lq-op { min-height: 46px; } }
+@media (max-height: 740px) { .lq-telas { grid-template-columns: 1fr 1fr; width: min(520px, calc(100vw - 20px)); } .leque .lq-op { min-height: 46px; } }
 .leque .lq-op { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 14px 6px 7px; border: 1px solid var(--linha); border-radius: 14px; background: var(--sup); box-shadow: var(--sombra); text-align: left; transform-origin: 100% 100%; animation: lq-sobe .3s cubic-bezier(.2, 1.05, .35, 1) var(--d) backwards; transition: background .12s, transform .12s; }
 .lq-op b { font-size: 15px; font-weight: 600; } .lq-op.atual { border-color: color-mix(in srgb, var(--c) 60%, var(--linha)); } .leque .lq-op.on, .leque .lq-op:active { background: color-mix(in srgb, var(--c) 26%, var(--sup)); transform: translateX(-6px); }
 @keyframes lq-sobe { from { opacity: 0; transform: translateY(var(--y)) rotate(var(--g)); } }
@@ -761,6 +761,18 @@ body:has(.lc-barra) .mesn, body:has(input:focus) .mesn, body:has(input:focus) .v
 .mq-pe { display: grid; gap: 8px; padding: 6px 16px 8px; } .mq-pe .btn { min-height: 46px; }
 .topo .lc-mes { cursor: pointer; }
 body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
+
+/* plano, fechamento e conferência */
+.pl-topo { margin: 10px 12px 10px; padding: 16px; border-radius: 18px; } .pl-topo.mal { background: color-mix(in srgb, var(--neg) 14%, var(--sup)); } .pl-topo.bom { background: color-mix(in srgb, var(--pos) 14%, var(--sup)); } .pl-topo small { display: block; font-size: 13px; font-weight: 600; color: var(--txt2); } .pl-topo strong { display: block; font-family: var(--fonte-disp); font-size: 25px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; } .pl-topo span { font-size: 13.5px; color: var(--txt2); }
+.pl-i { min-height: 66px; } .pl-i .tx b, .pl-i .tx small { white-space: normal; } .pl-i .cat-ic { opacity: .6; } .pl-i.on .cat-ic { opacity: 1; }
+.pl-p { flex: none; display: flex; align-items: center; border: 1px solid var(--borda2); border-radius: 12px; overflow: hidden; } .pl-p button { width: 38px; height: 42px; border: 0; background: none; font-size: 20px; color: var(--pri); } .pl-p button:disabled { color: var(--mut); opacity: .45; } .pl-p button:active { background: var(--sup2); } .pl-p b { min-width: 62px; text-align: center; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.pl-lig { flex: none; width: 48px; height: 42px; border: 0; background: none; padding: 0; } .pl-lig i { display: block; position: relative; width: 46px; height: 27px; border-radius: 99px; background: var(--borda2); transition: background .15s; } .pl-lig i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: transform .15s; } .pl-lig[aria-checked="true"] i { background: var(--pri); } .pl-lig[aria-checked="true"] i::after { transform: translateX(19px); }
+.pl-pe { display: grid; gap: 8px; padding: 14px 12px 4px; } .pl-pe .btn[hidden] { display: none; } .pl-pe .txt { padding: 0 4px; display: flex; align-items: center; gap: 6px; } .pl-pe .txt .ic { width: 17px; height: 17px; color: var(--pos); }
+.pv-r .btn { margin-top: 10px; min-height: 38px; } .fe-t .fe-r { display: block; margin-top: 6px; font-family: var(--fonte-disp); font-size: 33px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; } .fe-r.neg { color: var(--neg); } .fe-r.pos { color: var(--pos); } .fe-s { margin: 0 0 12px; font-size: 14px; color: var(--txt2); } .ct-l small { display: block; font-size: 12.5px; color: var(--mut); } .vl.fe-mais { color: var(--aviso); }
+.cf { padding: 4px 16px 0; } .cf-i { display: grid; grid-template-columns: auto minmax(0, 1fr) 124px; align-items: center; gap: 0 11px; padding: 10px 0; border-bottom: 1px solid var(--linha); } .cf-i .tx b { display: block; font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cf-i .tx small { font-size: 12.5px; color: var(--txt2); } .cf-i input { width: 100%; height: 44px; padding: 0 11px; border: 1px solid var(--borda2); border-radius: 11px; background: var(--bg); font-size: 15px; } .cf-d { grid-column: 2 / -1; margin: 0; font-size: 13px; font-weight: 600; text-align: right; } .cf-d:not(:empty) { padding-top: 5px; } .cf-d.ok { color: var(--pos); } .cf-d.dif { color: var(--aviso); } .cf .pl-pe { padding: 14px 0 4px; }
+@media (min-width: 1000px) { .pl-topo { margin: 14px 24px 12px; } .pl-pe { padding: 14px 24px 4px; max-width: 460px; } }
+.ct-l b { white-space: nowrap; } .item[data-gasto] .tx small { white-space: normal; }
+@media (max-height: 460px) and (min-width: 600px) { .lq-telas { grid-template-columns: repeat(3, 1fr); width: min(556px, calc(100vw - 20px)); } .lq-op b { font-size: 13px; } }
 
 </style>
 <style>
@@ -1346,8 +1358,8 @@ function calcular(E, hoje = hojeISO()) {
  * Quanto se costuma gastar (base das previsões): média aparada da janela recente, sem repetições, parcelas,
  * gastos marcados como pontuais e categorias deixadas de fora. Um valor fixo por mês, se definido, substitui a média.
  */
-function mediasPrevisao(E, lancs, hoje) {
-  const cfg = E.config || {}; const fixo = cfg.previsao_fixo || {}; const excl = cfg.previsao_excluir || []; const exclD = cfg.previsao_excluir_desc || [];
+function mediasPrevisao(E, lancs, hoje, semCats = []) {
+  const cfg = E.config || {}; const fixo = cfg.previsao_fixo || {}; const excl = [...(cfg.previsao_excluir || []), ...semCats]; const exclD = cfg.previsao_excluir_desc || [];
   const datas = lancs.filter((l) => !l.virtual).map((l) => l.data).filter(Boolean).sort();
   const primeira = datas[0] || hoje;
   const janela = Math.max(14, Math.min(90, Math.round((dataDe(hoje) - dataDe(primeira)) / 864e5)));
@@ -1377,6 +1389,15 @@ function previsoes(E, lancs, hoje, principal, cartoes) {
   const M = mediasPrevisao(E, lancs, hoje);
   const variavel = M.variavel; const mediaDiaria = M.diaria;
   const mediaCartao = Object.fromEntries(Object.entries(M.porCartao).filter(([, v]) => v > 0));
+  // mês com limite: as categorias limitadas usam o que falta gastar; as outras continuam na média, calculada sem elas
+  const guarda = new Map();
+  const mediasSem = (cats) => {
+    const k = [...cats].sort().join('|'); if (guarda.has(k)) return guarda.get(k); const S = mediasPrevisao(E, lancs, hoje, cats);
+    const parte = (fixado, calc, calcSem, cheio) => (Number(fixado) > 0 ? cheio * (calc > 0 ? Math.min(1, calcSem / calc) : 1) : calcSem); // valor fixado à mão: tira a fatia dessas categorias
+    const x = { variavel: S.variavel, diaria: parte(M.fixo.diario, M.calcD, S.calcD, M.diaria), cartao: Object.fromEntries(Object.keys(M.porCartao).map((id) => [id, parte(M.fixo[id], M.calcC[id], S.calcC[id], M.porCartao[id])]).filter(([, v]) => v > 0)) }; guarda.set(k, x); return x;
+  };
+  /** Como a categoria costuma ser paga (o cartão ou a conta de maior valor na janela): decide em que dia o previsto pesa no saldo. */
+  const jeito = (cat) => { const m = new Map(); for (const l of lancs) if (['cartao', 'diario', 'saida'].includes(l.tipo) && (l.categoria || 'Sem categoria') === cat && l.data > M.iniJ && l.data <= hoje) { const k = l.tipo === 'cartao' && cartoes[l.cartao_id] && cartoes[l.cartao_id].ativo !== false ? l.cartao_id : ''; m.set(k, (m.get(k) || 0) + (Number(l.valor) || 0)); } const k = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return k ? { tipo: 'cartao', cartao_id: k } : { tipo: 'diario', conta_id: principal }; };
   const semanal = (de, ate, total, base) => { // divide em parcelas semanais entre de e ate
     const ds = []; for (let d = de; d <= ate; d = addDias(d, 7)) ds.push(d);
     if (!ds.length || total <= 0.5) return;
@@ -1396,18 +1417,18 @@ function previsoes(E, lancs, hoje, principal, cartoes) {
     if (orc && orc.length && cfg.orcamento_na_projecao !== false) {
       for (const o of orc) {
         const lancado = doMes.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo) && (l.categoria || 'Sem categoria') === o.categoria).reduce((a, l) => a + (Number(l.valor) || 0), 0);
-        semanal(de, fim, (Number(o.valor) || 0) - lancado, { id: `PV-ORC-${ym}-${norm(o.categoria).replace(/ /g, '-')}`, tipo: 'diario', descricao: `Orçamento a gastar · ${o.categoria}`, conta_id: principal, categoria: o.categoria, origem: 'orcamento' });
+        semanal(de, fim, (Number(o.valor) || 0) - lancado, { id: `PV-ORC-${ym}-${norm(o.categoria).replace(/ /g, '-')}`, ...jeito(o.categoria), descricao: `Orçamento a gastar · ${o.categoria}`, categoria: o.categoria, origem: 'orcamento' });
       }
-      continue;
     }
-    if (cfg.previsao_diario !== 'nenhuma' && mediaDiaria > 0) {
-      const ja = doMes.filter((l) => l.tipo === 'diario' && variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
-      semanal(de, fim, mediaDiaria * diasRest - ja, { id: `PV-DIA-${ym}`, tipo: 'diario', descricao: 'Diários previstos (média)', conta_id: principal, categoria: 'Previsão', origem: 'previsao' });
+    const P = orc && orc.length && cfg.orcamento_na_projecao !== false ? mediasSem(orc.map((o) => o.categoria)) : { variavel, diaria: mediaDiaria, cartao: mediaCartao };
+    if (cfg.previsao_diario !== 'nenhuma' && P.diaria > 0) {
+      const ja = doMes.filter((l) => l.tipo === 'diario' && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+      semanal(de, fim, P.diaria * diasRest - ja, { id: `PV-DIA-${ym}`, tipo: 'diario', descricao: 'Diários previstos (média)', conta_id: principal, categoria: 'Previsão', origem: 'previsao' });
     }
     if (cfg.previsao_cartao !== false) {
-      for (const [cid, md] of Object.entries(mediaCartao)) {
+      for (const [cid, md] of Object.entries(P.cartao)) {
         const c = cartoes[cid]; if (!c || c.ativo === false) continue;
-        const ja = doMes.filter((l) => l.tipo === 'cartao' && l.cartao_id === cid && variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+        const ja = doMes.filter((l) => l.tipo === 'cartao' && l.cartao_id === cid && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
         semanal(de, fim, md * diasRest - ja, { id: `PV-CAR-${cid}-${ym}`, tipo: 'cartao', descricao: `Compras previstas · ${c.nome}`, cartao_id: cid, categoria: 'Previsão', origem: 'previsao' });
       }
     }
@@ -2673,7 +2694,7 @@ function render() {
   const r = rota();
   const telas = { saldos: telaSaldos, horizonte: telaHorizonte, totais: telaTotais, economias: telaEconomias, menu: telaMenu, lancamentos: telaLancamentos,
     cartoes: telaCartoes, contas: telaContas, repeticoes: telaRepeticoes, orcamento: telaOrcamento, categorias: telaCategorias, analise: telaAnalise,
-    sync: telaSync, dados: telaSync, previsoes: telaPrevisoes, config: telaConfig, dfc: telaDfc };
+    sync: telaSync, dados: telaSync, previsoes: telaPrevisoes, config: telaConfig, dfc: telaDfc, plano: telaPlano, fechamento: telaFechamento };
   const fn = telas[r] || telaSaldos;
   const aba = ['horizonte'].includes(r) ? 'saldos' : ['saldos', 'totais', 'economias'].includes(r) ? r : 'menu';
   document.getElementById('raiz').innerHTML = `${fn()}`;
@@ -2682,7 +2703,7 @@ function render() {
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
   const L = [['saldos', 'saldos', 'Saldos'], ['horizonte', 'grade', 'Horizonte'], ['totais', 'totais', 'Totais'], ['economias', 'porco', 'Economias'], null,
     ['lancamentos', 'lista', 'Lançamentos'], ['cartoes', 'cartao', 'Cartões e faturas'], ['contas', 'banco', 'Contas'],
-    ['orcamento', 'alvo', 'Orçamento'], ['analise', 'lampada', 'Análise'], null,
+    ['orcamento', 'alvo', 'Orçamento'], ['analise', 'lampada', 'Análise'], ['plano', 'boia', 'Plano'], null,
     ['sync', 'sync', 'Dados e sincronização'], ['config', 'config', 'Configurações']];
   const pai = { repeticoes: 'lancamentos', dfc: 'totais', categorias: 'analise', dados: 'sync', previsoes: 'config' }[r] || r;
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
@@ -2760,8 +2781,8 @@ function telaSaldos() {
   return `${pc() ? `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
       ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>` : ''}
     <div id="sinc" class="sinc"></div>
-    ${pc() ? `<div class="duas"><aside class="lado">${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${avisos}${grafico}${blocoGastos(ym, sel)}</aside><section class="principal">${lista}</section></div>`
-    : `${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${urgente ? avisos : ''}${lista}${urgente ? '' : avisos}${blocoGastos(ym, sel)}${grafico}`}`;
+    ${pc() ? `<div class="duas"><aside class="lado">${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${avisosRotina()}${avisos}${grafico}${blocoGastos(ym, sel)}</aside><section class="principal">${lista}</section></div>`
+    : `${blocoInicio(ym, dias, sel)}${blocoProximos(sel)}${urgente ? avisos : ''}${avisosRotina()}${lista}${urgente ? '' : avisos}${blocoGastos(ym, sel)}${grafico}`}`;
 }
 function avisosHtml(C) {
   const out = [];
@@ -2849,7 +2870,7 @@ function telaTotais() {
     </section><aside class="lado">
     ${blocoFaturas(ym)}
     ${orc.filter((o) => !gastoCat[o.categoria]).length ? `<p class="txt">Orçado sem gastos ainda: ${orc.filter((o) => !gastoCat[o.categoria]).map((o) => `${esc(o.categoria)} (${brl(o.valor)})`).join(', ')}.</p>` : ''}
-    <div class="acoes"><a class="btn mini" href="#orcamento">Orçamento</a><a class="btn mini" href="#dfc">Mês a mês (DFC)</a><a class="btn mini" href="#analise">Análise</a></div></aside></div>`;
+    <div class="acoes"><button class="btn mini" data-fe="abrir" data-v="${ym}">Fechamento</button><a class="btn mini" href="#orcamento">Orçamento</a><a class="btn mini" href="#dfc">Mês a mês (DFC)</a><a class="btn mini" href="#analise">Análise</a></div></aside></div>`;
 }
 
 // ------------------------------------------------------------------ mês a mês (DFC simplificado)
@@ -2908,6 +2929,7 @@ function telaContas() {
       <span class="tx"><b>${esc(c.nome)}${c.principal ? ' <span class="tag">principal</span>' : ''}${c.ativo === false ? ' <span class="tag">inativa</span>' : ''}</b><small>saldo inicial ${brl(c.saldo_inicial || 0)}${c.data_inicial ? ` em ${ddmmaa(c.data_inicial)}` : ''}${Number(c.limite) > 0 ? ` · limite ${brl(c.limite)}` : ''}</small></span>
       <span class="vl">${brl(C.saldoConta(c.id, A.hoje, true))}<small>previsto hoje ${brl(C.saldoConta(c.id, A.hoje))}</small></span></button>`).join('') || ''}</div>
     ${A.E.contas.length ? '' : `<div class="vazio"><div class="ic">${ic('banco')}</div>Crie sua conta principal (onde caem salário e boletos).<br><br><button class="btn pri" data-a="nova-conta">Criar conta</button></div>`}
+    <div class="acoes"><button class="btn pri" data-fe="conferir">${ic('ok')} Conferir com o banco</button></div>
     <p class="txt">Para acertar o saldo de uma data, use um <b>ajuste de saldo</b> (você informa o saldo real e o app calcula a diferença).</p>
     <div class="acoes"><button class="btn" data-a="novo-tipo" data-tipo="ajuste">${dotTipo('ajuste')} Ajustar saldo</button><button class="btn" data-a="novo-tipo" data-tipo="transferencia">${dotTipo('transferencia')} Transferir</button></div>`;
 }
@@ -3075,7 +3097,7 @@ function telaPrevisoes() {
     <form data-form="previsoes" class="fs">
       <label class="check"><input type="checkbox" name="previsao_diario"${c.previsao_diario !== 'nenhuma' ? ' checked' : ''}> Prever diários</label>
       <label class="check"><input type="checkbox" name="previsao_cartao"${c.previsao_cartao !== false ? ' checked' : ''}> Prever compras no cartão</label>
-      <label class="check"><input type="checkbox" name="orcamento_na_projecao"${c.orcamento_na_projecao !== false ? ' checked' : ''}> Mês com orçamento: usar o que falta gastar no lugar da média</label>
+      <label class="check"><input type="checkbox" name="orcamento_na_projecao"${c.orcamento_na_projecao !== false ? ' checked' : ''}> Mês com orçamento: nas categorias com limite, usar o que falta gastar no lugar da média</label>
       <div class="sec" style="padding-left:0">quanto prever por mês</div>
       <div class="prev-lista">${linha('diario', 'Diários', 'diario', Mc.calcD)}${cartoes.map((k) => linha(k.id, k.nome, 'cartao', Mc.calcC[k.id] || 0)).join('')}</div>
       ${catsOrd.length ? `<div class="sec" style="padding-left:0">categorias fora da média</div><p class="mut" style="margin:0">Gastos que não são seus ou não se repetem (ex.: compras para a família reembolsadas).</p>
@@ -3235,12 +3257,13 @@ function abrirGasto(cat, ymIni, sel) {
     if (b.dataset.gmes) { ym = b.dataset.gmes; so = null; atualizarVivas(); } else if (b.dataset.glocal) { so = so === b.dataset.glocal ? null : b.dataset.glocal; atualizarVivas(); } else formLimite(cat, ym);
   });
 }
-function formLimite(cat, ym) {
+function formLimite(cat, ym, costume = 0) {
   const o = limiteDe(cat, ym);
-  formSimples(`limite de ${mesNome(ym)}`, [{ k: 'valor', r: `Quanto quer gastar no máximo em ${esc(cat)} (R$)`, tipo: 'num', obrig: true }], { valor: o ? o.valor : '' }, {
+  formSimples(`limite de ${mesNome(ym)}`, [{ k: 'valor', r: `Quanto quer gastar no máximo em ${esc(cat)} (R$)`, tipo: 'num', obrig: true }], { valor: o ? o.valor : costume ? Math.round(costume / 10) * 10 : '' }, {
+    extra: costume ? `<p class="mut">Costuma dar ${brl(costume)} por mês.</p>` : '',
     aoSalvar: async (d) => {
       if (!(d.valor > 0)) return 'Informe um valor maior que zero';
-      await alterar((E) => { let x = E.orcamento.find((y) => y.mes === ym && y.categoria === cat); if (x) x.valor = arred(d.valor); else { x = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: arred(d.valor) }; E.orcamento.push(x); } return [x]; }, 'Limite salvo');
+      await alterar((E) => { let x = E.orcamento.find((y) => y.mes === ym && y.categoria === cat); if (x) x.valor = arred(d.valor); else { x = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: arred(d.valor) }; delete E.excluidos[x.id]; E.orcamento.push(x); } return [x]; }, 'Limite salvo');
     },
     aoExcluir: o ? async () => { await alterar((E, t) => { excluirRegistro(E, 'orcamento', o.id, t); return []; }, 'Limite retirado'); return true; } : null,
   });
@@ -3460,7 +3483,7 @@ const diaMes = (iso) => `${+iso.slice(8)} ${MESES[+iso.slice(5, 7) - 1]}`;
 const SIT_FAT = { aberta: ['', 'aberta'], fechada: ['av', 'fechada'], vencida: ['neg', 'vencida'], paga: ['pos', 'paga'] };
 function quandoVence(f) {
   if (f.situacao === 'paga') return 'paga'; const d = diasAte(f.vencimento);
-  return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d === -1 ? 'venceu ontem' : d < 0 ? `venceu há ${-d} dias` : d <= 45 ? `em ${d} dias` : `em ${Math.round(d / 30.4)} meses`;
+  return d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d === -1 ? 'venceu ontem' : d < 0 ? `há ${-d} dias` : d <= 45 ? `em ${d} dias` : `em ${Math.round(d / 30.4)} meses`;
 }
 const precisaPagar = (f) => ['fechada', 'vencida'].includes(f.situacao) && f.devedor > 0.004;
 
@@ -3516,7 +3539,7 @@ function detalheFatura(cid, ref) {
   const fs = A.C.faturas.filter((x) => x.cartao_id === cid); const usado = fs.reduce((a, x) => a + Math.max(0, x.compras.filter((l) => !l.serie_id || l.data <= A.hoje).reduce((s, l) => s + (Number(l.valor) || 0), 0) - x.pago), 0); // compras firmes ainda não pagas
   const lim = Number(c.limite) || 0; const disp = lim - usado; const lin = (r, v, cls = '') => `<div><span>${r}</span><b class="${cls}">${v}</b></div>`;
   return `<section class="ct-det" data-cid="${esc(cid)}" style="--c:${corDoCartao(cid)}"><div class="ct-h"><span class="${sit[0]}">fatura ${sit[1]}</span><strong>${brl(f.real)}</strong></div>
-      <div class="ct-l">${f.previsto > 0.004 ? lin('com o previsto', brl(f.total)) : ''}${f.pago > 0.004 && f.devedor > 0.004 ? lin('já pago', brl(f.pago)) + lin('falta pagar', brl(f.devedor)) : ''}${f.situacao === 'aberta' ? lin('melhor dia de compra', diaMes(f.fechamento)) : lin('fechou em', diaMes(f.fechamento))}${lin('vencimento', `${diaMes(f.vencimento)}${f.situacao === 'paga' ? '' : ` · ${quandoVence(f).replace(/^vence /, '').replace(/^venceu/, 'venceu')}`}`, f.situacao === 'vencida' ? 'neg' : '')}</div>
+      <div class="ct-l">${f.previsto > 0.004 ? lin('com o previsto', brl(f.total)) : ''}${f.pago > 0.004 && f.devedor > 0.004 ? lin('já pago', brl(f.pago)) + lin('falta pagar', brl(f.devedor)) : ''}${f.situacao === 'aberta' ? lin('melhor dia de compra', diaMes(f.fechamento)) : lin('fechou em', diaMes(f.fechamento))}${lin('vencimento', `${diaMes(f.vencimento)}${f.situacao === 'paga' ? '' : ` · ${quandoVence(f).replace(/^vence /, '')}`}`, f.situacao === 'vencida' ? 'neg' : '')}</div>
       ${lim > 0 ? `<div class="cc-lim"><span class="trilho"><i style="width:${Math.min(100, Math.max(0, (usado / lim) * 100))}%"></i></span><div><span>usado ${brl(usado)}</span><span class="${disp < 0 ? 'neg' : ''}">disponível <b>${brl(disp)}</b></span></div></div>` : ''}
       <div class="ct-a">${f.devedor > 0.004 && f.real > 0.004 ? `<button class="btn ${precisaPagar(f) ? 'pri' : ''}" data-pagar-fatura="${chave}">${ic('ok')} ${precisaPagar(f) ? 'pagar' : 'antecipar'}</button>` : ''}<button class="btn${precisaPagar(f) ? '' : ' pri'}" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} compra</button>
         <button class="btn" data-acertar-fatura="${chave}">${ic('alvo')} acertar com o banco</button><label class="btn">${ic('upload')} importar<input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" data-cartao="${esc(cid)}" data-ref="${ref}" hidden></label><button class="btn" data-editar-cartao="${esc(cid)}">${ic('lapis')} cartão</button></div></section>
@@ -3664,14 +3687,16 @@ function proximos(sel, dias = 7) {
   return A.C.todos.filter((l) => !l._pago && l.tipo !== 'cartao' && l.tipo !== 'ajuste' && !l.prevista && !l.auto && l.data <= ate && daConta(l, sel) && (Number(l.valor) || 0) > 0.004)
     .sort((a, b) => a.data.localeCompare(b.data) || (TIPOS[b.tipo].sinal - TIPOS[a.tipo].sinal) || b.valor - a.valor);
 }
+function linhaProximo(l) {
+    const d = diasAte(l.data); const fat = l.virtual && l.tipo === 'fatura'; const quando = d < 0 ? `<em class="neg">há ${-d} dia${d < -1 ? 's' : ''}</em>` : d === 0 ? '<em>hoje</em>' : d === 1 ? 'amanhã' : `em ${d} dias`; const chave = fat ? `${esc(l.cartao_id)}|${l.fatura}` : '';
+    const nome = fat ? `Fatura ${nomeCurtoCartao(l.cartao_id)}` : l.descricao || TIPOS[l.tipo].nome; const rot = FEITO[l.tipo] || 'paguei';
+    return `<button class="item px-i" ${fat ? `data-ver-fatura="${chave}"` : `data-editar="${esc(l.id)}"`}><span class="fq-dia"><b>${+l.data.slice(8)}</b><small>${MESES[+l.data.slice(5, 7) - 1]}</small></span><span class="tx"><b>${esc(nome)}</b><small><strong class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${brl(l.valor)}</strong> · ${quando}</small></span><span class="btn mini px-ok" role="button" tabindex="0" ${fat ? `data-pagar-fatura="${chave}"` : `data-a="px-ok" data-id="${esc(l.id)}"`} aria-label="${rot}: ${esc(nome)}">${fat ? '' : ic('ok')}${rot}</span></button>`;
+}
 function blocoProximos(sel) {
   const L = proximos(sel); const soma = (s) => arred(L.filter((l) => TIPOS[l.tipo].sinal === s).reduce((a, l) => a + (Number(l.valor) || 0), 0)); const sai = soma(-1); const entra = soma(1);
   if (!L.length) return `<div class="sec">próximos 7 dias</div><div class="px-vazio">${ic('ok')} Nada para pagar ou receber.</div>`;
   const lim = A.ui.pxTudo ? L.length : pc() ? 5 : 3; const vis = L.slice(0, L.length === lim + 1 ? lim + 1 : lim);
-  return `<div class="sec px-sec"><span>próximos 7 dias</span><span>${[sai ? `saem ${brl(sai)}` : '', entra ? `entram ${brl(entra)}` : ''].filter(Boolean).join(' · ')}</span></div><div class="lista px">${vis.map((l) => {
-    const d = diasAte(l.data); const fat = l.virtual && l.tipo === 'fatura'; const quando = d < 0 ? `<em class="neg">atrasado há ${-d} dia${d < -1 ? 's' : ''}</em>` : d === 0 ? '<em>hoje</em>' : d === 1 ? 'amanhã' : `em ${d} dias`; const chave = fat ? `${esc(l.cartao_id)}|${l.fatura}` : '';
-    const nome = fat ? `Fatura ${nomeCurtoCartao(l.cartao_id)}` : l.descricao || TIPOS[l.tipo].nome; const rot = FEITO[l.tipo] || 'paguei';
-    return `<button class="item px-i" ${fat ? `data-ver-fatura="${chave}"` : `data-editar="${esc(l.id)}"`}><span class="fq-dia"><b>${+l.data.slice(8)}</b><small>${MESES[+l.data.slice(5, 7) - 1]}</small></span><span class="tx"><b>${esc(nome)}</b><small><strong class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${brl(l.valor)}</strong> · ${quando}</small></span><span class="btn mini px-ok" role="button" tabindex="0" ${fat ? `data-pagar-fatura="${chave}"` : `data-a="px-ok" data-id="${esc(l.id)}"`} aria-label="${rot}: ${esc(nome)}">${fat ? '' : ic('ok')}${rot}</span></button>`; }).join('')}
+  return `<div class="sec px-sec"><span>próximos 7 dias</span><span>${[sai ? `saem ${brl(sai)}` : '', entra ? `entram ${brl(entra)}` : ''].filter(Boolean).join(' · ')}</span></div><div class="lista px">${vis.map(linhaProximo).join('')}
     ${L.length > vis.length ? `<button class="item lc-mais" data-a="px-tudo">ver mais ${L.length - vis.length}</button>` : ''}</div>`;
 }
 const marcarFeito = (id) => { const l = A.E.lancamentos.find((x) => x.id === id); if (!l) return null; return alterar((E) => { const x = E.lancamentos.find((y) => y.id === id); x.pago = true; if (x.data > A.hoje) x.pago_em = A.hoje; return [x]; }, `${l.descricao || TIPOS[l.tipo].nome}: ${{ entrada: 'recebido', economia: 'guardado', resgate: 'resgatado', transferencia: 'transferido', rendimento: 'recebido' }[l.tipo] || 'pago'}`); };
@@ -3696,15 +3721,16 @@ function recorteDias(dias, ym) {
 
 // ------------------------------------------------------------------ lançamentos frequentes (no "+")
 function frequentes(n = 4) {
-  const de = addDias(A.hoje, -90); const m = new Map();
+  const cfg = A.E.config.frequentes || {}; const apelido = new Map(Object.entries(cfg).filter(([, x]) => x.n).map(([k, x]) => [norm(x.n), k])); const de = addDias(A.hoje, -90); const deFixo = addDias(A.hoje, -365); const ds = diaSemana(A.hoje); const m = new Map();
   for (const l of A.E.lancamentos) {
-    if (!['diario', 'saida', 'cartao'].includes(l.tipo) || l.serie_id || l.grupo || l.parcela || l.cancelado || l.congelado || l.data < de || l.data > A.hoje) continue;
-    const k = norm(l.descricao || ''); if (!k || Object.values(TIPOS).some((t) => norm(t.nome) === k)) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(l);
+    if (!['diario', 'saida', 'cartao'].includes(l.tipo) || l.serie_id || l.grupo || l.parcela || l.cancelado || l.congelado || l.data > A.hoje || l.data < deFixo) continue;
+    let k = norm(l.descricao || ''); if (!k || Object.values(TIPOS).some((t) => norm(t.nome) === k)) continue; k = apelido.get(k) || k; if (cfg[k]?.o || (l.data < de && !cfg[k]?.f)) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(l);
   }
-  return [...m.values()].filter((ls) => ls.length > 1).map((ls) => {
+  return [...m].filter(([k, ls]) => ls.length > 1 || cfg[k]?.f).map(([k, ls]) => {
     ls.sort((a, b) => b.data.localeCompare(a.data)); const usos = new Map(); for (const l of ls) { const c = `${l.tipo}|${l.cartao_id || ''}|${l.conta_id || ''}`; usos.set(c, (usos.get(c) || 0) + 1); }
-    const [tipo, cartao, conta] = [...usos].sort((a, b) => b[1] - a[1])[0][0].split('|'); const u = ls[0]; const v3 = ls.slice(0, 3).map((l) => Number(l.valor)); const fixo = v3.length === 3 && v3.every((v) => v === v3[0]);
-    return { peso: ls.reduce((a, l) => a + (diasAte(l.data) > -30 ? 2 : 1), 0), nome: u.descricao, categoria: u.categoria, preset: { tipo, descricao: u.descricao, categoria: u.categoria || null, ...(tipo === 'cartao' ? { cartao_id: cartao } : { conta_id: conta || A.C.principal }), ...(fixo ? { valor: v3[0] } : {}) } };
+    const [tipo, cartao, conta] = [...usos].sort((a, b) => b[1] - a[1])[0][0].split('|'); const u = ls[0]; const v3 = ls.slice(0, 3).map((l) => Number(l.valor)); const fixo = v3.length === 3 && v3.every((v) => v === v3[0]); const nome = cfg[k]?.n || u.descricao;
+    // cada compra vale 1; dos últimos 30 dias, o dobro; no mesmo dia da semana de hoje, mais ainda
+    return { k, fixo: !!cfg[k]?.f, peso: ls.reduce((a, l) => a + (diasAte(l.data) > -30 ? 2 : 1) * (diaSemana(l.data) === ds ? 2.5 : 1), 0) + (cfg[k]?.f ? 1e6 : 0), nome, categoria: u.categoria, preset: { tipo, descricao: nome, categoria: u.categoria || null, ...(tipo === 'cartao' ? { cartao_id: cartao } : { conta_id: conta || A.C.principal }), ...(fixo ? { valor: v3[0] } : {}) } };
   }).filter((x) => x.preset.tipo !== 'cartao' || cartoesAtivos().some((c) => c.id === x.preset.cartao_id)).sort((a, b) => b.peso - a.peso).slice(0, n);
 }
 
@@ -3726,9 +3752,9 @@ function miolo(id) {
   const menor = dias.reduce((m, d) => (d.saldo < m.saldo ? d : m)); const prim = dias.find((d) => d.saldo < -0.004); const nNeg = sem.filter((s) => s.menor.saldo < -0.004).length;
   const max = Math.max(0, ...sem.map((s) => s.menor.saldo)); const min = Math.min(0, ...sem.map((s) => s.menor.saldo)); const vao = max - min || 1; const z = (max / vao) * 100; // altura do zero, em %
   const iMenor = sem.findIndex((s) => s.menor.data === menor.data); const iMaior = sem.reduce((m, s, i) => (s.menor.saldo > sem[m].menor.saldo ? i : m), 0); const borda = (i) => (i < sem.length * 0.16 ? 'pe' : i > sem.length * 0.84 ? 'pd' : '');
-  const cols = sem.map((s, i) => { const v = s.menor.saldo; const h = Math.max(1.5, (Math.abs(v) / vao) * 100); const m = ymDe(s.de); const novo = i === 0 || ymDe(sem[i - 1].de) !== m; const rot = i === iMenor || (i === iMaior && v > 0.004); // a mais alta e a mais baixa, que nunca ficam atrás de outra barra; o valor da semana tocada aparece embaixo, por extenso
+  const cols = sem.map((s, i) => { const v = s.menor.saldo; const h = Math.max(1.5, (Math.abs(v) / vao) * 100); const m = ymDe(s.de); const novo = i === 0 || ymDe(sem[i - 1].de) !== m; const rot = (i === iMenor && v < -0.004) || (i === iMaior && v > 0.004); // a mais alta e a mais baixa, que nunca ficam atrás de outra barra; o valor da semana tocada aparece embaixo, por extenso
     return `<button type="button" class="pv-c ${cor(v)}" data-i="${i}" aria-label="Semana de ${ddmm(s.de)}: menor saldo ${brl(v)}"><span class="pv-a"><i style="${v < 0 ? `top:${z}%` : `bottom:${100 - z}%`};height:${h}%"></i>${rot ? `<b class="${borda(i)}" style="${v < 0 ? `top:calc(${z + h}% + 3px)` : `bottom:calc(${100 - z + h}% + 3px)`}">${curto(v)}</b>` : ''}</span><small>${novo ? MESES[+m.slice(5) - 1] : ''}</small></button>`; }).join('');
-  const resumo = !prim ? `<b>No azul o tempo todo</b><span>o menor saldo é ${brl(menor.saldo)}, em ${ddmm(menor.data)}</span>` : `<b>${prim.data === dias[0].data ? 'Já começa no vermelho' : `Falta dinheiro a partir de ${ddmm(prim.data)}`}</b><span>o pior é ${brl(menor.saldo)}, em ${ddmm(menor.data)} · ${nNeg} de ${sem.length} semanas no vermelho</span>`;
+  const resumo = !prim ? `<b>No azul o tempo todo</b><span>o menor saldo é ${brl(menor.saldo)}, em ${ddmm(menor.data)}</span>` : `<b>${prim.data === dias[0].data ? 'Já começa no vermelho' : `Falta dinheiro a partir de ${ddmm(prim.data)}`}</b><span>o pior é ${brl(menor.saldo)}, em ${ddmm(menor.data)} · ${nNeg} de ${sem.length} semanas no vermelho</span>${id === 'saldos' || id === 'horizonte' ? `<button type="button" class="btn mini" data-ir="#plano">${ic('boia')} montar um plano</button>` : ''}`;
   return `<div class="pv-r ${prim ? 'mal' : ''}">${resumo}</div><div class="pv-cols">${cols}</div><div class="pv-d">${detalhePv(id)}</div>`;
 }
 function detalhePv(id) {
@@ -3755,7 +3781,7 @@ function detalhePv(id) {
 // =====================================================================================
 const Volta = (() => {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  const LUGAR = { saldos: ['saldos', 'saldos', '#5B8FC9'], horizonte: ['horizonte', 'grade', '#6C7FD0'], totais: ['totais', 'totais', '#D9864F'], economias: ['economias', 'porco', '#2F9F94'], lancamentos: ['lançamentos', 'lista', '#5B8FC9'], cartoes: ['cartões', 'cartao', '#8A75CC'], contas: ['contas', 'banco', '#4E86B8'], repeticoes: ['repetições', 'repete', '#3E9FA6'], orcamento: ['orçamento', 'alvo', '#D9864F'], analise: ['análise', 'lampada', '#B0903A'], categorias: ['categorias', 'tag', '#C46A9A'], sync: ['dados', 'sync', '#4FA37A'], config: ['configurações', 'config', '#7D92B5'], previsoes: ['previsões', 'fluxo', '#7D92B5'], dfc: ['mês a mês', 'grade', '#7D92B5'], menu: ['menu', 'menu', '#7D92B5'] };
+  const LUGAR = { saldos: ['saldos', 'saldos', '#5B8FC9'], horizonte: ['horizonte', 'grade', '#6C7FD0'], totais: ['totais', 'totais', '#D9864F'], economias: ['economias', 'porco', '#2F9F94'], lancamentos: ['lançamentos', 'lista', '#5B8FC9'], cartoes: ['cartões', 'cartao', '#8A75CC'], contas: ['contas', 'banco', '#4E86B8'], repeticoes: ['repetições', 'repete', '#3E9FA6'], orcamento: ['orçamento', 'alvo', '#D9864F'], analise: ['análise', 'lampada', '#B0903A'], categorias: ['categorias', 'tag', '#C46A9A'], sync: ['dados', 'sync', '#4FA37A'], config: ['configurações', 'config', '#7D92B5'], previsoes: ['previsões', 'fluxo', '#7D92B5'], dfc: ['mês a mês', 'grade', '#7D92B5'], menu: ['menu', 'menu', '#7D92B5'], plano: ['plano', 'boia', '#CC6A63'], fechamento: ['fechamento', 'cal', '#6C7FD0'] };
   const lugar = (hash) => LUGAR[(hash.slice(1) || 'saldos').split('?')[0]] || LUGAR.saldos;
   const FICA = ['soReal', 'verSocorro', 'contas', 'colTipo', 'sel', 'rolarHoje']; // escolhas gerais: não voltam ao que eram
   const pos = new Map(); let atual = history.state?.n || 0; let hash = location.hash; let trilha = []; let raiz = false; let y = 0; let alvo = null;
@@ -3797,7 +3823,7 @@ const Volta = (() => {
 //  abre os meses com o saldo (ou o gasto) de cada um e o Horizonte. PC: tocar no nome do mês e as setas ← →.
 // =====================================================================================
 const Mes = (() => {
-  const CHAVE = { saldos: 'mes', totais: 'totMes', orcamento: 'orcMes', dfc: 'totMes', horizonte: 'hzIni' };
+  const CHAVE = { saldos: 'mes', totais: 'totMes', orcamento: 'orcMes', dfc: 'totMes', horizonte: 'hzIni', fechamento: 'fecMes' };
   const tem = (r = rota()) => !!CHAVE[r] || r === 'lancamentos'; const passo = (r) => (r === 'horizonte' ? 3 : 1);
   const ver = (r = rota()) => (r === 'lancamentos' ? filtroLanc().mes : A.ui[CHAVE[r]]);
   function rotulo(r) { const m = ver(r); return !m ? 'todos' : r === 'horizonte' ? `${MESES[+m.slice(5) - 1]} a ${mesCurto(somaMes(m, (pc() ? 6 : 3) - 1))}` : mesCurto(m); }
@@ -3834,6 +3860,148 @@ const Mes = (() => {
   document.addEventListener('touchcancel', () => { g = null; });
   return { desenhar, mudar, escolher, tem };
 })();
+
+// =====================================================================================
+//  Plano para sair do vermelho: medidas que você liga e desliga, com o saldo previsto recalculado na hora.
+//  A conta é a do próprio app, com o estado que ficaria depois de aplicar: o que aparece aqui é o que acontece.
+//  A.ui.plano: { cats: { categoria: quanto a menos por mês }, series: [ids], mover: [ids], eco, pq }
+// =====================================================================================
+const FIXAS = /morad|alug|condom|saude|impost|educa|encarg|combust|transport|mercado|seguro|pet|racao/; // repetições que não faz sentido sugerir pausar
+const mesesPlano = () => [1, 2, 3].map((i) => somaMes(ymDe(A.hoje), i));
+const passoDe = (v) => (v >= 400 ? 50 : v >= 150 ? 20 : 10);
+/** O que dá para mexer, a partir dos dados de hoje. */
+function medidas() {
+  const E = A.E; const fim = addMeses(A.hoje, 3); const lancs = E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(E, l)); const jaTem = new Set(E.orcamento.filter((o) => mesesPlano().includes(o.mes)).map((o) => o.categoria));
+  const M = mediasPrevisao(E, lancs, A.hoje); const mes = (m) => (m.calcD + Object.values(m.calcC).reduce((a, v) => a + v, 0)) * 30.4; const cheio = mes(M);
+  const nomes = [...new Set(lancs.filter(M.naJanela).map(catDe))].filter((c) => c !== SEM_CAT && !jaTem.has(c));
+  const cats = nomes.map((c) => ({ cat: c, media: Math.floor(cheio - mes(mediasPrevisao(E, lancs, A.hoje, [c]))) })).filter((x) => x.media >= 40).sort((a, b) => b.media - a.media).slice(0, 5);
+  const futuros = lancs.filter((l) => !l.pago && l.data > A.hoje && l.data <= fim);
+  const series = E.series.filter((s) => !s.congelada && !s.pausada && ['saida', 'cartao', 'diario'].includes(s.tipo) && !FIXAS.test(norm(`${s.categoria || ''} ${s.descricao}`)) && futuros.some((l) => l.serie_id === s.id)).sort((a, b) => b.valor - a.valor).slice(0, 5);
+  const mover = futuros.filter((l) => l.tipo === 'saida' && !l.serie_id && !l.grupo && !l.parcela && l.valor >= 50).sort((a, b) => b.valor - a.valor).slice(0, 3);
+  const eco = lancs.filter((l) => l.tipo === 'economia' && !l.pago && l.data <= fim); const pq = arred(pqAtivos().filter((p) => !(E.config.socorro?.excluir || []).includes(p.id)).reduce((a, p) => a + Math.max(0, disponivelPorquinho(A.C, p.id)), 0));
+  return { cats, series, mover, eco, pq };
+}
+/** Muda o estado E como o plano mandar. Usado na simulação (numa cópia) e ao aplicar. Devolve os registros tocados. */
+function mexerPlano(E, p, dia, t) {
+  const out = [];
+  for (const [cat, menos] of Object.entries(p.cats)) if (menos > 0) { const x = p.base.cats.find((c) => c.cat === cat); if (!x) continue;
+    for (const ym of mesesPlano()) { const ja = E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(E, l) && ['saida', 'diario', 'cartao'].includes(l.tipo) && ymDe(l.data) === ym && catDe(l) === cat).reduce((a, l) => a + (Number(l.valor) || 0), 0); const o = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: Math.max(1, Math.round(ja + x.media - menos)) }; E.orcamento = [...E.orcamento.filter((y) => y.id !== o.id), o]; delete E.excluidos[o.id]; out.push(o); } }
+  for (const id of p.series) { const s = E.series.find((y) => y.id === id); if (!s) continue; s.congelada = true; s.v = (s.v || 0) + 1; for (const l of [...E.lancamentos]) if (l.serie_id === id && l.data >= A.hoje && !l.pago) excluirRegistro(E, 'lancamentos', l.id, t); s.gerado_ate = addDias(A.hoje, -1) < s.inicio ? addDias(s.inicio, -1) : addDias(A.hoje, -1); out.push(s); }
+  for (const id of p.mover) { const l = E.lancamentos.find((y) => y.id === id); if (l) { l.data = addMeses(l.data, 1); out.push(l); } }
+  if (p.eco) for (const e of p.base.eco) { const l = E.lancamentos.find((y) => y.id === e.id); if (l && !l.pago) { l.congelado = true; out.push(l); } }
+  if (p.pq > 0) { const ps = pqAtivos().filter((x) => !(A.E.config.socorro?.excluir || []).includes(x.id)).map((x) => ({ id: x.id, tem: Math.max(0, disponivelPorquinho(A.C, x.id)) })).filter((x) => x.tem > 0.5); const tot = ps.reduce((a, x) => a + x.tem, 0); let resta = Math.min(p.pq, tot);
+    ps.forEach((x, i) => { const v = i === ps.length - 1 ? arred(resta) : Math.min(arred(resta), arred(Math.round((Math.min(p.pq, tot) * x.tem) / tot))); if (v > 0) { const l = { id: uid('L'), tipo: 'resgate', valor: v, descricao: `Plano · retirada de ${nomePq(x.id)}`, data: dia, pago: false, conta_id: A.C.principal, porquinho_id: x.id, categoria: 'Investimentos', tags: [] }; E.lancamentos.push(l); out.push(l); } resta -= v; }); }
+  return out;
+}
+function simularPlano(p) {
+  const E = JSON.parse(JSON.stringify(A.E)); mexerPlano(E, p, p.dia, agoraISO()); const serie = saldoDiario(calcular(E, A.hoje), A.hoje, addMeses(A.hoje, 3)); return { serie, menor: serie.reduce((m, d) => (d.saldo < m.saldo ? d : m)) };
+}
+const planoVazio = (base, dia) => ({ base, dia, cats: {}, series: [], mover: [], eco: false, pq: 0 });
+/** Começa pelo que dói menos: adiar economias, cortar um pouco dos gastos e só então o porquinho. O resto é escolha sua. */
+function sugerirPlano(base, dia) {
+  const p = planoVazio(base, dia); let r = simularPlano(p); const ok = () => r.menor.saldo >= 0; if (ok()) return p;
+  if (base.eco.length) { p.eco = true; const r2 = simularPlano(p); if (r2.menor.saldo > r.menor.saldo + 1) r = r2; else p.eco = false; }
+  for (const c of base.cats.slice(0, 3)) { if (ok()) break; const s = passoDe(c.media); p.cats[c.cat] = Math.max(s, Math.round((c.media * 0.2) / s) * s); r = simularPlano(p); }
+  if (!ok() && base.pq > 10) { p.pq = Math.min(Math.floor(base.pq), Math.ceil(-r.menor.saldo / 10) * 10); }
+  return p;
+}
+function planoAtual() {
+  const chave = A.E.atualizado || ''; if (A.ui.plano && A.ui.plano.chave === chave && A.ui.plano.hoje === A.hoje) return A.ui.plano;
+  const base = medidas(); const s0 = simularPlano(planoVazio(base, A.hoje)); const prim = s0.serie.find((d) => d.saldo < -0.004); const dia = prim ? prim.data : A.hoje; const p = sugerirPlano(base, dia);
+  A.ui.plano = { ...p, chave, hoje: A.hoje, antes: s0.menor, sugerido: JSON.stringify([p.cats, p.pq, p.eco]) }; return A.ui.plano;
+}
+const nadaNoPlano = (p) => !p.eco && !p.pq && !p.series.length && !p.mover.length && !Object.values(p.cats).some((v) => v > 0);
+function telaPlano() {
+  const p = planoAtual(); const r = simularPlano(p); const b = p.base; const bom = r.menor.saldo >= -0.004; const vazio = nadaNoPlano(p); const jaBom = p.antes.saldo >= -0.004;
+  const chave = (on, attr) => `<button type="button" class="pl-lig" role="switch" aria-checked="${on}" ${attr}><i></i></button>`;
+  const passo = (k, v, max, id) => `<span class="pl-p"><button type="button" data-pl="${k}" data-d="-1" data-v="${esc(id)}" aria-label="Menos"${v <= 0 ? ' disabled' : ''}>−</button><b>${brl(v)}</b><button type="button" data-pl="${k}" data-d="1" data-v="${esc(id)}" aria-label="Mais"${v >= max ? ' disabled' : ''}>+</button></span>`;
+  const lin = (ico, cor, nome, dica, dir, on) => `<div class="item pl-i${on ? ' on' : ''}"><span class="cat-ic" style="--c:${cor}">${ic(ico)}</span><span class="tx"><b>${nome}</b><small>${dica}</small></span>${dir}</div>`;
+  const bloco = (t, h) => (h ? `<div class="sec">${t}</div><div class="lista">${h}</div>` : '');
+  return `${topoVoltar('plano')}
+    <section class="pl-topo ${bom ? 'bom' : 'mal'}"><small>${jaBom && vazio ? 'próximos 3 meses' : bom ? 'com este plano' : vazio ? 'sem plano' : 'com este plano ainda falta'}</small><strong>${jaBom && vazio ? 'Não falta dinheiro' : bom ? 'Não falta mais dinheiro' : `Faltam ${brl(-r.menor.saldo)}`}</strong><span>menor saldo: ${vazio || Math.abs(p.antes.saldo - r.menor.saldo) < 0.01 ? '' : `de ${brl(p.antes.saldo)} para `}${brl(r.menor.saldo)}, em ${ddmm(r.menor.data)}</span></section>
+    ${graficoPrevisto('plano', r.serie, { movimentos: false })}
+    ${bloco('gastar um pouco menos por mês', b.cats.map((c) => { const v = p.cats[c.cat] || 0; const vi = visualCat(c.cat); return lin(vi.ic, vi.cor, esc(c.cat), v ? `de ${brl(c.media)} para ${brl(c.media - v)}` : `costuma dar ${brl(c.media)}`, passo('cat', v, c.media, c.cat), v > 0); }).join(''))}
+    ${b.eco.length ? bloco('economias programadas', lin('porco', '#2F9F94', `Adiar ${b.eco.length === 1 ? 'a economia' : `as ${b.eco.length} economias`}`, `${brl(somaV(b.eco))} ficam congelados até você decidir`, chave(p.eco, 'data-pl="eco"'), p.eco)) : ''}
+    ${b.pq > 10 ? bloco('porquinhos', lin('porco', '#2F9F94', 'Tirar dos porquinhos', `em ${ddmm(p.dia)}, de ${brl(b.pq)} disponíveis`, passo('pq', p.pq, Math.floor(b.pq), 'pq'), p.pq > 0)) : ''}
+    ${bloco('adiar um mês', b.mover.map((l) => lin('cal', '#D9864F', esc(l.descricao), `${brl(l.valor)}, de ${ddmm(l.data)} para ${ddmm(addMeses(l.data, 1))}`, chave(p.mover.includes(l.id), `data-pl="mover" data-v="${esc(l.id)}"`), p.mover.includes(l.id))).join(''))}
+    ${bloco('pausar uma repetição', b.series.map((s) => { const vi = visualCat(s.categoria || SEM_CAT); return lin(vi.ic, vi.cor, esc(s.descricao), `${brl(s.valor)} ${{ mensal: 'por mês', semanal: 'por semana', diaria: 'por dia', anual: 'por ano' }[s.freq] || ''}`, chave(p.series.includes(s.id), `data-pl="serie" data-v="${esc(s.id)}"`), p.series.includes(s.id)); }).join(''))}
+    <div class="pl-pe"><button type="button" class="btn pri largo" data-pl="aplicar"${vazio ? ' disabled' : ''}>Aplicar o plano</button><button type="button" class="btn largo" data-pl="${JSON.stringify([p.cats, p.pq, p.eco]) === p.sugerido && !p.series.length && !p.mover.length ? 'limpar' : 'sugerir'}"${jaBom && vazio ? ' hidden' : ''}>${JSON.stringify([p.cats, p.pq, p.eco]) === p.sugerido && !p.series.length && !p.mover.length ? 'Começar do zero' : 'Voltar à sugestão'}</button></div>
+    <p class="txt">É uma projeção com a média dos seus gastos, não uma garantia. Aplicar não paga nem cancela nada no banco.</p>`;
+}
+async function aplicarPlano() {
+  const p = planoAtual(); const L = []; const cortes = Object.entries(p.cats).filter(([, v]) => v > 0);
+  if (cortes.length) L.push(`criar limite de ${cortes.map(([c]) => c).join(', ')} nos próximos 3 meses`); if (p.eco) L.push(`congelar ${p.base.eco.length} economia${p.base.eco.length > 1 ? 's' : ''}`); if (p.pq) L.push(`programar a retirada de ${brl(p.pq)} dos porquinhos`); if (p.mover.length) L.push(`adiar ${p.mover.length} conta${p.mover.length > 1 ? 's' : ''} em um mês`); if (p.series.length) L.push(`congelar ${p.series.length} repetiç${p.series.length > 1 ? 'ões' : 'ão'} (cancele também no serviço)`);
+  if (!(await confirmar(`O app vai ${L.join('; ')}. Dá para desfazer depois.`, 'Aplicar'))) return;
+  A.ui.plano = null; await alterar((E, t) => mexerPlano(E, p, p.dia, t), 'Plano aplicado'); irPara('#saldos'); setTimeout(() => toast('Plano aplicado', 'desfazer'), 350);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-pl]'); if (!b || b.disabled) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.pl; if (k === 'aplicar') { aplicarPlano(); return; } const p = planoAtual(); const { v } = b.dataset; const d = +b.dataset.d;
+  const muda = (x, max) => { const s = k === 'pq' ? 50 : passoDe(max); return Math.max(0, Math.min(max, d > 0 ? Math.floor(x / s + 1.0001) * s : Math.ceil(x / s - 1.0001) * s)); }; const troca = (xs) => (xs.includes(v) ? xs.filter((i) => i !== v) : [...xs, v]);
+  if (k === 'cat') p.cats[v] = muda(p.cats[v] || 0, p.base.cats.find((c) => c.cat === v).media); else if (k === 'pq') p.pq = muda(p.pq, Math.floor(p.base.pq)); else if (k === 'eco') p.eco = !p.eco; else if (k === 'mover') p.mover = troca(p.mover); else if (k === 'serie') p.series = troca(p.series); else if (k === 'limpar') Object.assign(p, planoVazio(p.base, p.dia)); else if (k === 'sugerir') { A.ui.plano = null; }
+  const y = scrollY; render(); window.scrollTo(0, y);
+}, true);
+
+// =====================================================================================
+//  Fechamento do mês, conferência com o banco e as opções dos lançamentos frequentes
+//  E.config.fechados: { 'aaaa-mm': dia } · E.config.conferido: dia · E.config.frequentes: { nome: { f: fixo, o: escondido, n: apelido } }
+// =====================================================================================
+const mesFechar = () => (+A.hoje.slice(8) <= 10 ? somaMes(ymDe(A.hoje), -1) : ymDe(A.hoje));
+const temGasto = (ym) => A.E.lancamentos.some((l) => ymDe(l.data) === ym && !l.cancelado);
+function telaFechamento() {
+  if (!A.ui.fecMes) A.ui.fecMes = mesFechar(); const C = A.C; const ym = A.ui.fecMes; const h = ymDe(A.hoje); const t = totaisMes(C, ym); const L = gastosDoMes(ym); const gastou = somaV(L); const ant = somaMes(ym, -1); const nx = somaMes(ym, 1); const parcial = ym >= h; const res = arred(t.recebido - gastou); const feito = (A.E.config.fechados || {})[ym];
+  const topo = topoVoltar('fechamento', pc() ? navMes('fecMes', ym) : ''); if (!temGasto(ym) || ym > h) return `${topo}<div class="vazio"><div class="ic">${ic('cal')}</div>${ym > h ? `${mesNome(ym)} ainda não começou.` : `Nada lançado em ${mesNome(ym)}.`}</div>`;
+  const lin = (r, v, cls = '', n = '') => `<div><span>${r}${n ? ` <small>${n}</small>` : ''}</span><b class="${cls}">${v}</b></div>`; const gAnt = temGasto(ant) ? somaV(gastosDoMes(ant).filter((l) => !parcial || +l.data.slice(8) <= +A.hoje.slice(8))) : 0; const gAte = parcial ? somaV(L.filter((l) => l.data <= A.hoje)) : gastou; const dif = gAnt ? arred(gAte - gAnt) : 0;
+  // categorias que mais fugiram do costume
+  const cats = new Set(L.map(catDe)); const an = [1, 2, 3].map((i) => somaMes(ym, -i)).filter((m) => gastosDoMes(m).length); for (const m of an) for (const l of gastosDoMes(m)) cats.add(catDe(l));
+  const desv = an.length ? [...cats].filter((c) => c !== SEM_CAT).map((c) => { const dia = parcial ? +A.hoje.slice(8) : 31; const v = somaV(L.filter((l) => catDe(l) === c && +l.data.slice(8) <= dia)); const med = arred(an.reduce((a, m) => a + somaV(gastosDoMes(m).filter((l) => catDe(l) === c && +l.data.slice(8) <= dia)), 0) / an.length); return { c, v, med, d: arred(v - med) }; }).filter((x) => Math.abs(x.d) >= Math.max(30, x.med * 0.15)) : [];
+  const mais = desv.filter((x) => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 3); const menos = desv.filter((x) => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 3);
+  const linD = (x) => { const v = visualCat(x.c); return `<button class="item" data-gasto="${esc(x.c)}" data-ym="${ym}"><span class="cat-ic" style="--c:${v.cor}">${ic(v.ic)}</span><span class="tx"><b>${esc(x.c)}</b><small>${brl(x.v)}, o costume é ${brl(x.med)}</small></span><span class="vl ${x.d > 0 ? 'fe-mais' : 'pos'}">${x.d > 0 ? '+' : '−'}${brl(Math.abs(x.d))}</span></button>`; };
+  const lims = A.E.orcamento.filter((o) => o.mes === ym).map((o) => ({ ...o, g: somaV(L.filter((l) => catDe(l) === o.categoria)) })); const passou = lims.filter((o) => o.g > o.valor + 0.004);
+  const pend = C.todos.filter((l) => !l._pago && l.tipo !== 'cartao' && l.tipo !== 'ajuste' && !l.prevista && !l.auto && ymDe(l.data) === ym && l.data <= A.hoje).sort((a, b) => a.data.localeCompare(b.data));
+  // limites do mês seguinte: as maiores categorias, com o costume como ponto de partida
+  const prox = A.E.orcamento.filter((o) => o.mes === nx); const cand = [...cats].filter((c) => c !== SEM_CAT).map((c) => ({ c, med: arred([ym, ...an].slice(0, 3).reduce((a, m) => a + somaV(gastosDoMes(m).filter((l) => catDe(l) === c)), 0) / Math.min(3, an.length + 1)) })).filter((x) => x.med >= 50).sort((a, b) => b.med - a.med); const mostrar = [...prox.map((o) => ({ c: o.categoria, med: cand.find((x) => x.c === o.categoria)?.med || 0, o })), ...cand.filter((x) => !prox.some((o) => o.categoria === x.c))].slice(0, Math.max(4, prox.length));
+  const copiar = lims.filter((o) => !prox.some((p) => p.categoria === o.categoria));
+  return `${topo}<section class="ct-det fe-t"><div class="ct-h"><span>${mesNome(ym)}${parcial ? ' até agora' : ''}</span></div><strong class="fe-r ${res < 0 ? 'neg' : 'pos'}">${brl(Math.abs(res))}</strong><p class="fe-s">${res >= 0 ? 'sobraram do que entrou' : 'gastos a mais do que entrou'}</p><div class="ct-l">${lin('entrou', brl(t.recebido))}${lin('gastou', brl(gastou), '', dif && Math.abs(dif) > gAnt * 0.03 ? `${brl(Math.abs(dif))} a ${dif > 0 ? 'mais' : 'menos'} que em ${mesNome(ant)}` : '')}${lin(t.guardado < 0 ? 'tirou dos porquinhos' : 'guardou', brl(Math.abs(t.guardado)), '', t.guardado > 0 && t.recebido ? `${Math.round(t.economizado * 100)}% do que entrou` : '')}</div></section>
+    ${pend.length ? `<div class="sec">ficou pendente</div><div class="lista px">${pend.slice(0, 8).map(linhaProximo).join('')}</div>` : ''}
+    ${mais.length ? `<div class="sec">passou do costume</div><div class="lista">${mais.map(linD).join('')}</div>` : ''}${menos.length ? `<div class="sec">gastou menos</div><div class="lista">${menos.map(linD).join('')}</div>` : ''}
+    ${lims.length ? `<div class="sec">limites de ${mesNome(ym)}</div><p class="txt">${passou.length ? `Passou em ${passou.map((o) => `<b>${esc(o.categoria)}</b> (${brl(o.g)} de ${brl(o.valor)})`).join(', ')}.` : `Você ficou dentro ${lims.length > 1 ? `dos ${lims.length} limites` : 'do limite'}.`}</p>` : ''}
+    <div class="sec">limites para ${mesNome(nx)}</div><div class="lista">${mostrar.map(({ c, med, o }) => { const v = visualCat(c); return `<button class="item" data-fe="limite" data-v="${esc(c)}" data-m="${med}"><span class="cat-ic" style="--c:${v.cor}">${ic(v.ic)}</span><span class="tx"><b>${esc(c)}</b><small>costuma dar ${brl(med)}</small></span>${o ? `<span class="vl">${brl(o.valor)}<small>limite</small></span>` : '<span class="btn mini">definir</span>'}</button>`; }).join('')}</div>${copiar.length ? `<div class="acoes"><button class="btn" data-fe="copiar">${ic('repete')} repetir ${copiar.length > 1 ? `os ${copiar.length} limites` : 'o limite'} de ${mesNome(ym)}</button></div>` : ''}
+    ${ym < h ? `<div class="pl-pe">${feito ? `<p class="txt">${ic('ok')} Mês fechado em ${ddmm(feito)}.</p>` : '<button type="button" class="btn pri largo" data-fe="fechar">Concluir o fechamento</button>'}</div>` : ''}`;
+}
+/** Avisos de rotina em Saldos: fechamento (até o dia 10) e conferência (a cada 7 dias). */
+function avisosRotina() {
+  const out = []; const ant = somaMes(ymDe(A.hoje), -1); const cfg = A.E.config;
+  if (+A.hoje.slice(8) <= 10 && temGasto(ant) && !(cfg.fechados || {})[ant]) out.push(`<button class="aviso" data-fe="abrir" data-v="${ant}"><span class="ico">${ic('cal')}</span><span><b>Fechamento de ${mesNome(ant)}</b><br>Veja como foi o mês e deixe os limites prontos.</span></button>`);
+  const d = cfg.conferido ? -diasAte(cfg.conferido) : null; if (A.C.contas.length && (d === null || d >= 7)) out.push(`<button class="aviso" data-fe="conferir"><span class="ico">${ic('banco')}</span><span><b>Conferir com o banco</b><br>${d === null ? 'Confirme se os saldos do app são os de verdade.' : `A última vez foi há ${d} dias.`}</span></button>`);
+  return out.length ? `<div class="avisos">${out.join('')}</div>` : '';
+}
+
+// ------------------------------------------------------------------ conferir com o banco
+function abrirConferir() {
+  const linhas = [...A.C.contas.map((c) => ({ id: c.id, k: 'c', nome: c.nome, v: A.C.saldoConta(c.id, A.hoje, true), ico: 'banco' })), ...pqAtivos().map((p) => ({ id: p.id, k: 'p', nome: p.nome, v: A.C.saldoPorquinho(p.id), ico: 'porco' }))];
+  const el = abrirCamada(`<p class="txt" style="padding-top:12px">Digite o saldo que aparece no banco agora. Pode deixar em branco o que não quiser conferir.</p><form class="cf">${linhas.map((l, i) => `<div class="cf-i"><span class="cat-ic" style="--c:${l.k === 'c' ? '#4E86B8' : '#2F9F94'}">${ic(l.ico)}</span><span class="tx"><b>${esc(l.nome)}</b><small>no app: ${brl(l.v)}</small></span><input inputmode="decimal" data-i="${i}" placeholder="no banco" aria-label="Saldo no banco, ${esc(l.nome)}"><p class="cf-d" data-d="${i}"></p></div>`).join('')}<div class="pl-pe"><button class="btn pri largo">Está tudo certo</button></div></form>`, { titulo: 'conferir com o banco' });
+  const ler = (i) => { const x = el.querySelector(`[data-i="${i}"]`).value.trim(); if (!x) return null; const v = lerNumero(x.replace('−', '-')); return Number.isNaN(v) ? null : arred(v); }; const difs = () => linhas.map((l, i) => ({ l, b: ler(i) })).filter((x) => x.b !== null).map((x) => ({ ...x, d: arred(x.b - x.l.v) }));
+  el.addEventListener('input', () => { const D = difs(); linhas.forEach((l, i) => { const x = D.find((y) => y.l === l); const p = el.querySelector(`[data-d="${i}"]`); p.className = `cf-d ${!x ? '' : Math.abs(x.d) < 0.01 ? 'ok' : 'dif'}`; p.textContent = !x ? '' : Math.abs(x.d) < 0.01 ? 'igual' : `${brl(Math.abs(x.d))} a ${x.d > 0 ? 'mais' : 'menos'} no banco`; }); const n = D.filter((x) => Math.abs(x.d) >= 0.01).length; el.querySelector('.pl-pe button').textContent = n ? `Acertar ${n} saldo${n > 1 ? 's' : ''}` : 'Está tudo certo'; });
+  el.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault(); const D = difs().filter((x) => Math.abs(x.d) >= 0.01);
+    await alterar((E) => { const out = [E.config]; E.config.conferido = A.hoje;
+      for (const { l, b, d } of D) { const x = l.k === 'p' && d > 0 ? { id: uid('L'), tipo: 'rendimento', porquinho_id: l.id, conta_id: null, valor: d, data: A.hoje, pago: true, descricao: `Rendimento ${l.nome}`, tags: [] } : { id: uid('L'), tipo: 'ajuste', porquinho_id: l.k === 'p' ? l.id : null, conta_id: l.k === 'c' ? l.id : null, valor: b, data: A.hoje, pago: true, descricao: `Saldo do banco (${l.nome})`, tags: [] }; E.lancamentos.push(x); out.push(x); }
+      return out; }, D.length ? `${D.length} saldo${D.length > 1 ? 's' : ''} acertado${D.length > 1 ? 's' : ''}` : 'Conferido'); fecharCamada();
+  };
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-fe]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.fe; const ym = A.ui.fecMes; const nx = ym && somaMes(ym, 1);
+  if (k === 'abrir') { A.ui.fecMes = b.dataset.v || mesFechar(); irPara('#fechamento'); } else if (k === 'conferir') abrirConferir(); else if (k === 'limite') formLimite(b.dataset.v, nx, +b.dataset.m);
+  else if (k === 'copiar') await alterar((E) => { const out = []; for (const o of E.orcamento.filter((x) => x.mes === ym)) if (!E.orcamento.some((x) => x.mes === nx && x.categoria === o.categoria)) { const x = { id: `O-${nx}-${norm(o.categoria).replace(/ /g, '-')}`, mes: nx, categoria: o.categoria, valor: o.valor }; delete E.excluidos[x.id]; E.orcamento.push(x); out.push(x); } return out; }, `Limites repetidos em ${mesNome(nx)}`);
+  else if (k === 'fechar') { await alterar((E) => { E.config.fechados = { ...(E.config.fechados || {}), [ym]: A.hoje }; return [E.config]; }, `${mesNome(ym)[0].toUpperCase()}${mesNome(ym).slice(1)} fechado`); window.scrollTo(0, 0); }
+}, true);
+
+// ------------------------------------------------------------------ frequentes: fixar, renomear, esconder
+async function opcoesFrequente(x) {
+  const op = await escolher(x.nome, [{ valor: 'f', rotulo: x.fixo ? 'soltar' : 'fixar no "+"', dica: x.fixo ? 'volta a depender do uso' : 'aparece sempre, em primeiro' }, { valor: 'n', rotulo: 'renomear', dica: 'vale para os próximos; os antigos continuam contando' }, { valor: 'o', rotulo: 'esconder', dica: 'não aparece mais em "repetir"' }], null); if (!op) return;
+  const novo = op === 'n' ? await pedirTexto('renomear', { valor: x.nome }) : null; if (op === 'n' && !novo) return;
+  await alterar((E) => { const c = { ...(E.config.frequentes || {}) }; const y = { ...(c[x.k] || {}) }; if (op === 'f') { if (y.f) delete y.f; else y.f = 1; } else if (op === 'o') { y.o = 1; delete y.f; } else y.n = novo.trim(); c[x.k] = y; E.config.frequentes = c; return [E.config]; }, { f: x.fixo ? `${x.nome} solto` : `${x.nome} fixado`, o: `${x.nome} escondido`, n: `Agora é ${novo}` }[op]);
+}
 
 // =====================================================================================
 //  Teclado de números do hub, no lugar do teclado do celular (só em tela de toque). Vale para todo campo numérico de todos os módulos.
@@ -3995,7 +4163,7 @@ const Leque = (() => {
     if (!history.state?.camada) marcarCamada(); navigator.vibrate?.(8);
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
-  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
+  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['plano', 'plano', 'boia', '#CC6A63'], ['fechamento', 'fechamento do mês', 'cal', '#6C7FD0'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
   function abrirMenu(b, telas = TELAS.map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu') {
     const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
@@ -4014,6 +4182,12 @@ const Leque = (() => {
     gesto.andou = true; const a = sob(e.clientX, e.clientY); if (a === gesto.alvo) return; gesto.alvo?.classList.remove('on'); a?.classList.add('on'); gesto.alvo = a; if (a) navigator.vibrate?.(6);
   });
   document.addEventListener('pointerup', (e) => { if (!gesto || e.pointerId !== gesto.id) return; const g = gesto; gesto = null; engole = Date.now() + 350; if (g.andou && el) sair(g.alvo?.dataset.k); }); // soltou sem andar: o leque fica aberto para tocar
+  // segurar num item de "repetir": fixar, renomear ou esconder (no PC, botão direito)
+  let seg = null; let segurou = false; const soltar = () => { if (segurou) { segurou = false; engole = Date.now() + 300; } if (seg) { clearTimeout(seg.t); seg = null; } };
+  const opcoes = (k) => { const x = freq[+k.slice(2)]; if (el) { segurou = true; fecharCamada(); } else fechar(); setTimeout(() => opcoesFrequente(x), 60); };
+  document.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('.lq-fr button'); soltar(); if (b && el) seg = { x: e.clientX, y: e.clientY, t: setTimeout(() => { seg = null; navigator.vibrate?.(12); opcoes(b.dataset.k); }, 480) }; }, true);
+  document.addEventListener('pointermove', (e) => { if (seg && Math.hypot(e.clientX - seg.x, e.clientY - seg.y) > 10) soltar(); }, true); for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, soltar, true);
+  document.addEventListener('contextmenu', (e) => { const b = e.target.closest?.('.lq-deck [data-k^="f:"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); opcoes(b.dataset.k); }, true);
   document.addEventListener('pointercancel', () => { if (gesto) { gesto.alvo?.classList.remove('on'); gesto = null; } });
   // o clique que vem depois de soltar o dedo não pode acionar o "+" nem o que apareceu embaixo
   document.addEventListener('click', (e) => { if (Date.now() < engole) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -4047,16 +4221,18 @@ const Leque = (() => {
 const VERSAO = '2.0';
 
 // ------------------------------------------------------------------ adicionar (escolha do tipo)
+let frAtual = []; // os frequentes da janela aberta, para o toque longo
 function abrirAdicionar(preset = {}) {
   const item = (t) => `<button class="item" data-t="${t}">${bolinha(t)}<span class="tx"><b>${TIPOS[t].nome}</b><small>${TIPOS[t].dica}</small></span></button>`;
-  const fr = frequentes(6);
+  const fr = frequentes(6); frAtual = fr; const escond = Object.values(A.E.config.frequentes || {}).filter((x) => x.o).length;
   const el = abrirCamada(`<div class="rapido"><input data-rapido placeholder="digite: mercado 45,90 nubank" enterkeyhint="go" autocomplete="off" aria-label="Lançamento rápido"><button class="btn pri" data-ok-rapido>${ic('seta')}</button></div>
     <p class="txt" style="padding-top:0">Valor, onde (cartão ou conta), "ontem", "12x"… o resto vira a descrição e a categoria vem de lançamentos parecidos.</p>
-    ${fr.length ? `<div class="sec">repetir</div><div class="lc-ops">${fr.map((x, i) => `<button class="lc-chip" data-fr="${i}">${ic(visualCat(x.categoria || SEM_CAT).ic)}${esc(x.nome)}</button>`).join('')}</div>` : ''}
+    ${fr.length ? `<div class="sec">repetir</div><div class="lc-ops">${fr.map((x, i) => `<button class="lc-chip" data-fr="${i}">${ic(visualCat(x.categoria || SEM_CAT).ic)}${esc(x.nome)}</button>`).join('')}</div>` : ''}${escond ? `<button class="link sub" data-frv>mostrar ${escond} escondido${escond > 1 ? 's' : ''}</button>` : ''}
     <div class="lista">${PRINCIPAIS.map(item).join('')}</div><div class="sec">mais</div><div class="lista">${MAIS.map(item).join('')}</div>
     <div class="lista" style="margin-top:12px"><button class="item" data-simitem>${ic('sacola')}<span class="tx"><b>posso comprar?</b><small>simula uma compra no seu saldo antes de gastar</small></span></button>
       <label class="item">${ic('upload')}<span class="tx"><b>importar extrato ou fatura</b><small>CSV ou OFX do banco; o que já foi lançado é ignorado</small></span><input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" hidden></label></div>`,
     { titulo: 'adicionar', ajuda: 'Entrada: dinheiro que entra na conta. Saída: gastos fixos e boletos. Diário: gastos do dia a dia (mercado, lanche). Economia: guardar num porquinho. Gasto com cartão: compra no crédito (entra na fatura). Em "mais": pagar fatura, resgatar de um porquinho, transferir entre contas, rendimento e ajuste de saldo.' });
+  const frv = el.querySelector('[data-frv]'); if (frv) frv.onclick = async () => { fecharCamada(); await alterar((E) => { const c = {}; for (const [k, x] of Object.entries(E.config.frequentes || {})) { const y = { ...x }; delete y.o; if (Object.keys(y).length) c[k] = y; } E.config.frequentes = c; return [E.config]; }, 'De volta em "repetir"'); };
   el.querySelectorAll('[data-fr]').forEach((b) => { b.onclick = () => { fecharCamada(); abrirForm({ ...fr[+b.dataset.fr].preset, ...(preset.data ? { data: preset.data } : {}) }); }; });
   el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { fecharCamada(); abrirForm({ tipo: b.dataset.t, ...preset }); }; });
   el.querySelector('[data-simitem]').onclick = () => { const v = el.querySelector('[data-rapido]').value; const p = v.trim() ? interpretarTexto(v) : {}; fecharCamada(); abrirSimular({ valor: p.valor, descricao: p.descricao, parcelas: p.parcelas, forma: p.tipo === 'cartao' && p.cartao_id ? 'k:' + p.cartao_id : undefined }); };
@@ -5133,6 +5309,7 @@ document.addEventListener('contextmenu', (e) => {
   menuContexto(t, e.clientX, e.clientY);
 });
 function menuContexto(t, cx, cy) {
+  const frEl = t.closest('[data-fr]'); if (frEl) { const x = frAtual[+frEl.dataset.fr]; fecharCamada(); setTimeout(() => opcoesFrequente(x), 60); return; }
   const e = { clientX: cx, clientY: cy };
   const itens = []; // [rótulo, ícone, ação] ou null (separador)
   const lancEl = t.closest('[data-editar]');

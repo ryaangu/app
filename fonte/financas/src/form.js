@@ -4,16 +4,18 @@
 const VERSAO = '2.0';
 
 // ------------------------------------------------------------------ adicionar (escolha do tipo)
+let frAtual = []; // os frequentes da janela aberta, para o toque longo
 function abrirAdicionar(preset = {}) {
   const item = (t) => `<button class="item" data-t="${t}">${bolinha(t)}<span class="tx"><b>${TIPOS[t].nome}</b><small>${TIPOS[t].dica}</small></span></button>`;
-  const fr = frequentes(6);
+  const fr = frequentes(6); frAtual = fr; const escond = Object.values(A.E.config.frequentes || {}).filter((x) => x.o).length;
   const el = abrirCamada(`<div class="rapido"><input data-rapido placeholder="digite: mercado 45,90 nubank" enterkeyhint="go" autocomplete="off" aria-label="Lançamento rápido"><button class="btn pri" data-ok-rapido>${ic('seta')}</button></div>
     <p class="txt" style="padding-top:0">Valor, onde (cartão ou conta), "ontem", "12x"… o resto vira a descrição e a categoria vem de lançamentos parecidos.</p>
-    ${fr.length ? `<div class="sec">repetir</div><div class="lc-ops">${fr.map((x, i) => `<button class="lc-chip" data-fr="${i}">${ic(visualCat(x.categoria || SEM_CAT).ic)}${esc(x.nome)}</button>`).join('')}</div>` : ''}
+    ${fr.length ? `<div class="sec">repetir</div><div class="lc-ops">${fr.map((x, i) => `<button class="lc-chip" data-fr="${i}">${ic(visualCat(x.categoria || SEM_CAT).ic)}${esc(x.nome)}</button>`).join('')}</div>` : ''}${escond ? `<button class="link sub" data-frv>mostrar ${escond} escondido${escond > 1 ? 's' : ''}</button>` : ''}
     <div class="lista">${PRINCIPAIS.map(item).join('')}</div><div class="sec">mais</div><div class="lista">${MAIS.map(item).join('')}</div>
     <div class="lista" style="margin-top:12px"><button class="item" data-simitem>${ic('sacola')}<span class="tx"><b>posso comprar?</b><small>simula uma compra no seu saldo antes de gastar</small></span></button>
       <label class="item">${ic('upload')}<span class="tx"><b>importar extrato ou fatura</b><small>CSV ou OFX do banco; o que já foi lançado é ignorado</small></span><input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv" hidden></label></div>`,
     { titulo: 'adicionar', ajuda: 'Entrada: dinheiro que entra na conta. Saída: gastos fixos e boletos. Diário: gastos do dia a dia (mercado, lanche). Economia: guardar num porquinho. Gasto com cartão: compra no crédito (entra na fatura). Em "mais": pagar fatura, resgatar de um porquinho, transferir entre contas, rendimento e ajuste de saldo.' });
+  const frv = el.querySelector('[data-frv]'); if (frv) frv.onclick = async () => { fecharCamada(); await alterar((E) => { const c = {}; for (const [k, x] of Object.entries(E.config.frequentes || {})) { const y = { ...x }; delete y.o; if (Object.keys(y).length) c[k] = y; } E.config.frequentes = c; return [E.config]; }, 'De volta em "repetir"'); };
   el.querySelectorAll('[data-fr]').forEach((b) => { b.onclick = () => { fecharCamada(); abrirForm({ ...fr[+b.dataset.fr].preset, ...(preset.data ? { data: preset.data } : {}) }); }; });
   el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { fecharCamada(); abrirForm({ tipo: b.dataset.t, ...preset }); }; });
   el.querySelector('[data-simitem]').onclick = () => { const v = el.querySelector('[data-rapido]').value; const p = v.trim() ? interpretarTexto(v) : {}; fecharCamada(); abrirSimular({ valor: p.valor, descricao: p.descricao, parcelas: p.parcelas, forma: p.tipo === 'cartao' && p.cartao_id ? 'k:' + p.cartao_id : undefined }); };
@@ -1090,6 +1092,7 @@ document.addEventListener('contextmenu', (e) => {
   menuContexto(t, e.clientX, e.clientY);
 });
 function menuContexto(t, cx, cy) {
+  const frEl = t.closest('[data-fr]'); if (frEl) { const x = frAtual[+frEl.dataset.fr]; fecharCamada(); setTimeout(() => opcoesFrequente(x), 60); return; }
   const e = { clientX: cx, clientY: cy };
   const itens = []; // [rótulo, ícone, ação] ou null (separador)
   const lancEl = t.closest('[data-editar]');

@@ -3,7 +3,7 @@
 //  abre os meses com o saldo (ou o gasto) de cada um e o Horizonte. PC: tocar no nome do mês e as setas ← →.
 // =====================================================================================
 const Mes = (() => {
-  const CHAVE = { saldos: 'mes', totais: 'totMes', orcamento: 'orcMes', dfc: 'totMes', horizonte: 'hzIni' };
+  const CHAVE = { saldos: 'mes', totais: 'totMes', orcamento: 'orcMes', dfc: 'totMes', horizonte: 'hzIni', fechamento: 'fecMes' };
   const tem = (r = rota()) => !!CHAVE[r] || r === 'lancamentos'; const passo = (r) => (r === 'horizonte' ? 3 : 1);
   const ver = (r = rota()) => (r === 'lancamentos' ? filtroLanc().mes : A.ui[CHAVE[r]]);
   function rotulo(r) { const m = ver(r); return !m ? 'todos' : r === 'horizonte' ? `${MESES[+m.slice(5) - 1]} a ${mesCurto(somaMes(m, (pc() ? 6 : 3) - 1))}` : mesCurto(m); }

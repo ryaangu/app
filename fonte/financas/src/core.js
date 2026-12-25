@@ -337,8 +337,8 @@ function calcular(E, hoje = hojeISO()) {
  * Quanto se costuma gastar (base das previsões): média aparada da janela recente, sem repetições, parcelas,
  * gastos marcados como pontuais e categorias deixadas de fora. Um valor fixo por mês, se definido, substitui a média.
  */
-function mediasPrevisao(E, lancs, hoje) {
-  const cfg = E.config || {}; const fixo = cfg.previsao_fixo || {}; const excl = cfg.previsao_excluir || []; const exclD = cfg.previsao_excluir_desc || [];
+function mediasPrevisao(E, lancs, hoje, semCats = []) {
+  const cfg = E.config || {}; const fixo = cfg.previsao_fixo || {}; const excl = [...(cfg.previsao_excluir || []), ...semCats]; const exclD = cfg.previsao_excluir_desc || [];
   const datas = lancs.filter((l) => !l.virtual).map((l) => l.data).filter(Boolean).sort();
   const primeira = datas[0] || hoje;
   const janela = Math.max(14, Math.min(90, Math.round((dataDe(hoje) - dataDe(primeira)) / 864e5)));
@@ -368,6 +368,15 @@ function previsoes(E, lancs, hoje, principal, cartoes) {
   const M = mediasPrevisao(E, lancs, hoje);
   const variavel = M.variavel; const mediaDiaria = M.diaria;
   const mediaCartao = Object.fromEntries(Object.entries(M.porCartao).filter(([, v]) => v > 0));
+  // mês com limite: as categorias limitadas usam o que falta gastar; as outras continuam na média, calculada sem elas
+  const guarda = new Map();
+  const mediasSem = (cats) => {
+    const k = [...cats].sort().join('|'); if (guarda.has(k)) return guarda.get(k); const S = mediasPrevisao(E, lancs, hoje, cats);
+    const parte = (fixado, calc, calcSem, cheio) => (Number(fixado) > 0 ? cheio * (calc > 0 ? Math.min(1, calcSem / calc) : 1) : calcSem); // valor fixado à mão: tira a fatia dessas categorias
+    const x = { variavel: S.variavel, diaria: parte(M.fixo.diario, M.calcD, S.calcD, M.diaria), cartao: Object.fromEntries(Object.keys(M.porCartao).map((id) => [id, parte(M.fixo[id], M.calcC[id], S.calcC[id], M.porCartao[id])]).filter(([, v]) => v > 0)) }; guarda.set(k, x); return x;
+  };
+  /** Como a categoria costuma ser paga (o cartão ou a conta de maior valor na janela): decide em que dia o previsto pesa no saldo. */
+  const jeito = (cat) => { const m = new Map(); for (const l of lancs) if (['cartao', 'diario', 'saida'].includes(l.tipo) && (l.categoria || 'Sem categoria') === cat && l.data > M.iniJ && l.data <= hoje) { const k = l.tipo === 'cartao' && cartoes[l.cartao_id] && cartoes[l.cartao_id].ativo !== false ? l.cartao_id : ''; m.set(k, (m.get(k) || 0) + (Number(l.valor) || 0)); } const k = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return k ? { tipo: 'cartao', cartao_id: k } : { tipo: 'diario', conta_id: principal }; };
   const semanal = (de, ate, total, base) => { // divide em parcelas semanais entre de e ate
     const ds = []; for (let d = de; d <= ate; d = addDias(d, 7)) ds.push(d);
     if (!ds.length || total <= 0.5) return;
@@ -387,18 +396,18 @@ function previsoes(E, lancs, hoje, principal, cartoes) {
     if (orc && orc.length && cfg.orcamento_na_projecao !== false) {
       for (const o of orc) {
         const lancado = doMes.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo) && (l.categoria || 'Sem categoria') === o.categoria).reduce((a, l) => a + (Number(l.valor) || 0), 0);
-        semanal(de, fim, (Number(o.valor) || 0) - lancado, { id: `PV-ORC-${ym}-${norm(o.categoria).replace(/ /g, '-')}`, tipo: 'diario', descricao: `Orçamento a gastar · ${o.categoria}`, conta_id: principal, categoria: o.categoria, origem: 'orcamento' });
+        semanal(de, fim, (Number(o.valor) || 0) - lancado, { id: `PV-ORC-${ym}-${norm(o.categoria).replace(/ /g, '-')}`, ...jeito(o.categoria), descricao: `Orçamento a gastar · ${o.categoria}`, categoria: o.categoria, origem: 'orcamento' });
       }
-      continue;
     }
-    if (cfg.previsao_diario !== 'nenhuma' && mediaDiaria > 0) {
-      const ja = doMes.filter((l) => l.tipo === 'diario' && variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
-      semanal(de, fim, mediaDiaria * diasRest - ja, { id: `PV-DIA-${ym}`, tipo: 'diario', descricao: 'Diários previstos (média)', conta_id: principal, categoria: 'Previsão', origem: 'previsao' });
+    const P = orc && orc.length && cfg.orcamento_na_projecao !== false ? mediasSem(orc.map((o) => o.categoria)) : { variavel, diaria: mediaDiaria, cartao: mediaCartao };
+    if (cfg.previsao_diario !== 'nenhuma' && P.diaria > 0) {
+      const ja = doMes.filter((l) => l.tipo === 'diario' && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+      semanal(de, fim, P.diaria * diasRest - ja, { id: `PV-DIA-${ym}`, tipo: 'diario', descricao: 'Diários previstos (média)', conta_id: principal, categoria: 'Previsão', origem: 'previsao' });
     }
     if (cfg.previsao_cartao !== false) {
-      for (const [cid, md] of Object.entries(mediaCartao)) {
+      for (const [cid, md] of Object.entries(P.cartao)) {
         const c = cartoes[cid]; if (!c || c.ativo === false) continue;
-        const ja = doMes.filter((l) => l.tipo === 'cartao' && l.cartao_id === cid && variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+        const ja = doMes.filter((l) => l.tipo === 'cartao' && l.cartao_id === cid && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
         semanal(de, fim, md * diasRest - ja, { id: `PV-CAR-${cid}-${ym}`, tipo: 'cartao', descricao: `Compras previstas · ${c.nome}`, cartao_id: cid, categoria: 'Previsão', origem: 'previsao' });
       }
     }
