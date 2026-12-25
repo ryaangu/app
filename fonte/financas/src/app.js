@@ -39,6 +39,7 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   boia: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/>',
   entrada: '<path d="M17 7L7 17M7 9v8h8"/>', saida: '<path d="M7 17L17 7M9 7h8v8"/>',
+  apagar: '<path d="M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4"/>',
   voltar: '<path d="M15 5l-7 7 7 7"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', fechar: '<path d="M6 6l12 12M18 6L6 18"/>', grade: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 14.5h16M9.5 4v16M14.5 4v16"/>',
   saldos: '<path d="M4 6h16M4 12h16M4 18h16M9 6v12"/>', totais: '<path d="M5 6h6M8 3v6M14 5l5 5M19 5l-5 5M5 15h6M5 19h6M14 17h6"/>',
   lapis: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
@@ -308,6 +309,7 @@ function fecharCamada(viaHistorico) {
 let ignorarPop = 0;
 window.addEventListener('popstate', () => {
   if (ignorarPop) { ignorarPop--; return; }
+  if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } // o "voltar" fecha só o teclado
   if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render();
 });
 function fecharTudo() { while (pilha.length) fecharCamada(); }
@@ -467,7 +469,7 @@ function mascaraValor(txt) {
 }
 document.addEventListener('input', (e) => {
   const inp = e.target;
-  if (!inp.matches || !inp.matches('input[inputmode="decimal"]') || inp.dataset.semMascara !== undefined) return;
+  if (!inp.matches || !inp.matches('input[inputmode="decimal"], input[data-calc]:not([type="number"])') || inp.dataset.semMascara !== undefined) return;
   let antes = inp.value; const pos = inp.selectionStart ?? antes.length;
   // ponto digitado (sem vírgula ainda) vira vírgula de centavos
   if (e.data === '.' && !antes.includes(',') && antes[pos - 1] === '.') antes = antes.slice(0, pos - 1) + ',' + antes.slice(pos);

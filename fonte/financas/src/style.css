@@ -649,3 +649,12 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .tag.prev { display: inline-flex; align-items: center; gap: 3px; --prev: #6F8BC6; color: var(--prev); background: color-mix(in srgb, var(--prev) 14%, transparent); } .tag.prev .ic { width: 11px; height: 11px; }
 .tag.conf { cursor: pointer; } .tag.conf i { font-style: normal; display: inline-flex; align-items: center; gap: 3px; } .tag.conf i + i { display: none; }
 @media (hover: hover) { .item:hover .tag.conf i:first-child { display: none; } .item:hover .tag.conf i + i { display: inline-flex; } .tag.conf:hover { background: var(--prev); color: #fff; } }
+
+/* teclado de valores com calculadora (teclado.js, só em tela de toque) */
+.teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
+.tec-teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 520px; margin: 0 auto; } .so-num .tec-teclas { grid-template-columns: repeat(3, 1fr); }
+.tec-teclas button { height: 48px; border: 0; border-radius: 10px; background: var(--sup2); color: var(--txt); font: 600 21px var(--fonte-disp); display: grid; place-items: center; padding: 0; } .tec-teclas .ic { width: 23px; height: 23px; }
+.tec-teclas .fn { background: transparent; color: var(--txt2); } .tec-teclas .op { background: var(--pri-suave); color: var(--pri); font-size: 24px; } .tec-teclas .ok { background: var(--pri); color: var(--pri-txt); } .tec-teclas .on { filter: brightness(.88); transform: scale(.96); }
+input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
+.com-teclado .veu { padding-bottom: var(--teclado); } .com-teclado .folha { max-height: calc(96dvh - var(--teclado)); } .com-teclado .tela { bottom: var(--teclado); } .com-teclado body { padding-bottom: var(--teclado); } .com-teclado .toast { bottom: calc(var(--teclado) + 12px); }
