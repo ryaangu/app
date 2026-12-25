@@ -54,7 +54,7 @@ function render() {
   document.getElementById('raiz').innerHTML = `${fn()}`;
   if (['saldos', 'horizonte', 'totais', 'economias', 'cartoes', 'dfc'].includes(r)) {
     const sc = document.getElementById('sinc');
-    if (sc) sc.insertAdjacentHTML('afterend', `<div class="vista-prev" role="group" aria-label="O que mostrar"><button class="${A.ui.soReal ? '' : 'on'}" data-a="vista-prev" data-v="0">${ic('fluxo')} com previsões</button><button class="${A.ui.soReal ? 'on' : ''}" data-a="vista-prev" data-v="1">${ic('ok')} só o lançado</button>${A.ui.soReal ? '' : '<span class="leg"><i></i><em>previsto</em></span>'}</div>`);
+    if (sc) sc.insertAdjacentHTML('afterend', `<div class="vista-prev" role="group" aria-label="O que mostrar"><button class="${A.ui.soReal ? '' : 'on'}" data-a="vista-prev" data-v="0">${ic('fluxo')} com previsões</button><button class="${A.ui.soReal ? 'on' : ''}" data-a="vista-prev" data-v="1">${ic('ok')} só o lançado</button>${A.ui.soReal ? '' : '<span class="leg"><i></i><em>previsto</em></span>'}</div>${A.socorroAuto.length ? `<button class="vista-soc${A.ui.verSocorro ? ' on' : ''}" data-a="vista-soc" aria-pressed="${!!A.ui.verSocorro}">${ic('porco')} ${A.ui.verSocorro ? 'com o socorro' : 'ver com o socorro'}${A.ui.verSocorro ? ic('fechar') : ''}</button>` : ''}`);
   }
   document.getElementById('barra').innerHTML = ABAS.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}">${ic(a.ic)}<span>${a.nome}</span></a>`
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
@@ -618,7 +618,7 @@ function telaConfig() {
       <label>Olhar os próximos (meses)<input name="r_meses" type="number" min="1" max="12" value="${c.respiro.meses || 3}"></label>
       <h3 style="margin:10px 0 0;font-size:15px">Socorro (quando o saldo fica negativo)</h3>
       <label class="check"><input type="checkbox" name="s_ativo"${c.socorro.ativo ? ' checked' : ''}> Sugerir retirar dos porquinhos e devolver depois</label>
-      <label class="check"><input type="checkbox" name="s_auto"${c.socorro.auto ? ' checked' : ''}> <span><b>Automático:</b> quando o saldo <b>lançado</b> (sem previsões) ficar abaixo do mínimo, já planejar a retirada dos porquinhos no dia e a devolução no primeiro dia em que der</span></label>
+      <label class="check"><input type="checkbox" name="s_auto"${c.socorro.auto ? ' checked' : ''}> <span><b>Automático:</b> quando o saldo <b>lançado</b> (sem previsões) ficar abaixo do mínimo, já planejar a retirada dos porquinhos no dia e a devolução no primeiro dia em que der. O plano não entra no saldo; para ver como fica, toque em "ver com o socorro"</span></label>
       <label>Dividir a retirada<select name="s_dividir"><option value="proporcional"${c.socorro.dividir !== 'igual' ? ' selected' : ''}>pelo saldo de cada porquinho</option><option value="igual"${c.socorro.dividir === 'igual' ? ' selected' : ''}>igual entre os porquinhos</option></select></label>
       <div class="lado"><label>Manter na conta no mínimo (R$)<input name="s_folga" inputmode="decimal" value="${fmtNum.format(c.socorro.folga || 0)}"></label>
         <label>Devolver<select name="s_devolver"><option value="fim_mes"${c.socorro.devolver !== 'cedo' ? ' selected' : ''}>no fim do mês</option><option value="cedo"${c.socorro.devolver === 'cedo' ? ' selected' : ''}>assim que der</option></select></label></div>

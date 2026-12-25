@@ -796,7 +796,7 @@ document.addEventListener('click', async (e) => {
   if (ds.hz) { A.ui.hzIni = somaMes(A.ui.hzIni, +ds.hz * 3); render(); return; }
   if (ds.dia) { abrirDia(ds.dia); return; }
   if (ds.editar) {
-    const l = A.C.todos.find((x) => x.id === ds.editar) || A.E.lancamentos.find((x) => x.id === ds.editar); if (!l) return;
+    const l = A.C.todos.find((x) => x.id === ds.editar) || A.socorroAuto.find((x) => x.id === ds.editar) || A.E.lancamentos.find((x) => x.id === ds.editar); if (!l) return;
     fecharAteViva();
     if (l.prevista) { abrirCamada(`<p class="txt" style="padding:16px 20px;font-size:14.5px;color:var(--txt)">${l.origem === 'orcamento' ? `É o que falta gastar do orçamento de <b>${esc(l.categoria)}</b> neste mês, dividido por semana. Diminui conforme você lança os gastos reais dessa categoria.` : l.tipo === 'cartao' ? `Previsão das compras do dia a dia no <b>${esc(nomeCartao(l.cartao_id))}</b>, pela média dos últimos 90 dias (sem parcelas, repetições e compras fora da curva). Diminui conforme você lança as compras reais.` : 'Previsão dos diários pela média dos últimos 90 dias. Diminui conforme você lança os diários reais.'}</p>
       <p class="txt">Para não usar previsões, desligue em Configurações.</p>`, { titulo: 'valor previsto' }); return; }
@@ -847,6 +847,7 @@ document.addEventListener('click', async (e) => {
       }, 'Socorro registrado');
       break;
     }
+    case 'vista-soc': A.ui.verSocorro = !A.ui.verSocorro; recalcular(); render(); break;
     case 'vista-prev': A.ui.soReal = ds.v === '1'; try { localStorage.setItem('fin:soReal', A.ui.soReal ? '1' : ''); } catch { /* */ } recalcular(); render(); break;
     case 'redistribuir': abrirRedistribuir(); break;
     case 'gasto-cartao': abrirForm({ tipo: 'cartao', cartao_id: ds.id, ...(ds.ref ? { fatura: ds.ref } : {}) }); break;

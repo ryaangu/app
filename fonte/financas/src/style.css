@@ -627,6 +627,10 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .vista-prev .leg em { font-style: italic; }
 .tag.auto { display: inline-flex; align-items: center; gap: 3px; color: var(--t-economia); background: color-mix(in srgb, var(--t-economia) 14%, transparent); } .tag.auto .ic { width: 11px; height: 11px; }
 
+.vista-soc { display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 4px; padding: 7px 12px; border: 1px dashed var(--linha); border-radius: 10px; background: none; color: var(--txt2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.vista-soc .ic { width: 14px; height: 14px; }
+.vista-soc.on { border: 1px solid transparent; color: var(--t-economia); background: color-mix(in srgb, var(--t-economia) 14%, transparent); }
+
 /* previsto: ampulheta antes do valor (dentro da coluna) */
 .c.cprev, .vista-prev .leg { --prev: #6F8BC6; }
 .c.cprev { color: var(--prev); font-style: italic; }

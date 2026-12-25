@@ -643,6 +643,10 @@ a.btn, a.btn:visited { text-decoration: none; color: var(--txt); display: inline
 .vista-prev .leg em { font-style: italic; }
 .tag.auto { display: inline-flex; align-items: center; gap: 3px; color: var(--t-economia); background: color-mix(in srgb, var(--t-economia) 14%, transparent); } .tag.auto .ic { width: 11px; height: 11px; }
 
+.vista-soc { display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 4px; padding: 7px 12px; border: 1px dashed var(--linha); border-radius: 10px; background: none; color: var(--txt2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.vista-soc .ic { width: 14px; height: 14px; }
+.vista-soc.on { border: 1px solid transparent; color: var(--t-economia); background: color-mix(in srgb, var(--t-economia) 14%, transparent); }
+
 /* previsto: ampulheta antes do valor (dentro da coluna) */
 .c.cprev, .vista-prev .leg { --prev: #6F8BC6; }
 .c.cprev { color: var(--prev); font-style: italic; }
@@ -2095,11 +2099,13 @@ function recalcular() {
   // "só o lançado": a mesma conta, sem previsões (média de diários e cartão, orçamento a gastar)
   const semPrev = (E) => ({ ...E, config: { ...E.config, previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } });
   let base = A.E;
-  // socorro automático: planejado sobre o que está lançado (sem previsões) e somado à projeção como itens "automáticos"
+  // socorro automático: planejado sobre o que está lançado (sem previsões). É só um plano: o saldo mostra a conta real,
+  // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
   A.socorroAuto = [];
   if (A.E.config.socorro?.auto) {
     A.socorroAuto = socorroAutomatico(calcular(semPrev(A.E), A.hoje));
-    if (A.socorroAuto.length) base = { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] };
+    for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
+    if (A.ui.verSocorro && A.socorroAuto.length) base = { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] };
   }
   A.C = calcular(A.ui.soReal ? semPrev(base) : base, A.hoje);
 }
@@ -2613,7 +2619,7 @@ function render() {
   document.getElementById('raiz').innerHTML = `${fn()}`;
   if (['saldos', 'horizonte', 'totais', 'economias', 'cartoes', 'dfc'].includes(r)) {
     const sc = document.getElementById('sinc');
-    if (sc) sc.insertAdjacentHTML('afterend', `<div class="vista-prev" role="group" aria-label="O que mostrar"><button class="${A.ui.soReal ? '' : 'on'}" data-a="vista-prev" data-v="0">${ic('fluxo')} com previsões</button><button class="${A.ui.soReal ? 'on' : ''}" data-a="vista-prev" data-v="1">${ic('ok')} só o lançado</button>${A.ui.soReal ? '' : '<span class="leg"><i></i><em>previsto</em></span>'}</div>`);
+    if (sc) sc.insertAdjacentHTML('afterend', `<div class="vista-prev" role="group" aria-label="O que mostrar"><button class="${A.ui.soReal ? '' : 'on'}" data-a="vista-prev" data-v="0">${ic('fluxo')} com previsões</button><button class="${A.ui.soReal ? 'on' : ''}" data-a="vista-prev" data-v="1">${ic('ok')} só o lançado</button>${A.ui.soReal ? '' : '<span class="leg"><i></i><em>previsto</em></span>'}</div>${A.socorroAuto.length ? `<button class="vista-soc${A.ui.verSocorro ? ' on' : ''}" data-a="vista-soc" aria-pressed="${!!A.ui.verSocorro}">${ic('porco')} ${A.ui.verSocorro ? 'com o socorro' : 'ver com o socorro'}${A.ui.verSocorro ? ic('fechar') : ''}</button>` : ''}`);
   }
   document.getElementById('barra').innerHTML = ABAS.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}">${ic(a.ic)}<span>${a.nome}</span></a>`
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
@@ -3177,7 +3183,7 @@ function telaConfig() {
       <label>Olhar os próximos (meses)<input name="r_meses" type="number" min="1" max="12" value="${c.respiro.meses || 3}"></label>
       <h3 style="margin:10px 0 0;font-size:15px">Socorro (quando o saldo fica negativo)</h3>
       <label class="check"><input type="checkbox" name="s_ativo"${c.socorro.ativo ? ' checked' : ''}> Sugerir retirar dos porquinhos e devolver depois</label>
-      <label class="check"><input type="checkbox" name="s_auto"${c.socorro.auto ? ' checked' : ''}> <span><b>Automático:</b> quando o saldo <b>lançado</b> (sem previsões) ficar abaixo do mínimo, já planejar a retirada dos porquinhos no dia e a devolução no primeiro dia em que der</span></label>
+      <label class="check"><input type="checkbox" name="s_auto"${c.socorro.auto ? ' checked' : ''}> <span><b>Automático:</b> quando o saldo <b>lançado</b> (sem previsões) ficar abaixo do mínimo, já planejar a retirada dos porquinhos no dia e a devolução no primeiro dia em que der. O plano não entra no saldo; para ver como fica, toque em "ver com o socorro"</span></label>
       <label>Dividir a retirada<select name="s_dividir"><option value="proporcional"${c.socorro.dividir !== 'igual' ? ' selected' : ''}>pelo saldo de cada porquinho</option><option value="igual"${c.socorro.dividir === 'igual' ? ' selected' : ''}>igual entre os porquinhos</option></select></label>
       <div class="lado"><label>Manter na conta no mínimo (R$)<input name="s_folga" inputmode="decimal" value="${fmtNum.format(c.socorro.folga || 0)}"></label>
         <label>Devolver<select name="s_devolver"><option value="fim_mes"${c.socorro.devolver !== 'cedo' ? ' selected' : ''}>no fim do mês</option><option value="cedo"${c.socorro.devolver === 'cedo' ? ' selected' : ''}>assim que der</option></select></label></div>
@@ -4172,7 +4178,7 @@ document.addEventListener('click', async (e) => {
   if (ds.hz) { A.ui.hzIni = somaMes(A.ui.hzIni, +ds.hz * 3); render(); return; }
   if (ds.dia) { abrirDia(ds.dia); return; }
   if (ds.editar) {
-    const l = A.C.todos.find((x) => x.id === ds.editar) || A.E.lancamentos.find((x) => x.id === ds.editar); if (!l) return;
+    const l = A.C.todos.find((x) => x.id === ds.editar) || A.socorroAuto.find((x) => x.id === ds.editar) || A.E.lancamentos.find((x) => x.id === ds.editar); if (!l) return;
     fecharAteViva();
     if (l.prevista) { abrirCamada(`<p class="txt" style="padding:16px 20px;font-size:14.5px;color:var(--txt)">${l.origem === 'orcamento' ? `É o que falta gastar do orçamento de <b>${esc(l.categoria)}</b> neste mês, dividido por semana. Diminui conforme você lança os gastos reais dessa categoria.` : l.tipo === 'cartao' ? `Previsão das compras do dia a dia no <b>${esc(nomeCartao(l.cartao_id))}</b>, pela média dos últimos 90 dias (sem parcelas, repetições e compras fora da curva). Diminui conforme você lança as compras reais.` : 'Previsão dos diários pela média dos últimos 90 dias. Diminui conforme você lança os diários reais.'}</p>
       <p class="txt">Para não usar previsões, desligue em Configurações.</p>`, { titulo: 'valor previsto' }); return; }
@@ -4223,6 +4229,7 @@ document.addEventListener('click', async (e) => {
       }, 'Socorro registrado');
       break;
     }
+    case 'vista-soc': A.ui.verSocorro = !A.ui.verSocorro; recalcular(); render(); break;
     case 'vista-prev': A.ui.soReal = ds.v === '1'; try { localStorage.setItem('fin:soReal', A.ui.soReal ? '1' : ''); } catch { /* */ } recalcular(); render(); break;
     case 'redistribuir': abrirRedistribuir(); break;
     case 'gasto-cartao': abrirForm({ tipo: 'cartao', cartao_id: ds.id, ...(ds.ref ? { fatura: ds.ref } : {}) }); break;
