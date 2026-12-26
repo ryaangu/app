@@ -227,6 +227,17 @@ function estaCongelado(E, l) {
   const s = E.series.find((x) => x.id === l.serie_id);
   return !!(s && (s.congelada || s.pausada));
 }
+/**
+ * Cartão que outra pessoa paga (cartao.pagador = nome; pagador_desde = primeira fatura que vale). A fatura, as compras e os depósitos dela
+ * (entrada com pagador = id do cartão) não são dinheiro do dono: não contam no saldo, nos totais nem nas médias. Ver o "colchão" em calcular.
+ */
+const faturaDeles = (c, ref) => !!(c && c.pagador && ref >= (c.pagador_desde || ''));
+function ehDeles(cartoes, l) {
+  if (l.tipo === 'entrada') return !!(l.pagador && cartoes[l.pagador]?.pagador);
+  const c = cartoes[l.cartao_id]; if (!c || !c.pagador) return false;
+  return l.tipo === 'cartao' ? faturaDeles(c, l.fatura || refDaCompra(c, l.data)) : l.tipo === 'fatura' && faturaDeles(c, l.fatura || ymDe(l.data));
+}
+const semDeles = (E, ls) => { const m = Object.fromEntries((E.cartoes || []).map((c) => [c.id, c])); return (E.cartoes || []).some((c) => c.pagador) ? ls.filter((l) => !ehDeles(m, l)) : ls; };
 function calcular(E, hoje = hojeISO()) {
   const contas = E.contas.filter((c) => c.ativo !== false);
   const principal = (contas.find((c) => c.principal) || contas[0] || {}).id || null;
@@ -264,6 +275,7 @@ function calcular(E, hoje = hojeISO()) {
     f.previsto = arred(f.compras.filter((l) => l.prevista || l._aConfirmar).reduce((a, l) => a + (Number(l.valor) || 0), 0)); // previsões (média) + repetições ainda não confirmadas
     f.real = arred(f.total - f.previsto);
     Object.assign(f, ds);
+    f.deles = faturaDeles(c, f.ref);
     f.situacao = hoje < ds.fechamento ? 'aberta' : f.devedor <= 0.004 ? 'paga' : hoje > ds.vencimento ? 'vencida' : 'fechada';
     faturas.push(f);
     if (f.aberto > 0.004) {
@@ -276,6 +288,7 @@ function calcular(E, hoje = hojeISO()) {
   const todos = [...lancs, ...virtuais];
   const movs = [];
   const ajustes = [];
+  const deles = [];
   for (const l of todos) {
     const v = Number(l.valor) || 0;
     const pago = l.prevista ? false : l.tipo === 'cartao' ? l.data <= hoje : !!l.pago;
@@ -285,6 +298,8 @@ function calcular(E, hoje = hojeISO()) {
     l._dia = l._atrasado ? hoje : (pago && l.pago_em && l.tipo !== 'cartao' ? l.pago_em : l.data);
     const m = (alvo, efeito) => { if (alvo && Math.abs(efeito) > 1e-9) movs.push({ data: l._dia, alvo, efeito, l, real: pago }); };
     const conta = l.conta_id || principal;
+    l._deles = ehDeles(cartoes, l); l._meu = undefined;
+    if (l._deles) { if (l.tipo !== 'cartao') { if (pago) deles.push({ l, dia: l._dia, conta, cid: l.pagador || l.cartao_id, v: l.tipo === 'entrada' ? v : -v }); else movs.push({ data: l._dia, alvo: 'c:' + conta, efeito: 0, l, real: false }); } continue; }
     switch (l.tipo) {
       case 'entrada': m('c:' + conta, v); break;
       case 'saida': case 'diario': m('c:' + conta, -v); break;
@@ -296,6 +311,12 @@ function calcular(E, hoje = hojeISO()) {
       case 'ajuste': ajustes.push(l); break;
       default: break;
     }
+  }
+  // Colchão: o que a outra pessoa depositou e ainda não foi usado. Só o que faltar nele na hora de pagar sai do saldo do dono, e o depósito seguinte repõe.
+  const colchao = {}; const guardados = [];
+  for (const x of deles.sort((a, b) => a.dia.localeCompare(b.dia) || b.v - a.v)) {
+    const antes = colchao[x.cid] || 0; const depois = arred(antes + x.v); colchao[x.cid] = depois; const meu = arred(Math.min(0, depois) - Math.min(0, antes)); x.l._meu = meu;
+    movs.push({ data: x.dia, alvo: 'c:' + x.conta, efeito: meu, l: x.l, real: true }); guardados.push({ data: x.dia, alvo: 'c:' + x.conta, v: arred(x.v - meu), l: x.l });
   }
   const contaInfo = Object.fromEntries(E.contas.map((c) => [c.id, c]));
   const diaLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -312,16 +333,20 @@ function calcular(E, hoje = hojeISO()) {
     }
     return s;
   };
-  // ajuste = saldo ABSOLUTO no fim do dia
+  /** Dinheiro da outra pessoa que está nesta conta: aparece no banco, mas não no saldo do app. */
+  const guardadoAlvo = (alvo, ate = hoje, corte) => { const di = contaInfo[alvo.slice(2)]?.data_inicial || '0000'; return arred(guardados.reduce((a, x) => a + (x.alvo === alvo && x.data <= ate && x.data >= di && !(corte && x.data === ate && depoisDoAjuste(x.l, corte)) ? x.v : 0), 0)); };
+  // ajuste = saldo ABSOLUTO no fim do dia, o que aparece no banco (com o colchão dentro)
   for (const l of ajustes.sort((a, b) => (a._dia + (a.upd || '')).localeCompare(b._dia + (b.upd || '')))) {
     const alvo = l.porquinho_id ? 'p:' + l.porquinho_id : 'c:' + (l.conta_id || principal);
     const antes = saldoAlvo(alvo, l._dia, !!l._pago, l.criado || null);
-    l._efeito = arred((Number(l.valor) || 0) - antes);
+    l._efeito = arred((Number(l.valor) || 0) - guardadoAlvo(alvo, l._dia, l.criado || null) - antes);
     movs.push({ data: l._dia, alvo, efeito: l._efeito, l, real: l._pago });
   }
   movs.sort((a, b) => a.data.localeCompare(b.data));
 
-  return { E, hoje, principal, contas, cartoes, faturas, virtuais, todos, movs, saldoAlvo,
+  /** Situação do colchão de um cartão: guardado, a próxima fatura a pagar e quanto falta depositar. */
+  const situacaoColchao = (cid) => { const c = cartoes[cid]; if (!c?.pagador) return null; const tem = arred(colchao[cid] || 0); const f = faturas.find((y) => y.cartao_id === cid && y.deles && y.real - y.pago > 0.004); return { nome: c.pagador, guardado: Math.max(0, tem), cobriu: Math.max(0, -tem), f, falta: f || tem < 0 ? Math.max(0, arred((f ? f.real - f.pago : 0) - tem)) : 0 }; };
+  return { E, hoje, principal, contas, cartoes, faturas, virtuais, todos, movs, saldoAlvo, situacaoColchao, guardadoConta: (id, ate = hoje) => guardadoAlvo('c:' + id, ate),
     saldoConta: (id, ate = hoje, soReal = false) => arred(saldoAlvo('c:' + id, ate, soReal)),
     // porquinho: por padrão só o que foi de fato guardado ou resgatado (pago); atrasado e a pagar ficam de fora
     saldoPorquinho: (id, ate = hoje, soReal = true) => arred(saldoAlvo('p:' + id, ate, soReal)) };
@@ -338,6 +363,7 @@ function calcular(E, hoje = hojeISO()) {
  * gastos marcados como pontuais e categorias deixadas de fora. Um valor fixo por mês, se definido, substitui a média.
  */
 function mediasPrevisao(E, lancs, hoje, semCats = []) {
+  lancs = semDeles(E, lancs);
   const cfg = E.config || {}; const fixo = cfg.previsao_fixo || {}; const excl = [...(cfg.previsao_excluir || []), ...semCats]; const exclD = cfg.previsao_excluir_desc || [];
   const datas = lancs.filter((l) => !l.virtual).map((l) => l.data).filter(Boolean).sort();
   const primeira = datas[0] || hoje;
@@ -363,6 +389,7 @@ function mediasPrevisao(E, lancs, hoje, semCats = []) {
 function previsoes(E, lancs, hoje, principal, cartoes) {
   const cfg = E.config || {};
   if (!principal) return [];
+  lancs = semDeles(E, lancs);
   const out = [];
   const meses = Math.max(3, Math.min(36, Number(cfg.horizonte_meses) || 12));
   const M = mediasPrevisao(E, lancs, hoje);
@@ -406,7 +433,7 @@ function previsoes(E, lancs, hoje, principal, cartoes) {
     }
     if (cfg.previsao_cartao !== false) {
       for (const [cid, md] of Object.entries(P.cartao)) {
-        const c = cartoes[cid]; if (!c || c.ativo === false) continue;
+        const c = cartoes[cid]; if (!c || c.ativo === false || c.pagador) continue;
         const ja = doMes.filter((l) => l.tipo === 'cartao' && l.cartao_id === cid && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
         semanal(de, fim, md * diasRest - ja, { id: `PV-CAR-${cid}-${ym}`, tipo: 'cartao', descricao: `Compras previstas · ${c.nome}`, cartao_id: cid, categoria: 'Previsão', origem: 'previsao' });
       }
@@ -460,7 +487,7 @@ function saldoDiario(C, ini, fim, idsContas) {
 }
 
 // ------------------------------------------------------------------ totais do mês
-function lancsDoMes(C, ym) { return C.todos.filter((l) => !l.virtual && ymDe(l.data) === ym); }
+function lancsDoMes(C, ym) { return C.todos.filter((l) => !l.virtual && !l._deles && ymDe(l.data) === ym); }
 function totaisMes(C, ym) {
   const L = lancsDoMes(C, ym);
   const soma = (t) => arred(L.filter((l) => l.tipo === t).reduce((a, l) => a + (Number(l.valor) || 0), 0));

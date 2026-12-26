@@ -61,7 +61,7 @@ function telaSaldos() {
   // valores da coluna escolhida por dia (inclui cartão, que não mexe no caixa)
   const porDia = new Map(); const prevDia = new Map();
   for (const l of C.todos) {
-    if (!daConta(l, sel)) continue;
+    if (l._deles || !daConta(l, sel)) continue;
     if (ymDe(l.data) !== ym && ymDe(l._dia || l.data) !== ym) continue;
     const d = l.tipo === 'cartao' ? l.data : l._dia;
     if (ymDe(d) !== ym) continue;
@@ -81,7 +81,7 @@ function telaSaldos() {
   const porTipo = {}; const porTipoPrev = {};
   const largo = window.innerWidth >= 1440;
   if (largo) for (const l of C.todos) {
-    if (!daConta(l, sel)) continue;
+    if (l._deles || !daConta(l, sel)) continue;
     const t = l.tipo === 'resgate' ? 'economia' : l.tipo; if (!COLS_PC.includes(t)) continue;
     const d = l.tipo === 'cartao' ? l.data : (l._dia || l.data); if (ymDe(d) !== ym) continue;
     const k = t + '|' + d; porTipo[k] = (porTipo[k] || 0) + (l.tipo === 'resgate' ? -1 : 1) * (Number(l.valor) || 0);
@@ -118,6 +118,7 @@ function telaSaldos() {
 }
 function avisosHtml(C) {
   const out = [];
+  for (const c of cartoesAtivos()) { const s = C.situacaoColchao(c.id); if (s?.f && s.falta > 0.004 && s.f.situacao !== 'aberta') out.push(`<div class="aviso av"><span class="ico">${ic('cartao')}</span><span><b>Falta ${brl(s.falta)} de ${esc(s.nome)}</b> para a fatura ${esc(nomeCurtoCartao(c.id))}, que vence em ${ddmm(s.f.vencimento)}. <button class="btn mini" data-ir="#cartoes" data-ver-cartao="${esc(c.id)}">ver</button></span></div>`); }
   const hojeAuto = (A.socorroAuto || []).filter((l) => l.data <= A.hoje);
   const proxAuto = (A.socorroAuto || []).filter((l) => l.data > A.hoje && l.tipo === 'resgate');
   if (hojeAuto.length) out.push(`<div class="aviso av"><span class="ico">${ic('porco')}</span><span><b>Socorro de hoje:</b> ${hojeAuto.map((l) => `${l.tipo === 'resgate' ? 'retirar' : 'devolver'} ${brl(l.valor)} ${l.tipo === 'resgate' ? 'de' : 'para'} ${esc(nomePq(l.porquinho_id))}`).join(', ')}. <button class="btn mini pri" data-a="socorro-feito">Fiz no banco</button></span></div>`);
@@ -259,7 +260,7 @@ function telaContas() {
   return `${topoVoltar('contas', `<button class="ib" data-a="nova-conta" aria-label="Nova conta">${ic('mais')}</button>`)}
     <div class="lista larga" style="margin-top:8px">${A.E.contas.map((c) => `<button class="item" data-editar-conta="${esc(c.id)}"><span class="bol" style="--c:${esc(c.cor || 'var(--t-neutro)')}">${esc((c.nome || '?')[0])}</span>
       <span class="tx"><b>${esc(c.nome)}${c.principal ? ' <span class="tag">principal</span>' : ''}${c.ativo === false ? ' <span class="tag">inativa</span>' : ''}</b><small>saldo inicial ${brl(c.saldo_inicial || 0)}${c.data_inicial ? ` em ${ddmmaa(c.data_inicial)}` : ''}${Number(c.limite) > 0 ? ` · limite ${brl(c.limite)}` : ''}</small></span>
-      <span class="vl">${brl(C.saldoConta(c.id, A.hoje, true))}<small>previsto hoje ${brl(C.saldoConta(c.id, A.hoje))}</small></span></button>`).join('') || ''}</div>
+      <span class="vl">${brl(C.saldoConta(c.id, A.hoje, true))}<small>${C.guardadoConta(c.id) > 0.004 ? `mais ${brl(C.guardadoConta(c.id))} de colchão` : `previsto hoje ${brl(C.saldoConta(c.id, A.hoje))}`}</small></span></button>`).join('') || ''}</div>
     ${A.E.contas.length ? '' : `<div class="vazio"><div class="ic">${ic('banco')}</div>Crie sua conta principal (onde caem salário e boletos).<br><br><button class="btn pri" data-a="nova-conta">Criar conta</button></div>`}
     <div class="acoes"><button class="btn pri" data-fe="conferir">${ic('ok')} Conferir com o banco</button></div>
     <p class="txt">Para acertar o saldo de uma data, use um <b>ajuste de saldo</b> (você informa o saldo real e o app calcula a diferença).</p>
@@ -407,11 +408,11 @@ function blocoDados(odAtivo) {
 // ------------------------------------------------------------------ previsões (deixar a projeção realista)
 function telaPrevisoes() {
   const E = A.E; const c = E.config; const hoje = A.hoje;
-  const L = E.lancamentos.filter((l) => !l.cancelado);
+  const L = semDeles(E, E.lancamentos.filter((l) => !l.cancelado));
   const M = mediasPrevisao(E, L, hoje);
   const semFixo = { ...E, config: { ...c, previsao_fixo: {} } };
   const Mc = mediasPrevisao(semFixo, L, hoje);
-  const cartoes = E.cartoes.filter((k) => k.ativo !== false);
+  const cartoes = E.cartoes.filter((k) => k.ativo !== false && !k.pagador);
   const linha = (k, nome, tipo, calc) => `<div class="prev-l">${bolinha(tipo, true)}<span class="tx"><b>${esc(nome)}</b><small>média: ${brl(M.mensal(calc))} por mês</small></span>
     <label class="prev-fixo"><span>fixo por mês</span><input name="fx::${esc(k)}" inputmode="decimal" placeholder="usar média" value="${Number(M.fixo[k]) > 0 ? fmtNum.format(M.fixo[k]) : ''}"></label></div>`;
   // maiores gastos da janela, agrupados pela descrição: um gasto solto vira "pontual"; um que se repete pode sair da média de vez

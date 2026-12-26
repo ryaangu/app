@@ -20,7 +20,7 @@ function filtroLanc() {
 }
 const ondeId = (l) => (['cartao', 'fatura'].includes(l.tipo) ? `c:${l.cartao_id}` : l.porquinho_id ? `p:${l.porquinho_id}` : `b:${l.conta_id || A.C.principal}`);
 const ondeNome = (k) => ({ c: nomeCartao, p: nomePq, b: nomeConta }[k[0]])(k.slice(2));
-const semCat = (l) => COM_CAT.includes(l.tipo) && !l.categoria;
+const semCat = (l) => COM_CAT.includes(l.tipo) && !l.categoria && !l.pagador;
 const numF = (v) => { const n = v === '' || v == null ? NaN : lerNumero(v); return Number.isNaN(n) ? null : n; };
 const todosLanc = () => [...A.C.todos.filter((l) => (!l.virtual || l.auto) && !l.prevista && !(l.congelado)), ...A.E.lancamentos.filter((l) => !l.cancelado && l.congelado)];
 function filtrarLanc(f = filtroLanc()) {
@@ -69,7 +69,7 @@ function corpoLanc() {
   const ativos = [...(f.sit && !['atrasados', 'semcat'].includes(f.sit) ? [tira(`data-lc="sit" data-v="${f.sit}"`, SITS[f.sit][0])] : []), ...f.tipos.filter((t) => !TIPO_CURTO[t]).map((t) => tira(`data-lc="tipo" data-v="${t}"`, TIPOS[t].plural)),
     ...f.cats.map((c) => tira(`data-lc="cats" data-v="${esc(c)}"`, c)), ...f.onde.map((o) => tira(`data-lc="onde" data-v="${esc(o)}"`, ondeNome(o))), ...f.tags.map((t) => tira(`data-lc="tags" data-v="${esc(t)}"`, `#${t}`)),
     ...(mi !== null || ma !== null ? [tira('data-lc="sem-valor"', mi !== null && ma !== null ? `${brl(mi)} a ${brl(ma)}` : mi !== null ? `a partir de ${brl(mi)}` : `até ${brl(ma)}`)] : [])];
-  const entrou = somaV(L.filter((l) => l.tipo === 'entrada')); const gastou = somaV(L.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)));
+  const meus = L.filter((l) => !l._deles); const Lm = meus.length ? meus : L; const entrou = somaV(Lm.filter((l) => l.tipo === 'entrada')); const gastou = somaV(Lm.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)));
   const n = nFiltros(f); const vis = L.slice(0, lim); const porData = ['recentes', 'antigos'].includes(LcVista.ordem);
   let lista;
   if (!L.length) lista = `<div class="vazio"><div class="ic">${ic('busca')}</div>Nada encontrado${f.mes ? ` em ${mesNome(f.mes)}` : ''}.<br><br>${n || f.busca ? '<button class="btn" data-lc="limpar">Limpar busca e filtros</button>' : '<button class="btn pri" data-a="adicionar">Adicionar lançamento</button>'}</div>`;

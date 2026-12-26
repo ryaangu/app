@@ -8,12 +8,12 @@ const mesesPlano = () => [1, 2, 3].map((i) => somaMes(ymDe(A.hoje), i));
 const passoDe = (v) => (v >= 400 ? 50 : v >= 150 ? 20 : 10);
 /** O que dá para mexer, a partir dos dados de hoje. */
 function medidas() {
-  const E = A.E; const fim = addMeses(A.hoje, 3); const lancs = E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(E, l)); const jaTem = new Set(E.orcamento.filter((o) => mesesPlano().includes(o.mes)).map((o) => o.categoria));
+  const E = A.E; const fim = addMeses(A.hoje, 3); const lancs = semDeles(E, E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(E, l))); const jaTem = new Set(E.orcamento.filter((o) => mesesPlano().includes(o.mes)).map((o) => o.categoria));
   const M = mediasPrevisao(E, lancs, A.hoje); const mes = (m) => (m.calcD + Object.values(m.calcC).reduce((a, v) => a + v, 0)) * 30.4; const cheio = mes(M);
   const nomes = [...new Set(lancs.filter(M.naJanela).map(catDe))].filter((c) => c !== SEM_CAT && !jaTem.has(c));
   const cats = nomes.map((c) => ({ cat: c, media: Math.floor(cheio - mes(mediasPrevisao(E, lancs, A.hoje, [c]))) })).filter((x) => x.media >= 40).sort((a, b) => b.media - a.media).slice(0, 5);
   const futuros = lancs.filter((l) => !l.pago && l.data > A.hoje && l.data <= fim);
-  const series = E.series.filter((s) => !s.congelada && !s.pausada && ['saida', 'cartao', 'diario'].includes(s.tipo) && !FIXAS.test(norm(`${s.categoria || ''} ${s.descricao}`)) && futuros.some((l) => l.serie_id === s.id)).sort((a, b) => b.valor - a.valor).slice(0, 5);
+  const series = E.series.filter((s) => !E.cartoes.find((c) => c.id === s.cartao_id)?.pagador && !s.congelada && !s.pausada && ['saida', 'cartao', 'diario'].includes(s.tipo) && !FIXAS.test(norm(`${s.categoria || ''} ${s.descricao}`)) && futuros.some((l) => l.serie_id === s.id)).sort((a, b) => b.valor - a.valor).slice(0, 5);
   const mover = futuros.filter((l) => l.tipo === 'saida' && !l.serie_id && !l.grupo && !l.parcela && l.valor >= 50).sort((a, b) => b.valor - a.valor).slice(0, 3);
   const eco = lancs.filter((l) => l.tipo === 'economia' && !l.pago && l.data <= fim); const pq = arred(pqAtivos().filter((p) => !(E.config.socorro?.excluir || []).includes(p.id)).reduce((a, p) => a + Math.max(0, disponivelPorquinho(A.C, p.id)), 0));
   return { cats, series, mover, eco, pq };
@@ -22,7 +22,7 @@ function medidas() {
 function mexerPlano(E, p, dia, t) {
   const out = [];
   for (const [cat, menos] of Object.entries(p.cats)) if (menos > 0) { const x = p.base.cats.find((c) => c.cat === cat); if (!x) continue;
-    for (const ym of mesesPlano()) { const ja = E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(E, l) && ['saida', 'diario', 'cartao'].includes(l.tipo) && ymDe(l.data) === ym && catDe(l) === cat).reduce((a, l) => a + (Number(l.valor) || 0), 0); const o = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: Math.max(1, Math.round(ja + x.media - menos)) }; E.orcamento = [...E.orcamento.filter((y) => y.id !== o.id), o]; delete E.excluidos[o.id]; out.push(o); } }
+    for (const ym of mesesPlano()) { const ja = semDeles(E, E.lancamentos).filter((l) => !l.cancelado && !estaCongelado(E, l) && ['saida', 'diario', 'cartao'].includes(l.tipo) && ymDe(l.data) === ym && catDe(l) === cat).reduce((a, l) => a + (Number(l.valor) || 0), 0); const o = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: Math.max(1, Math.round(ja + x.media - menos)) }; E.orcamento = [...E.orcamento.filter((y) => y.id !== o.id), o]; delete E.excluidos[o.id]; out.push(o); } }
   for (const id of p.series) { const s = E.series.find((y) => y.id === id); if (!s) continue; s.congelada = true; s.v = (s.v || 0) + 1; for (const l of [...E.lancamentos]) if (l.serie_id === id && l.data >= A.hoje && !l.pago) excluirRegistro(E, 'lancamentos', l.id, t); s.gerado_ate = addDias(A.hoje, -1) < s.inicio ? addDias(s.inicio, -1) : addDias(A.hoje, -1); out.push(s); }
   for (const id of p.mover) { const l = E.lancamentos.find((y) => y.id === id); if (l) { l.data = addMeses(l.data, 1); out.push(l); } }
   if (p.eco) for (const e of p.base.eco) { const l = E.lancamentos.find((y) => y.id === e.id); if (l && !l.pago) { l.congelado = true; out.push(l); } }

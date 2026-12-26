@@ -117,7 +117,7 @@ function memoriaNomes(min = 0.86) {
     const limpo = Print.limparNome(raw); const prim = limpo.split(' ')[0]; const lig = acha(ligados, [raw, limpo]); const varia = !!lig && lig.nomes.size > 2; // loja em que cada compra ganha um nome: o nome não dá para adivinhar, a categoria sim
     const igual = lig ? null : acha(iguais, [raw, limpo, ...(/^\d+$/.test(prim) ? [prim] : [])]); const parc = lig || igual ? null : acha(parcelados, [raw, limpo]); // compra parcelada leva o nome do produto: também só ensina a categoria
     const l = lig ? (varia ? lig : iguais.get(Print.esprem(lig.l.descricao)) || lig).l : (igual || parc)?.l;
-    const r = { limpo, nome: l && !varia && !parc && l.tipo !== 'fatura' ? l.descricao : limpo, categoria: l?.categoria || sugestaoPorDescricao(A.E, limpo)?.categoria || null, tipo: l?.tipo, de: l?.conta_id, para: l?.conta_destino_id, pq: l?.porquinho_id, cartao: l?.tipo === 'fatura' ? l.cartao_id : null, sabe: !!l };
+    const r = { limpo, nome: l && !varia && !parc && l.tipo !== 'fatura' ? l.descricao : limpo, categoria: l?.categoria || sugestaoPorDescricao(A.E, limpo)?.categoria || null, tipo: l?.tipo, de: l?.conta_id, para: l?.conta_destino_id, pq: l?.porquinho_id, pagador: l?.pagador, cartao: l?.tipo === 'fatura' ? l.cartao_id : null, sabe: !!l };
     lidos.set(raw, r); return r;
   };
 }
@@ -224,7 +224,7 @@ function rascunho(x, an, { ref = '', gasto = 'diario' } = {}) {
     const cs = cartoesAtivos(); const dito = cs.find((y) => y.id === c.cartao) || citado(cs, tudo); const k = dito || cs.find((y) => faturaExata(y.id, x.valor, x.data)) || citado(cs, nomeConta(an.id)) || cs[0];
     const fa = k && (faturaExata(k.id, x.valor, x.data) || faturaMaisPerto(k.id, x.data)); return com({ conta_id: an.id, tipo: 'fatura', cartao_id: k?.id || null, fatura: fa?.ref || '', descricao: fa ? `Fatura ${k.nome} ${mesCurto(fa.ref)}` : x.descricao, categoria: 'Cartão de crédito' });
   }
-  if (c.tipo && !['cartao', 'ajuste', 'fatura'].includes(c.tipo) && TIPOS[c.tipo].sinal === x.sinal) return com({ conta_id: an.id, tipo: c.tipo, ...(['economia', 'resgate'].includes(c.tipo) && c.pq ? { porquinho_id: c.pq } : {}) });
+  if (c.tipo && !['cartao', 'ajuste', 'fatura'].includes(c.tipo) && TIPOS[c.tipo].sinal === x.sinal) return com({ conta_id: an.id, tipo: c.tipo, ...(c.tipo === 'entrada' && A.C.cartoes[c.pagador]?.pagador ? { pagador: c.pagador, categoria: null } : {}), ...(['economia', 'resgate'].includes(c.tipo) && c.pq ? { porquinho_id: c.pq } : {}) });
   if (mais && /\bsalario/.test(t)) return com({ conta_id: an.id, tipo: 'entrada', categoria: 'Salário' });
   if (mais && /\brend/.test(t)) return com({ conta_id: an.id, tipo: 'rendimento', porquinho_id: null, categoria: 'Investimentos' });
   return com({ conta_id: an.id, tipo: mais ? 'entrada' : gasto });
@@ -247,8 +247,8 @@ function parcelasDe(r, parcela, outras = r.valor, irmas = []) {
 }
 
 // ------------------------------------------------------------------ janela de conferência
-const CAMPOS_ED = ['tipo', 'descricao', 'valor', 'data', 'categoria', 'conta_id', 'conta_destino_id', 'cartao_id', 'porquinho_id', 'fatura', 'tags', 'obs', 'pago', 'pago_em', 'pontual', 'congelado'];
-const COMUNS_ED = ['tipo', 'descricao', 'categoria', 'conta_id', 'conta_destino_id', 'cartao_id', 'porquinho_id', 'tags']; // o que vale também para as outras linhas de mesmo nome
+const CAMPOS_ED = ['tipo', 'descricao', 'valor', 'data', 'categoria', 'conta_id', 'conta_destino_id', 'cartao_id', 'porquinho_id', 'fatura', 'pagador', 'tags', 'obs', 'pago', 'pago_em', 'pontual', 'congelado'];
+const COMUNS_ED = ['tipo', 'descricao', 'categoria', 'conta_id', 'conta_destino_id', 'cartao_id', 'porquinho_id', 'pagador', 'tags']; // o que vale também para as outras linhas de mesmo nome
 const soCampos = (o, ks) => Object.fromEntries(Object.entries(o).filter(([k]) => ks.includes(k)));
 const oQueMudou = (de, para) => Object.fromEntries(CAMPOS_ED.filter((k) => JSON.stringify(de[k] ?? null) !== JSON.stringify(para[k] ?? null)).map((k) => [k, para[k] ?? null]));
 const bolIc = (i, cor) => `<span class="cat-ic" style="--c:${cor}">${ic(i)}</span>`;

@@ -308,6 +308,19 @@ function desenharSinc() {
   el.innerHTML = `<span class="pt"></span><span>${esc(txt)}</span>${btn}`;
 }
 
+// ------------------------------------------------------------------ copiar valores
+/** O valor vai como 1234,56 (sem R$ nem ponto): cola em banco, planilha e calculadora. */
+async function copiarValor(v) {
+  const t = Math.abs(arred(v)).toFixed(2).replace('.', ','); let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch { const i = document.createElement('textarea'); i.value = t; i.style.cssText = 'position:fixed;opacity:0'; document.body.append(i); i.select(); ok = document.execCommand('copy'); i.remove(); }
+  toast(ok ? `Copiado: ${t}` : 'Não deu para copiar');
+}
+/** Valores em reais que o elemento mostra; escondidos pelo olho não entram. */
+const valoresEm = (el) => [...(el?.textContent || '').matchAll(/R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2})/g)].map((m) => lerNumero(m[1]));
+/** Botão ao lado de um valor em destaque: copia o que está escrito junto dele. */
+const botaoCopiar = (oque) => `<button type="button" class="ib cop" data-copiar aria-label="Copiar ${oque}">${ic('copiar')}</button>`;
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-copiar]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const i = b.parentElement.querySelector('input'); const v = i ? lerNumero(i.value) : valoresEm(b.parentElement)[0]; if (v > 0 || v === 0) copiarValor(v); else toast(Oculto.on ? 'Mostre os valores no olho para copiar' : 'Nada para copiar'); }, true);
+
 // ------------------------------------------------------------------ componentes
 /** acao: 'desfazer' ou 'refazer' põe o botão no aviso. */
 function toast(msg, acao, ver) {
@@ -473,6 +486,8 @@ function ondeDe(l) {
   if (l.tipo === 'transferencia') return `${nomeConta(l.conta_id)} → ${nomeConta(l.conta_destino_id)}`;
   return nomeConta(l.conta_id) + (l.parcela ? ` · ${l.parcela}` : '') + (l.serie_id ? ' · repete' : '');
 }
+/** Nome de quem paga o cartão deste lançamento (fatura, compra ou depósito que não é do dono). */
+const nomePagador = (l) => A.E.cartoes.find((c) => c.id === (l.pagador || l.cartao_id))?.pagador || '';
 function linhaLanc(l, { mostrarData, doPq } = {}) {
   const v = Number(l.valor) || 0;
   // doPq: visto de dentro do porquinho, guardar entra (+) e resgatar sai (−)
@@ -482,7 +497,7 @@ function linhaLanc(l, { mostrarData, doPq } = {}) {
   const status = l.auto ? `<span class="tag auto">${ic('porco')}automático</span>` : cong ? `<span class="tag gelo">${ic('floco')}congelado</span>` : l.virtual ? '<span class="tag">prevista</span>' : l._aConfirmar ? `<span class="tag prev conf" data-a="confirmar-um" data-id="${esc(l.id)}"><i>${ic('ampulheta')}a confirmar</i><i>${ic('ok')}confirmar</i></span>` : l._atrasado ? '<span class="tag neg">atrasado</span>' : (!l._pago && l.tipo !== 'cartao' ? `<span class="tag">a ${l.tipo === 'entrada' ? 'receber' : 'pagar'}</span>` : '');
   const valor = l.tipo === 'ajuste' ? `= ${brl(v)}` : `${sinal > 0 ? '+' : sinal < 0 ? '−' : ''}${brl(v).replace('−', '')}`;
   return `<button class="item${cong ? ' congelado' : !l._pago && l.tipo !== 'cartao' ? ' pend' : ''}" data-editar="${esc(l.id)}">${bolinha(l.tipo)}
-    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmm(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}</small></span>
+    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmm(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}</small></span>
     <span class="vl ${cls}">${valor}<small>${status}</small></span></button>`;
 }
 

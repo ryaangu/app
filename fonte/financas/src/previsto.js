@@ -24,7 +24,7 @@ function miolo(id) {
 function detalhePv(id) {
   const { sel, movimentos, sem, on } = PREV.get(id); const lim = limiteContas(A.E, sel); const cor = (v) => (v < -lim - 0.004 ? 'neg' : v < -0.004 ? 'lim' : '');
   let det = '<p class="pv-dica">Cada barra é o menor saldo da semana. Toque ou deslize para ver.</p>';
-  if (on !== null) { const s = sem[on]; const ls = !movimentos ? [] : A.C.todos.filter((l) => l.tipo !== 'cartao' && TIPOS[l.tipo].sinal && (l._dia || l.data) >= s.de && (l._dia || l.data) <= s.ate && daConta(l, sel)).sort((a, b) => b.valor - a.valor).slice(0, 3);
+  if (on !== null) { const s = sem[on]; const ls = !movimentos ? [] : A.C.todos.filter((l) => !l._deles && l.tipo !== 'cartao' && TIPOS[l.tipo].sinal && (l._dia || l.data) >= s.de && (l._dia || l.data) <= s.ate && daConta(l, sel)).sort((a, b) => b.valor - a.valor).slice(0, 3);
     det = `<div class="pv-det"><div class="pv-dt"><span><small>${ddmm(s.de)} a ${ddmm(s.ate)}</small><b class="${cor(s.menor.saldo)}">${brl(s.menor.saldo)}</b><small>no dia ${ddmm(s.menor.data)}</small></span>${movimentos ? `<button type="button" class="btn mini" data-dia="${s.menor.data}">ver o dia</button>` : ''}</div>${ls.map((l) => `<div class="pv-m"><span>${esc(l.descricao || TIPOS[l.tipo].nome)}</span><b class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${TIPOS[l.tipo].sinal > 0 ? '+' : '−'}${brl(l.valor)}</b></div>`).join('')}</div>`; }
   return det;
 }

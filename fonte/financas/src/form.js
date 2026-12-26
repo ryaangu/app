@@ -88,20 +88,20 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     return `${rep ? pilSel('repete', 'repete', 'repetição', Object.entries({ ...REPETE, nao: t === 'cartao' ? 'à vista' : REPETE.nao }), f.repete, { rotulo: f.repete === 'parcelado' ? `${f.parcelas}×` : undefined }) : ''}${podeRepetir() && !['nao', 'parcelado'].includes(f.repete) ? pilData('ate', f.ate ? `até ${ddmmaa(f.ate)}` : 'sem data para acabar', f.ate, 'Repete até') : ''}
       ${f.serie_id ? `<span class="pil fixa">${ic('repete')}<span>repetição</span></span>` : ''}${f.parcela ? `<span class="pil fixa">${ic('repete')}<span>parcela ${esc(f.parcela.replace('/', ' de '))}</span></span>` : ''}
       ${foiEm() ? pilData('pago_em', `${recebe() ? 'recebido' : 'pago'} ${/^\w+$/.test(quando(f.pago_em || A.hoje)) ? '' : 'em '}${quando(f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)).replace(/^\w+, /, '')}`, f.pago_em || (f.data <= A.hoje ? f.data : A.hoje), 'Pago em') : ''}
-      ${f.tags.length ? `<button type="button" class="pil" data-a="f-tags">${ic('tag')}<span>${f.tags.map((x) => '#' + esc(x)).join(' ')}</span></button>` : ''}${f.pontual ? pilLiga('fluxo', 'pontual', 'fora da média', true, 'uso') : ''}${f.congelado ? pilLiga('floco', 'congelado', 'congelado', true, 'uso') : ''}`;
+      ${f.tags.length ? `<button type="button" class="pil" data-a="f-tags">${ic('tag')}<span>${f.tags.map((x) => '#' + esc(x)).join(' ')}</span></button>` : ''}${t === 'entrada' && f.pagador ? pilLiga('cartao', 'pagador', `colchão de ${nomePagador(f)}`, true, 'uso') : ''}${f.pontual ? pilLiga('fluxo', 'pontual', 'fora da média', true, 'uso') : ''}${f.congelado ? pilLiga('floco', 'congelado', 'congelado', true, 'uso') : ''}`;
   }
   /** Itens do "mais": [chave, nome, ícone, cor]. */
   function resto() {
     const t = f.tipo; const nat = natural();
     return [podeRepetir() && t !== 'cartao' && f.repete === 'nao' && ['repetir', 'repetir ou parcelar', 'repete', '#3E9FA6'], nat && !(f.fatura && f.fatura !== nat) && ['fatura', 'mudar a fatura', 'cartao', '#8A75CC'], f.pago && !['cartao', 'ajuste'].includes(t) && !foiEm() && ['outrodia', `${recebe() ? 'recebido' : 'pago'} em outro dia`, 'cal', '#6C7FD0'],
-      !f.tags.length && ['tags', 'tags', 'tag', '#C46A9A'], !f.obs && !f._obs && ['obs', 'observação', 'nota', '#7D92B5'], ['diario', 'cartao'].includes(t) && !f.serie_id && !f.parcela && f.repete !== 'parcelado' && !f.pontual && ['pontual', 'deixar fora da média', 'fluxo', '#D9864F'], !f.congelado && ['congelar', 'congelar (fora do saldo)', 'floco', '#4E86B8']].filter(Boolean);
+      ...(t === 'entrada' && !f.pagador ? A.E.cartoes.filter((c) => c.pagador && c.ativo !== false).map((c) => [`pg:${c.id}`, `é o depósito de ${c.pagador}`, 'cartao', '#8A75CC']) : []), !f.tags.length && ['tags', 'tags', 'tag', '#C46A9A'], !f.obs && !f._obs && ['obs', 'observação', 'nota', '#7D92B5'], ['diario', 'cartao'].includes(t) && !f.serie_id && !f.parcela && f.repete !== 'parcelado' && !f.pontual && ['pontual', 'deixar fora da média', 'fluxo', '#D9864F'], !f.congelado && ['congelar', 'congelar (fora do saldo)', 'floco', '#4E86B8']].filter(Boolean);
   }
   async function fazer(k) {
     if (k === 'repetir') { const v = await escolher('repetir', Object.entries(REPETE).filter(([x]) => x !== 'nao').map(([valor, rotulo]) => ({ valor, rotulo })), null); if (v) f.repete = v; }
     else if (k === 'fatura') { const nat = natural(); const v = await escolher('fatura', refsPerto(nat).map((r) => ({ valor: r, rotulo: mesNome(r), dica: `vence ${ddmmaa(datasDaFatura(A.E.cartoes.find((c) => c.id === f.cartao_id), r).vencimento)}` })), f.fatura || nat); if (v) f.fatura = v === nat ? null : v; }
     else if (k === 'outrodia') { f._outroDia = true; f.pago_em = f.pago_em || (f.data <= A.hoje ? f.data : A.hoje); }
     else if (k === 'tags') { const v = await escolherTags(f.tags); if (v) f.tags = v; }
-    else if (k === 'obs') f._obs = true; else if (k === 'pontual') f.pontual = true; else if (k === 'congelar') f.congelado = true;
+    else if (k.startsWith('pg:')) f.pagador = k.slice(3); else if (k === 'obs') f._obs = true; else if (k === 'pontual') f.pontual = true; else if (k === 'congelar') f.congelado = true;
     if (!el.isConnected) return; desenhar(); if (k === 'obs') el.querySelector('[data-f=obs]').focus(); if (k === 'outrodia') abrirCalendario(el.querySelector('[data-f=pago_em]'));
   }
   const desenhar = () => {
@@ -109,11 +109,11 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     const pagoTx = t === 'ajuste' ? ['conferido', 'a conferir'] : recebe() ? ['recebido', 'a receber'] : t === 'transferencia' || t === 'economia' ? ['feita', 'a fazer'] : ['pago', 'a pagar'];
     el.querySelector('.in').innerHTML = `
       <div class="fform"><h2><button type="button" class="f-tipo" data-a="f-tipo">${bolinha(t, true)}<span>${aoSalvar ? `conferir ${T.nome}` : editar ? (lanc.virtual ? 'pagar fatura' : `editar ${T.nome}`) : `${fem && t !== 'fatura' ? 'nova' : 'novo'} ${T.nome}`}</span>${ic('baixo', 'mini')}</button></h2><button class="ib" data-a="f-cancelar" aria-label="Fechar">${ic('x')}</button></div>${topo ? '<div class="f-topo"></div>' : ''}
-      <div class="valor"><span>R$</span><input data-f="valor" inputmode="decimal" placeholder="0,00" value="${esc(f.valor === '' || Number.isNaN(lerNumero(f.valor)) ? f.valor : fmtNum.format(lerNumero(f.valor)))}" aria-label="Valor"></div>
+      <div class="valor"><span>R$</span><input data-f="valor" inputmode="decimal" placeholder="0,00" value="${esc(f.valor === '' || Number.isNaN(lerNumero(f.valor)) ? f.valor : fmtNum.format(lerNumero(f.valor)))}" aria-label="Valor">${botaoCopiar('o valor')}</div>
       <label class="campo f-desc">${ic('lapis')}<input data-f="descricao" placeholder="descrição" value="${esc(f.descricao)}" autocomplete="off" enterkeyhint="done"></label>
       ${sugestoes()}${escolhaTipo()}${editar && f.nome_banco && Print.esprem(f.nome_banco) !== Print.esprem(f.descricao) ? `<p class="f-banco">${ic('banco')}<span>no banco, ${esc(f.nome_banco)}</span><button type="button" class="link-p" data-a="f-esquecer">esquecer</button></p>` : ''}
       ${t === 'ajuste' ? '<p class="txt" style="padding-top:12px">Informe o <b>saldo real</b> no fim do dia: o app calcula a diferença.</p>' : ''}
-      <div class="pils">${pilData('data', quando(f.data), f.data, 'Data', true)}${pilsOnde()}${COM_CAT.includes(t) ? pilCat() : ''}${t !== 'cartao' ? pilLiga('check', 'pago', pagoTx[f.pago ? 0 : 1], f.pago) : ''}${pilsExtras()}${resto().length ? `<button type="button" class="pil f-mais" data-a="f-mais" aria-haspopup="menu">${ic('pontos')}<span>mais</span></button>` : ''}</div>
+      <div class="pils">${pilData('data', quando(f.data), f.data, 'Data', true)}${pilsOnde()}${COM_CAT.includes(t) && !(t === 'entrada' && f.pagador) ? pilCat() : ''}${t !== 'cartao' ? pilLiga('check', 'pago', pagoTx[f.pago ? 0 : 1], f.pago) : ''}${pilsExtras()}${resto().length ? `<button type="button" class="pil f-mais" data-a="f-mais" aria-haspopup="menu">${ic('pontos')}<span>mais</span></button>` : ''}</div>
       ${podeRepetir() && f.repete === 'parcelado' ? `<div class="f-parc"><label><span>parcelas</span><input data-f="parcelas" type="number" min="2" max="72" value="${f.parcelas}"></label><label><span>o valor é</span><select data-f="modoParc"><option value="total"${f.modoParc !== 'parcela' ? ' selected' : ''}>o total</option><option value="parcela"${f.modoParc === 'parcela' ? ' selected' : ''}>de cada uma</option></select></label><label><span>1ª parcela</span><input data-f="primeiraParc" inputmode="decimal" placeholder="igual" value="${esc(f.primeiraParc || '')}"></label>${pl ? `<p>${pl.resumo} · total ${brl(pl.total)}</p>` : ''}</div>` : ''}
       ${f.obs || f._obs ? `<label class="campo f-obs">${ic('nota')}<input data-f="obs" placeholder="observação" value="${esc(f.obs || '')}" enterkeyhint="done"></label>` : ''}
       <div class="form-pe"><button class="btn largo salvar" data-a="f-salvar">${aoSalvar ? 'pronto' : editar ? 'salvar' : 'adicionar'}</button>
@@ -126,6 +126,7 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     const k = alvo.dataset.f; if (!k) return;
     if (k === 'pago') f.pago = alvo.checked;
     else if (k === 'pontual') f.pontual = alvo.checked;
+    else if (k === 'pagador') f.pagador = alvo.checked ? f.pagador : null;
     else if (k === 'congelado') f.congelado = alvo.checked;
     else if (k === 'parcelas') f.parcelas = Math.max(2, Math.min(72, Number(alvo.value) || 2));
     else if (k === 'alvoRend') { const v = alvo.value; if (v.startsWith('p:')) { f.porquinho_id = v.slice(2); f.conta_id = null; } else { f.porquinho_id = null; f.conta_id = v.slice(2); } }
@@ -223,7 +224,7 @@ function registroDe(f) {
     conta_id: f.conta_id ?? null, conta_destino_id: f.tipo === 'transferencia' ? f.conta_destino_id : null,
     cartao_id: ['cartao', 'fatura'].includes(f.tipo) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate'].includes(f.tipo) || (f.tipo === 'rendimento' && f.porquinho_id) ? f.porquinho_id : null,
     fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : ['economia', 'resgate', 'rendimento'].includes(f.tipo) ? 'Investimentos' : null),
-    subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
+    subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pagador: f.tipo === 'entrada' && f.pagador ? f.pagador : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
   const pe = f.pago && f.tipo !== 'cartao' && f.tipo !== 'ajuste' ? (f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)) : null;
   r.pago_em = pe && pe !== f.data ? pe : undefined;
   if (f.tipo === 'cartao') r.conta_id = null;
@@ -373,12 +374,16 @@ function formConta(c = {}) {
     aoExcluir: c.id ? async () => { const n = A.E.lancamentos.filter((l) => l.conta_id === c.id || l.conta_destino_id === c.id).length; if (n) { toast(`A conta tem ${n} lançamento(s): desative em vez de excluir`); return false; } if (!(await confirmar('Excluir a conta?', 'Excluir'))) return false; await alterar((E, t) => { excluirRegistro(E, 'contas', c.id, t); }, 'Conta excluída'); return true; } : null });
 }
 function formCartao(c = {}) {
-  formSimples(c.id ? 'cartão' : 'adicionar cartão', [{ k: 'nome', r: 'Nome', obrig: true }, { k: 'limite', r: 'Limite (R$)', tipo: 'num' }, { k: 'fechamento', r: 'Dia do fechamento', tipo: 'number', padrao: 1, attrs: 'min="1" max="31"' },
+  // faturas que podem ser a primeira a valer: por padrão, a mais antiga que ainda não foi paga
+  const h = ymDe(A.hoje); const aberta = c.id ? A.C.faturas.find((f) => f.cartao_id === c.id && f.devedor > 0.004 && f.real > 0.004 && f.ref >= somaMes(h, -3))?.ref : null; const desde = c.pagador_desde || aberta || h; const refs = [...new Set([desde, ...[-2, -1, 0, 1, 2].map((i) => somaMes(h, i))])].sort();
+  const el = formSimples(c.id ? 'cartão' : 'adicionar cartão', [{ k: 'nome', r: 'Nome', obrig: true }, { k: 'limite', r: 'Limite (R$)', tipo: 'num' }, { k: 'fechamento', r: 'Dia do fechamento', tipo: 'number', padrao: 1, attrs: 'min="1" max="31"' },
     { k: 'vencimento', r: 'Dia do vencimento', tipo: 'number', padrao: 10, attrs: 'min="1" max="31"' }, { k: 'conta_id', r: 'Fatura paga pela conta', tipo: 'select', opcoes: A.E.contas.map((x) => [x.id, x.nome]), padrao: A.C.principal },
+    { k: 'outro', r: 'Outra pessoa paga esta fatura (não conta no meu saldo)', tipo: 'check' }, { k: 'pagador', r: 'Quem paga', padrao: 'Família' }, { k: 'pagador_desde', r: 'A partir da fatura de', tipo: 'select', opcoes: refs.map((r) => [r, mesNome(r)]), padrao: desde },
     { k: 'cor', r: 'Cor', tipo: 'select', opcoes: [['', 'automática'], ...CORES_CARTAO.map(([h, n]) => [h, n])], padrao: '' },
-    { k: 'ativo', r: 'Ativo', tipo: 'check', padrao: true }], c,
-  { aoSalvar: async (v) => { if (!v.cor) v.cor = null; if (!(v.fechamento >= 1 && v.fechamento <= 31 && v.vencimento >= 1 && v.vencimento <= 31)) return 'Dias entre 1 e 31'; await alterar((E) => { let x = E.cartoes.find((y) => y.id === c.id); if (!x) { x = { id: uid('K') }; E.cartoes.push(x); } Object.assign(x, v); return [x]; }, 'Cartão salvo'); },
+    { k: 'ativo', r: 'Ativo', tipo: 'check', padrao: true }], { ...c, outro: !!c.pagador, pagador: c.pagador || undefined },
+  { aoSalvar: async (v) => { if (!v.cor) v.cor = null; if (v.outro) v.pagador = v.pagador || 'Família'; else { v.pagador = null; v.pagador_desde = null; } delete v.outro; if (!(v.fechamento >= 1 && v.fechamento <= 31 && v.vencimento >= 1 && v.vencimento <= 31)) return 'Dias entre 1 e 31'; await alterar((E) => { let x = E.cartoes.find((y) => y.id === c.id); if (!x) { x = { id: uid('K') }; E.cartoes.push(x); } Object.assign(x, v); return [x]; }, 'Cartão salvo'); },
     aoExcluir: c.id ? async () => { const n = A.E.lancamentos.filter((l) => l.cartao_id === c.id).length; if (n) { toast(`O cartão tem ${n} lançamento(s): desative em vez de excluir`); return false; } if (!(await confirmar('Excluir o cartão?', 'Excluir'))) return false; await alterar((E, t) => { excluirRegistro(E, 'cartoes', c.id, t); }, 'Cartão excluído'); return true; } : null });
+  const on = el.querySelector('[name=outro]'); const ver = () => { for (const k of ['pagador', 'pagador_desde']) el.querySelector(`[name=${k}]`).closest('label').hidden = !on.checked; }; on.addEventListener('change', ver); ver();
 }
 function formPorquinho(p = {}) {
   const saldo = p.id ? A.C.saldoPorquinho(p.id) : 0;
@@ -444,7 +449,7 @@ function verFatura(cid, ref) {
   if (!achar()) return;
   let so = null; // categoria escolhida na faixa
   const el = abrirViva(() => { const f = achar() || faturaVazia(cid, ref);
-    return `<div class="acoes" style="padding:14px 16px 2px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} adicionar compra</button><button class="btn" data-a="importar" data-cartao="${esc(cid)}" data-ref="${ref}">${ic('foto')} importar</button></div><div class="resumo"><div class="kpi"><small>lançado</small><b>${brl(f.real)}</b><span>${f.compras.filter((l) => !l.prevista && !l._aConfirmar).length} compra(s)${f.previsto > 0.004 ? ` · + ${brl(f.previsto)} previsto = ${brl(f.total)}` : ''}</span></div><div class="kpi"><small>${f.situacao}</small><b>${brl(f.devedor)}</b><span>vence ${ddmm(f.vencimento)}</span></div></div>${precisaPagar(f) ? `<div class="acoes" style="padding:0 16px 4px"><button class="btn pri" data-pagar-fatura="${esc(cid)}|${ref}">${ic('ok')} pagar ${brl(f.devedor)}</button></div>` : ''}
+    return `<div class="acoes" style="padding:14px 16px 2px;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} adicionar compra</button><button class="btn" data-a="importar" data-cartao="${esc(cid)}" data-ref="${ref}">${ic('foto')} importar</button></div><div class="resumo"><div class="kpi"><small>lançado</small><b>${brl(f.real)}${botaoCopiar('o valor da fatura')}</b><span>${f.compras.filter((l) => !l.prevista && !l._aConfirmar).length} compra(s)${f.previsto > 0.004 ? ` · + ${brl(f.previsto)} previsto = ${brl(f.total)}` : ''}</span></div><div class="kpi"><small>${f.situacao}</small><b>${brl(f.devedor)}</b><span>vence ${ddmm(f.vencimento)}</span></div></div>${precisaPagar(f) ? `<div class="acoes" style="padding:0 16px 4px"><button class="btn pri" data-pagar-fatura="${esc(cid)}|${ref}">${ic('ok')} pagar ${brl(f.devedor)}</button></div>` : ''}
     ${listasFatura(f, cid, ref, so)}`; }, { titulo: `${esc(nomeCartao(cid))} · ${mesCurto(ref)}` });
   el.addEventListener('click', (e) => { const b = e.target.closest('[data-fcat]'); if (b) { so = so === b.dataset.fcat ? null : b.dataset.fcat; atualizarVivas(); } });
 }
@@ -635,7 +640,7 @@ function exportar(qual) {
   if (qual === 'lancamentos') {
     baixarCsv('lancamentos.csv', ['id', 'data', 'mes', 'tipo', 'descricao', 'categoria', 'subcategoria', 'valor', 'efeito_saldo', 'conta', 'cartao', 'fatura', 'porquinho', 'pago', 'parcela', 'repeticao', 'tags', 'obs'],
       C.todos.filter((l) => !l.virtual).sort((a, b) => a.data.localeCompare(b.data)).map((l) => [l.id, l.data, ymDe(l.data), TIPOS[l.tipo].nome, l.descricao, l.categoria || '', l.subcategoria || '', Number(l.valor) || 0,
-        l.tipo === 'ajuste' ? (l._efeito || 0) : (TIPOS[l.tipo].sinal || 0) * (Number(l.valor) || 0), l.conta_id ? nomeConta(l.conta_id) : '', l.cartao_id ? nomeCartao(l.cartao_id) : '', l._ref || l.fatura || '', l.porquinho_id ? nomePq(l.porquinho_id) : '',
+        l._deles ? (l._meu || 0) : l.tipo === 'ajuste' ? (l._efeito || 0) : (TIPOS[l.tipo].sinal || 0) * (Number(l.valor) || 0), l.conta_id ? nomeConta(l.conta_id) : '', l.cartao_id ? nomeCartao(l.cartao_id) : '', l._ref || l.fatura || '', l.porquinho_id ? nomePq(l.porquinho_id) : '',
         l.tipo === 'cartao' ? 'sim' : l.pago ? 'sim' : 'não', l.parcela || '', l.serie_id ? 'sim' : '', (l.tags || []).join(' '), l.obs || '']));
   } else if (qual === 'saldos') {
     const datas = C.todos.map((l) => l.data).sort(); const ini = datas[0] || A.hoje;
@@ -664,7 +669,7 @@ document.addEventListener('click', async (e) => {
   const ds = b.dataset;
   if (b.tagName === 'A' && !ds.pq) { if (pilha.length) { const h = b.getAttribute('href'); e.preventDefault(); fecharTudo(); setTimeout(() => irPara(h), 30); } return; }
   e.preventDefault();
-  if (ds.ir) { fecharTudo(); irPara(ds.ir); return; }
+  if (ds.ir) { if (ds.verCartao) { A.ui.cartao = ds.verCartao; A.ui.fatRef = null; } fecharTudo(); irPara(ds.ir); return; }
   if (ds.voltar !== undefined) { if (A.navegou) history.back(); else irPara(rota() === 'horizonte' ? '#saldos' : '#menu'); return; }
   if (ds.mes) { const k = ds.mes; A.ui[k] = somaMes(A.ui[k], +ds.d); render(); return; }
   if (ds.hz) { A.ui.hzIni = somaMes(A.ui.hzIni, +ds.hz * 3); render(); return; }
@@ -767,6 +772,7 @@ document.addEventListener('click', async (e) => {
     case 'esquecer-arquivo': if (await confirmar('Desconectar o arquivo? Os dados continuam neste aparelho e no arquivo.', 'Desconectar')) { await Arquivo.esquecer(); A.sinc.estado = 'sem'; render(); } break;
     case 'salvar-arquivo': await salvarArquivoManual(); break;
     case 'importar': escolherImportacao(b.dataset.cartao ? { cartao: b.dataset.cartao, ref: b.dataset.ref } : null); break;
+    case 'colchao': { const c = A.E.cartoes.find((x) => x.id === ds.id); const s = A.C.situacaoColchao(ds.id); abrirForm({ tipo: 'entrada', descricao: `Depósito ${s.nome}`, valor: s.falta > 0.004 ? s.falta : '', conta_id: c.conta_id || A.C.principal, pagador: c.id }); break; }
     case 'desfazer': await Historico.aplicar(false); break;
     case 'ver-lanc': { const l = A.E.lancamentos.find((x) => x.id === b.dataset.id); document.querySelectorAll('.toast').forEach((t) => t.remove()); if (l) abrirForm(l, { editar: true }); break; }
     case 'refazer': await Historico.aplicar(true); break;
@@ -964,6 +970,8 @@ function menuContexto(t, cx, cy) {
   const frEl = t.closest('[data-fr]'); if (frEl) { const { k } = frAtual[+frEl.dataset.fr]; fecharCamada(); setTimeout(() => organizarFrequentes(k), 60); return; }
   const e = { clientX: cx, clientY: cy };
   const itens = []; // [rótulo, ícone, ação] ou null (separador)
+  const comValor = (() => { for (let x = t; x && x !== document.body; x = x.parentElement) { const vs = valoresEm(x); if (vs.length) return [...new Set(vs)].slice(0, 3); if (x.matches('.item, .dia, section, .lista')) break; } return []; })();
+  for (const v of comValor) itens.push([`Copiar ${brl(v)}`, 'copiar', () => copiarValor(v)]); if (comValor.length) itens.push(null);
   const lancEl = t.closest('[data-editar]');
   const diaEl = t.closest('[data-dia]');
   const cardEl = t.closest('.ct-det');
