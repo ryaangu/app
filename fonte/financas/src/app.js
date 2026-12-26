@@ -84,7 +84,8 @@ async function gravarLocal() { await Banco.gravar('estado', A.E); }
  * Aplica uma alteração: fn recebe o estado e muda o que precisar.
  * Marca "upd" nos registros devolvidos, materializa repetições, grava, sincroniza e redesenha.
  */
-async function alterar(fn, msg, { semDesfazer } = {}) {
+/** ver: id do lançamento que acabou de entrar; o aviso ganha o botão "Ver". */
+async function alterar(fn, msg, { semDesfazer, ver } = {}) {
   await guardarVersao('diária');
   const antes = JSON.stringify(A.E);
   const t = agoraISO();
@@ -98,7 +99,7 @@ async function alterar(fn, msg, { semDesfazer } = {}) {
   await gravarLocal();
   marcarPendente();
   render();
-  if (msg) toast(msg, semDesfazer ? null : 'desfazer');
+  if (msg) toast(msg, semDesfazer ? null : 'desfazer', ver);
 }
 function excluirRegistro(E, colecao, id, t) {
   E[colecao] = E[colecao].filter((r) => r.id !== id);
@@ -309,11 +310,11 @@ function desenharSinc() {
 
 // ------------------------------------------------------------------ componentes
 /** acao: 'desfazer' ou 'refazer' põe o botão no aviso. */
-function toast(msg, acao) {
+function toast(msg, acao, ver) {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   const t = document.createElement('div'); t.className = pilha.length ? 'toast centro' : 'toast';
-  t.innerHTML = `<span>${esc(msg)}</span>${(acao === 'desfazer' && Historico.feitos.length) || (acao === 'refazer' && Historico.desfeitos.length) ? `<button data-a="${acao}">${acao === 'refazer' ? 'Refazer' : 'Desfazer'}</button>` : ''}`;
-  document.body.appendChild(t); setTimeout(() => t.remove(), acao === 'refazer' ? 8000 : acao ? 5000 : 2800);
+  t.innerHTML = `<span>${esc(msg)}</span>${(acao === 'desfazer' && Historico.feitos.length) || (acao === 'refazer' && Historico.desfeitos.length) ? `<button data-a="${acao}">${acao === 'refazer' ? 'Refazer' : 'Desfazer'}</button>` : ''}${ver ? `<button data-a="ver-lanc" data-id="${esc(ver)}">Ver</button>` : ''}`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), acao === 'refazer' ? 8000 : ver ? 7000 : acao ? 5000 : 2800);
 }
 const pilha = []; // folhas e telas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { tipo = 'folha', titulo, aoFechar, ajuda } = {}) {

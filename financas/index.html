@@ -810,6 +810,7 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 .f-parc { display: grid; grid-template-columns: .8fr 1.2fr 1fr; gap: 10px; margin: 8px 16px 4px; padding: 12px; border-radius: 14px; background: var(--sup2); } .f-parc label { display: grid; gap: 5px; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--txt2); } .f-parc input, .f-parc select { width: 100%; min-width: 0; height: 42px; padding: 0 10px; border: 1px solid var(--borda2); border-radius: 10px; background: var(--sup); color: var(--txt); font: inherit; font-size: 15px; font-weight: 600; } .f-parc select { appearance: none; -webkit-appearance: none; padding-right: 26px; text-overflow: ellipsis; background: var(--sup) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a93a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 7px center / 16px; } .f-parc p { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--txt2); }
 .f-obs { border-top: 1px solid var(--linha); margin-top: 8px; } .f-banco { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px 0 20px; font-size: 13px; color: var(--txt2); } .f-banco span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .f-banco .ic { width: 16px; height: 16px; flex: none; } .f-banco .link-p { flex: none; min-height: 36px; }
 .f-pe2 { display: flex; justify-content: center; gap: 10px; } .f-pe2 .link-p { min-height: 44px; padding: 0 16px; font-size: 14.5px; } .link-p.neg { color: var(--neg); } .f-quando { padding: 0 16px 14px; text-align: center; font-size: 12px; }
+.f-como { margin: 12px 16px 0; padding: 10px 12px 12px; border-radius: 12px; background: var(--sup2); font-size: 13px; color: var(--txt2); } .f-como div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .f-como .chip { min-height: 40px; }
 /* janela "adicionar" */
 .ad-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 16px 16px 20px; } .ad-t { display: grid; justify-items: center; align-content: center; gap: 7px; min-height: 92px; padding: 10px 4px; border: 1px solid var(--linha); border-radius: 16px; background: none; color: var(--txt); font: inherit; cursor: pointer; } .ad-t:hover, .ad-t:active { background: var(--sup2); } .ad-t b { font-size: 13.5px; font-weight: 600; } .ad-t .lq-ic { width: 44px; height: 44px; border-radius: 13px; } .ad-t .lq-ic .ic { width: 22px; height: 22px; } @media (min-width: 620px) { .ad-g { grid-template-columns: repeat(6, 1fr); } }
 .lq-telas.desce .lq-op { transform-origin: 0 0; }
@@ -1943,7 +1944,7 @@ function sugestaoPorDescricao(E, desc) {
   for (const l of E.lancamentos) {
     if (!l.descricao || (l.serie_id && l.virtual)) continue;
     const n = norm(l.descricao);
-    if ((n === k || (k.length >= 4 && n.startsWith(k))) && l.categoria) if (!melhor || l.data > melhor.data) melhor = l;
+    if ((n === k || (k.length >= 4 && n.startsWith(k))) && l.categoria) if (!melhor || l.data > melhor.data || (l.data === melhor.data && (l.criado || '') >= (melhor.criado || ''))) melhor = l;
   }
   if (melhor) return melhor;
   const ws = palavrasDe(desc);
@@ -2348,7 +2349,8 @@ async function gravarLocal() { await Banco.gravar('estado', A.E); }
  * Aplica uma alteração: fn recebe o estado e muda o que precisar.
  * Marca "upd" nos registros devolvidos, materializa repetições, grava, sincroniza e redesenha.
  */
-async function alterar(fn, msg, { semDesfazer } = {}) {
+/** ver: id do lançamento que acabou de entrar; o aviso ganha o botão "Ver". */
+async function alterar(fn, msg, { semDesfazer, ver } = {}) {
   await guardarVersao('diária');
   const antes = JSON.stringify(A.E);
   const t = agoraISO();
@@ -2362,7 +2364,7 @@ async function alterar(fn, msg, { semDesfazer } = {}) {
   await gravarLocal();
   marcarPendente();
   render();
-  if (msg) toast(msg, semDesfazer ? null : 'desfazer');
+  if (msg) toast(msg, semDesfazer ? null : 'desfazer', ver);
 }
 function excluirRegistro(E, colecao, id, t) {
   E[colecao] = E[colecao].filter((r) => r.id !== id);
@@ -2573,11 +2575,11 @@ function desenharSinc() {
 
 // ------------------------------------------------------------------ componentes
 /** acao: 'desfazer' ou 'refazer' põe o botão no aviso. */
-function toast(msg, acao) {
+function toast(msg, acao, ver) {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   const t = document.createElement('div'); t.className = pilha.length ? 'toast centro' : 'toast';
-  t.innerHTML = `<span>${esc(msg)}</span>${(acao === 'desfazer' && Historico.feitos.length) || (acao === 'refazer' && Historico.desfeitos.length) ? `<button data-a="${acao}">${acao === 'refazer' ? 'Refazer' : 'Desfazer'}</button>` : ''}`;
-  document.body.appendChild(t); setTimeout(() => t.remove(), acao === 'refazer' ? 8000 : acao ? 5000 : 2800);
+  t.innerHTML = `<span>${esc(msg)}</span>${(acao === 'desfazer' && Historico.feitos.length) || (acao === 'refazer' && Historico.desfeitos.length) ? `<button data-a="${acao}">${acao === 'refazer' ? 'Refazer' : 'Desfazer'}</button>` : ''}${ver ? `<button data-a="ver-lanc" data-id="${esc(ver)}">Ver</button>` : ''}`;
+  document.body.appendChild(t); setTimeout(() => t.remove(), acao === 'refazer' ? 8000 : ver ? 7000 : acao ? 5000 : 2800);
 }
 const pilha = []; // folhas e telas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { tipo = 'folha', titulo, aoFechar, ajuda } = {}) {
@@ -4315,15 +4317,21 @@ const Teclado = (() => {
 
   if (window.matchMedia('(pointer: coarse)').matches) {
     const CAMPOS = 'input[inputmode="decimal"]:not([data-sem-mascara]), input[inputmode="numeric"], input[inputmode="tel"], input[type="number"], input[type="tel"], input[data-faixa]';
-    // o teclado do celular não abre: precisa estar marcado antes do toque
-    const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach((i) => { i.dataset.calc = tipoDe(i); i.inputMode = 'none'; });
+    // O teclado do celular não abre em campo somente leitura; só inputmode="none" não bastava (vindo de um campo de texto, o Android às vezes deixava os dois abertos).
+    // Quem escreve no campo é este teclado. Campo que já era somente leitura fica como está.
+    const marcar = (i) => { if (i.dataset.calc || i.readOnly) return; i.dataset.calc = tipoDe(i); i.inputMode = 'none'; i.readOnly = true; };
+    const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach(marcar);
+    const DE_TEXTO = 'textarea, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=range]):not([type=button])';
     preparar(document);
     new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) preparar(n.parentNode || n); if (dono && !dono.isConnected) fechar(); }).observe(document.body, { childList: true, subtree: true });
     // segurar o dedo no número não seleciona: a barra de copiar do navegador não tem o que fazer aqui
     document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a?.matches?.('[data-calc]') && a.selectionStart !== a.selectionEnd) a.setSelectionRange(a.value.length, a.value.length); });
-    document.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-calc]') && !e.target.readOnly) abrir(e.target); });
+    // foco num número abre o nosso; foco num campo de texto fecha na hora, antes de o do celular subir
+    document.addEventListener('focusin', (e) => { const i = e.target; if (!i.matches) return; if (i.matches(CAMPOS)) marcar(i); if (i.matches('[data-calc]')) abrir(i); else if (el && i.matches(DE_TEXTO)) fechar(); });
+    // teclado físico (tablet): as mesmas teclas
+    document.addEventListener('keydown', (e) => { if (e.target !== dono || !dono || e.ctrlKey || e.metaKey || e.altKey) return; const k = { Enter: 'ok', Backspace: 'apagar', Delete: 'c', '.': ',', '-': cru() ? '-' : '−', '*': '×', '/': '÷' }[e.key] || e.key; if (el.querySelector(`[data-k="${CSS.escape(k)}"]`)) { e.preventDefault(); tecla(k); } });
     document.addEventListener('focusout', (e) => { if (e.target !== dono) return; const ver = () => { if (!dono || document.activeElement === dono) return; if (popAberto) { fecha = setTimeout(ver, 150); return; } fechar(); }; clearTimeout(fecha); fecha = setTimeout(ver, 60); });
-    // colou ou digitou num teclado físico: a conta recomeça do que ficou no campo
+    // o valor mudou por fora: a conta recomeça do que ficou no campo
     document.addEventListener('input', (e) => { if (meu || e.target !== dono) return; mudou = false; novo = false; conta = cru() ? [] : deValor(dono.value); desenhar(); });
   }
   return { calcular, fechar, aberto: () => !!el };
@@ -5046,6 +5054,13 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
   const pilLiga = (icone, nome, texto, on, cls = 'liga') => pil(icone, texto, `<input type="checkbox" data-f="${nome}"${on ? ' checked' : ''}>`, `${cls}${on ? ' on' : ''}`);
   const pilCat = () => { const v = f.categoria ? visualCat(f.categoria) : null; return `<button type="button" class="pil${v ? ' cat' : ' falta'}" data-a="f-cat"${v ? ` style="--c:${v.cor}"` : ''}>${ic(v ? v.ic : 'cat')}<span>${esc(f.categoria ? `${f.categoria}${f.subcategoria ? ' · ' + f.subcategoria : ''}` : 'categoria')}</span></button>`; };
   const sugestoes = () => { const ds = f.descricao && !editar ? descricoesConhecidas(A.E).filter((d) => norm(d).includes(norm(f.descricao)) && d !== f.descricao).slice(0, 8) : []; return ds.length ? `<div class="sugest">${ds.map((d) => `<button type="button" data-sug="${esc(d)}">${esc(d)}</button>`).join('')}</div>` : ''; };
+  /** A mesma descrição já foi lançada em outro tipo: mostra os dois, com o escolhido marcado. */
+  const comoAntes = () => { if (editar || aoSalvar || !f.descricao) return null; const s = sugestaoPorDescricao(A.E, f.descricao); return s && !s.fraca && norm(s.descricao) === norm(f.descricao) && TROCAM.includes(s.tipo) ? s : null; };
+  const escolhaTipo = () => {
+    const s = comoAntes(); if (!s || !TROCAM.includes(f.tipo) || (s.tipo === f.tipo && !f._antes)) return ''; const meu = f._antes || f; if (meu.tipo === s.tipo) return '';
+    const b = (v, on, tx) => `<button type="button" class="chip${on ? ' on' : ''}" data-a="f-como" data-v="${v}" aria-pressed="${on}">${tx}</button>`; const onde = s.tipo === 'cartao' ? nomeCartao(s.cartao_id) : `${TIPOS[s.tipo].nome}${s.conta_id ? ` · ${curta(nomeConta(s.conta_id))}` : ''}`;
+    return `<div class="f-como"><span>Da última vez foi em ${esc(onde)}. Lançar como:</span><div>${b('meu', !f._antes, TIPOS[meu.tipo].nome)}${b('antes', !!f._antes, esc(onde))}</div></div>`;
+  };
   const recebe = () => ['entrada', 'resgate', 'rendimento'].includes(f.tipo); const foiEm = () => f.pago && !['cartao', 'ajuste'].includes(f.tipo) && (f._outroDia || (f.pago_em && f.pago_em !== f.data));
   const podeRepetir = () => f.tipo !== 'ajuste' && !f.serie_id && !editar && !aoSalvar; const natural = () => { const c = A.E.cartoes.find((x) => x.id === f.cartao_id); return f.tipo === 'cartao' && c && f.data && !f.parcela ? refDaCompra(c, f.data) : null; };
   const refsPerto = (nat) => [...new Set([nat, ...[-1, 1, 2, 3].map((i) => somaMes(nat, i)), ...(f.fatura ? [f.fatura] : [])])].sort(); const nomeRef = (r) => `${mesCurto(r)} · vence ${ddmm(datasDaFatura(A.E.cartoes.find((c) => c.id === f.cartao_id), r).vencimento)}`;
@@ -5091,7 +5106,7 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
       <div class="fform"><h2><button type="button" class="f-tipo" data-a="f-tipo">${bolinha(t, true)}<span>${aoSalvar ? `conferir ${T.nome}` : editar ? (lanc.virtual ? 'pagar fatura' : `editar ${T.nome}`) : `${fem && t !== 'fatura' ? 'nova' : 'novo'} ${T.nome}`}</span>${ic('baixo', 'mini')}</button></h2><button class="ib" data-a="f-cancelar" aria-label="Fechar">${ic('x')}</button></div>${topo ? '<div class="f-topo"></div>' : ''}
       <div class="valor"><span>R$</span><input data-f="valor" inputmode="decimal" placeholder="0,00" value="${esc(f.valor === '' || Number.isNaN(lerNumero(f.valor)) ? f.valor : fmtNum.format(lerNumero(f.valor)))}" aria-label="Valor"></div>
       <label class="campo f-desc">${ic('lapis')}<input data-f="descricao" placeholder="descrição" value="${esc(f.descricao)}" autocomplete="off" enterkeyhint="done"></label>
-      ${sugestoes()}${editar && f.nome_banco && Print.esprem(f.nome_banco) !== Print.esprem(f.descricao) ? `<p class="f-banco">${ic('banco')}<span>no banco, ${esc(f.nome_banco)}</span><button type="button" class="link-p" data-a="f-esquecer">esquecer</button></p>` : ''}
+      ${sugestoes()}${escolhaTipo()}${editar && f.nome_banco && Print.esprem(f.nome_banco) !== Print.esprem(f.descricao) ? `<p class="f-banco">${ic('banco')}<span>no banco, ${esc(f.nome_banco)}</span><button type="button" class="link-p" data-a="f-esquecer">esquecer</button></p>` : ''}
       ${t === 'ajuste' ? '<p class="txt" style="padding-top:12px">Informe o <b>saldo real</b> no fim do dia: o app calcula a diferença.</p>' : ''}
       <div class="pils">${pilData('data', quando(f.data), f.data, 'Data', true)}${pilsOnde()}${COM_CAT.includes(t) ? pilCat() : ''}${t !== 'cartao' ? pilLiga('check', 'pago', pagoTx[f.pago ? 0 : 1], f.pago) : ''}${pilsExtras()}${resto().length ? `<button type="button" class="pil f-mais" data-a="f-mais" aria-haspopup="menu">${ic('pontos')}<span>mais</span></button>` : ''}</div>
       ${podeRepetir() && f.repete === 'parcelado' ? `<div class="f-parc"><label><span>parcelas</span><input data-f="parcelas" type="number" min="2" max="72" value="${f.parcelas}"></label><label><span>o valor é</span><select data-f="modoParc"><option value="total"${f.modoParc !== 'parcela' ? ' selected' : ''}>o total</option><option value="parcela"${f.modoParc === 'parcela' ? ' selected' : ''}>de cada uma</option></select></label><label><span>1ª parcela</span><input data-f="primeiraParc" inputmode="decimal" placeholder="igual" value="${esc(f.primeiraParc || '')}"></label>${pl ? `<p>${pl.resumo} · total ${brl(pl.total)}</p>` : ''}</div>` : ''}
@@ -5115,7 +5130,7 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     const k = e.target.dataset.f; ler(e.target); if (k !== 'descricao') return;
     const s = sugestaoPorDescricao(A.E, f.descricao); if (s && !editar) aplicarSugestao(f, s, false);
     // troca só a faixa de sugestões e a pílula da categoria, sem perder o foco
-    el.querySelector('.sugest')?.remove(); e.target.closest('.campo').insertAdjacentHTML('afterend', sugestoes()); const c = el.querySelector('[data-a=f-cat]'); if (c) c.outerHTML = pilCat();
+    el.querySelectorAll('.sugest, .f-como').forEach((x) => x.remove()); e.target.closest('.campo').insertAdjacentHTML('afterend', sugestoes() + escolhaTipo()); const c = el.querySelector('[data-a=f-cat]'); if (c) c.outerHTML = pilCat();
   });
   el.addEventListener('change', (e) => {
     const k = e.target.dataset.f; if (!k) return; ler(e.target); if (['descricao', 'obs'].includes(k) || (k === 'valor' && f.repete !== 'parcelado')) return;
@@ -5133,7 +5148,12 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     el.querySelectorAll('[data-f]').forEach((x) => { if (x.type !== 'checkbox') ler(x); });
     if (a === 'f-cancelar') fecharCamada();
     else if (a === 'f-mais') Leque.resto(b, resto(), fazer);
-    else if (a === 'f-tipo') { const v = await escolher('tipo', [...PRINCIPAIS, ...MAIS].map((t) => ({ valor: t, rotulo: TIPOS[t].nome, dica: TIPOS[t].dica, icone: bolinha(t, true) })), f.tipo); if (v) { f.tipo = v; if (v !== 'cartao') f.pago ??= f.data <= A.hoje; if (v === 'ajuste') f.alvo = 'c:' + (f.conta_id || A.C.principal); else if (v !== 'cartao' && f.conta_id === null && !['economia', 'resgate', 'rendimento'].includes(v)) f.conta_id = A.C.principal; if (v === 'fatura' && !f.fatura) f.fatura = A.C.faturas.find((x) => x.cartao_id === f.cartao_id && x.devedor > 0.004 && x.situacao !== 'aberta')?.ref || null; desenhar(); } }
+    else if (a === 'f-como') {
+      if (b.dataset.v === 'meu') { if (f._antes) { Object.assign(f, f._antes); f._antes = null; } }
+      else { const s = comoAntes(); if (s && !f._antes) { f._antes = { tipo: f.tipo, conta_id: f.conta_id, cartao_id: f.cartao_id, pago: f.pago }; f.tipo = s.tipo; if (s.cartao_id) f.cartao_id = s.cartao_id; if (s.conta_id) f.conta_id = s.conta_id; if (s.tipo !== 'cartao') f.pago ??= f.data <= A.hoje; } }
+      desenhar();
+    }
+    else if (a === 'f-tipo') { const v = await escolher('tipo', [...PRINCIPAIS, ...MAIS].map((t) => ({ valor: t, rotulo: TIPOS[t].nome, dica: TIPOS[t].dica, icone: bolinha(t, true) })), f.tipo); if (v) { f.tipo = v; f._antes = null; if (v !== 'cartao') f.pago ??= f.data <= A.hoje; if (v === 'ajuste') f.alvo = 'c:' + (f.conta_id || A.C.principal); else if (v !== 'cartao' && f.conta_id === null && !['economia', 'resgate', 'rendimento'].includes(v)) f.conta_id = A.C.principal; if (v === 'fatura' && !f.fatura) f.fatura = A.C.faturas.find((x) => x.cartao_id === f.cartao_id && x.devedor > 0.004 && x.situacao !== 'aberta')?.ref || null; desenhar(); } }
     else if (a === 'f-cat') { const v = await escolherCategoria(f); if (v) { f.categoria = v.categoria; f.subcategoria = null; desenhar(); } }
     else if (a === 'f-tags') { const v = await escolherTags(f.tags); if (v) { f.tags = v; desenhar(); } }
     else if (a === 'f-esquecer') { const k = Print.esprem(f.nome_banco); f.nome_banco = null; await alterar((E) => E.lancamentos.filter((l) => l.nome_banco && Print.esprem(l.nome_banco) === k).map((l) => { delete l.nome_banco; return l; }), 'Esqueci esse nome'); desenhar(); }
@@ -5144,12 +5164,12 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
   });
   desenhar();
 }
+const TROCAM = ['saida', 'diario', 'cartao', 'entrada'];
+/** O tipo é sempre o que o dono escolheu; se o histórico diz outro, o formulário oferece os dois (outroTipo). */
 function aplicarSugestao(f, s, forte) {
   if (forte || !f.categoria) f.categoria = s.categoria || f.categoria;
   if (s.fraca) return;
-  if (forte && ['saida', 'diario', 'cartao', 'entrada'].includes(s.tipo) && ['saida', 'diario', 'cartao', 'entrada'].includes(f.tipo)) {
-    f.tipo = s.tipo; if (s.cartao_id) f.cartao_id = s.cartao_id; if (s.conta_id) f.conta_id = s.conta_id;
-  }
+  if (forte && s.tipo === f.tipo && TROCAM.includes(f.tipo)) { if (s.cartao_id) f.cartao_id = s.cartao_id; if (s.conta_id) f.conta_id = s.conta_id; }
   if (forte && (f.valor === '' || f.valor == null) && s.valor) f.valor = s.valor;
   if (forte && !f.tags.length && s.tags?.length) f.tags = [...s.tags];
 }
@@ -5230,8 +5250,8 @@ async function salvarForm(f, original, editar) {
   if (!editar) {
     if (f.repete === 'parcelado') {
       const pl = planoParcelas(f); if (!pl) { toast('Confira o valor e a 1ª parcela'); return; }
-      const n = pl.vals.length; const grupo = uid('G');
-      await alterar((E) => { const out = []; for (let i = 0; i < n; i++) { const x = { ...r, id: uid('L'), grupo, parcela: `${i + 1}/${n}`, valor: pl.vals[i], data: addMeses(r.data, i), fatura: r.fatura ? somaMes(r.fatura, i) : null, pago: r.pago === undefined ? undefined : i === 0 ? r.pago : false, tags: [...r.tags] }; E.lancamentos.push(x); out.push(x); } return out; }, `${n} parcelas lançadas: ${pl.resumo}`);
+      const n = pl.vals.length; const grupo = uid('G'); const um = uid('L');
+      await alterar((E) => { const out = []; for (let i = 0; i < n; i++) { const x = { ...r, id: i ? uid('L') : um, grupo, parcela: `${i + 1}/${n}`, valor: pl.vals[i], data: addMeses(r.data, i), fatura: r.fatura ? somaMes(r.fatura, i) : null, pago: r.pago === undefined ? undefined : i === 0 ? r.pago : false, tags: [...r.tags] }; E.lancamentos.push(x); out.push(x); } return out; }, `${n} parcelas lançadas: ${pl.resumo}`, { ver: um });
     } else if (f.repete !== 'nao') {
       const sid = uid('S');
       await alterar((E, t) => {
@@ -5242,9 +5262,9 @@ async function salvarForm(f, original, editar) {
         const primeira = E.lancamentos.find((l) => l.id === `${sid}.0@${r.data}`);
         if (primeira) { primeira.pago = r.pago; primeira.obs = r.obs; }
         return [s, primeira];
-      }, `${TIPOS[r.tipo].nome} lançada, repetindo ${{ mensal: 'todo mês', semanal: 'toda semana', diaria: 'todo dia', anual: 'todo ano' }[f.repete]}`);
+      }, `${TIPOS[r.tipo].nome} lançada, repetindo ${{ mensal: 'todo mês', semanal: 'toda semana', diaria: 'todo dia', anual: 'todo ano' }[f.repete]}`, { ver: `${sid}.0@${r.data}` });
     } else {
-      await alterar((E) => { const x = { ...r, id: uid('L') }; E.lancamentos.push(x); return [x]; }, `${TIPOS[r.tipo].nome} ${['entrada', 'saida', 'economia', 'transferencia'].includes(r.tipo) ? 'adicionada' : 'adicionado'}`);
+      const id = uid('L'); await alterar((E) => { const x = { ...r, id }; E.lancamentos.push(x); return [x]; }, `${TIPOS[r.tipo].nome} ${['entrada', 'saida', 'economia', 'transferencia'].includes(r.tipo) ? 'adicionada' : 'adicionado'}`, { ver: id });
     }
     fecharCamada(); return;
   }
@@ -5743,6 +5763,7 @@ document.addEventListener('click', async (e) => {
     case 'salvar-arquivo': await salvarArquivoManual(); break;
     case 'importar': escolherImportacao(b.dataset.cartao ? { cartao: b.dataset.cartao, ref: b.dataset.ref } : null); break;
     case 'desfazer': await Historico.aplicar(false); break;
+    case 'ver-lanc': { const l = A.E.lancamentos.find((x) => x.id === b.dataset.id); document.querySelectorAll('.toast').forEach((t) => t.remove()); if (l) abrirForm(l, { editar: true }); break; }
     case 'refazer': await Historico.aplicar(true); break;
     case 'ajuda-folha': { const el = b.closest('.veu'); if (el?._ajuda) toast(el._ajuda); break; }
     case 'apagar-tudo': if (await confirmar('Apagar todos os dados deste aparelho? O arquivo de sincronização não é apagado.', 'Apagar tudo')) { A.E = vazio(); await Banco.gravar('estado', A.E); await Arquivo.esquecer(); recalcular(); render(); boasVindas(); } break;

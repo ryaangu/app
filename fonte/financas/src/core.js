@@ -800,7 +800,7 @@ function sugestaoPorDescricao(E, desc) {
   for (const l of E.lancamentos) {
     if (!l.descricao || (l.serie_id && l.virtual)) continue;
     const n = norm(l.descricao);
-    if ((n === k || (k.length >= 4 && n.startsWith(k))) && l.categoria) if (!melhor || l.data > melhor.data) melhor = l;
+    if ((n === k || (k.length >= 4 && n.startsWith(k))) && l.categoria) if (!melhor || l.data > melhor.data || (l.data === melhor.data && (l.criado || '') >= (melhor.criado || ''))) melhor = l;
   }
   if (melhor) return melhor;
   const ws = palavrasDe(desc);

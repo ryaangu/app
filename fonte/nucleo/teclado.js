@@ -116,15 +116,21 @@ const Teclado = (() => {
 
   if (window.matchMedia('(pointer: coarse)').matches) {
     const CAMPOS = 'input[inputmode="decimal"]:not([data-sem-mascara]), input[inputmode="numeric"], input[inputmode="tel"], input[type="number"], input[type="tel"], input[data-faixa]';
-    // o teclado do celular não abre: precisa estar marcado antes do toque
-    const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach((i) => { i.dataset.calc = tipoDe(i); i.inputMode = 'none'; });
+    // O teclado do celular não abre em campo somente leitura; só inputmode="none" não bastava (vindo de um campo de texto, o Android às vezes deixava os dois abertos).
+    // Quem escreve no campo é este teclado. Campo que já era somente leitura fica como está.
+    const marcar = (i) => { if (i.dataset.calc || i.readOnly) return; i.dataset.calc = tipoDe(i); i.inputMode = 'none'; i.readOnly = true; };
+    const preparar = (raiz) => raiz.querySelectorAll?.(CAMPOS).forEach(marcar);
+    const DE_TEXTO = 'textarea, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=range]):not([type=button])';
     preparar(document);
     new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) preparar(n.parentNode || n); if (dono && !dono.isConnected) fechar(); }).observe(document.body, { childList: true, subtree: true });
     // segurar o dedo no número não seleciona: a barra de copiar do navegador não tem o que fazer aqui
     document.addEventListener('selectionchange', () => { const a = document.activeElement; if (a?.matches?.('[data-calc]') && a.selectionStart !== a.selectionEnd) a.setSelectionRange(a.value.length, a.value.length); });
-    document.addEventListener('focusin', (e) => { if (e.target.matches?.('[data-calc]') && !e.target.readOnly) abrir(e.target); });
+    // foco num número abre o nosso; foco num campo de texto fecha na hora, antes de o do celular subir
+    document.addEventListener('focusin', (e) => { const i = e.target; if (!i.matches) return; if (i.matches(CAMPOS)) marcar(i); if (i.matches('[data-calc]')) abrir(i); else if (el && i.matches(DE_TEXTO)) fechar(); });
+    // teclado físico (tablet): as mesmas teclas
+    document.addEventListener('keydown', (e) => { if (e.target !== dono || !dono || e.ctrlKey || e.metaKey || e.altKey) return; const k = { Enter: 'ok', Backspace: 'apagar', Delete: 'c', '.': ',', '-': cru() ? '-' : '−', '*': '×', '/': '÷' }[e.key] || e.key; if (el.querySelector(`[data-k="${CSS.escape(k)}"]`)) { e.preventDefault(); tecla(k); } });
     document.addEventListener('focusout', (e) => { if (e.target !== dono) return; const ver = () => { if (!dono || document.activeElement === dono) return; if (popAberto) { fecha = setTimeout(ver, 150); return; } fechar(); }; clearTimeout(fecha); fecha = setTimeout(ver, 60); });
-    // colou ou digitou num teclado físico: a conta recomeça do que ficou no campo
+    // o valor mudou por fora: a conta recomeça do que ficou no campo
     document.addEventListener('input', (e) => { if (meu || e.target !== dono) return; mudou = false; novo = false; conta = cru() ? [] : deValor(dono.value); desenhar(); });
   }
   return { calcular, fechar, aberto: () => !!el };
