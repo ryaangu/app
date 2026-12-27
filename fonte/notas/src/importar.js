@@ -6,7 +6,7 @@
 // =====================================================================================
 const COR_NOME = { azul: 'pri', verde: 'entrada', laranja: 'saida', rosa: 'diario', turquesa: 'economia', roxo: 'cartao' };
 const TAM_NOME = { pequeno: '1x1', largo: '2x1', alto: '1x2', grande: '2x2', terco: '2x1', metade: '3x1', dois_tercos: '4x1', inteira: '6x1' };
-const FIN_REF = { saldo: 'f:saldo', guardado: 'f:guardado', gastou: 'f:gastou', entrou: 'f:entrou', guardou: 'f:guardou', livre: 'f:livre', fim_do_mes: 'f:fim' };
+const FIN_REF = { saldo: 'f:saldo', guardado: 'f:guardado', gastou: 'f:gastou', entrou: 'f:entrou', guardou: 'f:guardou', livre: 'f:livre', fim_do_mes: 'f:fim', dividas: 'f:div' };
 const REGRA_Q = { lista_completa: 'lista', entrar: 'entra', chegar_dia: 'dia' }; const REGRA_F = { mover: 'mover', concluir: 'concluir', data_hoje: 'hoje', tirar_data: 'semdata', tag: 'tag', desmarcar_lista: 'desmarcar', arquivar: 'arquivar' };
 const MAX_MODELO = 600; // registros por arquivo
 

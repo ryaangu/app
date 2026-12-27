@@ -83,10 +83,18 @@ function retomarFecho() {
   let ym = null; try { ym = sessionStorage.getItem('notas:fecho'); sessionStorage.removeItem('notas:fecho'); } catch { /* */ } if (location.hash === '#fechar') { history.replaceState(null, '', '#hoje'); render(); ym = mesDoFecho(); } if (ym && /^\d{4}-\d{2}$/.test(ym) && !pilha.length) verFecho(ym);
 }
 
-// ------------------------------------------------------------------ economia nova, criada no Finanças para um bloco daqui
-/** Vai criar a economia no Finanças; na volta, ligarEconomia liga o bloco a ela. */
-function criarEconomia(bloco) { try { sessionStorage.setItem('notas:economia', JSON.stringify({ bloco, antes: (Fin.E?.porquinhos || []).map((p) => p.id) })); } catch { /* */ } irFinancas('novo=porquinho'); }
-function ligarEconomia() {
-  let x = null; try { x = JSON.parse(sessionStorage.getItem('notas:economia') || 'null'); sessionStorage.removeItem('notas:economia'); } catch { /* */ } if (!x?.bloco || !Array.isArray(x.antes)) return; let n = 0; Fin.carregar();
-  const tm = setInterval(() => { if (Fin.estado === 'trab' && ++n < 40) return; clearInterval(tm); const p = (Fin.E?.porquinhos || []).filter((y) => !x.antes.includes(y.id) && !y.arquivado).at(-1); if (!p || !A.E.blocos.some((b) => b.id === x.bloco)) return; alterar((E) => { const b = E.blocos.find((y) => y.id === x.bloco); Object.assign(b, { ref: `f:pq:${p.id}`, alvo: null, prazo: null, teto: null, de: null, un: null, atual: null }); }, `Ligado a ${p.nome}`); }, 250);
+// ------------------------------------------------------------------ economia ou entrada nova, criada no Finanças para um bloco daqui
+const aberturasFin = (tipo) => (tipo === 'entrada' ? (Fin.E?.lancamentos || []).filter((l) => l.tipo === 'entrada' && !l.serie_id && !l.cancelado) : (Fin.E?.porquinhos || []).filter((p) => !p.arquivado));
+/** Vai criar no Finanças (tipo: 'porquinho' ou 'entrada'); na volta, ligarDoFin liga o bloco ao que nasceu. */
+function criarNoFin(bloco, tipo) {
+  const b = A.E.blocos.find((x) => x.id === bloco); const nome = b?.nome || ''; try { sessionStorage.setItem('notas:economia', JSON.stringify({ bloco, tipo, antes: aberturasFin(tipo).map((p) => p.id) })); if (tipo === 'entrada') sessionStorage.setItem('hub:novo', JSON.stringify({ descricao: /\bplr\b/i.test(nome) ? 'PLR' : nome })); } catch { /* */ } irFinancas(`novo=${tipo}`);
 }
+function ligarDoFin() {
+  let x = null; try { x = JSON.parse(sessionStorage.getItem('notas:economia') || 'null'); sessionStorage.removeItem('notas:economia'); sessionStorage.removeItem('hub:novo'); } catch { /* */ } if (!x?.bloco || !Array.isArray(x.antes)) return; let n = 0; Fin.carregar();
+  const tm = setInterval(() => { if (Fin.estado === 'trab' && ++n < 40) return; clearInterval(tm); const p = aberturasFin(x.tipo).filter((y) => !x.antes.includes(y.id)).at(-1); if (p) ligarBloco(x.bloco, x.tipo === 'entrada' ? `f:lan:${p.id}` : `f:pq:${p.id}`, p.nome || p.descricao); }, 250);
+}
+/** O bloco passa a mostrar um valor do Finanças. Os valores digitados ficam guardados, para o caso de voltar atrás. */
+const ligarBloco = (id, ref, nome) => alterar((E) => { const b = E.blocos.find((y) => y.id === id); if (!b) return; b.ref = ref; if (b.t === 'meta') Object.assign(b, { alvo: null, prazo: null, teto: null, de: null, un: null, atual: null }); }, `Ligado a ${nome || verRef(ref)?.nome || 'Finanças'}`);
+const buscarNoFin = (id) => escolherRef({ so: 'metricas', abre: 'f', criar: (tipo) => { fecharCamada(); criarNoFin(id, tipo); } }).then((r) => { if (r) ligarBloco(id, r); });
+/** Para um KPI digitado, o que combina com o nome dele. */
+const sugereFin = (b) => { const n = norm(b.nome); return /divida|fatura|parcela/.test(n) ? ['f:div', 'Usar o que falta dos cartões'] : /\bplr\b|bonus|13|decimo|restituicao|receber/.test(n) ? ['entrada', 'Lançar no Finanças como previsto'] : null; };

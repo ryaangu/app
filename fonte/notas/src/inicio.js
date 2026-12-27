@@ -2,7 +2,7 @@
 window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } if (A.sel && !pilha.length) { Varios.sair(true); return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render(); });
 window.addEventListener('hashchange', () => { if (A.sel) { A.sel = null; } const y = Caminho.trocou(); if (!pilha.length) { render(); if (y) scrollTo(0, y); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { A.salvarAberto?.(); return; } if (Fin.estado) Fin.carregar(); if (!pilha.length) { render(); regrasDoDia(); } if (Nuvem.ativo()) sincronizar(); });
-window.addEventListener('pageshow', (e) => { if (e.persisted) { retomarFecho(); ligarEconomia(); } });
+window.addEventListener('pageshow', (e) => { if (e.persisted) { retomarFecho(); ligarDoFin(); } });
 window.addEventListener('pagehide', () => A.salvarAberto?.());
 window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
 setInterval(() => { if (document.hidden || pilha.length) return; regrasDoDia(); if (Nuvem.ativo()) sincronizar(); }, 120000);
@@ -11,7 +11,7 @@ async function iniciar() {
   const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (window.HUB_DEMO || EH_PREVIA ? exemplo() : null)); if (!salvo && (window.HUB_DEMO || EH_PREVIA)) { await fotosExemplo(); if (window.HUB_DEMO) await gravarLocal(); } A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
   await Nuvem.carregar(); render(); if (salvo) regrasDoDia();
   try { const [hash, y] = JSON.parse(sessionStorage.getItem('hub:rola') || '[]'); sessionStorage.removeItem('hub:rola'); if (hash && hash === location.hash) scrollTo(0, y); } catch { /* */ } // voltou de uma ligação: mesmo ponto do quadro
-  retomarFecho(); ligarEconomia();
+  retomarFecho(); ligarDoFin();
   if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !EH_PREVIA) navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
