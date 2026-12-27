@@ -49,19 +49,19 @@ function abrirCartao(t) {
     alterar((E) => {
       let x = E.itens.find((y) => y.id === ed.id);
       if (!x) { x = { id: ed.id, ok: false, feito: null, q: null, c: null, ord: 0 }; E.itens.push(x); }
-      Object.assign(x, { nome, txt, lista, d: ed.d || null, tags: [...ed.tags] }); if (ed.liga.length) x.liga = [...ed.liga]; else delete x.liga;
+      Object.assign(x, { nome, txt, lista, d: ed.d || null, tags: [...ed.tags] }); if (ed.liga.length) x.liga = [...ed.liga]; else delete x.liga; guardarIcone(x, ed);
       if (x.q !== ed.q || x.c !== ed.c || !existe) { x.ord = proxOrd(E.itens.filter((y) => y !== x && y.q === ed.q && y.c === ed.c)); moverCartao(E, x, ed.q, ed.c); }
     }, fim && novo ? (ed.q ? `Adicionado em ${quadroDe(A.E, ed.q)?.nome}` : 'Nota salva') : null, { semDesenhar: !fim });
     existe = true;
   };
   const f = formulario(novo ? 'Novo cartão' : 'Cartão', ed, () => {
     const h = hojeISO(); const am = addDias(h, 1); const q = quadroDe(A.E, ed.q); const qs = A.E.quadros.filter((x) => !SEM_CARTAO.includes(x.m)).sort(porOrd); const outra = ed.d && ed.d !== h && ed.d !== am;
-    return `<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"><textarea class="inp" data-k="txt" rows="3" placeholder="Anotação" aria-label="Anotação">${esc(ed.txt)}</textarea>
+    return `<div class="com-ic">${botaoIcone(ed)}<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"></div><textarea class="inp" data-k="txt" rows="3" placeholder="Anotação" aria-label="Anotação">${esc(ed.txt)}</textarea>
       <div class="gr"><span class="rot">Lista</span>${ed.lista.map((x, i) => `<div class="li-ed"><button type="button" class="cx${x.ok ? ' on' : ''}" data-f="marca" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar item"><i>${ic('ok')}</i></button><input class="inp" data-k="lista.${i}.t" data-li="${i}" value="${esc(x.t)}" aria-label="Item da lista" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover item">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="item">${ic('mais')} Adicionar item</button></div>
       <div class="gr" role="group" aria-label="Data"><span class="rot">Data</span><div class="chips">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div></div>
       ${qs.length ? chipsDe('Quadro', [[null, 'Nenhum'], ...qs.map((x) => [x.id, x.nome])], ed.q, 'q') : ''}${q ? chipsDe(MODELOS[q.m].mat ? 'Quadrante' : 'Coluna', q.cols.map((c) => [c.id, c.nome]), colDe(q, ed), 'c') : ''}${campoLigas(ed)}${campoTags(ed)}
       <div class="pe"><button type="button" class="btn pri largo" data-a="fechar">${novo ? 'Salvar' : 'Pronto'}</button>${novo ? '' : `<button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir cartão</button>`}</div>`;
-  }, { aoFechar: () => { juntarTag(ed); gravar(true); }, mudar: { ...mudarTags(ed, () => f), ...mudarLigas(ed, () => f),
+  }, { aoFechar: () => { juntarTag(ed); gravar(true); }, mudar: { ...mudarTags(ed, () => f), ...mudarLigas(ed, () => f), ...mudarIcone(() => f, () => ed),
     marca: (i) => { ed.lista[i].ok = !ed.lista[i].ok; }, tira: (i) => { ed.lista.splice(i, 1); }, item: () => { ed.lista.push({ t: '', ok: false }); setTimeout(() => f.corpo.querySelector(`[data-li="${ed.lista.length - 1}"]`)?.focus(), 0); },
     dia: (v, b) => { abrirCalendario(b, ed.d, (d) => { f.ler(); ed.d = d; f.desenhar(); }); return false; }, q: (v) => { ed.q = v; ed.c = v ? quadroDe(A.E, v).cols[0]?.id : null; },
     excluir: () => { sumiu = true; fecharCamada(); alterar((E) => { E.itens = E.itens.filter((x) => x.id !== ed.id); }, 'Cartão excluído'); return false; },
@@ -77,17 +77,17 @@ function novoQuadro() {
   el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { fecharCamada(); nomearQuadro(b.dataset.m); }; });
 }
 function nomearQuadro(m) {
-  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', tags: SEM_CARTAO.includes(m) ? [] : tagNova() };
+  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', tags: SEM_CARTAO.includes(m) ? [] : tagNova(), ic: null, icor: null };
   const criar = () => { juntarTag(ed);
     const id = uid('Q'); fecharCamada();
     alterar((E) => {
-      E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, tags: ed.tags, ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
+      const i = ed.ic ? ed : m === 'visao' ? null : sugerirIcone(ed.nome); E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, ...(i ? { ic: i.ic, icor: i.icor } : {}), tags: ed.tags, ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
       if (m === 'checkins') HABITOS_PADRAO.forEach((h, i) => E.habitos.push({ id: uid('H'), q: id, ord: i + 1, ...h }));
       if (m === 'cv') E.curriculo.push({ id: uid('V'), q: id, s: 'versao', c: 'versao', ord: 1, nome: 'Geral', titulo: '', resumo: '', fora: [] });
     }, 'Quadro criado', { semDesenhar: true });
     setTimeout(() => { location.hash = `q-${id}`; render(); }, 60);
   };
-  const f = formulario(M.nome, ed, () => `${campo('Nome do quadro', 'nome', ed.nome, `placeholder="${esc(M.nome)}"`)}${campoTags(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="criar">Criar quadro</button></div>`, { mudar: { ...mudarTags(ed, () => f), criar: () => { criar(); return false; } }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else criar(); } });
+  const f = formulario(M.nome, ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome do quadro', 'nome', ed.nome, `placeholder="${esc(M.nome)}"`)}</div>${campoTags(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="criar">Criar quadro</button></div>`, { mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, () => ed), criar: () => { criar(); return false; } }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else criar(); } });
   focar(f.corpo, 'input');
 }
 function ajustarQuadro(id) {
@@ -95,11 +95,11 @@ function ajustarQuadro(id) {
   const salvar = () => { juntarTag(ed);
     ed.cols = ed.cols.map((c) => ({ ...c, nome: c.nome.trim() })).filter((c) => c.nome); if (livre && !ed.cols.length) { toast(`Deixe pelo menos ${q.m === 'treino' ? 'uma divisão' : 'uma coluna'}`); ed.cols = clone(q.cols); f.desenhar(); return; }
     if (M.mat) ed.cols = q.cols.map((c, i) => ({ ...c, nome: ed.cols.find((x) => x.id === c.id)?.nome || q.cols[i].nome }));
-    fecharCamada(); alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, tags: ed.tags, cols: ed.cols }); if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
+    fecharCamada(); alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, tags: ed.tags, cols: ed.cols }); guardarIcone(x, ed); if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
   };
-  const f = formulario('Ajustar quadro', ed, () => `${campo('Nome', 'nome', ed.nome)}${campoTags(ed)}
-    ${ed.cols.length || livre ? `<div class="gr"><span class="rot">${rot}</span>${ed.cols.map((c, i) => `<div class="li-ed"><input class="inp" data-k="cols.${i}.nome" value="${esc(c.nome)}" aria-label="Nome" autocomplete="off">${livre ? `${i ? `<button type="button" class="ib" data-f="sobe" data-v="${i}" aria-label="Mover para antes">${ic('cima')}</button>` : ''}<button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover">${ic('fechar')}</button>` : ''}</div>`).join('')}${livre ? `<button type="button" class="link" data-f="mais">${ic('mais')} Adicionar</button>` : ''}</div>` : ''}
-    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f),
+  const f = formulario('Ajustar quadro', ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome', 'nome', ed.nome)}</div>${campoTags(ed)}
+    ${ed.cols.length || livre ? `<div class="gr"><span class="rot">${rot}</span>${ed.cols.map((c, i) => `<div class="li-ed">${botaoIcone(c, String(i))}<input class="inp" data-k="cols.${i}.nome" value="${esc(c.nome)}" aria-label="Nome" autocomplete="off">${livre ? `${i ? `<button type="button" class="ib" data-f="sobe" data-v="${i}" aria-label="Mover para antes">${ic('cima')}</button>` : ''}<button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover">${ic('fechar')}</button>` : ''}</div>`).join('')}${livre ? `<button type="button" class="link" data-f="mais">${ic('mais')} Adicionar</button>` : ''}</div>` : ''}
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Salvar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, (v) => (v === null || v === '' ? ed : ed.cols[+v])),
     ok: () => { salvar(); return false; }, sobe: (i) => { i = +i; [ed.cols[i - 1], ed.cols[i]] = [ed.cols[i], ed.cols[i - 1]]; }, tira: (i) => { ed.cols.splice(+i, 1); },
     mais: () => { const c = { id: uid('c'), nome: '' }; const k = ed.cols.findIndex((x) => x.fim); if (k >= 0) ed.cols.splice(k, 0, c); else ed.cols.push(c); setTimeout(() => f.corpo.querySelector(`[data-k="cols.${ed.cols.indexOf(c)}.nome"]`).focus(), 0); },
     excluir: () => { perguntaQuadro(q).then((sim) => { if (!sim) return; setTimeout(() => { fecharCamada(); setTimeout(() => { location.hash = 'quadros'; apagarQuadro(id); }, 60); }, 0); }); return false; },
@@ -139,7 +139,7 @@ function editarHabito(h) {
     fecharCamada(); alterar((E) => { let x = E.habitos.find((y) => y.id === h.id); if (!x) { x = { id: uid('H'), q: h.q, ord: proxOrd(E.habitos.filter((y) => y.q === h.q)) }; E.habitos.push(x); } Object.assign(x, { nome, ic: ed.ic, cor: ed.cor, un: q ? ed.un.trim() : '', meta: q ? lerNum(ed.meta) || null : null, passo: q ? lerNum(ed.passo) || null : null, vezes: +ed.vezes, treino: !q && !!ed.treino }); }, novo ? 'Hábito adicionado' : 'Hábito atualizado');
   };
   const f = formulario(novo ? 'Novo hábito' : 'Editar hábito', ed, () => `${campo('Nome', 'nome', ed.nome)}
-    <div class="gr" role="group" aria-label="Ícone"><span class="rot">Ícone</span><div class="icones" style="--c:${cor(ed.cor)}">${['halter', 'corrida', 'bike', 'gota', 'livro', 'estudo', 'idioma', 'lapis', 'lua', 'sol', 'coracao', 'remedio', 'cafe', 'musica', 'casa', 'alvo'].map((i) => `<button type="button" class="${ed.ic === i ? 'on' : ''}" aria-pressed="${ed.ic === i}" aria-label="${i}" data-f="ic" data-v="${i}">${ic(i)}</button>`).join('')}</div><div class="cores">${Object.keys(CORES).map((c, i) => `<button type="button" class="${ed.cor === c ? 'on' : ''}" aria-pressed="${ed.cor === c}" aria-label="Cor ${i + 1}" data-f="cor" data-v="${c}" style="--c:${cor(c)}"></button>`).join('')}</div></div>
+    <div class="gr" role="group" aria-label="Ícone"><span class="rot">Ícone</span><div class="icones" style="--c:${cor(ed.cor)}">${['halter', 'corrida', 'bike', 'gota', 'livro', 'estudo', 'idioma', 'lapis', 'lua', 'sol', 'coracao', 'remedio', 'cafe', 'musica', 'casa', 'alvo', 'talher', 'cruz', 'chama', 'pata', 'porco', 'cesta', 'celular', 'relogio'].map((i) => `<button type="button" class="${ed.ic === i ? 'on' : ''}" aria-pressed="${ed.ic === i}" aria-label="${i}" data-f="ic" data-v="${i}">${ic(i)}</button>`).join('')}</div><div class="cores">${Object.keys(CORES).map((c, i) => `<button type="button" class="${ed.cor === c ? 'on' : ''}" aria-pressed="${ed.cor === c}" aria-label="Cor ${i + 1}" data-f="cor" data-v="${c}" style="--c:${cor(c)}"></button>`).join('')}</div></div>
     ${chipsDe('Como marcar', [['s', 'Fiz ou não fiz'], ['q', 'Quantidade']], ed.tipo, 'tipo')}
     ${ed.tipo === 'q' ? `<div class="tres">${campo('Unidade', 'un', ed.un, 'placeholder="km, min, ml"')}${campo('Meta por dia', 'meta', ed.meta, NUMERO)}${campo('Soma por toque', 'passo', ed.passo, NUMERO)}</div><p class="dica">Sem valor por toque, o app pergunta a quantidade.</p>` : chipsDe('Ao concluir um treino', [['1', 'Marcar sozinho'], [null, 'Não marcar']], ed.treino ? '1' : null, 'treino')}
     ${chipsDe('Dias por semana', [1, 2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]), +ed.vezes, 'vezes')}
@@ -214,7 +214,7 @@ function verOneDrive() {
 const AC = {
   ...AC_CV, ...AC_VISAO,
   fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar, onedrive: verOneDrive,
-  ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
+  ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, 'icone-quadro': (d) => iconeDoQuadro(quadroDe(A.E, d.id)), ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
   adicionar: (d) => { const q = quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : null }); else if (q.m === 'visao') novoBloco(q.id); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
   abrir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (t) abrirCartao({ ...t, c: t.q ? colDe(quadroDe(A.E, t.q), t) : null }); },
   concluir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (!t) return; const ok = !t.ok; if (ok) navigator.vibrate?.(8); alterar((E) => concluir(E, E.itens.find((x) => x.id === d.id), ok), ok ? 'Concluído' : 'Reaberto'); },
@@ -226,31 +226,3 @@ const AC = {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.tagName === 'A') e.preventDefault(); AC[b.dataset.a]?.(b.dataset); });
 document.addEventListener('input', (e) => { if (e.target.id === 'busca') { A.busca = e.target.value; document.getElementById('res').innerHTML = resultados(); } });
 
-// arrastar cartões no PC
-let pego = null;
-document.addEventListener('dragstart', (e) => { const c = e.target.closest?.('[data-cartao]'); if (!c) return; pego = c.dataset.cartao; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); setTimeout(() => c.classList.add('pego'), 0); });
-document.addEventListener('dragover', (e) => { const c = pego && e.target.closest?.('[data-col]'); if (!c) return; e.preventDefault(); document.querySelectorAll('.col.alvo').forEach((x) => x !== c && x.classList.remove('alvo')); c.classList.add('alvo'); });
-document.addEventListener('dragend', () => { pego = null; document.querySelectorAll('.pego,.alvo').forEach((x) => x.classList.remove('pego', 'alvo')); });
-document.addEventListener('drop', (e) => {
-  const c = pego && e.target.closest?.('[data-col]'); if (!c) return; e.preventDefault(); const id = pego; pego = null; const q = quadroAberto();
-  const prox = [...c.querySelectorAll('[data-cartao]')].find((x) => x.dataset.cartao !== id && e.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2)?.dataset.cartao;
-  alterar((E) => { const t = E.itens.find((x) => x.id === id); const xs = E.itens.filter((x) => x !== t && x.q === q.id && colDe(q, x) === c.dataset.col).sort(porOrd); const i = prox ? xs.findIndex((x) => x.id === prox) : xs.length; const a = xs[i - 1]?.ord || 0; const b = xs[i]?.ord; if (t.c !== c.dataset.col) moverCartao(E, t, q.id, c.dataset.col); t.ord = b === undefined ? a + 1 : (a + b) / 2; }, null);
-});
-
-// ------------------------------------------------------------------ início
-window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render(); });
-window.addEventListener('hashchange', () => { if (!pilha.length) render(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { A.salvarAberto?.(); return; } if (Fin.estado) Fin.carregar(); if (!pilha.length) render(); if (Nuvem.ativo()) sincronizar(); });
-window.addEventListener('pagehide', () => A.salvarAberto?.());
-window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
-setInterval(() => { if (!document.hidden && !pilha.length && Nuvem.ativo()) sincronizar(); }, 120000);
-async function iniciar() {
-  try { A.tag = localStorage.getItem('notas:tag') || null; } catch { /* */ }
-  const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (typeof exemplo === 'function' ? exemplo() : null)); A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
-  await Nuvem.carregar(); render();
-  if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
-  if ('serviceWorker' in navigator && location.protocol === 'https:' && typeof exemplo !== 'function') navigator.serviceWorker.register('../sw.js').catch(() => {});
-  if (Nuvem.ativo()) sincronizar();
-  else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }
-}
-iniciar();

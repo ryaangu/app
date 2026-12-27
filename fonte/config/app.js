@@ -11,10 +11,11 @@ function render() {
       ${opcoes('Cor de destaque', 'cor', CORES_HUB.map(([k, n]) => [k, n, `<i class="cor" data-amostra="${k}"></i>`]))}</div>
     <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>`;
   const conta = `<h2 class="sec">Conta e dados</h2><div class="lista">
-      <div class="item sozinho"><span class="bol">${ic('pessoa')}</span><span class="tx"><b>${on ? esc(p?.nome || 'OneDrive conectado') : 'Sem conta neste aparelho'}</b><small>${on ? esc(Nuvem.cfg.usuario || '') : 'Entre para sincronizar seus aparelhos'}</small></span>${on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</div>
+      <div class="item sozinho"><span class="bol">${ic('pessoa')}</span><span class="tx"><b>${on ? esc(p?.nome || 'OneDrive conectado') : window.HUB_DEMO ? 'Bia, usuário de exemplo' : 'Sem conta neste aparelho'}</b><small>${on ? esc(Nuvem.cfg.usuario || '') : window.HUB_DEMO ? 'Sem OneDrive: nada sai deste aparelho' : 'Entre para sincronizar seus aparelhos'}</small></span>${on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</div>
       ${on ? `<button class="item sozinho" data-a="pasta"><span class="bol">${ic('pasta')}</span><span class="tx"><b>Pasta dos dados</b><small>${esc(nomePasta(pasta))}</small></span>${ic('dir')}</button>` : ''}</div>
     <h2 class="sec">Só de um módulo</h2><div class="lista">${ir('../financas/#config', MODULOS.find((m) => m.i === 'financas').ic, 'Finanças', 'Salário, previsões, respiro e socorro')}</div>
-    <h2 class="sec">Aplicativo</h2><div class="lista"><div class="item sozinho"><span class="bol">${ic('sync')}</span><span class="tx"><b>Versão de ${VERSAO_HUB}</b><small>Atualiza sozinho ao trocar de tela</small></span><button class="btn" data-a="atualizar" ${C.procurando ? 'disabled' : ''}>${C.procurando ? 'Procurando…' : 'Atualizar agora'}</button></div></div>`;
+    <h2 class="sec">Aplicativo</h2><div class="lista"><div class="item sozinho"><span class="bol">${ic('sync')}</span><span class="tx"><b>Versão de ${VERSAO_HUB}</b><small>Avisa quando houver outra</small></span><button class="btn" data-a="atualizar" ${C.procurando ? 'disabled' : ''}>${C.procurando ? 'Procurando…' : 'Atualizar agora'}</button></div>
+      <div class="item sozinho"><span class="bol">${ic('pessoa')}</span><span class="tx"><b>Usuário de exemplo</b><small>${window.HUB_DEMO ? 'Dados inventados, só neste aparelho' : 'O hub cheio, com dados inventados. Os seus não mudam'}</small></span><button class="btn" data-a="${window.HUB_DEMO ? 'demoSair' : 'demo'}">${window.HUB_DEMO ? 'Sair' : 'Ver'}</button></div></div>`;
   document.getElementById('cfg').innerHTML = `<h1 class="sub">Valem para todos os módulos${on ? ' e aparelhos' : ''}.</h1>${emColunas(tela, conta)}`;
 }
 aoMudarFormato(() => { if (Nuvem.cfg) render(); });
@@ -28,6 +29,7 @@ async function atualizar() {
   if (!reg.installing && !reg.waiting) fim('Você já está na versão mais recente'); else setTimeout(() => { if (C.procurando) fim('A versão nova entra na próxima vez que você abrir'); }, 15000);
 }
 const AC = {
+  demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), demoSair: () => Demo.sair(Nuvem.raiz()),
   mudar: (d) => { Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, pasta: () => escolherPasta({ pronto: () => { render(); Ajustes.sincronizar(true); } }), fechar: () => fecharCamada(),
 };

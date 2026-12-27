@@ -888,6 +888,14 @@ html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .dz[data-dz-cor="pos"]::before { --k: var(--pos); } .dz[data-dz-cor="neg"]::before { --k: var(--neg); } .dz-d::before { clip-path: inset(0 calc(100% - var(--dz)) 0 0); } .dz-e::before { justify-content: flex-end; clip-path: inset(0 0 0 calc(100% + var(--dz))); }
 .dz-pronto::before { color: #fff; background: color-mix(in srgb, var(--k) 78%, #000); } .dz-volta::before { opacity: 0; }
 @media (pointer: coarse) { .veu > .folha > .fcab::before { content: ''; position: absolute; top: 5px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 2px; background: var(--mut); opacity: .5; } }
+/* usuário de exemplo */
+.hub-demo { position: absolute; right: 10px; bottom: 10px; height: 36px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--aviso-bg, rgba(200,140,10,.15)); color: var(--txt); font: 600 13px var(--fonte); cursor: pointer; } .hub-demo b { color: var(--aviso, #A86A06); font-weight: 650; } .hub-demo span { text-decoration: underline; }
+@media (min-width: 1000px) and (pointer: fine) { .hub-demo { position: fixed; left: 14px; right: auto; bottom: 14px; width: 219px; justify-content: center; z-index: 46; } .lateral { padding-bottom: 64px !important; } }
+/* versão nova pronta */
+.hub-nova { position: fixed; right: 12px; bottom: 14px; z-index: 46; height: 38px; display: flex; align-items: center; gap: 7px; padding: 0 13px 0 10px; border: 0; border-radius: 10px; background: var(--pri); color: var(--pri-txt, #fff); font: 650 13.5px var(--fonte); cursor: pointer; animation: nova .3s cubic-bezier(.2, .8, .3, 1); } .hub-nova svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } @keyframes nova { from { opacity: 0; transform: translateY(-8px); } }
+.hub > .hub-nova { position: absolute; bottom: 9px; } .hub:has(.hub-demo) > .hub-nova { right: 146px; }
+@media (min-width: 1000px) and (pointer: fine) { .hub > .hub-nova { position: fixed; left: 14px; right: auto !important; bottom: 14px; width: 219px; justify-content: center; } .hub:has(.hub-demo) > .hub-nova { bottom: 60px; } .hub:has(.hub-nova) ~ .lateral { padding-bottom: 112px !important; } }
+[data-demo] .sinc { display: none !important; } /* no exemplo não há o que sincronizar */
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -912,6 +920,25 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
 </style>
 <link rel="expect" href="#pronto" blocking="render">
 <script>
+// Usuário de exemplo: enquanto está ligado (localStorage hub:demo), todas as páginas usam bancos próprios (financas-demo e notas-demo) e o OneDrive fica desligado.
+// Vem antes de tudo no <head>: nada chega a abrir os dados de verdade. Sem login no banco de exemplo e com ONEDRIVE_PADRAO nulo (build), não há como sincronizar.
+(() => {
+  const ligado = (() => { try { return localStorage.getItem('hub:demo') === '1'; } catch { return false; } })(); window.HUB_DEMO = ligado; const abrir = IDBFactory.prototype.open; const DELE = ['financas', 'notas'];
+  if (ligado) IDBFactory.prototype.open = function (n, v) { return abrir.call(this, DELE.includes(n) ? `${n}-demo` : n, v); };
+  const recomecar = (nome, dados) => new Promise((ok, erro) => { const r = abrir.call(indexedDB, `${nome}-demo`, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => erro(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', 'readwrite'); const s = tx.objectStore('kv'); s.clear(); for (const k in dados) s.put(dados[k], k); tx.oncomplete = () => { r.result.close(); ok(); }; tx.onerror = () => erro(tx.error); }; });
+  const marcar = (v) => { if (v) localStorage.setItem('hub:demo', '1'); else localStorage.removeItem('hub:demo'); localStorage.removeItem('notas:tag'); };
+  window.Demo = {
+    nome: 'Bia',
+    /** Sempre do zero: o que foi mudado na visita anterior some. O Notas cria os dele ao abrir (notas/exemplo.js). */
+    async entrar(raiz, financas) { await recomecar('financas', { estado: financas, perfil: { nome: 'Bia', conta: '', foto: null, quando: Date.now() } }); await recomecar('notas', {}); marcar(true); location.replace(new URL('notas/#q-VB', raiz).href); },
+    sair(raiz) { marcar(false); location.replace(raiz); },
+  };
+  if (ligado) document.documentElement.dataset.demo = '1';
+  if (ligado) document.addEventListener('DOMContentLoaded', () => {
+    const nav = document.querySelector('.hub'); if (!nav) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'hub-demo'; b.innerHTML = '<b>Exemplo</b><span>Sair</span>'; b.setAttribute('aria-label', 'Sair do usuário de exemplo'); nav.appendChild(b);
+    b.addEventListener('click', () => window.Demo.sair(new URL(nav.querySelector('.hub-deck a').getAttribute('href') || './', location.href.split(/[?#]/)[0]).href));
+  });
+})();
 // Configurações globais do hub: valem em todos os módulos. Fica no <head> para o tema entrar antes de a tela aparecer.
 // Guardadas em localStorage (hub:ajustes) e no OneDrive (hub-config.json, na pasta dos dados); vence a mudança mais nova.
 (() => {
@@ -991,6 +1018,17 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
     if (a.href.split(/[?#]/)[0] !== location.href.split(/[?#]/)[0]) { e.preventDefault(); window.irModulo(a.href); }
   }, true);
 })();
+// Versão nova: procura ao abrir, ao voltar para o app e a cada meia hora. Quando ela está pronta no aparelho, aparece o botão "Atualizar", que só recarrega a página.
+(() => {
+  const sw = navigator.serviceWorker; if (!sw || !sw.controller) return; let visto = 0; // primeira visita: ainda não há versão antiga para trocar
+  const mostrar = () => {
+    if (document.querySelector('.hub-nova')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'hub-nova'; b.setAttribute('aria-label', 'Versão nova pronta: atualizar');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-4.500L3.500 8.500M3.500 4v4.500H8M4 13a8 8 0 0 0 14.500 4.500l2-2M20.500 20v-4.500H16"/></svg><span>Atualizar</span>'; b.addEventListener('click', () => location.reload()); (document.querySelector('.hub') || document.body).appendChild(b);
+  };
+  const pronto = () => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', mostrar) : mostrar()); sw.addEventListener('controllerchange', pronto); window.addEventListener('hub:nova', pronto);
+  const procurar = async () => { if (document.hidden || !navigator.onLine || Date.now() - visto < 600000) return; visto = Date.now(); try { await (await sw.getRegistration())?.update(); } catch { /* sem internet */ } };
+  setTimeout(procurar, 4000); setInterval(procurar, 1800000); document.addEventListener('visibilitychange', () => setTimeout(procurar, 1200));
+})();
 </script>
 </head>
 <body>
@@ -1022,6 +1060,7 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
   const avisar = (m) => { if (typeof toast === 'function') toast(m); };
   let menu = null; let dono = null; let abertoEm = 0;
   const fechar = (devolver) => { if (!menu) return; menu.remove(); menu = null; if (devolver) dono?.focus?.(); };
+  window.fecharMenu = () => fechar();
   /** Menu do app no ponto do clique. itens: [rótulo, desenho do ícone, ação, 'perigo'?] ou null (linha). */
   window.menuHub = (itens, x, y, { manterFoco } = {}) => {
     fechar(); const xs = itens.filter((v, i, a) => v || (i && i < a.length - 1 && a[i - 1])); if (!xs.some(Boolean)) return;
@@ -1167,7 +1206,7 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
 <div class="app"><main id="raiz"></main></div>
 <nav class="barra" id="barra"></nav>
 <script>
-const ONEDRIVE_PADRAO = {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
+const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
 'use strict';
 // =====================================================================================
 //  Finanças — núcleo: utilidades, modelo, motor de cálculo, armazenamento e sincronização

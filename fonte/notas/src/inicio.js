@@ -1,0 +1,17 @@
+// ------------------------------------------------------------------ início
+window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render(); });
+window.addEventListener('hashchange', () => { if (!pilha.length) render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { A.salvarAberto?.(); return; } if (Fin.estado) Fin.carregar(); if (!pilha.length) render(); if (Nuvem.ativo()) sincronizar(); });
+window.addEventListener('pagehide', () => A.salvarAberto?.());
+window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
+setInterval(() => { if (!document.hidden && !pilha.length && Nuvem.ativo()) sincronizar(); }, 120000);
+async function iniciar() {
+  try { A.tag = localStorage.getItem('notas:tag') || null; } catch { /* */ }
+  const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (window.HUB_DEMO || EH_PREVIA ? exemplo() : null)); if (!salvo && (window.HUB_DEMO || EH_PREVIA)) { await fotosExemplo(); if (window.HUB_DEMO) await gravarLocal(); } A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
+  await Nuvem.carregar(); render();
+  if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !EH_PREVIA) navigator.serviceWorker.register('../sw.js').catch(() => {});
+  if (Nuvem.ativo()) sincronizar();
+  else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }
+}
+iniciar();

@@ -22,7 +22,7 @@ def css_cores():
 def hub_css(): return ler('nucleo/hub.css') + ler('nucleo/teclado.css') + css_cores() + '\n'
 # a primeira pintura espera a página toda ser lida (#pronto), para a animação de entrada não perder a tela
 PRONTO = '<span id="pronto" hidden></span>'
-def ajustes(): return '<link rel="expect" href="#pronto" blocking="render">\n<script>\n' + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + ler('nucleo/transicao.js').replace('__ORDEM__', ', '.join(f"'{m[0]}'" for m in MODULOS)) + '</script>'
+def ajustes(): return '<link rel="expect" href="#pronto" blocking="render">\n<script>\n' + ler('nucleo/demo.js') + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + ler('nucleo/transicao.js').replace('__ORDEM__', ', '.join(f"'{m[0]}'" for m in MODULOS)) + ler('nucleo/novidade.js') + '</script>'
 
 def seletor(atual, raiz='../'):
     svg = lambda i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)
@@ -42,11 +42,12 @@ def pagina(nome, titulo, raiz, corpo):
 <body>
 {corpo}
 <script>
-const HUB_RAIZ = '{raiz or './'}'; const VERSAO_HUB = '{time.strftime('%d/%m às %H:%M', time.gmtime(time.time() - 10800))}'; const CORES_HUB = {json.dumps([c[:2] for c in CORES], ensure_ascii=False)}; const ONEDRIVE_PADRAO = {ler('financas/nuvem.json').strip()};
+const HUB_RAIZ = '{raiz or './'}'; const VERSAO_HUB = '{time.strftime('%d/%m às %H:%M', time.gmtime(time.time() - 10800))}'; const CORES_HUB = {json.dumps([c[:2] for c in CORES], ensure_ascii=False)}; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {ler('financas/nuvem.json').strip()};
 const MODULOS = {mods};
 {'' if nome == 'config' else ler('nucleo/proprio.js') + ler('nucleo/arrastar.js')}
 {ler('nucleo/nucleo.js')}
 {ler('nucleo/pasta.js') if nome == 'config' else ''}
+{ler('demo/financas.js')}
 {ler(f'{nome}/app.js')}
 </script>
 {PRONTO}
@@ -54,9 +55,15 @@ const MODULOS = {mods};
 </html>
 '''
 
+def icones_financas():
+    """Desenhos, cores e regras de categoria do Finanças, para o Notas usar os mesmos."""
+    app = ler('financas/src/app.js'); g = ler('financas/src/gastos.js'); des = dict(re.findall(r"(\w+): ('<[^']*')", app[app.index('const IC = {'):app.index('const ic = ')] + g[g.index('Object.assign(IC'):g.index('const SEM_CAT')])); assert len(des) > 70
+    return 'const ICF = {' + ', '.join(f'{k}: {v}' for k, v in des.items()) + '};\n' + g[g.index('const CAT_VISUAL'):g.index('function visualCat')]
+
 def notas(exemplo=False):
     css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler('notas/src/style.css')])
-    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/pdf.js', 'notas/src/cv.js', *(['notas/exemplo.js'] if exemplo else []), 'notas/src/acoes.js', 'notas/src/menu.js'))
+    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/icones.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/inicio.js'))
+    assert js.count('/*__ICONES__*/') == 1; js = js.replace('/*__ICONES__*/', icones_financas())
     assert js.count('/*__CORE__*/') == 1; js = js.replace('/*__CORE__*/', ler('financas/src/core.js'))
     od = 'null' if exemplo else ler('financas/nuvem.json').strip()
     return f'''<!doctype html>
@@ -81,7 +88,7 @@ def notas(exemplo=False):
 <div class="app"><main id="raiz"></main></div>
 <nav class="barra" id="barra" aria-label="Telas"></nav>
 <script>
-const HUB_RAIZ = '../'; const ONEDRIVE_PADRAO = {od};
+const HUB_RAIZ = '../'; const EH_PREVIA = {'true' if exemplo else 'false'}; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {od};
 {js}
 </script>
 {PRONTO}
@@ -94,6 +101,7 @@ def main():
     d = F / 'financas/dist'; fin = (d / 'index.html').read_text(encoding='utf-8')
     assert fin.count('<body>') == 1 and fin.count('</style>\n</head>') == 1
     fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + hub_css() + '</style>\n' + ajustes() + '\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + '</script>')
+    assert fin.count('const ONEDRIVE_PADRAO = {') == 1; fin = fin.replace('const ONEDRIVE_PADRAO = {', 'const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {')  # usuário de exemplo não sincroniza
     assert fin.count('</body>') == 1; fin = fin.replace('</body>', PRONTO + '\n</body>')
     # o ícone da aba e do app instalado é o do Hub
     fin, n = re.subn(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="../hub.svg">', fin, count=1); assert n == 1

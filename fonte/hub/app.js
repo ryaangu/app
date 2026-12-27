@@ -12,11 +12,11 @@ const iniciais = (n) => { const p = String(n || '').trim().split(/\s+/).filter(B
 const saudacao = () => { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 
 function render() {
-  const p = H.perfil; const on = Nuvem.ativo(); const nome = p?.nome || (on && Nuvem.cfg.usuario) || '';
-  const foto = `<span class="foto">${p?.foto ? `<img src="${esc(p.foto)}" alt="">` : on && iniciais(nome) ? esc(iniciais(nome)) : ic('pessoa')}</span>`;
-  document.getElementById('casa').innerHTML = `<header class="perfil">${foto}<div class="quem"><h1>${saudacao()}${on && p?.nome ? `, ${esc(p.nome.split(' ')[0])}` : ''}</h1><p>${H.entrando ? 'Entrando no OneDrive…' : on ? esc(Nuvem.cfg.usuario || 'OneDrive conectado') : Nuvem.configurado() ? 'Entre para sincronizar seus aparelhos' : 'Dados só neste aparelho'}</p></div>
-    ${H.entrando ? '' : on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</header>
-    <nav class="mods" aria-label="Módulos">${MODULOS.map((m) => `<a class="mod" href="${m.c}">${m.ic}<span><b>${m.n}</b><small>${m.i === 'notas' && H.hoje ? `${H.hoje} ${H.hoje === 1 ? 'cartão' : 'cartões'} para hoje` : m.sub}</small></span>${ic('dir')}</a>`).join('')}</nav>`;
+  const p = H.perfil; const on = Nuvem.ativo(); const demo = window.HUB_DEMO; const nome = p?.nome || (on && Nuvem.cfg.usuario) || '';
+  const foto = `<span class="foto">${p?.foto ? `<img src="${esc(p.foto)}" alt="">` : (on || demo) && iniciais(nome) ? esc(iniciais(nome)) : ic('pessoa')}</span>`;
+  document.getElementById('casa').innerHTML = `<header class="perfil">${foto}<div class="quem"><h1>${saudacao()}${(on || demo) && p?.nome ? `, ${esc(p.nome.split(' ')[0])}` : ''}</h1><p>${demo ? 'Usuário de exemplo' : H.entrando ? 'Entrando no OneDrive…' : on ? esc(Nuvem.cfg.usuario || 'OneDrive conectado') : Nuvem.configurado() ? 'Entre para sincronizar seus aparelhos' : 'Dados só neste aparelho'}</p></div>
+    ${demo ? '<button class="btn" data-a="demo-sair">Sair</button>' : H.entrando ? '' : on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</header>
+    <nav class="mods" aria-label="Módulos">${MODULOS.map((m) => `<a class="mod" href="${m.c}">${m.ic}<span><b>${m.n}</b><small>${m.i === 'notas' && H.hoje ? `${H.hoje} ${H.hoje === 1 ? 'cartão' : 'cartões'} para hoje` : m.sub}</small></span>${ic('dir')}</a>`).join('')}</nav>${demo ? '' : `<button class="ver-demo" data-a="demo">${ic('pessoa')}<span><b>Usuário de exemplo</b><small>Veja o hub cheio, com dados inventados. Os seus não mudam</small></span>${ic('dir')}</button>`}`;
 }
 /** Volta do login. Devolve true se a página vai sair daqui. */
 async function retorno() {
@@ -46,7 +46,7 @@ async function sair() {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
-  ({ entrar: () => Nuvem.entrar(false), sair, fechar: () => fecharCamada() })[b.dataset.a]?.();
+  ({ entrar: () => Nuvem.entrar(false), sair, fechar: () => fecharCamada(), demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), 'demo-sair': () => Demo.sair(Nuvem.raiz()) })[b.dataset.a]?.();
 });
 document.addEventListener('contextmenu', (e) => {
   e.preventDefault(); if (e.target.closest('.veu, .toast')) return;

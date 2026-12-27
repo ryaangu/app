@@ -1,15 +1,18 @@
 // =====================================================================================
 //  Notas: vision board (blocos de foto, frase, meta e ligações) e as ligações entre quadros, cartões, hábitos, treino e Finanças
-//  bloco: {q, t: 'foto' | 'frase' | 'meta' | 'lig', tam: 'p' | 'l' | 'a' | 'g', ord, cor, nome, foto, ref, atual, de, alvo, un, teto, prazo}
+//  bloco: {q, t: 'foto' | 'frase' | 'meta' | 'lig', tam: 'LxA' (casas de largura e altura), ord, cor, ic, nome, foto, ref, atual, de, alvo, un, teto, prazo}
 //  ligação (ref): q:<quadro> · i:<cartão> · h:<hábito>:<sem|mes|ano> · x:<exercício> · f:<valor do Finanças, ver fin.js>
 // =====================================================================================
 Object.assign(IC, {
   visao: '<rect x="3.500" y="3.500" width="9" height="10" rx="1.500"/><rect x="15" y="3.500" width="5.500" height="5" rx="1.300"/><rect x="15" y="11" width="5.500" height="9.500" rx="1.300"/><rect x="3.500" y="16" width="9" height="4.500" rx="1.300"/>',
   foto: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><circle cx="8.500" cy="10" r="1.500"/><path d="M4 17l5-4.500 3.500 3 3-2.500 5 4.500"/>', frase: '<path d="M5 7h14M5 12h14M5 17h8"/>', liga: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',
-  pega: '<path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01"/>', tam: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', organizar: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>', cifrao: '<path d="M12 3v18M16.500 7.500C15.500 6 14 5.500 12 5.500c-2.500 0-4.300 1.200-4.300 3.200 0 4.300 9 2.300 9 6.600 0 2-2 3.200-4.700 3.200-2.200 0-4-.7-5-2.300"/>',
+  canto: '<path d="M19 9v10H9"/>', pega: '<path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01"/>', tam: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', organizar: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>', cifrao: '<path d="M12 3v18M16.500 7.500C15.500 6 14 5.500 12 5.500c-2.500 0-4.300 1.200-4.300 3.200 0 4.300 9 2.300 9 6.600 0 2-2 3.200-4.700 3.200-2.200 0-4-.7-5-2.300"/>',
   olho: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>', olhoN: '<path d="M4 4l16 16M9.500 5.900A9 9 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a16 16 0 0 1-2.800 3.500M6.200 7.500A15.500 15.500 0 0 0 2.500 12S6 18.500 12 18.500a9 9 0 0 0 4-.9"/>',
 });
-const TAMANHOS = { p: 'Pequeno', l: 'Largo', a: 'Alto', g: 'Grande' };
+const TAMANHOS = { '1x1': 'Pequeno', '2x1': 'Largo', '1x2': 'Alto', '2x2': 'Grande' };
+const tamStr = (b) => ({ p: '1x1', l: '2x1', a: '1x2', g: '2x2' }[b.tam] || b.tam || '1x1'); // as letras são da primeira versão
+const tamDe = (b) => tamStr(b).split('x').map(Number);
+const nomeTam = (x) => TAMANHOS[x] || x.replace('x', ' × ');
 const PERIODOS = { sem: 'Semana', mes: 'Mês', ano: 'Ano' };
 const blocosDe = (E, q) => E.blocos.filter((b) => b.q === q).sort(porOrd);
 
@@ -56,14 +59,14 @@ function verRef(ref) {
     if (q.m === 'treino') { const u = sessoesDe(E, id)[0]; if (u) r.sub = `Último: ${u.div}, ${diaCurto(u.d)}`; }
     return r;
   }
-  if (k === 'i') { const t = E.itens.find((x) => x.id === id); if (!t) return null; const l = t.lista || []; const tarefa = ehTarefa(E, t); return { nome: t.nome, ic: 'nota', cartao: tarefa ? t : null, ok: t.ok, sub: [t.d && diaCurto(t.d), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, quadroDe(E, t.q)?.nome].filter(Boolean).join(' · ') || (t.txt !== t.nome && t.txt ? t.txt.slice(0, 80) : 'Nota'), ...(l.length ? { p: l.filter((x) => x.ok).length / l.length } : {}) }; }
+  if (k === 'i') { const t = E.itens.find((x) => x.id === id); if (!t) return null; const l = t.lista || []; const tarefa = ehTarefa(E, t); return { nome: t.nome, ic: t.ic || 'nota', cartao: tarefa ? t : null, ok: t.ok, sub: [t.d && diaCurto(t.d), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, quadroDe(E, t.q)?.nome].filter(Boolean).join(' · ') || (t.txt !== t.nome && t.txt ? t.txt.slice(0, 80) : 'Nota'), ...(l.length ? { p: l.filter((x) => x.ok).length / l.length } : {}) }; }
   if (k === 'h') {
     const x = E.habitos.find((y) => y.id === id); if (!x) return null; const p = PERIODOS[per] ? per : 'sem'; const ini = p === 'sem' ? inicioSemana(h) : p === 'mes' ? h.slice(0, 7) : h.slice(0, 4); const cs = E.checks.filter((c) => c.h === id && (p === 'sem' ? c.d >= ini && c.d <= addDias(ini, 6) : c.d.startsWith(ini)));
     const quando = { sem: 'nesta semana', mes: `em ${MESES_LONGOS[+h.slice(5, 7) - 1]}`, ano: `em ${h.slice(0, 4)}` }[p];
     return { nome: x.nome, ic: x.ic, sub: quando, v: x.un ? cs.reduce((a, c) => a + c.v, 0) : cs.filter((c) => cumpriu(x, c.v)).length, un: x.un || 'dias', alvo: p === 'sem' ? (x.un && x.meta ? x.meta * x.vezes : x.un ? null : x.vezes) : null };
   }
   if (k === 'x') { const x = E.exercicios.find((y) => y.id === id); if (!x) return null; const hi = historico(E, id, x.q); return { nome: x.nome, ic: 'halter', sub: 'Maior carga', v: Math.max(0, ...hi.map((y) => y.m[1])), un: 'kg' }; }
-  if (k === 'f') { if (!Fin.pronto()) return { espera: true, ic: 'cifrao', nome: 'Finanças', sub: Fin.estado === 'vazio' ? 'Abra o Finanças neste aparelho ou entre no OneDrive' : 'Carregando' }; const m = Fin.medir(ref); return m && { ...m, ic: 'cifrao', un: 'R$' }; }
+  if (k === 'f') { if (!Fin.pronto()) return { espera: true, ic: 'cifrao', nome: 'Finanças', sub: Fin.estado === 'vazio' ? 'Abra o Finanças neste aparelho ou entre no OneDrive' : 'Carregando' }; const m = Fin.medir(ref); const i = id === 'cat' ? sugerirIcone(per)?.ic || 'etiqueta' : id === 'fat' ? 'cartao' : id === 'pq' || id.startsWith('guard') ? 'porco' : 'cifrao'; return m && { ...m, ic: i, un: 'R$' }; }
   return null;
 }
 const txtRef = (r) => (r.v === undefined ? r.nome : `${r.nome}: ${valorCom(r.v, r.un)}`);
@@ -112,27 +115,28 @@ const prazoTxt = (d) => { const h = hojeISO(); return d < h ? `venceu em ${ddmm(
 function telaVisao(q) {
   const bs = blocosDe(A.E, q.id); const org = A.org === q.id && bs.length;
   if (!bs.length) return `<div class="vazio"><p>Junte aqui o que você quer alcançar: fotos, frases, metas e ligações com seus quadros e com o Finanças.</p>${TIPOS_BLOCO.map((t) => `<button class="btn" data-a="bloco-novo" data-t="${t[0]}">${ic(t[1])} ${t[2]}</button>`).join('')}</div>`;
-  return `<div class="visao-w"><div class="visao${org ? ' org' : ''}">${bs.map((b) => blocoHtml(b, org)).join('')}${org ? '' : `<button class="bl novo t-p" data-a="adicionar" aria-label="Adicionar ao quadro">${ic('mais')}<span>Adicionar</span></button>`}</div></div>${org ? '<p class="txt">Arraste pelos pontos para mudar de lugar. O botão das setas muda o tamanho.</p>' : ''}`;
+  return `<div class="visao-w"><div class="visao${org ? ' org' : ''}">${bs.map((b) => blocoHtml(b, org)).join('')}${org ? '' : `<button class="bl novo" data-a="adicionar" aria-label="Adicionar ao quadro">${ic('mais')}<span>Adicionar</span></button>`}</div></div>${org ? '<p class="txt">Arraste pelos pontos, puxe o canto para mudar o tamanho e toque no bloco para editar.</p>' : ''}`;
 }
 const TIPOS_BLOCO = [['foto', 'foto', 'Foto', 'Da galeria, uma ou várias'], ['frase', 'frase', 'Frase', 'Uma ideia, um lembrete, uma palavra do ano'], ['meta', 'alvo', 'Meta', 'Valor atual, objetivo e prazo'], ['lig', 'liga', 'Ligação', 'Quadro, cartão, hábito, treino ou valor do Finanças']];
 const barra = (p, cls = '') => `<span class="bl-p ${cls}" role="img" aria-label="${Math.round(p * 100)}%"><i style="width:${Math.max(0, Math.min(1, p)) * 100}%"></i></span>`;
 function blocoHtml(b, org) {
-  const img = b.foto ? `<img data-foto="${esc(b.foto)}" alt="" draggable="false">` : ''; let c = ''; let cls = ''; let rot = '';
-  if (b.t === 'foto') { c = b.nome ? `<span class="bl-leg">${esc(b.nome)}</span>` : ''; rot = b.nome || 'Foto'; } else if (b.t === 'frase') { const n = (b.nome || '').length; c = `<span class="bl-frase f${n < 18 ? 1 : n < 45 ? 2 : n < 100 ? 3 : 4}">${esc(b.nome)}</span>`; rot = b.nome; } else if (b.t === 'meta') {
+  const [w, h] = tamDe(b); const img = b.foto ? `<img data-foto="${esc(b.foto)}" alt="" draggable="false">` : ''; let c = ''; let cls = ''; let rot = '';
+  if (b.t === 'foto') { c = b.nome ? `<span class="bl-leg">${esc(b.nome)}</span>` : ''; rot = b.nome || 'Foto'; } else if (b.t === 'frase') { const n = (b.nome || '').length; c = `<span class="bl-frase f${n < 18 ? 1 : n < 45 ? 2 : n < 100 ? 3 : 4}">${b.ic ? `<span class="bl-fi">${ic(b.ic)}</span>` : ''}${esc(b.nome)}</span>`; rot = b.nome; } else if (b.t === 'meta') {
     const m = medida(b); rot = m.nome || b.nome || 'Meta';
-    if (m.falta) c = `<span class="bl-n">${ic(m.r?.ic || 'liga')}<span>${esc(b.nome || m.r?.nome || 'Ligação')}</span></span><span class="bl-s">${m.r ? esc(m.r.sub) : 'O que estava ligado não existe mais. Toque para trocar.'}</span>`;
-    else { cls = m.passou ? ' ruim' : m.chegou ? ' feita' : ''; c = `<span class="bl-n">${ic(m.r?.ic || 'alvo')}<span>${esc(m.nome)}</span></span><span class="bl-v">${valorCom(m.v, m.un)}</span>${m.p === null ? `<span class="bl-s">${esc(m.r?.sub || '')}</span>` : `<span class="bl-s bl-de">${m.desce ? 'objetivo' : 'de'} ${valorCom(m.alvo, m.un)}<b>${Math.round(m.p * 100)}%</b></span>${barra(m.p)}<span class="bl-s bl-x">${m.chegou ? ic('ok') : ''}${m.txt}${m.prazo && !m.chegou ? ` · ${prazoTxt(m.prazo)}` : ''}</span>`}`; }
-  } else { const r = verRef(b.ref); rot = r?.nome || 'Ligação'; c = r ? `<span class="bl-n">${ic(r.ic)}<span>${b.ref[0] === 'i' ? 'Cartão' : 'Quadro'}</span></span><span class="bl-t${r.ok ? ' feito' : ''}">${esc(r.nome)}</span><span class="bl-s">${esc(r.sub)}</span>${r.p === undefined ? '' : barra(r.p)}` : `<span class="bl-n">${ic('liga')}<span>Ligação</span></span><span class="bl-s">O que estava ligado não existe mais. Toque para trocar.</span>`; }
+    if (m.falta) c = `<span class="bl-n">${ic(b.ic || m.r?.ic || 'liga')}<span>${esc(b.nome || m.r?.nome || 'Ligação')}</span></span><span class="bl-s">${m.r ? esc(m.r.sub) : 'O que estava ligado não existe mais. Toque para trocar.'}</span>`;
+    else { cls = m.passou ? ' ruim' : m.chegou ? ' feita' : ''; c = `<span class="bl-n">${ic(b.ic || m.r?.ic || 'alvo')}<span>${esc(m.nome)}</span></span><span class="bl-v">${valorCom(m.v, m.un)}</span>${m.p === null ? `<span class="bl-s">${esc(m.r?.sub || '')}</span>` : `<span class="bl-s bl-de">${m.desce ? 'objetivo' : 'de'} ${valorCom(m.alvo, m.un)}<b>${Math.round(m.p * 100)}%</b></span>${barra(m.p)}<span class="bl-s bl-x">${m.chegou ? ic('ok') : ''}${m.txt}${m.prazo && !m.chegou ? ` · ${prazoTxt(m.prazo)}` : ''}</span>`}`; }
+  } else { const r = verRef(b.ref); rot = r?.nome || 'Ligação'; c = r ? `<span class="bl-n">${ic(b.ic || r.ic)}<span>${b.ref[0] === 'i' ? 'Cartão' : 'Quadro'}</span></span><span class="bl-t${r.ok ? ' feito' : ''}">${esc(r.nome)}</span><span class="bl-s">${esc(r.sub)}</span>${r.p === undefined ? '' : barra(r.p)}` : `<span class="bl-n">${ic('liga')}<span>Ligação</span></span><span class="bl-s">O que estava ligado não existe mais. Toque para trocar.</span>`; }
   const abre = `<button class="bl-c" data-a="${org ? 'bloco-editar' : 'bloco'}" data-id="${esc(b.id)}" aria-label="${esc(org ? `Editar: ${rot}` : rot)}">${img}<span class="bl-d">${c}</span></button>`;
-  return `<div class="bl t-${b.tam || 'p'} k-${b.t}${b.foto ? ' com-foto' : ''}${cls}" style="--c:${cor(b.cor)}" data-bloco="${esc(b.id)}">${abre}${org ? `<span class="bl-o"><button class="ob" data-pega aria-label="Arrastar: ${esc(rot)}">${ic('pega')}</button><button class="ob" data-a="bloco-tam" data-id="${esc(b.id)}" aria-label="Tamanho: ${TAMANHOS[b.tam || 'p']}">${ic('tam')}</button><button class="ob" data-a="bloco-editar" data-id="${esc(b.id)}" aria-label="Editar">${ic('lapis')}</button></span>` : ''}</div>`;
+  const id = esc(b.id); const usa = org || pc(); // no PC as ferramentas aparecem ao passar o mouse; no toque, em Organizar
+  return `<div class="bl k-${b.t}${b.foto ? ' com-foto' : ''}${cls}" style="--c:${cor(b.cor)};--w:${w};--h:${h}" data-bloco="${id}">${abre}${usa ? `<span class="bl-o"><button class="ob" data-a="bloco-editar" data-id="${id}" aria-label="Editar: ${esc(rot)}">${ic('lapis')}</button><button class="ob" data-a="bloco-tirar" data-id="${id}" aria-label="Excluir: ${esc(rot)}">${ic('lixo')}</button></span>${org ? `<button class="ob pg" data-pega aria-label="Arrastar: ${esc(rot)}">${ic('pega')}</button>` : ''}<button class="alca" aria-label="Tamanho: ${nomeTam(tamStr(b))}. Puxe para mudar">${ic('canto')}</button>` : ''}</div>`;
 }
 const temDinheiro = (q) => blocosDe(A.E, q.id).some((b) => b.t === 'meta' && (b.un === 'R$' || b.ref?.startsWith('f:')));
-const botoesVisao = (q) => (blocosDe(A.E, q.id).length ? `${temDinheiro(q) ? `<button class="ib" data-a="olho" aria-pressed="${Olho.on}" aria-label="${Olho.on ? 'Mostrar valores' : 'Ocultar valores'}">${ic(Olho.on ? 'olhoN' : 'olho')}</button>` : ''}${A.org === q.id ? `<button class="btn pri" data-a="organizar">Pronto</button>` : `<button class="ib" data-a="organizar" aria-label="Organizar blocos">${ic('organizar')}</button>`}` : '');
+const botoesVisao = (q) => (blocosDe(A.E, q.id).length ? `${temDinheiro(q) ? `<button class="ib" data-a="olho" aria-pressed="${Olho.on}" aria-label="${Olho.on ? 'Mostrar valores' : 'Ocultar valores'}">${ic(Olho.on ? 'olhoN' : 'olho')}</button>` : ''}${A.org === q.id ? `<button class="btn pri" data-a="organizar">Pronto</button>` : pc() ? '' : `<button class="ib" data-a="organizar" aria-label="Organizar blocos">${ic('organizar')}</button>`}` : '');
 
 // ------------------------------------------------------------------ incluir e editar
 /** Cor de quem entra: a que menos aparece no quadro. */
 const corNova = (q) => { const bs = blocosDe(A.E, q).filter((b) => b.t !== 'foto'); return Object.keys(CORES).map((c) => [c, bs.filter((b) => (b.cor || 'pri') === c).length]).reduce((m, x) => (x[1] < m[1] ? x : m))[0]; };
-const addBlocos = (q, xs, msg) => alterar((E) => { let o = proxOrd(E.blocos.filter((b) => b.q === q)); for (const x of xs) E.blocos.push({ id: uid('B'), q, tam: 'p', cor: corNova(q), ...x, ord: o++ }); }, msg);
+const addBlocos = (q, xs, msg) => alterar((E) => { let o = proxOrd(E.blocos.filter((b) => b.q === q)); for (const x of xs) E.blocos.push({ id: uid('B'), q, tam: '1x1', cor: corNova(q), ...x, ord: o++ }); }, msg);
 function novoBloco(q) {
   const el = abrirCamada(`<div class="grade um">${TIPOS_BLOCO.map((t) => `<button class="qd" data-t="${t[0]}"><span class="mini um">${ic(t[1])}</span><span><b>${t[2]}</b><small>${t[3]}</small></span></button>`).join('')}</div>`, { titulo: 'Adicionar ao quadro' });
   el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { const t = b.dataset.t; if (t === 'foto') { incluirFotos(q); fecharCamada(); } else { fecharCamada(); setTimeout(() => criarBloco(q, t), 60); } }; });
@@ -144,11 +148,11 @@ async function criarBloco(q, t) {
   const ref = await escolherRef(); if (!ref) return; if ('qi'.includes(ref[0])) addBlocos(q, [{ t: 'lig', ref }], 'Ligação adicionada'); else setTimeout(() => editarBloco({ q, t: 'meta', ref }), 60);
 }
 function editarBloco(b) {
-  const novo = !b.id; const n2 = (v) => (v === null || v === undefined ? '' : num(v).replace(/\./g, '')); const ed = { nome: '', cor: novo ? corNova(b.q) : 'pri', tam: b.t === 'meta' ? 'l' : 'p', un: 'R$', ref: null, foto: null, prazo: null, teto: null, ...clone(b) }; for (const k of ['atual', 'de', 'alvo']) ed[k] = n2(b[k]);
+  const novo = !b.id; const n2 = (v) => (v === null || v === undefined ? '' : num(v).replace(/\./g, '')); const ed = { nome: '', cor: novo ? corNova(b.q) : 'pri', tam: b.t === 'meta' ? '2x1' : '1x1', ic: null, un: 'R$', ref: null, foto: null, prazo: null, teto: null, ...clone(b) }; ed.tam = tamStr(ed); for (const k of ['atual', 'de', 'alvo']) ed[k] = n2(b[k]);
   const TIT = { foto: 'Foto', frase: 'Frase', meta: 'Meta', lig: 'Ligação' }[b.t];
   const salvar = () => {
     f.ler(); const nome = ed.nome.trim(); if (b.t === 'frase' && !nome) { toast('Escreva a frase'); return; } if (b.t === 'meta' && !ed.ref && !nome) { toast('Dê um nome à meta'); return; } if (b.t === 'meta' && !ed.ref && lerNum(ed.alvo) === null) { toast('Diga o objetivo em número'); return; }
-    const r = { nome, cor: ed.cor, tam: ed.tam, foto: ed.foto }; if (b.t === 'meta') Object.assign(r, { ref: ed.ref, un: ed.ref ? null : ed.un.trim(), atual: ed.ref ? null : lerNum(ed.atual) || 0, alvo: lerNum(ed.alvo), de: lerNum(ed.de), prazo: ed.prazo, teto: ed.teto }); if (b.t === 'lig') r.ref = ed.ref;
+    const r = { nome, cor: ed.cor, tam: ed.tam, foto: ed.foto }; if (b.t === 'meta') Object.assign(r, { ref: ed.ref, un: ed.ref ? null : ed.un.trim(), atual: ed.ref ? null : lerNum(ed.atual) || 0, alvo: lerNum(ed.alvo), de: lerNum(ed.de), prazo: ed.prazo, teto: ed.teto }); if (b.t === 'lig') r.ref = ed.ref; if (b.t !== 'foto') r.ic = ed.ic || null;
     fecharCamada(); if (novo) addBlocos(b.q, [{ t: b.t, ...r }], `${TIT} adicionada`); else alterar((E) => { const x = E.blocos.find((y) => y.id === b.id); if (x) Object.assign(x, r); }, `${TIT} atualizada`);
   };
   const cores = () => `<div class="gr" role="group" aria-label="Cor"><span class="rot">Cor</span><div class="cores">${Object.keys(CORES).map((c, i) => `<button type="button" class="${ed.cor === c ? 'on' : ''}" aria-pressed="${ed.cor === c}" aria-label="Cor ${i + 1}" data-f="cor" data-v="${c}" style="--c:${cor(c)}"></button>`).join('')}</div></div>`;
@@ -160,16 +164,16 @@ function editarBloco(b) {
       <div class="gr"><span class="rot">Prazo</span><div class="chips"><button type="button" class="chip${ed.prazo ? '' : ' on'}" data-f="prazo" data-v="">${!ed.prazo && r?.prazo ? 'Da origem' : 'Sem prazo'}</button><button type="button" class="chip${ed.prazo ? ' on' : ''}" data-f="dia">${ed.prazo ? `${ddmm(ed.prazo)}/${ed.prazo.slice(0, 4)}` : 'Escolher dia'}</button></div></div>`; };
   const f = formulario(novo ? `Nova ${TIT.toLowerCase()}` : TIT, ed, () => { setTimeout(() => Fotos.mostrar(f.corpo), 0); const r = b.t === 'lig' && verRef(ed.ref);
     return `${b.t === 'meta' ? meta() : b.t === 'lig' ? `<div class="gr"><span class="rot">Ligado a</span><div class="li-ed lg"><span class="lg-b">${ic(r?.ic || 'liga')}<span>${r ? esc(r.nome) : 'Não existe mais'}</span></span></div><button type="button" class="link" data-f="trocar">${ic('liga')} Trocar</button></div>` : b.t === 'frase' ? `<textarea class="inp" data-k="nome" rows="3" maxlength="240" placeholder="Escreva a frase" aria-label="Frase">${esc(ed.nome)}</textarea>` : campo('Legenda', 'nome', ed.nome, 'placeholder="Opcional" maxlength="80"')}
-      ${chipsDe('Tamanho', Object.entries(TAMANHOS), ed.tam, 'tam')}${b.t === 'foto' ? '' : cores()}${fundo()}
+      ${chipsDe('Tamanho', [...Object.entries(TAMANHOS), ...(TAMANHOS[ed.tam] ? [] : [[ed.tam, nomeTam(ed.tam)]])], ed.tam, 'tam')}${b.t === 'foto' ? '' : `${cores()}<div class="gr"><span class="rot">Ícone</span><div class="lk">${botaoIcone({ ic: ed.ic, icor: ed.cor })}</div></div>`}${fundo()}
       <div class="pe"><button type="button" class="btn pri largo" data-f="ok">${novo ? 'Adicionar' : 'Salvar'}</button>${novo ? '' : `<button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir do quadro</button>`}</div>`; }, { salvar, mudar: {
-    ok: () => { salvar(); return false; }, excluir: () => { fecharCamada(); tirarBloco(b.id); return false; }, teto: (v) => { ed.teto = v === '1'; }, soltar: () => { const r = verRef(ed.ref); if (r?.v !== undefined) { ed.atual = n2(Math.round(Math.max(0, r.v) * 100) / 100); ed.un = r.un; if (!ed.nome.trim()) ed.nome = r.nome; } ed.ref = null; }, per: (v) => { ed.ref = `h:${ed.ref.split(':')[1]}:${v}`; },
+    ...mudarIcone(() => f, () => ed), ok: () => { salvar(); return false; }, excluir: () => { fecharCamada(); tirarBloco(b.id); return false; }, teto: (v) => { ed.teto = v === '1'; }, soltar: () => { const r = verRef(ed.ref); if (r?.v !== undefined) { ed.atual = n2(Math.round(Math.max(0, r.v) * 100) / 100); ed.un = r.un; if (!ed.nome.trim()) ed.nome = r.nome; } ed.ref = null; }, per: (v) => { ed.ref = `h:${ed.ref.split(':')[1]}:${v}`; },
     ligar: () => { escolherRef({ so: 'metricas' }).then((r) => { if (r) { f.ler(); ed.ref = r; ed.teto = null; f.desenhar(); } }); return false; }, trocar: () => { escolherRef().then((r) => { if (!r) return; if ('qi'.includes(r[0])) { ed.ref = r; f.desenhar(); } else toast('Para mostrar um valor, adicione uma Meta'); }); return false; },
     dia: (v, bt) => { abrirCalendario(bt, ed.prazo, (d) => { f.ler(); ed.prazo = d; f.desenhar(); }); return false; }, semFoto: () => { ed.foto = null; }, foto: () => { Fotos.escolher().then((xs) => (xs.length ? Fotos.varias(xs) : [])).then(([id]) => { if (id) { f.ler(); ed.foto = id; f.desenhar(); } }); return false; },
   } });
   if (novo && !b.ref) focar(f.corpo, '[data-k=nome]');
 }
 const tirarBloco = (id) => alterar((E) => { E.blocos = E.blocos.filter((x) => x.id !== id); }, 'Tirado do quadro');
-const mudarTam = (id, tam) => alterar((E) => { const b = E.blocos.find((x) => x.id === id); const ks = Object.keys(TAMANHOS); b.tam = tam || ks[(ks.indexOf(b.tam || 'p') + 1) % ks.length]; }, tam ? `Tamanho: ${TAMANHOS[tam].toLowerCase()}` : null);
+const mudarTam = (id, tam) => alterar((E) => { const b = E.blocos.find((x) => x.id === id); const ks = Object.keys(TAMANHOS); b.tam = tam || ks[(ks.indexOf(tamStr(b)) + 1) % ks.length]; });
 function andarBloco(id, n) { alterar((E) => { const b = E.blocos.find((x) => x.id === id); const xs = blocosDe(E, b.q); const i = xs.indexOf(b); const j = i + n; if (j < 0 || j >= xs.length) return; xs.splice(i, 1); xs.splice(j, 0, b); xs.forEach((x, k) => { x.ord = k + 1; }); }, 'Mudou de lugar'); }
 function verFoto(b) {
   const el = abrirCamada(`<div class="fv"><img data-foto="${esc(b.foto)}" alt="${esc(b.nome || 'Foto')}"><p>A foto aparece quando o aparelho em que ela foi incluída sincronizar.</p></div><div class="pe"><button class="btn largo" data-ed>${ic('lapis')} Editar</button></div>`, { titulo: b.nome || 'Foto', larga: true }); Fotos.mostrar(el);
@@ -177,28 +181,13 @@ function verFoto(b) {
 }
 const AC_VISAO = {
   bloco: (d) => { const b = A.E.blocos.find((x) => x.id === d.id); if (!b) return; if (b.t === 'foto') verFoto(b); else if (b.t === 'frase' || !b.ref || !verRef(b.ref)) editarBloco(b); else abrirRef(b.ref); },
-  'bloco-editar': (d) => { const b = A.E.blocos.find((x) => x.id === d.id); if (b) editarBloco(b); }, 'bloco-tam': (d) => mudarTam(d.id), 'bloco-novo': (d) => criarBloco(quadroAberto().id, d.t),
+  'bloco-editar': (d) => { const b = A.E.blocos.find((x) => x.id === d.id); if (b) editarBloco(b); }, 'bloco-tirar': (d) => tirarBloco(d.id), 'bloco-novo': (d) => criarBloco(quadroAberto().id, d.t),
   organizar: () => { const q = quadroAberto(); A.org = A.org === q.id ? null : q.id; render(); }, olho: () => Olho.trocar(),
 };
 function menuBloco(b) {
   const xs = blocosDe(A.E, b.q); const i = xs.findIndex((x) => x.id === b.id);
-  return [...(b.ref && verRef(b.ref) ? [['Abrir', IC.dir, () => abrirRef(b.ref)]] : []), ['Editar', IC.lapis, () => editarBloco(b)], null, ...Object.entries(TAMANHOS).filter(([k]) => k !== (b.tam || 'p')).map(([k, n]) => [n, IC.tam, () => mudarTam(b.id, k)]), null,
+  return [...(b.ref && verRef(b.ref) ? [['Abrir', IC.dir, () => abrirRef(b.ref)]] : []), ['Editar', IC.lapis, () => editarBloco(b)], null, ...Object.entries(TAMANHOS).filter(([k]) => k !== tamStr(b)).map(([k, n]) => [n, IC.tam, () => mudarTam(b.id, k)]), null,
     ...(i > 0 ? [['Mover para antes', IC.esq, () => andarBloco(b.id, -1)]] : []), ...(i < xs.length - 1 ? [['Mover para depois', IC.dir, () => andarBloco(b.id, 1)]] : []), null, ['Excluir do quadro', IC.lixo, () => tirarBloco(b.id), 'perigo']];
 }
-// arrastar pelos pontos, com o dedo ou o mouse: os outros abrem espaço na hora; ao soltar, grava a ordem
-document.addEventListener('pointerdown', (e) => {
-  const p = e.target.closest?.('[data-pega]'); if (!p || e.button) return; e.preventDefault(); const el = p.closest('.bl'); const gr = el.parentElement; const r = el.getBoundingClientRect(); const dx = e.clientX - r.left; const dy = e.clientY - r.top; const antes = [...gr.children].map((x) => x.dataset.bloco).join();
-  const fan = el.cloneNode(true); fan.classList.add('fan'); fan.style.width = `${r.width}px`; fan.style.height = `${r.height}px`; document.body.appendChild(fan); el.classList.add('pego'); A.pegando = true; let x = e.clientX; let y = e.clientY; let trocou = 0; let vivo = true; navigator.vibrate?.(8);
-  const passo = () => {
-    if (!vivo) return; fan.style.transform = `translate(${x - dx}px, ${y - dy}px)`; const borda = 90; const v = y < borda ? y - borda : y > innerHeight - borda ? y - innerHeight + borda : 0; if (v) scrollBy(0, v / 7);
-    const alvo = document.elementsFromPoint(x, y).map((n) => n.closest?.('.visao > .bl')).find((n) => n && n !== el);
-    if (alvo && document.elementsFromPoint(x, y).every((n) => n !== el) && Date.now() - trocou > 160) { trocou = Date.now(); const xs = [...gr.children]; if (xs.indexOf(alvo) > xs.indexOf(el)) alvo.after(el); else alvo.before(el); }
-    requestAnimationFrame(passo);
-  };
-  const mover = (ev) => { if (ev.pointerId !== e.pointerId) return; x = ev.clientX; y = ev.clientY; };
-  const soltar = (ev) => { if (ev.pointerId !== e.pointerId) return; vivo = false; A.pegando = false; fan.remove(); el.classList.remove('pego'); for (const [n, fn] of [['pointermove', mover], ['pointerup', soltar], ['pointercancel', soltar]]) window.removeEventListener(n, fn);
-    const ids = [...gr.children].map((n) => n.dataset.bloco); if (ids.join() !== antes) alterar((E) => { ids.forEach((id, k) => { const b = E.blocos.find((z) => z.id === id); if (b) b.ord = k + 1; }); }, 'Ordem mudada'); else if (A.redesenhar) render(); };
-  for (const [n, fn] of [['pointermove', mover], ['pointerup', soltar], ['pointercancel', soltar]]) window.addEventListener(n, fn); passo();
-});
 // colar uma imagem com o quadro aberto (PC)
 document.addEventListener('paste', (e) => { const q = !pilha.length && quadroAberto(); const fs = [...(e.clipboardData?.files || [])].filter((x) => x.type.startsWith('image/')); if (q?.m === 'visao' && fs.length) { e.preventDefault(); incluirFotos(q.id, fs); } });

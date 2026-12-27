@@ -5,6 +5,7 @@
   const avisar = (m) => { if (typeof toast === 'function') toast(m); };
   let menu = null; let dono = null; let abertoEm = 0;
   const fechar = (devolver) => { if (!menu) return; menu.remove(); menu = null; if (devolver) dono?.focus?.(); };
+  window.fecharMenu = () => fechar();
   /** Menu do app no ponto do clique. itens: [rótulo, desenho do ícone, ação, 'perigo'?] ou null (linha). */
   window.menuHub = (itens, x, y, { manterFoco } = {}) => {
     fechar(); const xs = itens.filter((v, i, a) => v || (i && i < a.length - 1 && a[i - 1])); if (!xs.some(Boolean)) return;

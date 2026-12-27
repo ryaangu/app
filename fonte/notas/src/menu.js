@@ -16,7 +16,8 @@ function menuHabito(h, d) {
   return [...(!h.un || h.passo ? [[h.un ? `Somar ${num(h.passo)} ${h.un}` : v ? 'Desmarcar' : 'Marcar como feito', IC.ok, () => (h.un ? alterar((E) => gravarCheck(E, h, d, v + h.passo), `${h.nome}: ${num(v + h.passo)} ${h.un}`) : marcarCheck(h.id, d))]] : []), ...(h.un ? [['Informar quantidade', IC.lapis, () => valorCheck(h, d)]] : []),
     ...(h.un && v ? [['Zerar o dia', IC.fechar, () => alterar((E) => gravarCheck(E, h, d, 0), `${h.nome}: zerado`)]] : []), null, ['Ver histórico', IC.cal, () => verHabito(h.id)], ['Editar hábito', IC.ajustes, () => editarHabito(h)]];
 }
-const menuQuadro = (q) => [['Abrir', IC.dir, () => { location.hash = `q-${q.id}`; }], ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)], null, ['Excluir quadro', IC.lixo, () => perguntaQuadro(q).then((s) => { if (s) setTimeout(() => { if (quadroAberto()?.id === q.id) location.hash = 'quadros'; apagarQuadro(q.id); }, 60); }), 'perigo']];
+const menuQuadro = (q) => [['Abrir', IC.dir, () => { location.hash = `q-${q.id}`; }], ['Trocar ícone', IC.grade4, () => iconeDoQuadro(q)], ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)], null, ['Excluir quadro', IC.lixo, () => perguntaQuadro(q).then((s) => { if (s) setTimeout(() => { if (quadroAberto()?.id === q.id) location.hash = 'quadros'; apagarQuadro(q.id); }, 60); }), 'perigo']];
+const iconeDoQuadro = (q) => escolherIcone(q, q.nome).then((r) => { if (r) alterar((E) => guardarIcone(quadroDe(E, q.id), r), r.ic ? 'Ícone trocado' : 'Sem ícone'); });
 function itensMenu(t) {
   const E = A.E; const no = (s) => t.closest(s); const por = (c, id) => E[c].find((x) => x.id === id); let el;
   if ((el = no('[data-cartao]')) || (el = no('.nota')) || (el = no('.item')?.querySelector('[data-a=abrir]'))) { const x = por('itens', el.dataset.cartao || el.dataset.id); if (x) return menuCartao(x); }
@@ -24,20 +25,21 @@ function itensMenu(t) {
   if ((el = no('[data-a=check], [data-a=dia], [data-a=habito]'))) { const h = por('habitos', el.dataset.id); if (h) return menuHabito(h, el.dataset.d || hojeISO()); }
   if ((el = no('[data-a=exercicio]'))) { const x = por('exercicios', el.dataset.id); if (x) return [['Ver evolução', IC.dir, () => verExercicio(x.id)], ['Editar exercício', IC.lapis, () => editarExercicio(x)], ['Subir na lista', IC.cima, () => subir('exercicios', x)]]; }
   if ((el = no('[data-a=sessao]'))) { const d = el.dataset; return [['Abrir treino', IC.lapis, () => AC.sessao(d)], ['Excluir treino', IC.lixo, () => alterar((E2) => { E2.sessoes = E2.sessoes.filter((x) => x.id !== d.id); }, 'Treino excluído'), 'perigo']]; }
-  if ((el = no('.item, .lista .conq')?.querySelector?.('[data-a=cv-abrir]')) || (el = no('[data-a=cv-abrir]'))) { const d = el.dataset; return [['Editar', IC.lapis, () => AC['cv-abrir'](d)]]; }
+  if ((el = no('.item, .lista .conq')?.querySelector?.('[data-a=cv-abrir]')) || (el = no('[data-a=cv-abrir]'))) { const d = el.dataset; const r = por('curriculo', d.id); return [['Editar', IC.lapis, () => AC['cv-abrir'](d)], ...(r && !['exp', 'form'].includes(r.s) ? [['Subir na lista', IC.cima, () => subir('curriculo', r)]] : []), ...(r ? [null, ['Excluir', IC.lixo, () => alterar((E2) => { E2.curriculo = E2.curriculo.filter((x) => x.id !== r.id && !(r.s === 'exp' && x.exp === r.id)); }, r.s === 'exp' ? 'Experiência e conquistas excluídas' : 'Excluído do currículo'), 'perigo']] : [])]; }
   if ((el = no('.filtro'))) return [['Editar tags', IC.etiqueta, editarTags]];
   if ((el = no('[data-v^="q-"], a[href^="#q-"]'))) { const q = quadroDe(E, (el.dataset.v || el.getAttribute('href').slice(1)).slice(2)); if (q) return menuQuadro(q); }
   const q = quadroAberto(); if (!q) return null;
-  if ((el = no('[data-col]'))) { const c = el.dataset.col; return [['Novo cartão aqui', IC.mais, () => abrirCartao({ q: q.id, c })], ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]]; }
+  if ((el = no('[data-col]'))) { const c = el.dataset.col; const i = q.cols.findIndex((x) => x.id === c); const anda = (n) => alterar((E2) => { const x = quadroDe(E2, q.id); const [k] = x.cols.splice(i, 1); x.cols.splice(i + n, 0, k); }, 'Coluna movida'); const livre = !MODELOS[q.m].mat;
+    return [['Novo cartão aqui', IC.mais, () => abrirCartao({ q: q.id, c })], ...(livre && i > 0 ? [['Mover coluna para antes', IC.esq, () => anda(-1)]] : []), ...(livre && i < q.cols.length - 1 ? [['Mover coluna para depois', IC.dir, () => anda(1)]] : []), ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]]; }
   return [['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]];
 }
 function abrirMenu(t, x, y) {
-  if (t.closest('.veu, .pop, .toast, .mhub, .hub, .teclado, input, textarea, [data-pega]')) return false; fecharPop();
+  if (t.closest('.veu, .pop, .toast, .mhub, .hub, .teclado, input, textarea, [data-pega], .alca, .atalhos')) return false; fecharPop();
   menuHub(itensMenu(t) || [['Novo cartão', IC.mais, () => AC.adicionar({})], ['Novo quadro', IC.quadros, novoQuadro], ['Buscar', IC.busca, () => { location.hash = 'buscar'; setTimeout(() => document.getElementById('busca')?.focus(), 80); }]], x, y); return true;
 }
 let menuEm = 0; let seg = null; // toque longo: o nosso tempo ou o aviso do Android, o que vier primeiro
 document.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(seg?.t); if (Date.now() - menuEm < 900) return; if (abrirMenu(e.target, e.clientX, e.clientY) && e.pointerType === 'touch') { menuEm = Date.now(); navigator.vibrate?.(12); } });
-document.addEventListener('touchstart', (e) => { clearTimeout(seg?.t); if (e.touches.length !== 1) return; const p = e.touches[0]; const alvo = e.target; seg = { em: Date.now(), x: p.clientX, y: p.clientY, t: setTimeout(() => { if (abrirMenu(alvo, p.clientX, p.clientY)) { menuEm = Date.now(); navigator.vibrate?.(12); } }, 480) }; }, { passive: true });
+document.addEventListener('touchstart', (e) => { clearTimeout(seg?.t); if (e.touches.length !== 1) return; const p = e.touches[0]; const alvo = e.target; seg = { em: Date.now(), alvo, x: p.clientX, y: p.clientY, t: setTimeout(() => { if (abrirMenu(alvo, p.clientX, p.clientY)) { menuEm = Date.now(); navigator.vibrate?.(12); } }, 480) }; }, { passive: true });
 document.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (seg && Math.hypot(p.clientX - seg.x, p.clientY - seg.y) > 10) clearTimeout(seg.t); }, { passive: true });
 // ao soltar o dedo depois do toque longo, o clique não pode acionar o que está embaixo
 let livreEm = 0; for (const ev of ['touchend', 'touchcancel']) document.addEventListener(ev, () => { clearTimeout(seg?.t); if (seg && menuEm > seg.em) livreEm = Date.now() + 350; }, { passive: true });
