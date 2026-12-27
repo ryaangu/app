@@ -23,6 +23,29 @@
     if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); fechar(true); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); bs[(i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + bs.length) % bs.length].focus(); }
   }, true);
 
+  // O "voltar" do aparelho com um menu, uma lista ou o calendário aberto só fecha ele: não muda de tela nem fecha a janela de baixo.
+  // Com CloseWatcher (Chrome do Android) o voltar nem chega ao histórico; sem ele, o passo é desfeito e as telas não ficam sabendo.
+  const SOLTO = '.mhub, .pop, .hub.aberto'; let vigia = null; let passo = null; let desfazendo = false;
+  const onde = () => window.navigation?.currentEntry?.index; const temSolto = () => !!document.querySelector(SOLTO);
+  const fecharSolto = () => { fechar(true); if (typeof fecharPop === 'function') fecharPop(); document.querySelector('.hub.aberto')?.classList.remove('aberto'); document.querySelector('.hub .hub-b')?.setAttribute('aria-expanded', 'false'); conferir(); };
+  const conferir = () => {
+    if (!temSolto()) { vigia?.destroy(); vigia = null; passo = null; return; }
+    if (passo === null) passo = onde() ?? -1;
+    if (!vigia && window.CloseWatcher) try { vigia = new window.CloseWatcher(); vigia.onclose = () => { vigia = null; fecharSolto(); }; } catch { vigia = null; }
+  };
+  new MutationObserver(conferir).observe(document.body, { childList: true }); const nav = document.querySelector('.hub'); if (nav) new MutationObserver(conferir).observe(nav, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('popstate', (e) => {
+    if (desfazendo) { e.stopImmediatePropagation(); setTimeout(() => { desfazendo = false; }, 60); return; }
+    if (!temSolto() || (typeof ignorarPop !== 'undefined' && ignorarPop)) return;
+    const n = passo === null ? 0 : passo - (onde() ?? passo); fecharSolto(); if (n < 1) return;
+    e.stopImmediatePropagation(); desfazendo = true; history.go(n); setTimeout(() => { desfazendo = false; }, 800);
+  }, true);
+  window.addEventListener('hashchange', (e) => { if (desfazendo) e.stopImmediatePropagation(); }, true);
+  // o botão de voltar do app faz o mesmo: com um menu aberto, o toque só fecha ele
+  let soFechou = false; const DE_VOLTAR = '.volta button, [data-voltar]';
+  window.addEventListener('pointerdown', (e) => { soFechou = temSolto() && !!e.target.closest?.(DE_VOLTAR); }, true);
+  window.addEventListener('click', (e) => { if (!soFechou) return; soFechou = false; if (e.target.closest?.(DE_VOLTAR)) { e.preventDefault(); e.stopImmediatePropagation(); fecharSolto(); } }, true);
+
   document.addEventListener('contextmenu', (e) => {
     const t = e.target; if (menu?.contains(t)) { e.preventDefault(); return; }
     const usar = () => { e.preventDefault(); e.stopImmediatePropagation(); esconder(); }; const cmd = (c, v) => document.execCommand(c, false, v);
