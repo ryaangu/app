@@ -116,6 +116,8 @@ function telaSaldos() {
     return n === 3 ? emColunas(inicio + rotina + avisos, lista, gastos + grafico) : emColunas(inicio + rotina + avisos + gastos, lista + grafico);
   }
 }
+/** Como o respiro se divide entre os porquinhos, para o aviso. */
+const textoPartes = (P) => (P.length > 1 ? `Dividindo: ${P.map((x) => `<b>${brl(x.valor)}</b> em ${esc(nomePq(x.id))}`).join(', ')}. Toque para guardar.` : 'Toque para guardar.');
 function avisosHtml(C) {
   const out = [];
   for (const c of cartoesAtivos()) { const s = C.situacaoColchao(c.id); if (s?.f && s.falta > 0.004 && s.f.situacao !== 'aberta') out.push(`<div class="aviso av"><span class="ico">${ic('cartao')}</span><span><b>Falta ${brl(s.falta)} de ${esc(s.nome)}</b> para a fatura ${esc(nomeCurtoCartao(c.id))}, que vence em ${ddmm(s.f.vencimento)}. <button class="btn mini" data-ir="#cartoes" data-ver-cartao="${esc(c.id)}">ver</button></span></div>`); }
@@ -141,7 +143,7 @@ function avisosHtml(C) {
   if (so.precisa && so.coberto > 0) out.push(`<button class="aviso neg" data-ir="#economias"><span class="ico">${ic('boia')}</span><span><b>Socorro:</b> o saldo ${so.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmm(so.retirada)}. ${so.falta ? 'Os porquinhos cobrem parte' : 'Dá para cobrir'} com ${so.etapas.filter((e) => e.coberto > 0).map((e) => `${brl(e.coberto)} em ${ddmm(e.data)}`).join(' + ')}${so.devolucao ? ` e devolver em ${ddmm(so.devolucao)}` : ''}${so.falta ? `; ainda faltam ${brl(so.falta)}` : ''}.</span></button>`);
   else if (so.precisa) out.push(`<button class="aviso neg" data-ir="#horizonte"><span class="ico">${ic('alerta')}</span><span><b>O saldo ${so.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmm(so.retirada)}</b> (pior: ${brl(so.pior.saldo)} em ${ddmm(so.pior.data)}).</span></button>`);
   const rs = respiro(C);
-  if (rs.valor > 0) out.push(`<button class="aviso pos" data-a="guardar-respiro"><span class="ico">${ic('fluxo')}</span><span><b>Respiro:</b> dá para guardar ${brl(rs.valor)} ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses${A.ui.aGuardar === false && temAGuardar(A.E, A.hoje) ? ', sem contar o que já está agendado' : ''}. Toque para guardar.</span></button>`);
+  if (rs.valor > 0) out.push(`<button class="aviso pos" data-a="guardar-respiro"><span class="ico">${ic('fluxo')}</span><span><b>Respiro:</b> dá para guardar ${brl(rs.valor)} ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses${A.ui.aGuardar === false && temAGuardar(A.E, A.hoje) ? ', sem contar o que já está agendado' : ''}. ${textoPartes(partesRespiro(C, rs.valor))}</span></button>`);
   return out.length ? `<div class="avisos">${out.join('')}</div>` : '';
 }
 

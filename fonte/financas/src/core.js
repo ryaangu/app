@@ -710,6 +710,33 @@ function respiro(C) {
   return base;
 }
 /**
+ * Divide um valor a guardar entre os porquinhos: 'igual', 'meta' (pelo que falta em cada meta) ou 'saldo' (pelo que já tem).
+ * Em 'igual' e 'meta', quem chega na meta para de receber enquanto houver outro que ainda precisa. Valores redondos (R$ 10); a soma é sempre o valor.
+ */
+function dividirGuardar(C, valor, modo = 'igual', fora = []) {
+  const L = C.E.porquinhos.filter((p) => !p.arquivado && !fora.includes(p.id)).map((p) => { const m = planoMeta(C, p); return { id: p.id, m, saldo: Math.max(0, C.saldoPorquinho(p.id, C.hoje)), v: 0 }; });
+  const total = arred(Math.max(0, Number(valor) || 0)); if (!L.length || !total) return L.map((x) => ({ id: x.id, valor: 0 }));
+  for (const x of L) x.teto = modo !== 'saldo' && x.m ? x.m.falta : Infinity;
+  const comMeta = modo === 'meta' && L.some((x) => x.m && x.m.falta > 0);
+  let peso = (x) => (comMeta ? (x.m ? x.m.falta : 0) : modo === 'saldo' ? x.saldo : 1);
+  if (!L.some((x) => peso(x) > 0)) peso = () => 1;
+  let resta = total;
+  for (let volta = 0; resta > 0.004 && volta <= L.length + 1; volta++) {
+    let ab = L.filter((x) => peso(x) > 0 && x.teto - x.v > 0.004);
+    if (!ab.length) { for (const x of L) x.teto = Infinity; ab = L.filter((x) => peso(x) > 0); } // todas as metas cheias: o que sobra segue a mesma divisão
+    const soma = ab.reduce((a, x) => a + peso(x), 0); const r = resta;
+    for (const x of ab) { const t = Math.min((r * peso(x)) / soma, x.teto - x.v); x.v += t; resta -= t; }
+  }
+  // arredonda para R$ 10 e entrega o que sobrou a quem mais perdeu no arredondamento; centavos ficam com o maior
+  for (const x of L) { x.r = Math.floor((x.v + 0.004) / 10) * 10; x.p = x.v - x.r; }
+  let sobra = arred(total - L.reduce((a, x) => a + x.r, 0));
+  for (const x of [...L].sort((a, b) => b.p - a.p)) { if (sobra < 10) break; if (x.p > 0.004) { x.r += 10; sobra = arred(sobra - 10); } }
+  if (sobra > 0) { const x = [...L].sort((a, b) => b.r - a.r || b.p - a.p)[0]; x.r = arred(x.r + sobra); }
+  return L.map((x) => ({ id: x.id, valor: x.r }));
+}
+/** A divisão do respiro como ficou escolhida da última vez (quem está fora e como dividir). */
+const partesRespiro = (C, valor) => { const c = C.E.config.respiro || {}; const vivos = C.E.porquinhos.filter((p) => !p.arquivado); const fora = (c.fora || []).filter((id) => vivos.some((p) => p.id === id)); return dividirGuardar(C, valor, c.dividir || 'igual', fora.length < vivos.length ? fora : []).filter((x) => x.valor > 0); };
+/**
  * Socorro automático (do jeito que você faz): olhando só o que está LANÇADO (sem previsões), quando o saldo das contas
  * fica abaixo do mínimo, retira dos porquinhos exatamente o que falta, dividido pelo saldo de cada um (ou igual),
  * e devolve no primeiro dia em que dá (de preferência no mesmo mês): quando o saldo, já devolvendo, fica acima do mínimo

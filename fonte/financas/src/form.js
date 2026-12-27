@@ -605,10 +605,45 @@ function abrirSimular(p = {}) {
   setTimeout(() => el.querySelector('[data-s=valor]')?.focus(), 60);
 }
 
+/** Guardar o respiro: divide entre os porquinhos, com o valor de cada um à mão. Com um porquinho só, vai direto ao lançamento. */
 function guardarRespiro() {
   const rs = respiro(A.C); if (!(rs.valor > 0)) { toast('Sem respiro no momento'); return; }
-  const alvo = A.E.porquinhos.filter((p) => !p.arquivado).map((p) => [p, planoMeta(A.C, p)]).filter(([, m]) => m && m.falta > 0).sort((a, b) => (b[1].porMes || 0) - (a[1].porMes || 0))[0];
-  abrirForm({ tipo: 'economia', valor: rs.valor, data: rs.data, descricao: 'Guardar (respiro)', ...(alvo ? { porquinho_id: alvo[0].id } : {}) });
+  const pqs = A.E.porquinhos.filter((p) => !p.arquivado);
+  if (pqs.length < 2) { abrirForm({ tipo: 'economia', valor: rs.valor, data: rs.data, descricao: 'Guardar (respiro)', ...(pqs[0] ? { porquinho_id: pqs[0].id } : {}) }); return; }
+  const cfg = A.E.config.respiro || {}; const contas = A.E.contas.filter((c) => c.ativo !== false);
+  let fora = (cfg.fora || []).filter((id) => pqs.some((p) => p.id === id)); if (fora.length === pqs.length) fora = [];
+  const modos = [['igual', 'partes iguais'], ['meta', 'pelo que falta na meta'], ['saldo', 'pelo saldo de cada um']].filter(([k]) => k !== 'meta' || pqs.some((p) => Number(p.meta) > 0));
+  const modo = modos.some(([k]) => k === cfg.dividir) ? cfg.dividir : 'igual';
+  const el = abrirCamada(`<form class="sim gr">
+    <div class="valor"><span>R$</span><input data-g="total" inputmode="decimal" value="${fmtNum.format(rs.valor)}" aria-label="Valor a guardar"></div>
+    <label class="campo">${ic('porco')}<span class="rot">dividir</span><span class="esp"></span><select data-g="modo">${modos.map(([k, n]) => `<option value="${k}"${k === modo ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${pqs.map((p) => { const m = planoMeta(A.C, p); return `<div class="campo gr-pq" data-pq-linha="${esc(p.id)}"><label class="gr-nome"><input type="checkbox" data-g="usa"${fora.includes(p.id) ? '' : ' checked'}><span><b>${esc(p.nome)}</b><small><i>tem ${brl(A.C.saldoPorquinho(p.id, A.hoje))}</i>${m ? ` <i>${m.falta > 0 ? `faltam ${brl(m.falta)}` : 'meta atingida'}</i>` : ''}</small></span></label><input class="gr-v" data-g="v" inputmode="decimal" aria-label="Quanto guardar em ${esc(p.nome)}"></div>`; }).join('')}
+    ${contas.length > 1 ? `<label class="campo">${ic('banco')}<span class="rot">sai da conta</span><span class="esp"></span><select data-g="conta">${contas.map((c) => `<option value="${esc(c.id)}"${c.id === A.C.principal ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>` : ''}
+    <label class="campo">${ic('cal')}<span class="rot">quando</span><span class="esp"></span><input type="date" data-g="data" value="${rs.data}"></label>
+    <label class="campo gr-nome"><input type="checkbox" data-g="pago"${rs.ehHoje ? ' checked' : ''}><span><b>já guardei no banco</b><small>sem marcar, fica a guardar</small></span></label>
+    <p class="txt gr-aviso" aria-live="polite" hidden></p>
+    <div class="form-pe"><button class="btn largo salvar">guardar</button></div></form>`, { titulo: 'guardar o respiro', ajuda: 'O valor é dividido entre os porquinhos marcados. Dá para mudar o total ou o valor de cada um. Quem chega na meta para de receber enquanto houver outro que precise. O app lembra o jeito de dividir e quem ficou de fora.' });
+  const q = (k) => el.querySelector(`[data-g=${k}]`); const linhas = [...el.querySelectorAll('[data-pq-linha]')].map((n) => ({ n, id: n.dataset.pqLinha, usa: n.querySelector('[data-g=usa]'), v: n.querySelector('[data-g=v]') }));
+  const num = (i) => Math.max(0, lerNumero(i.value) || 0); const soma = () => arred(linhas.reduce((a, l) => a + (l.usa.checked ? num(l.v) : 0), 0));
+  const foraAgora = () => linhas.filter((l) => !l.usa.checked).map((l) => l.id);
+  const conferir = () => {
+    const t = soma(); const av = el.querySelector('.gr-aviso'); av.hidden = !(t > rs.valor + 0.004); if (!av.hidden) av.innerHTML = `Passa ${brl(t - rs.valor)} do que dá para guardar (${brl(rs.valor)}): o saldo pode ficar abaixo de ${brl(rs.colchao)}.`;
+    for (const l of linhas) { l.n.classList.toggle('gr-fora', !l.usa.checked); l.v.disabled = !l.usa.checked; }
+    el.querySelector('.salvar').disabled = !(t > 0);
+  };
+  const dividir = () => { const D = dividirGuardar(A.C, num(q('total')), q('modo').value, foraAgora()); for (const l of linhas) l.v.value = fmtNum.format(D.find((x) => x.id === l.id)?.valor || 0); conferir(); };
+  el.addEventListener('input', (e) => { const k = e.target.dataset.g; if (k === 'total') dividir(); else if (k === 'v') { q('total').value = fmtNum.format(soma()); conferir(); } });
+  el.addEventListener('change', (e) => { const k = e.target.dataset.g; if (k === 'usa' || k === 'modo') dividir(); else if (k === 'data') q('pago').checked = q('data').value <= A.hoje; });
+  el.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault(); const partes = linhas.filter((l) => l.usa.checked).map((l) => ({ id: l.id, valor: arred(num(l.v)) })).filter((x) => x.valor > 0); if (!partes.length) return;
+    const data = q('data').value || A.hoje; const pago = q('pago').checked; const conta = q('conta')?.value || A.C.principal; const jeito = q('modo').value; const f = foraAgora();
+    fecharCamada();
+    await alterar((E) => {
+      const out = partes.map((x) => ({ id: uid('L'), tipo: 'economia', valor: x.valor, descricao: 'Guardar (respiro)', data, pago, ...(pago && data > A.hoje ? { pago_em: A.hoje } : {}), conta_id: conta, porquinho_id: x.id, categoria: 'Investimentos', tags: [] }));
+      E.lancamentos.push(...out); E.config.respiro = { ...E.config.respiro, dividir: jeito, fora: f }; return [...out, E.config];
+    }, `${brl(partes.reduce((a, x) => a + x.valor, 0))} ${pago ? 'guardados' : 'a guardar'} em ${partes.length} porquinho${partes.length > 1 ? 's' : ''}`);
+  };
+  dividir();
 }
 function programarSalario() {
   const c = A.E.config;
@@ -797,7 +832,7 @@ document.addEventListener('submit', async (e) => {
     await alterar((E) => {
       Object.assign(E.config, { dia_adiantamento: Number(fd.get('dia_adiantamento')) || 15, dia_salario: Number(fd.get('dia_salario')) || 30, ajustar_dia_util: fd.get('ajustar_dia_util') === 'on',
         horizonte_meses: Math.max(3, Math.min(36, Number(fd.get('horizonte_meses')) || 12)),
-        respiro: { ativo: fd.get('r_ativo') === 'on', minimo: n('r_minimo'), colchao: n('r_colchao'), meses: Math.max(1, Math.min(12, Number(fd.get('r_meses')) || 3)) },
+        respiro: { ...E.config.respiro, ativo: fd.get('r_ativo') === 'on', minimo: n('r_minimo'), colchao: n('r_colchao'), meses: Math.max(1, Math.min(12, Number(fd.get('r_meses')) || 3)) },
         socorro: { ativo: fd.get('s_ativo') === 'on', folga: n('s_folga'), devolver: fd.get('s_devolver'), excluir: fd.getAll('s_excl'), auto: fd.get('s_auto') === 'on', dividir: fd.get('s_dividir') || 'proporcional' } });
       return [E.config];
     }, 'Configurações salvas', { semDesfazer: true });
