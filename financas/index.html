@@ -1061,6 +1061,10 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
     const a = e.target.closest?.('a[href]'); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download') || !a.href.startsWith(base)) return;
     if (a.href.split(/[?#]/)[0] !== location.href.split(/[?#]/)[0]) { e.preventDefault(); window.irModulo(a.href); }
   }, true);
+  // Ctrl, Shift ou o botão do meio não abrem outra aba nem outra janela: dentro do app o clique vale como um clique comum (ou é a seleção de cada módulo, que vem antes)
+  const deDentro = (e) => { const a = e.target.closest?.('a[href]'); return a && !a.target && !a.hasAttribute('download') && a.href.startsWith(base) ? a : null; };
+  document.addEventListener('click', (e) => { if (e.defaultPrevented || !(e.ctrlKey || e.metaKey || e.shiftKey)) return; const a = deDentro(e); if (!a) return; e.preventDefault(); if (a.dataset.a || a.getAttribute('href') === '#') return; const u = new URL(a.href); if (u.pathname === location.pathname && u.hash) location.hash = u.hash; else window.irModulo(a.href); });
+  document.addEventListener('auxclick', (e) => { if (e.button === 1 && deDentro(e)) e.preventDefault(); });
 })();
 // Versão nova: procura ao abrir, ao voltar para o app e a cada meia hora. Quando ela está pronta no aparelho, aparece o botão "Atualizar", que só recarrega a página.
 (() => {
@@ -6100,8 +6104,8 @@ function interpretarTexto(txt) {
 function abrirAtalho() {
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
-  history.replaceState(history.state, '', location.pathname + '#saldos'); render();
-  if (m[1] === 'print') receberCompartilhados().then((veio) => { if (!veio) escolherImportacao(); }); else if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) abrirForm({ tipo: m[1] }); else abrirAdicionar();
+  history.replaceState(history.state, '', location.pathname + (m[1] === 'porquinho' ? '#economias' : '#saldos')); render();
+  if (m[1] === 'porquinho') formPorquinho(); else if (m[1] === 'print') receberCompartilhados().then((veio) => { if (!veio) escolherImportacao(); }); else if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) abrirForm({ tipo: m[1] }); else abrirAdicionar();
 }
 document.addEventListener('keydown', (e) => { // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (dentro de um campo de texto, vale para o texto)
   const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || pilha.length || e.target.closest?.('input,textarea,select,[contenteditable]')) return;

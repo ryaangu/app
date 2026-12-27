@@ -903,8 +903,8 @@ function interpretarTexto(txt) {
 function abrirAtalho() {
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
-  history.replaceState(history.state, '', location.pathname + '#saldos'); render();
-  if (m[1] === 'print') receberCompartilhados().then((veio) => { if (!veio) escolherImportacao(); }); else if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) abrirForm({ tipo: m[1] }); else abrirAdicionar();
+  history.replaceState(history.state, '', location.pathname + (m[1] === 'porquinho' ? '#economias' : '#saldos')); render();
+  if (m[1] === 'porquinho') formPorquinho(); else if (m[1] === 'print') receberCompartilhados().then((veio) => { if (!veio) escolherImportacao(); }); else if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) abrirForm({ tipo: m[1] }); else abrirAdicionar();
 }
 document.addEventListener('keydown', (e) => { // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (dentro de um campo de texto, vale para o texto)
   const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || pilha.length || e.target.closest?.('input,textarea,select,[contenteditable]')) return;

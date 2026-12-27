@@ -27,7 +27,7 @@ function render() {
   const S = temNotas ? dadosSemana(inicioSemana(h)) : null; const semana = S ? `<h2 class="sec">Sua semana</h2><div class="lista"><button class="item sozinho" data-a="semana"><span class="bol" style="--c:${cor('economia')}">${ic('historico')}</span><span class="tx"><b>${[S.feitos.length && plural(S.feitos.length, 'concluído', 'concluídos'), S.treinos.length && plural(S.treinos.length, 'treino', 'treinos')].filter(Boolean).join(', ') || 'Ainda no começo'}</b><small>${S.fin?.total ? `${valorCom(S.fin.total, 'R$')} em gastos` : 'Resumo para ver e copiar'}</small></span>${ic('dir')}</button></div>` : '';
   const acoes = `<div class="rapidas"><button class="btn pri" data-a="adicionar">${ic('mais')} Tarefa</button><button class="btn" data-a="nota">${ic('nota')} Nota</button><button class="btn" data-a="ir-fin" data-v="novo=diario">${ic('cifrao')} Gasto</button></div>`;
   const vazio = temNotas || cs || demo ? '' : `<button class="ver-demo" data-a="demo">${ic('pessoa')}<span><b>Usuário de exemplo</b><small>Veja o hub cheio, com dados inventados. Os seus não mudam</small></span>${ic('dir')}</button>`;
-  const n = colunas(); const corpo = n === 1 ? acoes + rotina + tarefas + contas + semana : n === 3 ? emColunas(acoes + rotina + semana, tarefas, contas) : emColunas(acoes + rotina + contas + semana, tarefas) ;
+  const fecho = avisoFecho(); const n = colunas(); const corpo = n === 1 ? acoes + fecho + rotina + tarefas + contas + semana : n === 3 ? emColunas(acoes + fecho + rotina + semana, tarefas, contas) : emColunas(acoes + fecho + rotina + contas + semana, tarefas) ;
   const raiz = document.getElementById('raiz'); raiz.innerHTML = `<div class="casa">${topoC}<div id="sinc" class="sinc"></div>${temNotas || cs ? corpo : acoes}${vazio}</div>`; scrollTo(0, y); if (on) desenharSinc(); Fotos.mostrar(raiz);
 }
 /** Volta do login. Devolve true se a página vai sair daqui. */
@@ -53,7 +53,7 @@ async function verPerfil() {
   H.perfil = { nome: me.displayName || '', conta: me.userPrincipalName || '', foto, quando: Date.now() }; await BancoLogin.gravar('perfil', H.perfil);
   if (Nuvem.cfg.usuario !== (H.perfil.conta || H.perfil.nome)) { Nuvem.cfg = { ...((await BancoLogin.ler('onedrive')) || Nuvem.cfg), usuario: H.perfil.conta || H.perfil.nome }; await BancoLogin.gravar('onedrive', Nuvem.cfg); }
 }
-Object.assign(AC, { ir: (d) => irModulo(`notas/#${d.v}`), nota: () => abrirCartao({}), demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), 'demo-sair': () => Demo.sair(Nuvem.raiz()) });
+Object.assign(AC, { ir: (d) => irModulo(`notas/#${d.v}`), nota: () => abrirCartao({}), fechar_mes: () => irModulo('notas/#fechar'), demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), 'demo-sair': () => Demo.sair(Nuvem.raiz()) });
 window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } if (A.sel && !pilha.length) { Varios.sair(true); return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } });
 window.addEventListener('hashchange', () => { if (location.hash.length > 1) irModulo(`notas/${location.hash}`); }); // uma ligação do Notas aberta daqui (quadro, busca)
 window.addEventListener('pageshow', (e) => { if (e.persisted) iniciar(); }); // voltou de um módulo: atualiza tudo

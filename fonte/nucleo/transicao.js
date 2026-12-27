@@ -37,4 +37,8 @@
     const a = e.target.closest?.('a[href]'); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download') || !a.href.startsWith(base)) return;
     if (a.href.split(/[?#]/)[0] !== location.href.split(/[?#]/)[0]) { e.preventDefault(); window.irModulo(a.href); }
   }, true);
+  // Ctrl, Shift ou o botão do meio não abrem outra aba nem outra janela: dentro do app o clique vale como um clique comum (ou é a seleção de cada módulo, que vem antes)
+  const deDentro = (e) => { const a = e.target.closest?.('a[href]'); return a && !a.target && !a.hasAttribute('download') && a.href.startsWith(base) ? a : null; };
+  document.addEventListener('click', (e) => { if (e.defaultPrevented || !(e.ctrlKey || e.metaKey || e.shiftKey)) return; const a = deDentro(e); if (!a) return; e.preventDefault(); if (a.dataset.a || a.getAttribute('href') === '#') return; const u = new URL(a.href); if (u.pathname === location.pathname && u.hash) location.hash = u.hash; else window.irModulo(a.href); });
+  document.addEventListener('auxclick', (e) => { if (e.button === 1 && deDentro(e)) e.preventDefault(); });
 })();

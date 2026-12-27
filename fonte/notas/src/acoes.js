@@ -21,8 +21,8 @@ function editarTags() {
 /** Formulário numa janela: "ed" guarda os valores; botões data-f mudam "ed" e redesenham; campos data-k são lidos antes. */
 function formulario(titulo, ed, html, { mudar = {}, aoFechar, salvar, larga } = {}) {
   const el = abrirCamada('', { titulo, larga, aoFechar: () => { ler(); if (aoFechar) aoFechar(); } }); const corpo = el.querySelector('.fcorpo');
-  const ler = () => corpo.querySelectorAll('[data-k]').forEach((i) => { const p = i.dataset.k.split('.'); const u = p.pop(); const o = p.reduce((a, k) => a?.[k], ed); if (o) o[u] = i.value; });
-  const desenhar = () => { corpo.innerHTML = html(); corpo.querySelectorAll('textarea').forEach(crescer); };
+  const ler = () => corpo.querySelectorAll('[data-k]').forEach((i) => { const p = i.dataset.k.split('.'); const u = p.pop(); const o = p.reduce((a, k) => a?.[k], ed); if (o) o[u] = valorCampo(i); });
+  const desenhar = () => { corpo.innerHTML = html(); corpo.querySelectorAll('textarea').forEach(crescer); prepararRicos(corpo, ed); };
   corpo.addEventListener('click', (e) => {
     const b = e.target.closest('[data-f]'); if (!b) return; ler(); const f = mudar[b.dataset.f]; const v = b.dataset.v === '' ? null : b.dataset.v;
     if (f) { if (f(v, b) === false) return; } else ed[b.dataset.f] = v; desenhar();
@@ -43,7 +43,7 @@ function abrirCartao(t) {
     if (sumiu) return; clearTimeout(timer);
     if (JSON.stringify(ed) === gravado) { if (fim) render(); return; }
     const lista = ed.lista.filter((x) => x.t.trim()).map((x) => ({ t: x.t.trim(), ok: !!x.ok })); const txt = ed.txt.trim();
-    const nome = ed.nome.trim() || txt.split('\n')[0].slice(0, 80) || lista[0]?.t || (existe ? 'Sem título' : '');
+    const nome = ed.nome.trim() || semMarcas(txt).split('\n')[0].slice(0, 80) || lista[0]?.t || (existe ? 'Sem título' : '');
     if (!nome) { if (fim) render(); return; }
     gravado = JSON.stringify(ed);
     alterar((E) => {
@@ -56,7 +56,7 @@ function abrirCartao(t) {
   };
   const f = formulario(novo ? 'Novo cartão' : 'Cartão', ed, () => {
     const h = hojeISO(); const am = addDias(h, 1); const q = quadroDe(A.E, ed.q); const qs = A.E.quadros.filter((x) => !SEM_CARTAO.includes(x.m)).sort(porOrd); const outra = ed.d && ed.d !== h && ed.d !== am;
-    const ms = novo ? modelosDe('cartao') : []; setTimeout(() => Fotos.mostrar(f.corpo), 0); return `${ms.length ? `<div class="chips" role="group" aria-label="Modelos">${ms.map((m) => `<button type="button" class="chip" data-f="modelo" data-v="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}<button type="button" class="ib" data-f="modelos" aria-label="Organizar modelos">${ic('pontos')}</button></div>` : ''}${ed.capa ? `<button type="button" class="cp-b" data-f="capa" aria-label="Trocar a capa">${capaHtml(ed)}</button>` : ''}<div class="com-ic">${botaoIcone(ed)}<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"></div><textarea class="inp" data-k="txt" rows="3" placeholder="Anotação" aria-label="Anotação">${esc(ed.txt)}</textarea>
+    const ms = novo ? modelosDe('cartao') : []; setTimeout(() => Fotos.mostrar(f.corpo), 0); return `${ms.length ? `<div class="chips" role="group" aria-label="Modelos">${ms.map((m) => `<button type="button" class="chip" data-f="modelo" data-v="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}<button type="button" class="ib" data-f="modelos" aria-label="Organizar modelos">${ic('pontos')}</button></div>` : ''}${ed.capa ? `<button type="button" class="cp-b" data-f="capa" aria-label="Trocar a capa">${capaHtml(ed)}</button>` : ''}<div class="com-ic">${botaoIcone(ed)}<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"></div>${campoRico('txt', ed.txt, 'Anotação')}
       <div class="gr"><span class="rot">Lista</span>${ed.lista.map((x, i) => `<div class="li-ed"><button type="button" class="cx${x.ok ? ' on' : ''}" data-f="marca" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar item"><i>${ic('ok')}</i></button><input class="inp" data-k="lista.${i}.t" data-li="${i}" value="${esc(x.t)}" aria-label="Item da lista" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover item">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="item">${ic('mais')} Adicionar item</button></div>${C ? C.html() : ''}
       <div class="gr" role="group" aria-label="Data"><span class="rot">Data</span><div class="chips">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div></div>${campoRep(ed)}
       ${qs.length ? chipsDe('Quadro', [[null, 'Nenhum'], ...qs.map((x) => [x.id, x.nome])], ed.q, 'q') : ''}${q ? chipsDe(MODELOS[q.m].mat ? 'Quadrante' : 'Coluna', q.cols.map((c) => [c.id, c.nome]), colDe(q, ed), 'c') : ''}${campoDeps(ed)}${campoLigas(ed)}${campoTags(ed)}
@@ -220,7 +220,7 @@ function verOneDrive() {
 
 // ------------------------------------------------------------------ cliques
 const AC = {
-  ...AC_CV, ...AC_VISAO, ...AC_PASTA, ...AC_CAL, ...AC_GUARDADOS,
+  ...AC_CV, ...AC_VISAO, ...AC_PASTA, ...AC_CAL, ...AC_ANO, ...AC_GUARDADOS, 'varios-q': () => (A.sel ? Varios.sair() : Massa.entrar()),
   fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); A.coms?.desenhar(); }, comentar: (d) => verComentarios(d.id), dono: (d) => abrirDono(d.id), entrar: () => Nuvem.entrar(false), sincronizar, onedrive: verOneDrive,
   semana: () => verSemana(), ir: (d) => { location.hash = d.v; }, 'novo-quadro': () => { A.aoCriar = null; novoQuadro(); }, 'icone-quadro': (d) => iconeDoQuadro(quadroDe(A.E, d.id)), ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
   adicionar: (d) => { const q = d.q ? quadroDe(A.E, d.q) : quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : rota() === 'calendario' ? Cal.dia : null }); else if (temBlocos(q)) novoBloco(q.id); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
