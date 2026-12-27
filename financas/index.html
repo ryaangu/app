@@ -896,6 +896,10 @@ html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .hub > .hub-nova { position: absolute; bottom: 9px; } .hub:has(.hub-demo) > .hub-nova { right: 146px; }
 @media (min-width: 1000px) and (pointer: fine) { .hub > .hub-nova { position: fixed; left: 14px; right: auto !important; bottom: 14px; width: 219px; justify-content: center; } .hub:has(.hub-demo) > .hub-nova { bottom: 60px; } .hub:has(.hub-nova) ~ .lateral { padding-bottom: 112px !important; } }
 [data-demo] .sinc { display: none !important; } /* no exemplo não há o que sincronizar */
+/* voltar para o Notas, quando o Finanças foi aberto por uma ligação: mesmo lugar e desenho do voltar do Finanças */
+.volta-mod { position: fixed; z-index: 29; right: 12px; bottom: calc(var(--barra) + 14px + env(safe-area-inset-bottom)); max-width: calc(100vw - 196px); border: 1px solid var(--borda2); border-radius: 15px; background: var(--sup); box-shadow: var(--sombra-forte); overflow: hidden; } .volta-mod button { display: flex; align-items: center; gap: 6px; width: 100%; height: 48px; padding: 0 16px 0 11px; border: 0; background: none; color: var(--txt); font: 600 14.5px var(--fonte); cursor: pointer; } .volta-mod svg { width: 19px; height: 19px; flex: none; fill: none; stroke: var(--pri); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .volta-mod span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.com-volta-mod .app { padding-bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } .com-volta-mod .toast:not(.centro) { bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } body:has(.lc-barra) .volta-mod, body:has(input:focus) .volta-mod { display: none; } body:has(.mesn.larga) .volta-mod { max-width: calc(100vw - 226px); }
+@media (min-width: 1000px) and (pointer: fine) { .volta-mod { right: 24px; bottom: 22px; max-width: 320px; } .com-volta-mod .toast:not(.centro) { bottom: 24px; } }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -1037,6 +1041,7 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
 // Deck de módulos: abre ao passar o mouse; no toque e no teclado, ao acionar o botão.
 (() => {
   try { sessionStorage.setItem('hub:abriu', '1'); } catch { /* */ } // o app já abriu: ir ao Início não redireciona
+  if (!location.pathname.includes('/financas/')) { const solta = () => { try { sessionStorage.removeItem('hub:veio'); } catch { /* */ } }; solta(); window.addEventListener('pageshow', solta); } // saiu do Finanças: o voltar da ligação não vale mais
   const nav = document.querySelector('.hub'); const b = nav.querySelector('.hub-b'); const itens = [...nav.querySelectorAll('.hub-deck a')]; let t = null;
   const abrir = (sim) => { clearTimeout(t); nav.classList.toggle('aberto', sim); b.setAttribute('aria-expanded', String(sim)); };
   const aberto = () => nav.classList.contains('aberto');
@@ -1098,7 +1103,7 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
   }, true);
   window.addEventListener('hashchange', (e) => { if (desfazendo) e.stopImmediatePropagation(); }, true);
   // o botão de voltar do app faz o mesmo: com um menu aberto, o toque só fecha ele
-  let soFechou = false; const DE_VOLTAR = '.volta button, [data-voltar]';
+  let soFechou = false; const DE_VOLTAR = '.volta button, .volta-mod button, [data-voltar]';
   window.addEventListener('pointerdown', (e) => { soFechou = temSolto() && !!e.target.closest?.(DE_VOLTAR); }, true);
   window.addEventListener('click', (e) => { if (!soFechou) return; soFechou = false; if (e.target.closest?.(DE_VOLTAR)) { e.preventDefault(); e.stopImmediatePropagation(); fecharSolto(); } }, true);
 
@@ -1200,6 +1205,23 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
   };
   const tentar = () => conferir().catch(() => {});
   setTimeout(tentar, 2500); setTimeout(tentar, 9000); document.addEventListener('visibilitychange', () => setTimeout(tentar, 1500));
+})();
+// Chegou por uma ligação do Notas (visao.js grava hub:veio): botão para voltar ao quadro de onde veio. Some quando o Finanças tem o próprio caminho de volta para mostrar.
+(() => {
+  let v = null; try { v = JSON.parse(sessionStorage.getItem('hub:veio') || 'null'); } catch { /* */ } if (!v || !/^#[\w-]*$/.test(v.hash || '#')) return;
+  const chegada = location.hash; let vigia = null; const toque = () => !matchMedia('(min-width: 1000px) and (pointer: fine)').matches;
+  const voltar = () => { try { sessionStorage.setItem('hub:rola', JSON.stringify([v.hash, v.y || 0])); } catch { /* */ } window.irModulo(new URL('../notas/' + v.hash, location.href).href); };
+  const el = document.createElement('div'); el.className = 'volta-mod'; el.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>'; el.querySelector('span').textContent = v.nome; el.firstChild.setAttribute('aria-label', `Voltar para ${v.nome}, no Notas`); el.addEventListener('click', voltar);
+  const livre = () => !document.querySelector('.veu, .tela, .leque, .pop, .mhub, .teclado, .hub.aberto, .lc-barra'); const naChegada = () => location.hash === chegada && !document.querySelector('.volta');
+  // no toque, o "voltar" do aparelho também volta para o Notas, mas só na tela da chegada e sem nada aberto por cima
+  const ver = () => {
+    const mostra = !document.querySelector('.volta'); if (mostra !== el.isConnected) { if (mostra) document.body.appendChild(el); else el.remove(); document.body.classList.toggle('com-volta-mod', mostra); }
+    const quer = !!window.CloseWatcher && toque() && naChegada() && livre(); if (quer && !vigia) try { vigia = new window.CloseWatcher(); vigia.onclose = () => { vigia = null; voltar(); }; } catch { vigia = null; } else if (!quer && vigia) { vigia.destroy(); vigia = null; }
+  };
+  const liga = () => { ver(); new MutationObserver(ver).observe(document.body, { childList: true }); window.addEventListener('hashchange', () => setTimeout(ver, 0)); const nav = document.querySelector('.hub'); if (nav) new MutationObserver(ver).observe(nav, { attributes: true, attributeFilter: ['class'] }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(liga, 0)); else liga();
+  // a seta do topo, na tela da chegada, também
+  window.addEventListener('click', (e) => { if (e.target.closest?.('[data-voltar]') && naChegada() && livre()) { e.preventDefault(); e.stopImmediatePropagation(); voltar(); } }, true);
 })();
 </script>
 <aside class="lateral" id="lateral"></aside>

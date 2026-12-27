@@ -43,7 +43,7 @@
   }, true);
   window.addEventListener('hashchange', (e) => { if (desfazendo) e.stopImmediatePropagation(); }, true);
   // o botão de voltar do app faz o mesmo: com um menu aberto, o toque só fecha ele
-  let soFechou = false; const DE_VOLTAR = '.volta button, [data-voltar]';
+  let soFechou = false; const DE_VOLTAR = '.volta button, .volta-mod button, [data-voltar]';
   window.addEventListener('pointerdown', (e) => { soFechou = temSolto() && !!e.target.closest?.(DE_VOLTAR); }, true);
   window.addEventListener('click', (e) => { if (!soFechou) return; soFechou = false; if (e.target.closest?.(DE_VOLTAR)) { e.preventDefault(); e.stopImmediatePropagation(); fecharSolto(); } }, true);
 

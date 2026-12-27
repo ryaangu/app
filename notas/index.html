@@ -269,6 +269,10 @@ html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .hub > .hub-nova { position: absolute; bottom: 9px; } .hub:has(.hub-demo) > .hub-nova { right: 146px; }
 @media (min-width: 1000px) and (pointer: fine) { .hub > .hub-nova { position: fixed; left: 14px; right: auto !important; bottom: 14px; width: 219px; justify-content: center; } .hub:has(.hub-demo) > .hub-nova { bottom: 60px; } .hub:has(.hub-nova) ~ .lateral { padding-bottom: 112px !important; } }
 [data-demo] .sinc { display: none !important; } /* no exemplo não há o que sincronizar */
+/* voltar para o Notas, quando o Finanças foi aberto por uma ligação: mesmo lugar e desenho do voltar do Finanças */
+.volta-mod { position: fixed; z-index: 29; right: 12px; bottom: calc(var(--barra) + 14px + env(safe-area-inset-bottom)); max-width: calc(100vw - 196px); border: 1px solid var(--borda2); border-radius: 15px; background: var(--sup); box-shadow: var(--sombra-forte); overflow: hidden; } .volta-mod button { display: flex; align-items: center; gap: 6px; width: 100%; height: 48px; padding: 0 16px 0 11px; border: 0; background: none; color: var(--txt); font: 600 14.5px var(--fonte); cursor: pointer; } .volta-mod svg { width: 19px; height: 19px; flex: none; fill: none; stroke: var(--pri); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .volta-mod span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.com-volta-mod .app { padding-bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } .com-volta-mod .toast:not(.centro) { bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } body:has(.lc-barra) .volta-mod, body:has(input:focus) .volta-mod { display: none; } body:has(.mesn.larga) .volta-mod { max-width: calc(100vw - 226px); }
+@media (min-width: 1000px) and (pointer: fine) { .volta-mod { right: 24px; bottom: 22px; max-width: 320px; } .com-volta-mod .toast:not(.centro) { bottom: 24px; } }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -377,6 +381,7 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
 // Deck de módulos: abre ao passar o mouse; no toque e no teclado, ao acionar o botão.
 (() => {
   try { sessionStorage.setItem('hub:abriu', '1'); } catch { /* */ } // o app já abriu: ir ao Início não redireciona
+  if (!location.pathname.includes('/financas/')) { const solta = () => { try { sessionStorage.removeItem('hub:veio'); } catch { /* */ } }; solta(); window.addEventListener('pageshow', solta); } // saiu do Finanças: o voltar da ligação não vale mais
   const nav = document.querySelector('.hub'); const b = nav.querySelector('.hub-b'); const itens = [...nav.querySelectorAll('.hub-deck a')]; let t = null;
   const abrir = (sim) => { clearTimeout(t); nav.classList.toggle('aberto', sim); b.setAttribute('aria-expanded', String(sim)); };
   const aberto = () => nav.classList.contains('aberto');
@@ -438,7 +443,7 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
   }, true);
   window.addEventListener('hashchange', (e) => { if (desfazendo) e.stopImmediatePropagation(); }, true);
   // o botão de voltar do app faz o mesmo: com um menu aberto, o toque só fecha ele
-  let soFechou = false; const DE_VOLTAR = '.volta button, [data-voltar]';
+  let soFechou = false; const DE_VOLTAR = '.volta button, .volta-mod button, [data-voltar]';
   window.addEventListener('pointerdown', (e) => { soFechou = temSolto() && !!e.target.closest?.(DE_VOLTAR); }, true);
   window.addEventListener('click', (e) => { if (!soFechou) return; soFechou = false; if (e.target.closest?.(DE_VOLTAR)) { e.preventDefault(); e.stopImmediatePropagation(); fecharSolto(); } }, true);
 
@@ -2379,7 +2384,7 @@ function verRef(ref) {
 const txtRef = (r) => (r.v === undefined ? r.nome : `${r.nome}: ${valorCom(r.v, r.un)}`);
 function abrirRef(ref) {
   const [k, id] = ref.split(':'); const E = A.E;
-  if (k === 'q') { if (!quadroDe(E, id)) { toast('Esse quadro não existe mais'); return; } const de = quadroAberto(); if (de && de.id !== id) A.veio = { ...(A.veio || {}), [id]: de.id }; location.hash = `q-${id}`; } else if (k === 'i') { if (E.itens.some((x) => x.id === id)) AC.abrir({ id }); else toast('Esse cartão não existe mais'); } else if (k === 'h') { if (E.habitos.some((x) => x.id === id)) verHabito(id); } else if (k === 'x') { if (E.exercicios.some((x) => x.id === id)) verExercicio(id); } else if (k === 'f') { const t = Fin.C && Fin.medir(ref)?.tela; window.irModulo(new URL(`${HUB_RAIZ}financas/#${t || 'saldos'}`, location.href).href); }
+  if (k === 'q') { if (!quadroDe(E, id)) { toast('Esse quadro não existe mais'); return; } const de = quadroAberto(); if (de && de.id !== id) A.veio = { ...(A.veio || {}), [id]: de.id }; location.hash = `q-${id}`; } else if (k === 'i') { if (E.itens.some((x) => x.id === id)) AC.abrir({ id }); else toast('Esse cartão não existe mais'); } else if (k === 'h') { if (E.habitos.some((x) => x.id === id)) verHabito(id); } else if (k === 'x') { if (E.exercicios.some((x) => x.id === id)) verExercicio(id); } else if (k === 'f') { const t = Fin.C && Fin.medir(ref)?.tela; try { sessionStorage.setItem('hub:veio', JSON.stringify({ hash: location.hash || '#hoje', nome: quadroAberto()?.nome || 'Notas', y: scrollY })); } catch { /* */ } window.irModulo(new URL(`${HUB_RAIZ}financas/#${t || 'saldos'}`, location.href).href); }
 }
 /** Janela para escolher o que ligar. so: 'metricas' deixa só o que tem número. Devolve a ligação ou null. */
 function escolherRef({ so, fora = [] } = {}) {
@@ -3153,6 +3158,7 @@ async function iniciar() {
   try { A.tag = localStorage.getItem('notas:tag') || null; } catch { /* */ }
   const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (window.HUB_DEMO || EH_PREVIA ? exemplo() : null)); if (!salvo && (window.HUB_DEMO || EH_PREVIA)) { await fotosExemplo(); if (window.HUB_DEMO) await gravarLocal(); } A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
   await Nuvem.carregar(); render();
+  try { const [hash, y] = JSON.parse(sessionStorage.getItem('hub:rola') || '[]'); sessionStorage.removeItem('hub:rola'); if (hash && hash === location.hash) scrollTo(0, y); } catch { /* */ } // voltou de uma ligação: mesmo ponto do quadro
   if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !EH_PREVIA) navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();

@@ -9,6 +9,7 @@ async function iniciar() {
   try { A.tag = localStorage.getItem('notas:tag') || null; } catch { /* */ }
   const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (window.HUB_DEMO || EH_PREVIA ? exemplo() : null)); if (!salvo && (window.HUB_DEMO || EH_PREVIA)) { await fotosExemplo(); if (window.HUB_DEMO) await gravarLocal(); } A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
   await Nuvem.carregar(); render();
+  try { const [hash, y] = JSON.parse(sessionStorage.getItem('hub:rola') || '[]'); sessionStorage.removeItem('hub:rola'); if (hash && hash === location.hash) scrollTo(0, y); } catch { /* */ } // voltou de uma ligação: mesmo ponto do quadro
   if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !EH_PREVIA) navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();

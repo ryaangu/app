@@ -15,3 +15,20 @@
   const tentar = () => conferir().catch(() => {});
   setTimeout(tentar, 2500); setTimeout(tentar, 9000); document.addEventListener('visibilitychange', () => setTimeout(tentar, 1500));
 })();
+// Chegou por uma ligação do Notas (visao.js grava hub:veio): botão para voltar ao quadro de onde veio. Some quando o Finanças tem o próprio caminho de volta para mostrar.
+(() => {
+  let v = null; try { v = JSON.parse(sessionStorage.getItem('hub:veio') || 'null'); } catch { /* */ } if (!v || !/^#[\w-]*$/.test(v.hash || '#')) return;
+  const chegada = location.hash; let vigia = null; const toque = () => !matchMedia('(min-width: 1000px) and (pointer: fine)').matches;
+  const voltar = () => { try { sessionStorage.setItem('hub:rola', JSON.stringify([v.hash, v.y || 0])); } catch { /* */ } window.irModulo(new URL('../notas/' + v.hash, location.href).href); };
+  const el = document.createElement('div'); el.className = 'volta-mod'; el.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>'; el.querySelector('span').textContent = v.nome; el.firstChild.setAttribute('aria-label', `Voltar para ${v.nome}, no Notas`); el.addEventListener('click', voltar);
+  const livre = () => !document.querySelector('.veu, .tela, .leque, .pop, .mhub, .teclado, .hub.aberto, .lc-barra'); const naChegada = () => location.hash === chegada && !document.querySelector('.volta');
+  // no toque, o "voltar" do aparelho também volta para o Notas, mas só na tela da chegada e sem nada aberto por cima
+  const ver = () => {
+    const mostra = !document.querySelector('.volta'); if (mostra !== el.isConnected) { if (mostra) document.body.appendChild(el); else el.remove(); document.body.classList.toggle('com-volta-mod', mostra); }
+    const quer = !!window.CloseWatcher && toque() && naChegada() && livre(); if (quer && !vigia) try { vigia = new window.CloseWatcher(); vigia.onclose = () => { vigia = null; voltar(); }; } catch { vigia = null; } else if (!quer && vigia) { vigia.destroy(); vigia = null; }
+  };
+  const liga = () => { ver(); new MutationObserver(ver).observe(document.body, { childList: true }); window.addEventListener('hashchange', () => setTimeout(ver, 0)); const nav = document.querySelector('.hub'); if (nav) new MutationObserver(ver).observe(nav, { attributes: true, attributeFilter: ['class'] }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(liga, 0)); else liga();
+  // a seta do topo, na tela da chegada, também
+  window.addEventListener('click', (e) => { if (e.target.closest?.('[data-voltar]') && naChegada() && livre()) { e.preventDefault(); e.stopImmediatePropagation(); voltar(); } }, true);
+})();
