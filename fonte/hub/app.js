@@ -1,22 +1,34 @@
 // =====================================================================================
-//  Casa do hub (a raiz do endereço): perfil do OneDrive, entrada nos módulos e login de todos eles.
+//  Início (a raiz do endereço): o dia numa tela só, entrada nos módulos e login de todos eles.
+//  Roda sobre o mesmo código do Notas (estado, sincronização, janelas), sem o inicio.js dele: aqui render, irFinancas e iniciar são próprios. Tela com # no endereço é do Notas e abre lá.
 //  O retorno do login cadastrado na Microsoft é esta página: ela troca o código pelos tokens e devolve para o módulo que pediu.
 // =====================================================================================
-// primeira tela escolhida nas Configurações: só ao abrir o app, nunca ao voltar para o Início
-const primeira = Ajustes.ler().abrir; let abriu = true; try { abriu = !!sessionStorage.getItem('hub:abriu'); sessionStorage.setItem('hub:abriu', '1'); } catch { /* */ }
-let saindo = false; const levar = (u) => { saindo = true; location.replace(u); };
-if (primeira && !abriu && !location.search && location.hash.length < 2) levar(primeira + '/');
-if (location.hash.length > 1 && !location.search) levar('financas/' + location.hash); // endereços antigos do Finanças (atalhos, favoritos)
-const H = { perfil: null, hoje: null, entrando: false };
+const H = { perfil: null, entrando: false, pronto: false };
 const iniciais = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return ((p[0]?.[0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
 const saudacao = () => { const h = new Date().getHours(); return h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
+function irFinancas(t) { irModulo(`financas/#${t || 'saldos'}`); }
 
+/** Contas a pagar atrasadas, de hoje e dos próximos dias. */
+function contasPerto(dias = 3) { if (!Fin.pronto()) return null; const ate = addDias(hojeISO(), dias); return Fin.C.todos.filter((l) => ['saida', 'fatura'].includes(l.tipo) && !l._pago && !l.prevista && !l._deles && !l.congelado && l.data <= ate).sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0)); }
 function render() {
-  const p = H.perfil; const on = Nuvem.ativo(); const demo = window.HUB_DEMO; const nome = p?.nome || (on && Nuvem.cfg.usuario) || '';
+  if (A.pegando) { A.redesenhar = true; return; } A.redesenhar = false; if (!H.pronto) return;
+  const E = A.E; const h = hojeISO(); const y = scrollY; const p = H.perfil; const on = Nuvem.ativo(); const demo = window.HUB_DEMO; const nome = p?.nome || (on && Nuvem.cfg.usuario) || ''; const temNotas = COLECOES.some((c) => E[c].length);
   const foto = `<span class="foto">${p?.foto ? `<img src="${esc(p.foto)}" alt="">` : (on || demo) && iniciais(nome) ? esc(iniciais(nome)) : ic('pessoa')}</span>`;
-  document.getElementById('casa').innerHTML = `<header class="perfil">${foto}<div class="quem"><h1>${saudacao()}${(on || demo) && p?.nome ? `, ${esc(p.nome.split(' ')[0])}` : ''}</h1><p>${demo ? 'Usuário de exemplo' : H.entrando ? 'Entrando no OneDrive…' : on ? esc(Nuvem.cfg.usuario || 'OneDrive conectado') : Nuvem.configurado() ? 'Entre para sincronizar seus aparelhos' : 'Dados só neste aparelho'}</p></div>
-    ${demo ? '<button class="btn" data-a="demo-sair">Sair</button>' : H.entrando ? '' : on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</header>
-    <nav class="mods" aria-label="Módulos">${MODULOS.map((m) => `<a class="mod" href="${m.c}">${m.ic}<span><b>${m.n}</b><small>${m.i === 'notas' && H.hoje ? `${H.hoje} ${H.hoje === 1 ? 'cartão' : 'cartões'} para hoje` : m.sub}</small></span>${ic('dir')}</a>`).join('')}</nav>${demo ? '' : `<button class="ver-demo" data-a="demo">${ic('pessoa')}<span><b>Usuário de exemplo</b><small>Veja o hub cheio, com dados inventados. Os seus não mudam</small></span>${ic('dir')}</button>`}`;
+  const topoC = `<header class="perfil">${foto}<div class="quem"><h1>${saudacao()}${(on || demo) && p?.nome ? `, ${esc(p.nome.split(' ')[0])}` : ''}</h1><p>${DIAS_LONGOS[diaSemana(h)]}, ${+h.slice(8)} de ${MESES_LONGOS[+h.slice(5, 7) - 1]}${demo ? ' · usuário de exemplo' : H.entrando ? ' · entrando no OneDrive…' : ''}</p></div>
+    ${demo ? '<button class="btn" data-a="demo-sair">Sair</button>' : H.entrando || on ? '' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</header>
+    <nav class="mods" aria-label="Módulos">${MODULOS.map((m) => `<a class="mod" href="${m.c}">${m.ic}<span><b>${m.n}</b><small>${m.sub}</small></span></a>`).join('')}</nav>`;
+  const ab = E.itens.filter((t) => !t.ok && t.d).sort((a, b) => (a.d === b.d ? porOrd(a, b) : a.d < b.d ? -1 : 1)); const atras = ab.filter((t) => t.d < h); const hj = ab.filter((t) => t.d === h); const am = ab.filter((t) => t.d === addDias(h, 1)); const feitos = E.itens.filter((t) => t.ok && t.feito === h);
+  const lim = (nm, xs, cls, n) => (xs.length ? `<h2 class="sec ${cls}">${nm} · ${xs.length}</h2><div class="lista">${xs.slice(0, n).map(linhaItem).join('')}${xs.length > n ? `<button class="add base" data-a="ir" data-v="hoje">ver mais ${xs.length - n}</button>` : ''}</div>` : '');
+  const tarefas = lim('Atrasados', atras, 'neg', 5) + lim('Hoje', hj, '', 12) + (atras.length + hj.length || !temNotas ? '' : `<h2 class="sec">Hoje</h2><div class="lista"><p class="txt vz">${feitos.length ? `Tudo feito: ${plural(feitos.length, 'cartão concluído', 'cartões concluídos')} hoje.` : 'Nenhum cartão com data para hoje.'}</p></div>`) + lim('Amanhã', am, '', 5);
+  const hab = E.quadros.filter((q) => q.m === 'checkins').sort(porOrd).flatMap((q) => E.habitos.filter((x) => x.q === q.id).sort(porOrd)); const tr = E.quadros.filter((q) => q.m === 'treino' && E.exercicios.some((x) => x.q === q.id) && (!hab.some((x) => x.treino) || A.treino?.q === q.id));
+  const rotina = (hab.length ? `<h2 class="sec">Check-ins</h2><div class="habs" style="--n:${hab.length}">${hab.map((x) => tijolo(x, h)).join('')}</div>` : '') + tr.map((q) => { const f = sessoesDe(E, q.id).find((s) => s.d === h); const c = q.cols.find((x) => x.id === proximaDivisao(E, q)); const and = A.treino?.q === q.id; return `<div class="lista"><button class="item sozinho" ${and ? 'data-a="retomar"' : `data-a="ir" data-v="q-${esc(q.id)}"`}><span class="bol" style="--c:${cor('cartao')}">${ic('halter')}</span><span class="tx"><b>${and ? `${esc(A.treino.div)} em andamento` : f ? `${esc(f.div)} feito` : `Próximo: ${esc(c?.nome)}`}</b><small>${esc(q.nome)}</small></span>${ic('dir')}</button></div>`; }).join('');
+  const cs = contasPerto(); const quando = (d) => (d < h ? `<span class="neg">venceu em ${ddmm(d)}</span>` : d === h ? 'hoje' : d === addDias(h, 1) ? 'amanhã' : `${DIAS_LONGOS[diaSemana(d)].toLowerCase()}, ${ddmm(d)}`); const fin = (k) => Fin.medir(`f:${k}`);
+  const contas = cs ? `<h2 class="sec com-olho">Dinheiro<button class="ib" data-a="olho" aria-pressed="${Olho.on}" aria-label="${Olho.on ? 'Mostrar valores' : 'Ocultar valores'}">${ic(Olho.on ? 'olhoN' : 'olho')}</button></h2><div class="lista"><div class="din">${['saldo', 'livre'].map((k) => { const m = fin(k); return `<button data-a="ir-fin" data-v="${m.tela}"><small>${m.nome}</small><b class="${m.v < 0 ? 'neg' : ''}">${valorCom(m.v, 'R$')}</b></button>`; }).join('')}</div>${cs.slice(0, 6).map((l) => `<button class="item sozinho" data-a="ir-fin" data-v="${l.tipo === 'fatura' ? 'cartoes' : 'saldos'}"><span class="bol" style="--c:${cor(l.data < h ? 'diario' : 'saida')}">${ic(l.tipo === 'fatura' ? 'cartao' : 'cifrao')}</span><span class="tx"><b>${esc(l.descricao || 'Conta')}</b><small>${quando(l.data)}</small></span><b class="vl">${valorCom(Number(l.valor) || 0, 'R$')}</b></button>`).join('') || '<p class="txt vz">Nada a pagar até daqui a 3 dias.</p>'}${cs.length > 6 ? `<button class="add base" data-a="ir-fin" data-v="saldos">ver mais ${cs.length - 6}</button>` : ''}</div>` : '';
+  const S = temNotas ? dadosSemana(inicioSemana(h)) : null; const semana = S ? `<h2 class="sec">Sua semana</h2><div class="lista"><button class="item sozinho" data-a="semana"><span class="bol" style="--c:${cor('economia')}">${ic('historico')}</span><span class="tx"><b>${[S.feitos.length && plural(S.feitos.length, 'concluído', 'concluídos'), S.treinos.length && plural(S.treinos.length, 'treino', 'treinos')].filter(Boolean).join(', ') || 'Ainda no começo'}</b><small>${S.fin?.total ? `${valorCom(S.fin.total, 'R$')} em gastos` : 'Resumo para ver e copiar'}</small></span>${ic('dir')}</button></div>` : '';
+  const acoes = `<div class="rapidas"><button class="btn pri" data-a="adicionar">${ic('mais')} Tarefa</button><button class="btn" data-a="nota">${ic('nota')} Nota</button><button class="btn" data-a="ir-fin" data-v="novo=diario">${ic('cifrao')} Gasto</button></div>`;
+  const vazio = temNotas || cs || demo ? '' : `<button class="ver-demo" data-a="demo">${ic('pessoa')}<span><b>Usuário de exemplo</b><small>Veja o hub cheio, com dados inventados. Os seus não mudam</small></span>${ic('dir')}</button>`;
+  const n = colunas(); const corpo = n === 1 ? acoes + rotina + tarefas + contas + semana : n === 3 ? emColunas(acoes + rotina + semana, tarefas, contas) : emColunas(acoes + rotina + contas + semana, tarefas) ;
+  const raiz = document.getElementById('raiz'); raiz.innerHTML = `<div class="casa">${topoC}<div id="sinc" class="sinc"></div>${temNotas || cs ? corpo : acoes}${vazio}</div>`; scrollTo(0, y); if (on) desenharSinc(); Fotos.mostrar(raiz);
 }
 /** Volta do login. Devolve true se a página vai sair daqui. */
 async function retorno() {
@@ -41,32 +53,25 @@ async function verPerfil() {
   H.perfil = { nome: me.displayName || '', conta: me.userPrincipalName || '', foto, quando: Date.now() }; await BancoLogin.gravar('perfil', H.perfil);
   if (Nuvem.cfg.usuario !== (H.perfil.conta || H.perfil.nome)) { Nuvem.cfg = { ...((await BancoLogin.ler('onedrive')) || Nuvem.cfg), usuario: H.perfil.conta || H.perfil.nome }; await BancoLogin.gravar('onedrive', Nuvem.cfg); }
 }
-async function sair() {
-  if (await sairDaConta()) { H.perfil = null; render(); }
-}
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  ({ entrar: () => Nuvem.entrar(false), sair, fechar: () => fecharCamada(), demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), 'demo-sair': () => Demo.sair(Nuvem.raiz()) })[b.dataset.a]?.();
-});
-document.addEventListener('contextmenu', (e) => {
-  e.preventDefault(); if (e.target.closest('.veu, .toast')) return;
-  menuHub([...MODULOS.map((m) => [`Abrir ${m.n}`, IC.dir, () => irModulo(m.c)]), null, ...(Nuvem.ativo() ? [['Sair da conta', IC.voltar, sair]] : Nuvem.configurado() ? [['Entrar no OneDrive', IC.pessoa, () => Nuvem.entrar(false)]] : [])], e.clientX, e.clientY);
-});
-window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (pilha.length) fecharCamada(true); });
-window.addEventListener('pageshow', (e) => { if (e.persisted) iniciar(); }); // voltou de um módulo: atualiza os números
+Object.assign(AC, { ir: (d) => irModulo(`notas/#${d.v}`), nota: () => abrirCartao({}), demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), 'demo-sair': () => Demo.sair(Nuvem.raiz()) });
+window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } if (A.sel && !pilha.length) { Varios.sair(true); return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } });
+window.addEventListener('hashchange', () => { if (location.hash.length > 1) irModulo(`notas/${location.hash}`); }); // uma ligação do Notas aberta daqui (quadro, busca)
+window.addEventListener('pageshow', (e) => { if (e.persisted) iniciar(); }); // voltou de um módulo: atualiza tudo
+document.addEventListener('visibilitychange', () => { if (document.hidden) { A.salvarAberto?.(); return; } if (Fin.estado) Fin.carregar(); if (!pilha.length) { render(); regrasDoDia(); } if (Nuvem.ativo()) sincronizar(); });
+window.addEventListener('pagehide', () => A.salvarAberto?.()); window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
+setInterval(() => { if (document.hidden || pilha.length) return; regrasDoDia(); if (Nuvem.ativo()) sincronizar(); }, 120000);
 
 async function iniciar() {
-  if (saindo) return;
-  await Nuvem.carregar(); H.perfil = (await BancoLogin.ler('perfil')) || null;
-  const n = await criarBanco('notas', 'notas:').ler('estado'); const h = hojeISO(); H.hoje = (n?.itens || []).filter((t) => t.d && !t.ok && t.d <= h).length;
-  render();
+  if (window.HUB_SAINDO) return;
+  const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (window.HUB_DEMO ? exemplo() : null)); if (!salvo && window.HUB_DEMO) { await fotosExemplo(); await gravarLocal(); } A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
+  await Nuvem.carregar(); H.perfil = (await BancoLogin.ler('perfil')) || null; H.pronto = true; render(); if (salvo) regrasDoDia();
   if (await retorno()) return; render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!navigator.onLine || !Nuvem.configurado()) return;
   try {
-    if (Nuvem.ativo()) { await Nuvem.acesso(); if (!H.perfil || Date.now() - H.perfil.quando > 864e5) { await verPerfil(); render(); } return; }
+    if (Nuvem.ativo()) { await Nuvem.acesso(); sincronizar(); if (!H.perfil || Date.now() - H.perfil.quando > 864e5) { await verPerfil(); if (!pilha.length) render(); } return; }
   } catch (e) { if (e.codigo !== 'entrar') return; render(); }
   // o login da Microsoft vence de tempos em tempos: tenta renovar aqui, uma vez, antes de abrir um módulo
-  if (!Nuvem.cfg.saiu && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }
+  if (!Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }
 }
 iniciar();

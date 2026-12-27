@@ -1,0 +1,33 @@
+// =====================================================================================
+//  Resumo da semana: o que foi feito, hábitos, treinos e gastos (só leitura), pronto para copiar. Aberto pelo Início e pelo menu do Notas
+// =====================================================================================
+/** Junta a semana que começa em ini (segunda). Na semana atual, os gastos são comparados com os mesmos dias da anterior. */
+function dadosSemana(ini) {
+  const E = A.E; const h = hojeISO(); const fim = addDias(ini, 6); const ate = fim < h ? fim : h; const dentro = (d) => d >= ini && d <= fim;
+  const doArquivo = E.arquivo.flatMap((a) => a.junto).filter(([c]) => c === 'itens').map(([, r]) => r); const feitos = [...E.itens, ...doArquivo].filter((t) => t.ok && t.feito && dentro(t.feito)).sort((a, b) => (a.feito < b.feito ? -1 : 1));
+  const ficou = E.itens.filter((t) => !t.ok && t.d && t.d < h && dentro(t.d)).sort(porOrd); const vem = ini === inicioSemana(h) ? E.itens.filter((t) => !t.ok && t.d && t.d >= addDias(fim, 1) && t.d <= addDias(fim, 7)).sort((a, b) => (a.d < b.d ? -1 : 1)) : [];
+  const habitos = E.habitos.filter((x) => quadroDe(E, x.q)).sort(porOrd).map((x) => { const s = semanaDe(E, x, ini); if (x.freq === 'mes') return { nome: x.nome, ic: x.ic, cor: x.cor, v: x.un ? s.soma : s.feitos, alvo: null, un: x.un || 'vezes' }; if (x.freq === 'sem') { const p = progresso(E, x, ini); return { nome: x.nome, ic: x.ic, cor: x.cor, v: p.v, alvo: p.alvo, un: x.un || 'vezes' }; } return { nome: x.nome, ic: x.ic, cor: x.cor, v: s.feitos, alvo: metaDias(E, x), un: 'dias', extra: x.un && s.soma ? `${num(s.soma)} ${x.un}` : '' }; });
+  const treinos = E.sessoes.filter((s) => dentro(s.d) && quadroDe(E, s.q)).sort((a, b) => (a.d < b.d ? -1 : 1)); let fin = null;
+  if (Fin.pronto()) { const gasto = (de, a) => Fin.C.todos.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo) && !l.prevista && !l.virtual && !l._deles && l.data >= de && l.data <= a); const soma = (xs) => xs.reduce((s, l) => s + (Number(l.valor) || 0), 0); const xs = gasto(ini, ate); const cats = new Map(); for (const l of xs) { const c = l.categoria || 'Sem categoria'; cats.set(c, (cats.get(c) || 0) + (Number(l.valor) || 0)); }
+    fin = { total: soma(xs), antes: soma(gasto(addDias(ini, -7), addDias(ate, -7))), parcial: ate < fim, cats: [...cats].sort((a, b) => b[1] - a[1]).slice(0, 4) }; }
+  return { ini, fim, atual: ini === inicioSemana(h), feitos, ficou, vem, habitos, treinos, fin };
+}
+const nomeSemana = (S) => `${ddmm(S.ini)} a ${ddmm(S.fim)}`;
+const compSemana = (f) => { if (!f.antes) return ''; const d = f.total - f.antes; return Math.abs(d) < 0.01 ? 'igual à semana anterior' : `${valorCom(Math.abs(d), 'R$')} a ${d > 0 ? 'mais' : 'menos'} que ${f.parcial ? 'nos mesmos dias da semana anterior' : 'na semana anterior'}`; };
+function textoSemana(S) {
+  const L = [`Semana de ${nomeSemana(S)}`]; const sec = (t, xs) => { if (xs.length) L.push('', t, ...xs.map((x) => `- ${x}`)); };
+  sec(`Concluídos (${S.feitos.length})`, S.feitos.map((t) => t.nome)); sec('Ficou para trás', S.ficou.map((t) => `${t.nome} (${ddmm(t.d)})`)); sec('Hábitos', S.habitos.filter((x) => x.v || x.alvo).map((x) => `${x.nome}: ${num(x.v)}${x.alvo ? ` de ${num(x.alvo)}` : ''} ${x.un}${x.extra ? `, ${x.extra}` : ''}`)); sec('Treinos', S.treinos.map((s) => `${s.div} (${ddmm(s.d)})`));
+  if (S.fin) sec('Gastos', [`Total: ${valorCom(S.fin.total, 'R$')}${compSemana(S.fin) ? `, ${compSemana(S.fin)}` : ''}`, ...S.fin.cats.map(([c, v]) => `${c}: ${valorCom(v, 'R$')}`)]); sec('Na próxima semana', S.vem.slice(0, 10).map((t) => `${t.nome} (${ddmm(t.d)})`)); return L.join('\n');
+}
+function verSemana(ini0) {
+  let ini = ini0 || inicioSemana(hojeISO()); const el = abrirCamada('<div class="sm"></div>', { titulo: 'Sua semana', larga: true, aoFechar: () => { A.redesenharJanela = null; } }); const c = el.querySelector('.sm');
+  const lista = (t, xs, f) => (xs.length ? `<h3>${t}<small>${xs.length}</small></h3><ul>${xs.slice(0, 12).map((x) => `<li>${f(x)}</li>`).join('')}${xs.length > 12 ? `<li class="mut">e mais ${xs.length - 12}</li>` : ''}</ul>` : '');
+  const pinta = () => {
+    const S = dadosSemana(ini); const hs = S.habitos.filter((x) => x.v || x.alvo); const bat = hs.filter((x) => x.alvo && x.v >= x.alvo).length; const n = (v, t) => `<div><strong>${v}</strong><small>${t}</small></div>`; const vazia = !S.feitos.length && !S.treinos.length && !hs.some((x) => x.v) && !S.fin?.total;
+    c.innerHTML = `<div class="sm-t"><button type="button" class="ib" data-sm="-7" aria-label="Semana anterior">${ic('esq')}</button><b>${S.atual ? 'Esta semana' : nomeSemana(S)}${S.atual ? `<small>${nomeSemana(S)}</small>` : ''}</b><button type="button" class="ib" data-sm="7" aria-label="Próxima semana" ${S.atual ? 'disabled' : ''}>${ic('dir')}</button></div>
+      <div class="sm-n">${n(S.feitos.length, S.feitos.length === 1 ? 'cartão concluído' : 'cartões concluídos')}${hs.length ? n(`${bat} de ${hs.filter((x) => x.alvo).length}`, 'hábitos na meta') : ''}${S.treinos.length || A.E.quadros.some((q) => q.m === 'treino') ? n(S.treinos.length, S.treinos.length === 1 ? 'treino' : 'treinos') : ''}${S.fin ? n(valorCom(S.fin.total, 'R$'), 'em gastos') : ''}</div>${vazia ? '<p class="txt">Nada registrado nesta semana.</p>' : ''}
+      <div class="sm-c"><div>${lista('Concluídos', S.feitos, (t) => esc(t.nome))}${lista('Ficou para trás', S.ficou, (t) => `${esc(t.nome)} <small>${ddmm(t.d)}</small>`)}${lista('Na próxima semana', S.vem, (t) => `${esc(t.nome)} <small>${ddmm(t.d)}</small>`)}</div><div>${hs.length ? `<h3>Hábitos</h3>${hs.map((x) => `<div class="sm-h" style="--c:${cor(x.cor)}">${ic(x.ic)}<span><b>${esc(x.nome)}</b><small>${num(x.v)}${x.alvo ? ` de ${num(x.alvo)}` : ''} ${esc(x.un)}${x.extra ? ` · ${esc(x.extra)}` : ''}</small>${x.alvo ? barra(Math.min(1, x.v / x.alvo)) : ''}</span></div>`).join('')}` : ''}${lista('Treinos', S.treinos, (s) => `${esc(s.div)} <small>${ddmm(s.d)}</small>`)}${S.fin && S.fin.total ? `<h3>Gastos</h3>${compSemana(S.fin) ? `<p class="dica">${compSemana(S.fin)}</p>` : ''}${S.fin.cats.map(([k, v]) => `<div class="sm-g"><span>${esc(k)}</span><b>${valorCom(v, 'R$')}</b></div>`).join('')}` : ''}</div></div>
+      <div class="pe"><button type="button" class="btn pri largo" data-cp>${ic('copiar')} Copiar resumo</button></div>`;
+  };
+  pinta(); c.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.sm) { ini = addDias(ini, +b.dataset.sm); pinta(); } else if (b.dataset.cp !== undefined) toast(await copiarTexto(textoSemana(dadosSemana(ini))) ? 'Resumo copiado' : 'Não consegui copiar'); });
+}

@@ -69,7 +69,7 @@
 })();
 // Troca de módulo: a tela antiga fica parada até a nova ter conteúdo; aí uma sai e a outra entra, no sentido da ordem dos módulos.
 (() => {
-  const raiz = document.documentElement; const ORDEM = ['financas', 'notas', 'config']; const TELA = '#raiz, #casa, #cfg';
+  const raiz = document.documentElement; const ORDEM = ['financas', 'notas', 'config']; const TELA = '#raiz, #cfg';
   const lugar = (u) => { try { const p = new URL(u).pathname; const i = ORDEM.findIndex((m) => p.includes(`/${m}/`)); return i + 1; } catch { return 0; } }; // 0 = Início
   const sentido = (de, para) => (de === 0 ? 'abre' : para === 0 ? 'fecha' : para > de ? 'dir' : 'esq');
   const limpar = () => { delete raiz.dataset.vt; delete raiz.dataset.sentido; document.querySelectorAll('[data-vt-icone]').forEach((x) => { x.style.viewTransitionName = ''; x.removeAttribute('data-vt-icone'); }); };
@@ -231,7 +231,7 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 /* troca de módulo (transicao.js marca o <html> só durante a troca) */
 @view-transition { navigation: auto; }
 [data-vt] .hub { view-transition-name: hub; } [data-vt] .hub-b > svg:first-child { view-transition-name: icone; } [data-vt] .aberto .hub-deck { view-transition-name: deck; } [data-vt] .barra { view-transition-name: barra; } [data-vt] .lateral { view-transition-name: lateral; }
-[data-vt="sai"] :is(#raiz, #casa, #cfg) { view-transition-name: sai; } [data-vt="entra"] :is(#raiz, #casa, #cfg) { view-transition-name: entra; }
+[data-vt="sai"] :is(#raiz, #cfg) { view-transition-name: sai; } [data-vt="entra"] :is(#raiz, #cfg) { view-transition-name: entra; }
 ::view-transition-group(*) { animation-duration: .36s; animation-timing-function: cubic-bezier(.22, .8, .24, 1); }
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .26s; animation-timing-function: ease; }
 ::view-transition-old(hub), ::view-transition-new(hub) { height: 100%; width: 100%; object-fit: none; object-position: left top; }
@@ -340,11 +340,13 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 
 /* IA */
 .ia-c { margin: 0; } .chave { -webkit-text-security: disc; } a.btn { text-decoration: none; text-align: center; color: var(--txt); } .ia-av { padding: 12px 14px; border-radius: 12px; background: var(--aviso-bg); font-size: 14px; line-height: 1.5; } .ia-av p { margin: 4px 0 0; } .lig { width: 44px; height: 26px; border-radius: 13px; background: var(--borda2); padding: 3px; box-sizing: border-box; flex: none; transition: background .15s; } .lig i { display: block; width: 20px; height: 20px; border-radius: 10px; background: #fff; transition: transform .15s; } .lig.on { background: var(--pri); } .lig.on i { transform: translateX(18px); } p.neg { margin: 0; color: var(--neg); font-weight: 600; }
+.bk .chips { margin-bottom: 6px; } .bk .lista { margin: 8px 0 14px; } .bk .txt { padding-left: 0; padding-right: 0; } .bk .dica { margin: 6px 0; padding: 0; } .bk label.btn { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; } .bk label .ic { width: 18px; height: 18px; }
+.bk-d { border: 1px solid var(--linha); border-radius: 12px; background: var(--sup); margin-bottom: 9px; overflow: hidden; } .bk-d summary { display: flex; align-items: center; gap: 13px; min-height: 58px; padding: 8px 14px; cursor: pointer; list-style: none; } .bk-d summary::-webkit-details-marker { display: none; } .bk-d summary > b { font: 700 20px var(--fonte-disp); min-width: 26px; } .bk-d summary span { flex: 1; min-width: 0; font-weight: 600; } .bk-d small { display: block; font-weight: 500; color: var(--txt2); font-size: 13px; } .bk-d p { margin: 0; padding: 7px 14px; border-top: 1px solid var(--linha); overflow-wrap: anywhere; } .bk-d p small { display: inline; margin-right: 6px; } .bk-d .dica { margin: 0; padding: 9px 14px; } .bk-d[open] summary .ic { transform: rotate(180deg); }
 
 </style>
 </head>
 <body>
-<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="Configurações: trocar de módulo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg><span>Configurações</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck"><a href="../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg><span><b>Início</b><small>Sua conta e os módulos</small></span></a><a href="../financas/"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="132" y="118" width="232" height="120" rx="30" fill="#7F92BC" transform="rotate(-9 248 178)"/><rect x="92" y="164" width="328" height="236" rx="44" fill="#C8D2E8"/><rect x="92" y="164" width="328" height="56" rx="28" fill="#AEBBDA"/><rect x="300" y="248" width="120" height="84" rx="28" fill="#8C9DC6"/><circle cx="342" cy="290" r="13" fill="#3B4C72"/></svg><span><b>Finanças</b><small>Saldos, faturas e previsões</small></span></a><a href="../notas/"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="136" y="104" width="232" height="296" rx="40" fill="#7F92BC" transform="rotate(-9 252 252)"/><path d="M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z" fill="#C8D2E8"/><path d="M312 108L408 204H340A28 28 0 0 1 312 176Z" fill="#8C9DC6"/><rect x="184" y="250" width="176" height="30" rx="15" fill="#3B4C72"/><rect x="184" y="322" width="112" height="30" rx="15" fill="#3B4C72"/></svg><span><b>Notas</b><small>Cartões, quadros e check-ins</small></span></a><a href="../config/" class="on" aria-current="page"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><g fill="#8C9DC6"><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(0 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(45 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(90 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(135 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(180 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(225 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(270 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(315 256 256)"/></g><circle cx="256" cy="256" r="122" fill="#C8D2E8"/><circle cx="256" cy="256" r="50" fill="#3B4C72"/></svg><span><b>Configurações</b><small>Tema, cores, conta e dados</small></span></a></div></nav>
+<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="Configurações: trocar de módulo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg><span>Configurações</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck"><a href="../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg><span><b>Início</b><small>O seu dia numa tela só</small></span></a><a href="../financas/"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="132" y="118" width="232" height="120" rx="30" fill="#7F92BC" transform="rotate(-9 248 178)"/><rect x="92" y="164" width="328" height="236" rx="44" fill="#C8D2E8"/><rect x="92" y="164" width="328" height="56" rx="28" fill="#AEBBDA"/><rect x="300" y="248" width="120" height="84" rx="28" fill="#8C9DC6"/><circle cx="342" cy="290" r="13" fill="#3B4C72"/></svg><span><b>Finanças</b><small>Saldos, faturas e previsões</small></span></a><a href="../notas/"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="136" y="104" width="232" height="296" rx="40" fill="#7F92BC" transform="rotate(-9 252 252)"/><path d="M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z" fill="#C8D2E8"/><path d="M312 108L408 204H340A28 28 0 0 1 312 176Z" fill="#8C9DC6"/><rect x="184" y="250" width="176" height="30" rx="15" fill="#3B4C72"/><rect x="184" y="322" width="112" height="30" rx="15" fill="#3B4C72"/></svg><span><b>Notas</b><small>Cartões, quadros e check-ins</small></span></a><a href="../config/" class="on" aria-current="page"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><g fill="#8C9DC6"><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(0 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(45 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(90 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(135 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(180 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(225 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(270 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(315 256 256)"/></g><circle cx="256" cy="256" r="122" fill="#C8D2E8"/><circle cx="256" cy="256" r="50" fill="#3B4C72"/></svg><span><b>Configurações</b><small>Tema, cores, conta e dados</small></span></a></div></nav>
 <script>
 // Deck de módulos: abre ao passar o mouse; no toque e no teclado, ao acionar o botão.
 (() => {
@@ -500,7 +502,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 </script>
 <main id="cfg"></main>
 <script>
-const HUB_RAIZ = '../'; const VERSAO_HUB = '27/12 às 14:10'; const CORES_HUB = [["azul", "Azul"], ["ardosia", "Ardósia"], ["petroleo", "Petróleo"], ["verde", "Verde"], ["terracota", "Terracota"], ["ameixa", "Ameixa"]]; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
+const HUB_RAIZ = '../'; const VERSAO_HUB = '27/12 às 14:24'; const CORES_HUB = [["azul", "Azul"], ["ardosia", "Ardósia"], ["petroleo", "Petróleo"], ["verde", "Verde"], ["terracota", "Terracota"], ["ameixa", "Ameixa"]]; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
 const MODULOS = [{"i": "financas", "n": "Finanças", "c": "financas/", "sub": "Saldos, faturas e previsões", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"132\" y=\"118\" width=\"232\" height=\"120\" rx=\"30\" fill=\"#7F92BC\" transform=\"rotate(-9 248 178)\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"236\" rx=\"44\" fill=\"#C8D2E8\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"56\" rx=\"28\" fill=\"#AEBBDA\"/><rect x=\"300\" y=\"248\" width=\"120\" height=\"84\" rx=\"28\" fill=\"#8C9DC6\"/><circle cx=\"342\" cy=\"290\" r=\"13\" fill=\"#3B4C72\"/></svg>"}, {"i": "notas", "n": "Notas", "c": "notas/", "sub": "Cartões, quadros e check-ins", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"136\" y=\"104\" width=\"232\" height=\"296\" rx=\"40\" fill=\"#7F92BC\" transform=\"rotate(-9 252 252)\"/><path d=\"M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z\" fill=\"#C8D2E8\"/><path d=\"M312 108L408 204H340A28 28 0 0 1 312 176Z\" fill=\"#8C9DC6\"/><rect x=\"184\" y=\"250\" width=\"176\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/><rect x=\"184\" y=\"322\" width=\"112\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/></svg>"}, {"i": "config", "n": "Configurações", "c": "config/", "sub": "Tema, cores, conta e dados", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><g fill=\"#8C9DC6\"><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(0 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(45 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(90 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(135 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(180 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(225 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(270 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(315 256 256)\"/></g><circle cx=\"256\" cy=\"256\" r=\"122\" fill=\"#C8D2E8\"/><circle cx=\"256\" cy=\"256\" r=\"50\" fill=\"#3B4C72\"/></svg>"}];
 
 // =====================================================================================
@@ -790,6 +792,1220 @@ const IA = (() => {
   const gerar = (corpo, sinal) => pedir(`models/${encodeURIComponent(modelo() || AUTO)}:generateContent`, { corpo: { ...corpo, store: false }, sinal }); // store: false = a Google não guarda o pedido nos registros do projeto
   return { get cfg() { return cfg; }, carregar, guardar, modelo, usarModelo, modelos, gerar, AUTO };
 })();
+// =====================================================================================
+//  Restaurar backup (Finanças e Notas). Os módulos gravam uma cópia por dia em backups/ e mantêm as 14 últimas
+//  Voltar ao arquivo antigo não basta: os outros aparelhos juntariam as versões mais novas por cima. Por isso o que volta ganha "upd" novo e o que sai vira marca em "excluidos"
+//  Antes de restaurar, o estado atual é guardado em backups/<app>-antes-<data e hora>.json e aparece na mesma lista
+// =====================================================================================
+const Motor = { notas: (() => {
+// =====================================================================================
+//  Notas: dados, modelos de quadro, junção entre aparelhos e contas (sem tela)
+// =====================================================================================
+const VERSAO = 4; // 2: currículo · 3: vision board (blocos) e ligações · 4: página e as peças dela
+const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos', 'comentarios', 'modelos', 'arquivo'];
+const COM_COMENTARIO = ['itens', 'blocos', 'quadros', 'exercicios', 'habitos']; // quem pode receber comentário (ver comentarios.js)
+/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], rep e capa (ver repetir.js), dep (ver dependencias.js), ord}
+   blocos (vision board) e o formato das ligações: ver visao.js
+   quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco e dias (treino, ver corpo.js e agenda.js)}], tags:[nome], ord}
+   habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), dias (dias certos), treino, qt (quadro de treino), ord, ver agenda.js
+    
+     freq: 'sem' | 'mes' = meta do período inteiro (vezes ou, com unidade, alvoP); sem freq = todo dia}
+   checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
+   exercicios: {q, c (divisão), nome, series, reps, carga, ord}
+   curriculo: ver cv.js
+   sessoes: {q, c, div, d, ex:[{e, nome, s:[[reps, kg]]}]} */
+const MODELOS = {
+  kanban: { nome: 'Kanban', sub: 'A fazer, fazendo, feito', cols: ['A fazer', 'Fazendo', 'Feito'], fim: true, tarefa: true },
+  pagina: { nome: 'Página', sub: 'KPIs, quadros, listas e textos juntos', cols: [] },
+  visao: { nome: 'Vision board', sub: 'Fotos, frases, metas e ligações', cols: [] },
+  checkins: { nome: 'Check-ins', sub: 'Água, leitura, estudos, corrida', cols: [] },
+  treino: { nome: 'Treino', sub: 'Divisões, séries, cargas e evolução', cols: ['Treino A', 'Treino B', 'Treino C'] },
+  cv: { nome: 'Currículo', sub: 'Conquistas com métricas, versões e PDF', cols: [] },
+  swot: { nome: 'SWOT', sub: 'Forças, fraquezas, oportunidades, ameaças', cols: ['Forças', 'Fraquezas', 'Oportunidades', 'Ameaças'], mat: true },
+  eisen: { nome: 'Eisenhower', sub: 'Separar o urgente do importante', cols: ['Fazer já', 'Agendar', 'Delegar', 'Descartar'], mat: true, tarefa: true },
+  retro: { nome: 'Retrospectiva', sub: 'Continuar, parar, começar', cols: ['Continuar', 'Parar', 'Começar'] },
+  livre: { nome: 'Em branco', sub: 'Você dá nome às colunas', cols: ['Coluna 1', 'Coluna 2'] },
+};
+const SEM_CARTAO = ['checkins', 'treino', 'cv', 'visao', 'pagina']; // quadros com tela própria
+const HABITOS_PADRAO = [
+  { nome: 'Academia', ic: 'halter', cor: 'cartao', un: '', meta: null, passo: null, vezes: 4, treino: true },
+  { nome: 'Corrida', ic: 'corrida', cor: 'saida', un: 'km', meta: null, passo: null, vezes: 2 },
+  { nome: 'Água', ic: 'gota', cor: 'pri', un: 'ml', meta: 2000, passo: 250, vezes: 7 },
+  { nome: 'Estudos', ic: 'estudo', cor: 'economia', un: 'min', meta: 30, passo: 30, vezes: 5 },
+  { nome: 'Leitura', ic: 'livro', cor: 'diario', un: 'pág.', meta: 10, passo: 10, vezes: 5 },
+];
+const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], curriculo: [], blocos: [], comentarios: [], modelos: [], arquivo: [], excluidos: {}, atualizado: null });
+function normalizar(E) {
+  const out = { ...vazio(), ...(E || {}), versao: VERSAO };
+  for (const c of COLECOES) out[c] = Array.isArray(E?.[c]) ? E[c].filter((r) => r && r.id) : [];
+  // antes havia só o assunto Pessoal/Trabalho: Trabalho vira tag; Pessoal era o padrão de tudo e não vira nada
+  for (const c of ['itens', 'quadros']) out[c] = out[c].map((r) => { if (Array.isArray(r.tags) && r.area === undefined) return r; const { area, ...x } = r; return { ...x, tags: Array.isArray(r.tags) ? r.tags : area === 't' ? ['Trabalho'] : [] }; });
+  out.excluidos = { ...(E?.excluidos || {}) };
+  return out;
+}
+/** Junta dois estados: por registro vence o "upd" mais novo; exclusões valem se forem mais novas. */
+function juntar(a, b) {
+  a = normalizar(a); b = normalizar(b); const out = { ...b, ...a, excluidos: { ...a.excluidos } };
+  for (const [id, t] of Object.entries(b.excluidos)) if (!out.excluidos[id] || t > out.excluidos[id]) out.excluidos[id] = t;
+  for (const c of COLECOES) {
+    const m = new Map();
+    for (const r of [...a[c], ...b[c]]) { const x = m.get(r.id); if (!x || (r.upd || '') > (x.upd || '') || ((r.upd || '') === (x.upd || '') && JSON.stringify(r) > JSON.stringify(x))) m.set(r.id, r); }
+    out[c] = [...m.values()].filter((r) => !(out.excluidos[r.id] && out.excluidos[r.id] >= (r.upd || '')));
+  }
+  const limite = new Date(Date.now() - 400 * 864e5).toISOString();
+  for (const [id, t] of Object.entries(out.excluidos)) if (t < limite) delete out.excluidos[id];
+  out.atualizado = [a.atualizado, b.atualizado].filter(Boolean).sort().pop() || null;
+  return out;
+}
+/** O mesmo cartão com textos diferentes escritos nos dois aparelhos desde a última sincronização: a versão que perde vira uma cópia, para nenhum texto sumir. */
+function copiasDeConflito(local, outro, desde) {
+  if (!desde) return []; const m = new Map(outro.itens.map((r) => [r.id, r])); const out = [];
+  for (const a of local.itens) {
+    const b = m.get(a.id); if (!b || a.upd === b.upd || a.upd <= desde || b.upd <= desde) continue;
+    if ((a.txt || '') === (b.txt || '') && a.nome === b.nome) continue;
+    const p = a.upd < b.upd ? a : b;
+    out.push({ ...p, id: `${p.id}-C-${p.upd}`, nome: `${p.nome} (outra versão)` });
+  }
+  return out;
+}
+/** Quem foi excluído nesta mudança leva os seus comentários (e desfazer traz os dois de volta). havia: Map com os ids de antes. */
+function tirarOrfaos(E, havia) { if (!E.comentarios.length) return; const ha = new Set([...COM_COMENTARIO.flatMap((c) => E[c].map((r) => r.id)), ...E.arquivo.flatMap((a) => a.junto.map(([, r]) => r.id))]); E.comentarios = E.comentarios.filter((c) => ha.has(c.de) || !havia.has(c.de)); }
+const assinatura = (E) => COLECOES.map((c) => E[c].map((r) => r.id + '|' + r.upd).sort().join(',')).join(';') + JSON.stringify(Object.entries(E.excluidos).sort());
+
+// ------------------------------------------------------------------ consultas
+const porOrd = (a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1);
+const proxOrd = (xs) => xs.reduce((m, x) => Math.max(m, x.ord || 0), 0) + 1;
+const quadroDe = (E, id) => E.quadros.find((q) => q.id === id);
+const colFim = (q) => q && q.cols.find((c) => c.fim);
+/** Coluna em que o cartão aparece (se a dele sumiu, a primeira). */
+const colDe = (q, t) => (q.cols.some((c) => c.id === t.c) ? t.c : q.cols[0]?.id);
+/** Tags do cartão mais as do quadro dele. */
+const tagsDe = (E, x) => [...new Set([...(x.tags || []), ...((x.q && quadroDe(E, x.q)?.tags) || [])])];
+const todasTags = (E) => [...new Set([...E.quadros, ...E.itens].flatMap((x) => x.tags || []))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+/** Troca o nome de uma tag em tudo (novo vazio = remove; nome que já existe = junta as duas). */
+function trocarTag(E, de, para) { for (const x of [...E.itens, ...E.quadros]) if (x.tags?.includes(de)) x.tags = [...new Set(x.tags.map((t) => (t === de ? para : t)).filter(Boolean))]; }
+const ehTarefa = (E, t) => !!t.d || !!t.ok || !!MODELOS[quadroDe(E, t.q)?.m]?.tarefa || !!colFim(quadroDe(E, t.q));
+/** Concluir e a coluna final andam juntos. */
+function concluir(E, t, ok) {
+  if (ok && !t.ok && travas(E, t).length) return false;
+  const q = quadroDe(E, t.q); const f = colFim(q); const era = !!t.ok; const de = t.c;
+  t.ok = ok; t.feito = ok ? hojeISO() : null;
+  if (f) { if (ok && t.c !== f.id) { t.c = f.id; t.ord = proxOrd(E.itens.filter((x) => x.q === t.q && x.c === f.id)); } else if (!ok && t.c === f.id) t.c = q.cols.find((c) => !c.fim)?.id || t.c; }
+  if (ok && !era) repetirCartao(E, t, de); else if (!ok && era) desrepetir(E, t);
+  return true;
+}
+function moverCartao(E, t, q, c) {
+  if (q && !t.ok && colFim(quadroDe(E, q))?.id === c && travas(E, t).length) return false;
+  const antes = colFim(quadroDe(E, t.q))?.id === t.c && !!t.q; const era = !!t.ok; const de = t.c; t.q = q || null; t.c = q ? c : null;
+  const f = colFim(quadroDe(E, q));
+  if (f && c === f.id) { if (!t.ok) { t.ok = true; t.feito = hojeISO(); } } else if (f || antes) { t.ok = false; t.feito = null; }
+  if (t.ok && !era) repetirCartao(E, t, de); else if (!t.ok && era) desrepetir(E, t);
+  return true;
+}
+// check-ins
+const idCheck = (h, d) => `CK-${h}-${d}`;
+const valorDia = (E, h, d) => E.checks.find((x) => x.id === idCheck(h.id, d))?.v || 0;
+const cumpriu = (h, v) => (h.un && h.meta ? v >= h.meta : v > 0);
+function gravarCheck(E, h, d, v) { const id = idCheck(h.id, d); const x = E.checks.find((y) => y.id === id); if (x) x.v = v; else if (v) E.checks.push({ id, h: h.id, d, v }); }
+function semanaDe(E, h, seg) {
+  const v = Array.from({ length: 7 }, (_, i) => { const d = addDias(seg, i); return { d, v: valorDia(E, h, d) }; });
+  return { dias: v, feitos: v.filter((x) => cumpriu(h, x.v)).length, soma: v.reduce((a, x) => a + x.v, 0) };
+}
+// hábito com meta por semana ou por mês: conta o período inteiro
+const iniPeriodo = (h, d) => (h.freq === 'mes' ? `${d.slice(0, 7)}-01` : h.freq === 'sem' ? inicioSemana(d) : d);
+const antesPeriodo = (h, ini) => (h.freq === 'mes' ? iniPeriodo(h, addDias(ini, -1)) : addDias(ini, -7));
+/** Quanto já foi no período do dia d: {v, alvo, ok, p}. */
+function progresso(E, h, d) {
+  if (!h.freq) { const v = valorDia(E, h, d); return { v, alvo: h.un ? h.meta : 1, ok: cumpriu(h, v), p: h.un && h.meta ? Math.min(1, v / h.meta) : v ? 1 : 0 }; }
+  const ini = iniPeriodo(h, d); const cs = E.checks.filter((c) => c.h === h.id && c.v && iniPeriodo(h, c.d) === ini); const v = h.un ? cs.reduce((a, c) => a + c.v, 0) : cs.length; const alvo = h.un ? h.alvoP || null : h.vezes || 1; return { v, alvo, ok: alvo ? v >= alvo : v > 0, p: alvo ? Math.min(1, v / alvo) : v ? 1 : 0 };
+}
+const NOME_PER = { sem: 'semana', mes: 'mês' };
+/** Semanas seguidas na meta (a semana atual só conta quando já bateu). */
+function semanasSeguidas(E, h, hoje = hojeISO()) {
+  if (h.freq) { let ini = iniPeriodo(h, hoje); let n = progresso(E, h, ini).ok ? 1 : 0; for (let i = 0; i < 260; i++) { ini = antesPeriodo(h, ini); if (!progresso(E, h, ini).ok) break; n++; } return n; }
+  let seg = inicioSemana(hoje); const alvo = metaDias(E, h); let n = semanaDe(E, h, seg).feitos >= alvo ? 1 : 0;
+  for (let i = 0; i < 260; i++) { seg = addDias(seg, -7); if (semanaDe(E, h, seg).feitos < alvo) break; n++; }
+  return n;
+}
+// treino
+const sessoesDe = (E, q) => E.sessoes.filter((s) => s.q === q).sort((a, b) => (a.d === b.d ? (a.id < b.id ? 1 : -1) : a.d < b.d ? 1 : -1));
+/** Próxima divisão: a do próximo dia marcado ou, sem dias, a seguinte à última treinada. */
+function proximaDivisao(E, q) {
+  if (temAgenda(q)) { const h = hojeISO(); return proximaMarcada(q, E.sessoes.some((s) => s.q === q.id && s.d === h) ? addDias(h, 1) : h).c.id; }
+  const u = sessoesDe(E, q.id).find((s) => q.cols.some((c) => c.id === s.c)); if (!u) return q.cols[0]?.id;
+  return q.cols[(q.cols.findIndex((c) => c.id === u.c) + 1) % q.cols.length].id;
+}
+/** Melhor série: maior carga; empate, mais repetições. */
+const melhorSerie = (s) => s.reduce((m, x) => (!m || x[1] > m[1] || (x[1] === m[1] && x[0] > m[0]) ? x : m), null);
+const historico = (E, id, q) => sessoesDe(E, q).map((s) => ({ s, x: s.ex.find((y) => y.e === id) })).filter((y) => y.x && y.x.s.length).map(({ s, x }) => ({ d: s.d, id: s.id, s: x.s, m: melhorSerie(x.s), vol: x.s.reduce((a, y) => a + y[0] * y[1], 0) }));
+const txtSerie = (x) => (x[1] ? `${num(x[0])} × ${num(x[1])} kg` : `${num(x[0])} rep.`);
+const txtSeries = (s) => (s.every((x) => x[1] === s[0][1]) ? `${s.map((x) => num(x[0])).join(', ')}${s[0][1] ? ` × ${num(s[0][1])} kg` : ' rep.'}` : s.map((x) => (x[1] ? `${num(x[0])}×${num(x[1])}` : num(x[0]))).join(' · '));
+const planoEx = (x) => `${num(x.series)} × ${x.reps || '—'}${x.carga ? ` · ${num(x.carga)} kg` : ''}`;
+
+  return { COLECOES, VERSAO, normalizar, juntar };
+}), financas: (() => {
+'use strict';
+// =====================================================================================
+//  Finanças — núcleo: utilidades, modelo, motor de cálculo, armazenamento e sincronização
+//  Sem servidor: os dados ficam no navegador (IndexedDB) e num arquivo JSON que você
+//  guarda no OneDrive/Drive. Cada registro tem "upd" (quando mudou) e exclusões viram
+//  "excluidos" (lápides), então juntar o arquivo do celular com o do PC não perde nada.
+// =====================================================================================
+
+// ------------------------------------------------------------------ datas e números
+const pad2 = (n) => String(n).padStart(2, '0');
+const isoDe = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const hojeISO = () => isoDe(new Date());
+const agoraISO = () => new Date().toISOString();
+const dataDe = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const diasNoMes = (y, m) => new Date(y, m, 0).getDate();
+const addDias = (iso, n) => { const d = dataDe(iso); d.setDate(d.getDate() + n); return isoDe(d); };
+function addMeses(iso, n, dia) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = y * 12 + (m - 1) + n; const ny = Math.floor(t / 12); const nm = (t % 12) + 1;
+  return `${ny}-${pad2(nm)}-${pad2(Math.min(dia || d, diasNoMes(ny, nm)))}`;
+}
+const ymDe = (iso) => iso.slice(0, 7);
+const somaMes = (ym, n) => addMeses(ym + '-01', n).slice(0, 7);
+const fimDoMes = (ym) => `${ym}-${pad2(diasNoMes(+ym.slice(0, 4), +ym.slice(5, 7)))}`;
+const diaSemana = (iso) => dataDe(iso).getDay();
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const MESES_LONGOS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const mesCurto = (ym) => `${MESES[+ym.slice(5, 7) - 1]}/${ym.slice(2, 4)}`;
+const mesLongo = (ym) => `${MESES_LONGOS[+ym.slice(5, 7) - 1]} de ${ym.slice(0, 4)}`;
+const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const ddmmaa = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const arred = (v) => Math.round((Number(v) || 0) * 100) / 100;
+const fmtNum = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const Oculto = { on: false }; const MASCARA = 'R$ ••••'; // valores escondidos na tela (nos campos de digitar continuam visíveis)
+const brl = (v) => Oculto.on ? MASCARA : `${v < -0.004 ? '−' : ''}R$ ${fmtNum.format(Math.abs(arred(v)))}`;
+const brlSinal = (v) => Oculto.on ? MASCARA : `${v > 0.004 ? '+' : ''}${brl(v)}`;
+function curto(v) { // 1.234 → R$ 1,2 mil (valor resumido, sempre com R$)
+  if (Oculto.on) return MASCARA; const a = Math.abs(v); const s = v < -0.004 ? '−' : '';
+  if (a >= 1e6) return `${s}R$ ${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace('.', ',').replace(/,0$/, '')} mi`;
+  if (a >= 1e3) return `${s}R$ ${(a / 1e3).toFixed(a >= 1e4 ? 0 : 1).replace('.', ',').replace(/,0$/, '')} mil`;
+  return `${s}R$ ${a.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; // abaixo de mil: sempre com centavos (R$ 67,00)
+}
+function lerNumero(txt) {
+  if (typeof txt === 'number') return txt;
+  let s = String(txt || '').trim().replace(/[R$\s]/g, '');
+  if (!s) return NaN;
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 5.000 = cinco mil
+  return Number(s);
+}
+const uid = (p = 'L') => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`.toUpperCase();
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .replace(/\b(pix|ted|doc|parc(ela)?|ltda|s\.?a\.?|me|eireli|compra|pagamento|pgto)\b/g, ' ')
+  .replace(/\d+\s*\/\s*\d+/g, ' ').replace(/[^a-z]+/g, ' ').trim();
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ------------------------------------------------------------------ modelo
+const TIPOS = {
+  entrada: { nome: 'entrada', plural: 'entradas', dica: 'salário, comissão, vales', letra: '↙', cor: 'var(--t-entrada)', sinal: 1 },
+  saida: { nome: 'saída', plural: 'saídas', dica: 'gastos fixos, boletos, aluguel', letra: '↗', cor: 'var(--t-saida)', sinal: -1 },
+  diario: { nome: 'diário', plural: 'diários', dica: 'gastos variáveis, compras', letra: 'D', cor: 'var(--t-diario)', sinal: -1 },
+  economia: { nome: 'economia', plural: 'economias', dica: 'guardar num porquinho', letra: 'E', cor: 'var(--t-economia)', sinal: -1 },
+  cartao: { nome: 'gasto com cartão', plural: 'gastos com cartão', dica: 'compras no crédito, parceladas', letra: 'C', cor: 'var(--t-cartao)', sinal: -1 },
+  resgate: { nome: 'resgate', plural: 'resgates', dica: 'tirar de um porquinho', letra: 'R', cor: 'var(--t-economia)', sinal: 1 },
+  fatura: { nome: 'pagamento de fatura', plural: 'pagamentos de fatura', dica: 'pagar a fatura do cartão', letra: 'F', cor: 'var(--t-cartao)', sinal: -1 },
+  transferencia: { nome: 'transferência', plural: 'transferências', dica: 'entre suas contas', letra: '⇄', cor: 'var(--t-neutro)', sinal: 0 },
+  rendimento: { nome: 'rendimento', plural: 'rendimentos', dica: 'juros da caixinha ou da conta', letra: '%', cor: 'var(--t-economia)', sinal: 1 },
+  ajuste: { nome: 'ajuste de saldo', plural: 'ajustes', dica: 'define o saldo real de uma data', letra: '=', cor: 'var(--t-neutro)', sinal: 0 },
+};
+const PRINCIPAIS = ['entrada', 'saida', 'diario', 'economia', 'cartao'];
+const MAIS = ['fatura', 'resgate', 'transferencia', 'rendimento', 'ajuste'];
+
+const CATEGORIAS_PADRAO = {
+  entrada: ['Salário', 'Renda extra', 'Reembolso', 'Outras entradas'],
+  saida: ['Mercado', 'Delivery e restaurantes', 'Moradia', 'Combustível', 'Aplicativos', 'Transporte', 'Saúde', 'Educação', 'Lazer', 'Vestuário e compras', 'Eletrônicos', 'Assinaturas', 'Pet', 'Encargos financeiros', 'Impostos e taxas', 'Outras saídas'],
+};
+const CONFIG_PADRAO = {
+  dia_adiantamento: 15, dia_salario: 30, ajustar_dia_util: true,
+  respiro: { ativo: true, minimo: 300, colchao: 0, meses: 3 },
+  socorro: { ativo: true, folga: 0, devolver: 'fim_mes', excluir: [], auto: false, dividir: 'proporcional' },
+  previsao_diario: 'media', // diários previstos: media (últimos 90 dias) | nenhuma
+  previsao_cartao: true, // compras variáveis no cartão previstas nas faturas futuras
+  orcamento_na_projecao: true, // mês com orçamento: o que falta gastar entra como previsto
+  horizonte_meses: 12,
+  tema: 'auto',
+  categorias: CATEGORIAS_PADRAO,
+  upd: '1970-01-01T00:00:00.000Z',
+};
+const COLECOES = ['contas', 'cartoes', 'porquinhos', 'lancamentos', 'series', 'orcamento', 'checkins'];
+function vazio() {
+  return { app: 'financas', versao: 2, contas: [], cartoes: [], porquinhos: [], lancamentos: [], series: [], orcamento: [], checkins: [],
+    config: JSON.parse(JSON.stringify(CONFIG_PADRAO)), excluidos: {}, atualizado: null, dispositivo: null };
+}
+function normalizar(E) {
+  const b = vazio();
+  const out = { ...b, ...E };
+  for (const c of COLECOES) out[c] = Array.isArray(E?.[c]) ? E[c] : [];
+  out.config = { ...b.config, ...(E?.config || {}) };
+  for (const k of ['respiro', 'socorro']) out.config[k] = { ...b.config[k], ...(E?.config?.[k] || {}) };
+  out.config.categorias = { ...b.config.categorias, ...(E?.config?.categorias || {}) };
+  out.excluidos = E?.excluidos || {};
+  out.porquinhos = out.porquinhos.filter((p) => !p.arquivado);
+  for (const x of out.series) if (x.pausada) { x.congelada = true; delete x.pausada; } // "pausada" agora é "congelada" // não existe mais "arquivado": arquivado = excluído
+  return out;
+}
+
+// ------------------------------------------------------------------ juntar (sincronização)
+/** Junta dois estados: por registro vence o "upd" mais novo; exclusões (lápides) valem se forem mais novas. */
+function juntar(a, b) {
+  a = normalizar(a); b = normalizar(b);
+  const out = vazio();
+  out.excluidos = { ...a.excluidos };
+  for (const [id, t] of Object.entries(b.excluidos)) if (!out.excluidos[id] || t > out.excluidos[id]) out.excluidos[id] = t;
+  for (const c of COLECOES) {
+    const m = new Map();
+    for (const r of [...a[c], ...b[c]]) {
+      const x = m.get(r.id);
+      if (!x || (r.upd || '') > (x.upd || '')) m.set(r.id, r);
+    }
+    out[c] = [...m.values()].filter((r) => !(out.excluidos[r.id] && out.excluidos[r.id] >= (r.upd || '')));
+  }
+  out.config = (b.config.upd || '') > (a.config.upd || '') ? b.config : a.config;
+  out.atualizado = [a.atualizado, b.atualizado].filter(Boolean).sort().pop() || null;
+  // lápides com mais de 400 dias já foram vistas por todos os aparelhos
+  const limite = new Date(Date.now() - 400 * 864e5).toISOString();
+  for (const [id, t] of Object.entries(out.excluidos)) if (t < limite) delete out.excluidos[id];
+  return out;
+}
+/**
+ * Conflitos: o mesmo registro mudou nos dois lados desde a última sincronização, com conteúdos diferentes.
+ * Vence o mais recente (como no juntar); a lista serve para mostrar e permitir usar a outra versão.
+ */
+function conflitos(local, outro, desde) {
+  if (!desde) return [];
+  const out = [];
+  const limpo = (r) => JSON.stringify({ ...r, upd: undefined });
+  for (const c of COLECOES) {
+    const m = new Map((outro[c] || []).map((r) => [r.id, r]));
+    for (const r of local[c] || []) {
+      const x = m.get(r.id);
+      if (x && (r.upd || '') > desde && (x.upd || '') > desde && limpo(r) !== limpo(x)) {
+        const [ganhou, perdeu] = (r.upd || '') >= (x.upd || '') ? [r, x] : [x, r];
+        out.push({ colecao: c, id: r.id, ganhou, perdeu });
+      }
+    }
+  }
+  return out;
+}
+/** Assinatura do conteúdo (para saber se mudou algo de fato). */
+function assinatura(E) {
+  const partes = COLECOES.map((c) => E[c].map((r) => r.id + (r.upd || '')).sort().join('|'));
+  return partes.join('#') + '#' + (E.config.upd || '') + '#' + Object.keys(E.excluidos).length;
+}
+
+// ------------------------------------------------------------------ séries (repetições)
+function ocorrencias(s, ate) {
+  const out = [];
+  if (!s.inicio) return out;
+  const de = s.gerado_ate || addDias(s.inicio, -1);
+  const fim = s.fim && s.fim < ate ? s.fim : ate;
+  const util = (iso) => { if (!s.dia_util) return iso; let x = iso; while ([0, 6].includes(diaSemana(x))) x = addDias(x, -1); return x; };
+  if (s.freq === 'semanal' || s.freq === 'diaria') {
+    const passo = s.freq === 'semanal' ? 7 : 1;
+    let x = s.inicio; let i = 0;
+    while (x <= fim && i < 3000) { if (x > de) out.push(x); x = addDias(x, passo); i++; }
+    return out;
+  }
+  const passoM = s.freq === 'anual' ? 12 : (Number(s.meses) || 1);
+  const dia = Number(s.dia) || +s.inicio.slice(8, 10);
+  for (let i = 0; i < 1200; i++) {
+    const base = addMeses(s.inicio.slice(0, 8) + '01', i * passoM, dia);
+    const x = util(base);
+    if (base < s.inicio && !(s.dia_util && base.slice(0, 7) === s.inicio.slice(0, 7))) continue;
+    if (x > fim) break;
+    if (x > de) out.push(x);
+  }
+  return out;
+}
+/** Cria as ocorrências que faltam até o horizonte. IDs determinísticos: dois aparelhos geram o mesmo registro. */
+function materializar(E, hoje = hojeISO()) {
+  const ate = fimDoMes(somaMes(ymDe(hoje), E.config.horizonte_meses || 12));
+  let mudou = false;
+  const ids = new Set(E.lancamentos.map((l) => l.id));
+  const t = agoraISO();
+  for (const s of E.series) {
+    if (s.pausada || s.congelada) continue;
+    const novas = ocorrencias(s, ate);
+    for (const d of novas) {
+      const id = `${s.id}.${s.v || 0}@${d}`;
+      if (ids.has(id) || E.excluidos[id]) continue;
+      E.lancamentos.push({ id, tipo: s.tipo, valor: s.valor, descricao: s.descricao, data: d, pago: false,
+        conta_id: s.conta_id || null, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || null,
+        porquinho_id: s.porquinho_id || null, categoria: s.categoria || null, subcategoria: s.subcategoria || null,
+        tags: s.tags || [], serie_id: s.id, upd: t });
+      ids.add(id); mudou = true;
+    }
+    if (novas.length || (s.gerado_ate || '') < ate) { if ((s.gerado_ate || '') < ate) { s.gerado_ate = ate; mudou = true; } }
+  }
+  return mudou;
+}
+
+// ------------------------------------------------------------------ cartões
+function refDaCompra(cartao, iso) {
+  const fech = Number(cartao.fechamento) || 1; const venc = Number(cartao.vencimento) || 10;
+  const [y, m, d] = iso.split('-').map(Number);
+  const f = addMeses(`${y}-${pad2(m)}-01`, d >= fech ? 1 : 0);
+  return addMeses(f, venc <= fech ? 1 : 0).slice(0, 7);
+}
+function datasDaFatura(cartao, ref) {
+  const fech = Number(cartao.fechamento) || 1; const venc = Number(cartao.vencimento) || 10;
+  const vIso = `${ref}-${pad2(Math.min(venc, diasNoMes(+ref.slice(0, 4), +ref.slice(5, 7))))}`;
+  const fRef = venc <= fech ? somaMes(ref, -1) : ref;
+  const fIso = `${fRef}-${pad2(Math.min(fech, diasNoMes(+fRef.slice(0, 4), +fRef.slice(5, 7))))}`;
+  return { fechamento: fIso, vencimento: vIso };
+}
+
+// ------------------------------------------------------------------ motor
+/**
+ * Calcula tudo a partir do estado: faturas, movimentos por conta/porquinho/cartão, saldos.
+ * Itens não pagos com data passada contam hoje ("atrasados"), como no app antigo.
+ */
+/** Congelado: fica na lista, mas não conta em nada (saldo, faturas, totais, previsões). Vale para o lançamento ou para a repetição inteira. */
+function estaCongelado(E, l) {
+  if (l.congelado) return true;
+  if (!l.serie_id || l.pago) return false;
+  const s = E.series.find((x) => x.id === l.serie_id);
+  return !!(s && (s.congelada || s.pausada));
+}
+/**
+ * Cartão que outra pessoa paga (cartao.pagador = nome; pagador_desde = primeira fatura que vale). A fatura, as compras e os depósitos dela
+ * (entrada com pagador = id do cartão) não são dinheiro do dono: não contam no saldo, nos totais nem nas médias. Ver o "colchão" em calcular.
+ */
+const faturaDeles = (c, ref) => !!(c && c.pagador && ref >= (c.pagador_desde || ''));
+function ehDeles(cartoes, l) {
+  if (l.tipo === 'entrada') return !!(l.pagador && cartoes[l.pagador]?.pagador);
+  const c = cartoes[l.cartao_id]; if (!c || !c.pagador) return false;
+  return l.tipo === 'cartao' ? faturaDeles(c, l.fatura || refDaCompra(c, l.data)) : l.tipo === 'fatura' && faturaDeles(c, l.fatura || ymDe(l.data));
+}
+const semDeles = (E, ls) => { const m = Object.fromEntries((E.cartoes || []).map((c) => [c.id, c])); return (E.cartoes || []).some((c) => c.pagador) ? ls.filter((l) => !ehDeles(m, l)) : ls; };
+function calcular(E, hoje = hojeISO()) {
+  const contas = E.contas.filter((c) => c.ativo !== false);
+  const principal = (contas.find((c) => c.principal) || contas[0] || {}).id || null;
+  const cartoes = Object.fromEntries(E.cartoes.map((c) => [c.id, c]));
+  const lancs0 = E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(E, l)); // congelado: fica na lista, mas não conta em nada
+  const previstos = previsoes(E, lancs0, hoje, principal, cartoes);
+  const lancs = [...lancs0, ...previstos];
+
+  // faturas
+  const fat = new Map();
+  const chave = (c, r) => `${c}|${r}`;
+  const pegar = (c, r) => { const k = chave(c, r); if (!fat.has(k)) fat.set(k, { cartao_id: c, ref: r, total: 0, pago: 0, programado: 0, compras: [], pagamentos: [] }); return fat.get(k); };
+  for (const l of lancs) {
+    if (l.tipo === 'cartao' && cartoes[l.cartao_id]) {
+      l._ref = l.fatura || refDaCompra(cartoes[l.cartao_id], l.data);
+      const f = pegar(l.cartao_id, l._ref); f.total += Number(l.valor) || 0; f.compras.push(l);
+    } else if (l.tipo === 'fatura' && l.cartao_id && cartoes[l.cartao_id]) {
+      const r = l.fatura || ymDe(l.data);
+      const f = pegar(l.cartao_id, r); f.pagamentos.push(l);
+      if (l.pago) f.pago += Number(l.valor) || 0; else f.programado += Number(l.valor) || 0;
+    }
+  }
+  const faturas = [];
+  const virtuais = [];
+  for (const f of [...fat.values()].sort((a, b) => (a.ref + a.cartao_id).localeCompare(b.ref + b.cartao_id))) {
+    const c = cartoes[f.cartao_id];
+    const ds = datasDaFatura(c, f.ref);
+    f.total = arred(f.total); f.pago = arred(f.pago); f.programado = arred(f.programado);
+    f.aberto = arred(f.total - f.pago - f.programado);
+    f.devedor = arred(f.total - f.pago);
+    // repetição no cartão (assinatura etc.) é previsão assertiva até você confirmar que caiu na fatura; fechou a fatura, conta como lançada
+    const aberta = hoje < ds.fechamento;
+    for (const l of f.compras) l._aConfirmar = !!(aberta && !l.prevista && !l.virtual && l.serie_id && !l.confirmado);
+    f.aConfirmar = arred(f.compras.filter((l) => l._aConfirmar).reduce((a, l) => a + (Number(l.valor) || 0), 0));
+    f.previsto = arred(f.compras.filter((l) => l.prevista || l._aConfirmar).reduce((a, l) => a + (Number(l.valor) || 0), 0)); // previsões (média) + repetições ainda não confirmadas
+    f.real = arred(f.total - f.previsto);
+    Object.assign(f, ds);
+    f.deles = faturaDeles(c, f.ref);
+    f.situacao = hoje < ds.fechamento ? 'aberta' : f.devedor <= 0.004 ? 'paga' : hoje > ds.vencimento ? 'vencida' : 'fechada';
+    faturas.push(f);
+    if (f.aberto > 0.004) {
+      virtuais.push({ id: `VF-${f.cartao_id}-${f.ref}`, tipo: 'fatura', valor: f.aberto, descricao: `Fatura ${c.nome} ${mesCurto(f.ref)}`,
+        data: ds.vencimento, pago: false, conta_id: c.conta_id || principal, cartao_id: c.id, fatura: f.ref, virtual: true, categoria: 'Cartão de crédito', previsto: Math.min(f.previsto, f.aberto) });
+    }
+  }
+
+  // movimentos: alvo c:<conta> | p:<porquinho>
+  const todos = [...lancs, ...virtuais];
+  const movs = [];
+  const ajustes = [];
+  const deles = [];
+  for (const l of todos) {
+    const v = Number(l.valor) || 0;
+    const pago = l.prevista ? false : l.tipo === 'cartao' ? l.data <= hoje : !!l.pago;
+    l._pago = pago;
+    l._atrasado = !pago && !l.prevista && l.tipo !== 'cartao' && l.data < hoje;
+    // dia em que conta no fluxo: pago → data do pagamento (se informada); atrasado → hoje
+    l._dia = l._atrasado ? hoje : (pago && l.pago_em && l.tipo !== 'cartao' ? l.pago_em : l.data);
+    const m = (alvo, efeito) => { if (alvo && Math.abs(efeito) > 1e-9) movs.push({ data: l._dia, alvo, efeito, l, real: pago }); };
+    const conta = l.conta_id || principal;
+    l._deles = ehDeles(cartoes, l); l._meu = undefined;
+    if (l._deles) { if (l.tipo !== 'cartao') { if (pago) deles.push({ l, dia: l._dia, conta, cid: l.pagador || l.cartao_id, v: l.tipo === 'entrada' ? v : -v }); else movs.push({ data: l._dia, alvo: 'c:' + conta, efeito: 0, l, real: false }); } continue; }
+    switch (l.tipo) {
+      case 'entrada': m('c:' + conta, v); break;
+      case 'saida': case 'diario': m('c:' + conta, -v); break;
+      case 'fatura': m('c:' + conta, -v); break;
+      case 'economia': if (l.conta_id !== '') m('c:' + conta, -v); m('p:' + l.porquinho_id, v); break;
+      case 'resgate': m('p:' + l.porquinho_id, -v); m('c:' + conta, v); break;
+      case 'rendimento': if (l.porquinho_id) m('p:' + l.porquinho_id, v); else m('c:' + conta, v); break;
+      case 'transferencia': m('c:' + conta, -v); m('c:' + l.conta_destino_id, v); break;
+      case 'ajuste': ajustes.push(l); break;
+      default: break;
+    }
+  }
+  // Colchão: o que a outra pessoa depositou e ainda não foi usado. Só o que faltar nele na hora de pagar sai do saldo do dono, e o depósito seguinte repõe.
+  const colchao = {}; const guardados = [];
+  for (const x of deles.sort((a, b) => a.dia.localeCompare(b.dia) || b.v - a.v)) {
+    const antes = colchao[x.cid] || 0; const depois = arred(antes + x.v); colchao[x.cid] = depois; const meu = arred(Math.min(0, depois) - Math.min(0, antes)); x.l._meu = meu;
+    movs.push({ data: x.dia, alvo: 'c:' + x.conta, efeito: meu, l: x.l, real: true }); guardados.push({ data: x.dia, alvo: 'c:' + x.conta, v: arred(x.v - meu), l: x.l });
+  }
+  const contaInfo = Object.fromEntries(E.contas.map((c) => [c.id, c]));
+  const diaLocal = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // lançado no próprio dia (não retroativo) e depois do ajuste: soma por cima do saldo informado
+  const depoisDoAjuste = (l, corte) => !!(l.criado && l.criado > corte && diaLocal(l.criado) === l.data);
+  // corte: no dia do ajuste, o que foi lançado naquele dia depois dele soma por cima; o resto (inclusive retroativo) já está no saldo informado
+  const saldoAlvo = (alvo, ate, soReal, corte) => {
+    let s = 0; let di = '0000';
+    if (alvo.startsWith('c:')) { const c = contaInfo[alvo.slice(2)]; if (c) { s = Number(c.saldo_inicial) || 0; di = c.data_inicial || '0000'; } }
+    for (const x of movs) {
+      if (x.alvo !== alvo || x.data > ate || x.data < di || (soReal && !x.real)) continue;
+      if (corte && x.data === ate && depoisDoAjuste(x.l, corte)) continue;
+      s += x.efeito;
+    }
+    return s;
+  };
+  /** Dinheiro da outra pessoa que está nesta conta: aparece no banco, mas não no saldo do app. */
+  const guardadoAlvo = (alvo, ate = hoje, corte) => { const di = contaInfo[alvo.slice(2)]?.data_inicial || '0000'; return arred(guardados.reduce((a, x) => a + (x.alvo === alvo && x.data <= ate && x.data >= di && !(corte && x.data === ate && depoisDoAjuste(x.l, corte)) ? x.v : 0), 0)); };
+  // ajuste = saldo ABSOLUTO no fim do dia, o que aparece no banco (com o colchão dentro)
+  for (const l of ajustes.sort((a, b) => (a._dia + (a.upd || '')).localeCompare(b._dia + (b.upd || '')))) {
+    const alvo = l.porquinho_id ? 'p:' + l.porquinho_id : 'c:' + (l.conta_id || principal);
+    const antes = saldoAlvo(alvo, l._dia, !!l._pago, l.criado || null);
+    l._efeito = arred((Number(l.valor) || 0) - guardadoAlvo(alvo, l._dia, l.criado || null) - antes);
+    movs.push({ data: l._dia, alvo, efeito: l._efeito, l, real: l._pago });
+  }
+  movs.sort((a, b) => a.data.localeCompare(b.data));
+
+  /** Situação do colchão de um cartão: guardado, a próxima fatura a pagar e quanto falta depositar. */
+  const situacaoColchao = (cid) => { const c = cartoes[cid]; if (!c?.pagador) return null; const tem = arred(colchao[cid] || 0); const f = faturas.find((y) => y.cartao_id === cid && y.deles && y.real - y.pago > 0.004); return { nome: c.pagador, guardado: Math.max(0, tem), cobriu: Math.max(0, -tem), f, falta: f || tem < 0 ? Math.max(0, arred((f ? f.real - f.pago : 0) - tem)) : 0 }; };
+  return { E, hoje, principal, contas, cartoes, faturas, virtuais, todos, movs, saldoAlvo, situacaoColchao, guardadoConta: (id, ate = hoje) => guardadoAlvo('c:' + id, ate),
+    saldoConta: (id, ate = hoje, soReal = false) => arred(saldoAlvo('c:' + id, ate, soReal)),
+    // porquinho: por padrão só o que foi de fato guardado ou resgatado (pago); atrasado e a pagar ficam de fora
+    saldoPorquinho: (id, ate = hoje, soReal = true) => arred(saldoAlvo('p:' + id, ate, soReal)) };
+}
+
+/**
+ * Previsões que entram na projeção (marcadas como "prevista", nunca gravadas):
+ *  - mês com orçamento: o que falta gastar em cada categoria (orçado − lançado), em parcelas semanais na conta principal;
+ *  - mês sem orçamento: diários pela média diária dos últimos 90 dias e, por cartão, as compras variáveis
+ *    (sem parcelas nem repetições) pela média mensal dos últimos 90 dias — descontando o que já foi lançado no mês.
+ */
+/**
+ * Quanto se costuma gastar (base das previsões): média aparada da janela recente, sem repetições, parcelas,
+ * gastos marcados como pontuais e categorias deixadas de fora. Um valor fixo por mês, se definido, substitui a média.
+ */
+function mediasPrevisao(E, lancs, hoje, semCats = []) {
+  lancs = semDeles(E, lancs);
+  const cfg = E.config || {}; const fixo = cfg.previsao_fixo || {}; const excl = [...(cfg.previsao_excluir || []), ...semCats]; const exclD = cfg.previsao_excluir_desc || [];
+  const datas = lancs.filter((l) => !l.virtual).map((l) => l.data).filter(Boolean).sort();
+  const primeira = datas[0] || hoje;
+  const janela = Math.max(14, Math.min(90, Math.round((dataDe(hoje) - dataDe(primeira)) / 864e5)));
+  const iniJ = addDias(hoje, -janela);
+  // gastos que já são repetições (lançados avulsos antes de a repetição existir) não entram na média, senão contam duas vezes
+  const fixas = (E.series || []).filter((x) => !x.congelada && ['cartao', 'diario', 'saida'].includes(x.tipo)).map((x) => ({ d: norm(x.descricao), v: Number(x.valor) || 0 })).filter((x) => x.d.length >= 3);
+  const ehFixa = (l) => { const d = norm(l.descricao); const v = Number(l.valor) || 0; return fixas.some((x) => (d.startsWith(x.d.slice(0, 10)) || x.d.startsWith(d.slice(0, 10))) && Math.abs(v - x.v) <= Math.max(5, x.v * 0.25)); };
+  const variavel = (l) => !l.virtual && !l.serie_id && !l.parcela && !l.grupo && !l.pontual && l.categoria !== 'Ajuste de fatura' && !excl.includes(l.categoria || 'Sem categoria') && !exclD.includes(norm(l.descricao)) && !ehFixa(l);
+  const naJanela = (l) => variavel(l) && l.data > iniJ && l.data <= hoje;
+  // sem as compras fora da curva (as 10% maiores), para uma compra grande isolada não inflar a previsão
+  const somaAparada = (vals) => { const v = vals.sort((a, b) => a - b); const corte = Math.floor(v.length * 0.9); return v.slice(0, Math.max(corte, v.length > 3 ? corte : v.length)).reduce((a, x) => a + x, 0); };
+  const calcD = somaAparada(lancs.filter((l) => l.tipo === 'diario' && naJanela(l)).map((l) => Number(l.valor) || 0)) / janela;
+  const calcC = {};
+  for (const c of E.cartoes || []) calcC[c.id] = somaAparada(lancs.filter((l) => l.tipo === 'cartao' && l.cartao_id === c.id && naJanela(l)).map((l) => Number(l.valor) || 0)) / janela;
+  const porDia = (mensal) => (mensal * 12) / 365;
+  const diaria = Number(fixo.diario) > 0 ? porDia(Number(fixo.diario)) : calcD;
+  const porCartao = {};
+  for (const c of E.cartoes || []) porCartao[c.id] = Number(fixo[c.id]) > 0 ? porDia(Number(fixo[c.id])) : calcC[c.id] || 0;
+  const mensal = (d) => arred((d * 365) / 12);
+  return { janela, iniJ, variavel, naJanela, calcD, calcC, diaria, porCartao, fixo, excl, exclD, mensal };
+}
+function previsoes(E, lancs, hoje, principal, cartoes) {
+  const cfg = E.config || {};
+  if (!principal) return [];
+  lancs = semDeles(E, lancs);
+  const out = [];
+  const meses = Math.max(3, Math.min(36, Number(cfg.horizonte_meses) || 12));
+  const M = mediasPrevisao(E, lancs, hoje);
+  const variavel = M.variavel; const mediaDiaria = M.diaria;
+  const mediaCartao = Object.fromEntries(Object.entries(M.porCartao).filter(([, v]) => v > 0));
+  // mês com limite: as categorias limitadas usam o que falta gastar; as outras continuam na média, calculada sem elas
+  const guarda = new Map();
+  const mediasSem = (cats) => {
+    const k = [...cats].sort().join('|'); if (guarda.has(k)) return guarda.get(k); const S = mediasPrevisao(E, lancs, hoje, cats);
+    const parte = (fixado, calc, calcSem, cheio) => (Number(fixado) > 0 ? cheio * (calc > 0 ? Math.min(1, calcSem / calc) : 1) : calcSem); // valor fixado à mão: tira a fatia dessas categorias
+    const x = { variavel: S.variavel, diaria: parte(M.fixo.diario, M.calcD, S.calcD, M.diaria), cartao: Object.fromEntries(Object.keys(M.porCartao).map((id) => [id, parte(M.fixo[id], M.calcC[id], S.calcC[id], M.porCartao[id])]).filter(([, v]) => v > 0)) }; guarda.set(k, x); return x;
+  };
+  /** Como a categoria costuma ser paga (o cartão ou a conta de maior valor na janela): decide em que dia o previsto pesa no saldo. */
+  const jeito = (cat) => { const m = new Map(); for (const l of lancs) if (['cartao', 'diario', 'saida'].includes(l.tipo) && (l.categoria || 'Sem categoria') === cat && l.data > M.iniJ && l.data <= hoje) { const k = l.tipo === 'cartao' && cartoes[l.cartao_id] && cartoes[l.cartao_id].ativo !== false ? l.cartao_id : ''; m.set(k, (m.get(k) || 0) + (Number(l.valor) || 0)); } const k = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return k ? { tipo: 'cartao', cartao_id: k } : { tipo: 'diario', conta_id: principal }; };
+  const semanal = (de, ate, total, base) => { // divide em parcelas semanais entre de e ate
+    const ds = []; for (let d = de; d <= ate; d = addDias(d, 7)) ds.push(d);
+    if (!ds.length || total <= 0.5) return;
+    const parte = Math.round((total / ds.length) * 100) / 100;
+    ds.forEach((d, i) => out.push({ ...base, id: `${base.id}-${d}`, data: d, valor: i === ds.length - 1 ? arred(total - parte * (ds.length - 1)) : parte, pago: false, virtual: true, prevista: true }));
+  };
+  const orcPorMes = {};
+  for (const o of E.orcamento || []) (orcPorMes[o.mes] = orcPorMes[o.mes] || []).push(o);
+  const ymH = ymDe(hoje);
+  for (let i = 0; i <= meses; i++) {
+    const ym = somaMes(ymH, i); const fim = fimDoMes(ym);
+    const de = i === 0 ? addDias(hoje, 1) : `${ym}-01`;
+    if (de > fim) continue;
+    const diasRest = Math.round((dataDe(fim) - dataDe(de)) / 864e5) + 1;
+    const doMes = lancs.filter((l) => ymDe(l.data) === ym);
+    const orc = orcPorMes[ym];
+    if (orc && orc.length && cfg.orcamento_na_projecao !== false) {
+      for (const o of orc) {
+        const lancado = doMes.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo) && (l.categoria || 'Sem categoria') === o.categoria).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+        semanal(de, fim, (Number(o.valor) || 0) - lancado, { id: `PV-ORC-${ym}-${norm(o.categoria).replace(/ /g, '-')}`, ...jeito(o.categoria), descricao: `Orçamento a gastar · ${o.categoria}`, categoria: o.categoria, origem: 'orcamento' });
+      }
+    }
+    const P = orc && orc.length && cfg.orcamento_na_projecao !== false ? mediasSem(orc.map((o) => o.categoria)) : { variavel, diaria: mediaDiaria, cartao: mediaCartao };
+    if (cfg.previsao_diario !== 'nenhuma' && P.diaria > 0) {
+      const ja = doMes.filter((l) => l.tipo === 'diario' && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+      semanal(de, fim, P.diaria * diasRest - ja, { id: `PV-DIA-${ym}`, tipo: 'diario', descricao: 'Diários previstos (média)', conta_id: principal, categoria: 'Previsão', origem: 'previsao' });
+    }
+    if (cfg.previsao_cartao !== false) {
+      for (const [cid, md] of Object.entries(P.cartao)) {
+        const c = cartoes[cid]; if (!c || c.ativo === false || c.pagador) continue;
+        const ja = doMes.filter((l) => l.tipo === 'cartao' && l.cartao_id === cid && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+        semanal(de, fim, md * diasRest - ja, { id: `PV-CAR-${cid}-${ym}`, tipo: 'cartao', descricao: `Compras previstas · ${c.nome}`, cartao_id: cid, categoria: 'Previsão', origem: 'previsao' });
+      }
+    }
+  }
+  return out;
+}
+
+/** Saldo diário somado das contas escolhidas (todas por padrão), de ini a fim. */
+/** Limite da conta (cheque especial) somado nas contas escolhidas: o saldo pode ficar negativo até ele. */
+function limiteContas(E, ids) {
+  const sel = ids && ids.length ? new Set(ids) : null;
+  return arred(E.contas.filter((c) => c.ativo !== false && (!sel || sel.has(c.id))).reduce((a, c) => a + Math.max(0, Number(c.limite) || 0), 0));
+}
+/** Quanto do limite está sendo usado: soma, conta a conta, do que está abaixo de zero (até o limite de cada uma). */
+function usoLimite(C, ate, soReal, ids) {
+  const sel = ids && ids.length ? new Set(ids) : null; let uso = 0; let lim = 0;
+  for (const c of C.E.contas) { const L = Math.max(0, Number(c.limite) || 0); if (!L || c.ativo === false || (sel && !sel.has(c.id))) continue; lim += L; const s = C.saldoConta(c.id, ate, soReal); if (s < 0) uso += Math.min(L, -s); }
+  return { uso: arred(uso), limite: arred(lim), resta: arred(lim - uso) };
+}
+function saldoDiario(C, ini, fim, idsContas) {
+  const sel = new Set(idsContas && idsContas.length ? idsContas : C.contas.map((c) => c.id));
+  const alvos = new Set([...sel].map((id) => 'c:' + id));
+  const info = Object.fromEntries(C.E.contas.map((c) => [c.id, c]));
+  // saldo no fim do dia anterior a ini
+  let s = 0;
+  for (const id of sel) if (!(info[id]?.data_inicial >= ini)) s += C.saldoAlvo('c:' + id, addDias(ini, -1), false); // conta aberta dentro do período: o saldo inicial entra no dia dela, abaixo
+  const porDia = new Map();
+  for (const x of C.movs) {
+    if (!alvos.has(x.alvo) || x.data < ini || x.data > fim) continue;
+    const di = info[x.alvo.slice(2)]?.data_inicial || '0000';
+    if (x.data < di) continue;
+    if (!porDia.has(x.data)) porDia.set(x.data, { ent: 0, sai: 0, itens: [] });
+    const d = porDia.get(x.data);
+    if (x.efeito >= 0) d.ent += x.efeito; else d.sai += x.efeito;
+    d.itens.push(x);
+  }
+  // saldo inicial lançado no próprio período
+  for (const id of sel) { const c = info[id]; if (c && c.data_inicial && c.data_inicial >= ini && c.data_inicial <= fim) {
+    const d = porDia.get(c.data_inicial) || { ent: 0, sai: 0, itens: [] }; porDia.set(c.data_inicial, d);
+    d.abertura = (d.abertura || 0) + (Number(c.saldo_inicial) || 0);
+  } }
+  const out = [];
+  for (let d = ini; d <= fim; d = addDias(d, 1)) {
+    const x = porDia.get(d) || { ent: 0, sai: 0, itens: [] };
+    const inicial = s;
+    s += x.ent + x.sai + (x.abertura || 0);
+    out.push({ data: d, inicial: arred(inicial), ent: arred(x.ent), sai: arred(x.sai), saldo: arred(s), itens: x.itens });
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ totais do mês
+function lancsDoMes(C, ym) { return C.todos.filter((l) => !l.virtual && !l._deles && ymDe(l.data) === ym); }
+function totaisMes(C, ym) {
+  const L = lancsDoMes(C, ym);
+  const soma = (t) => arred(L.filter((l) => l.tipo === t).reduce((a, l) => a + (Number(l.valor) || 0), 0));
+  const t = { entradas: soma('entrada'), saidas: soma('saida'), diarios: soma('diario'), economias: arred(soma('economia') - soma('resgate')),
+    aplicado: soma('economia'), resgatado: soma('resgate'), cartao: soma('cartao'), rendimentos: soma('rendimento'), faturas: soma('fatura') };
+  // previsões do motor para o mês (diários pela média, compras variáveis no cartão, orçamento a gastar)
+  const hoje = C.hoje;
+  const P = C.todos.filter((l) => l.prevista && ymDe(l.data) === ym);
+  const somaP = (f) => arred(P.filter(f).reduce((a, l) => a + (Number(l.valor) || 0), 0));
+  t.prevDiario = somaP((l) => l.origem === 'previsao' && l.tipo === 'diario');
+  t.prevCartao = somaP((l) => l.origem === 'previsao' && l.tipo === 'cartao');
+  t.prevOrcamento = somaP((l) => l.origem === 'orcamento');
+  t.previsao = arred(t.prevDiario + t.prevCartao + t.prevOrcamento);
+  const fimM = fimDoMes(ym); const deM = ym === ymDe(hoje) ? addDias(hoje, 1) : `${ym}-01`;
+  t.diasRestantes = ym < ymDe(hoje) ? 0 : Math.max(0, Math.round((dataDe(fimM) - dataDe(deM)) / 864e5) + 1);
+  t.mediaDiaria = arred(mediasPrevisao(C.E, C.E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(C.E, l)), hoje).diaria);
+  t.custoVida = arred(t.saidas + t.diarios + t.cartao + t.previsao);
+  t.performance = arred(t.entradas - t.saidas - t.diarios - t.economias - t.cartao - t.previsao);
+  // economizado: só o que já foi guardado sobre o que já entrou; o resto é plano
+  const feito = (tp) => L.filter((l) => l.tipo === tp && l._pago).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+  t.guardado = arred(feito('economia') - feito('resgate')); t.aGuardar = arred(t.aplicado - feito('economia')); t.recebido = arred(feito('entrada'));
+  t.economizado = t.recebido > 0 ? t.guardado / t.recebido : 0;
+  const passados = ym === ymDe(hoje) ? +hoje.slice(8, 10) : ym < ymDe(hoje) ? +fimDoMes(ym).slice(8, 10) : 0;
+  t.diasPassados = passados;
+  t.diarioMedio = passados ? arred(L.filter((l) => l.tipo === 'diario' && l.data <= hoje).reduce((a, l) => a + (Number(l.valor) || 0), 0) / passados) : 0;
+  return t;
+}
+function porCategoria(C, ym, tipos = ['saida', 'diario', 'cartao']) {
+  const m = new Map();
+  for (const l of lancsDoMes(C, ym)) {
+    if (!tipos.includes(l.tipo)) continue;
+    const k = l.categoria || 'Sem categoria';
+    m.set(k, arred((m.get(k) || 0) + (Number(l.valor) || 0)));
+  }
+  return [...m.entries()].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor);
+}
+
+// ------------------------------------------------------------------ posso comprar? / livre por dia / diário em dia
+/** Simula uma compra (à vista, boleto ou cartão, com parcelas) e compara o horizonte antes e depois. */
+function simular(C, s) {
+  const E = C.E; const hoje = C.hoje;
+  const n = Math.max(1, Math.min(72, Math.round(Number(s.parcelas) || 1)));
+  const valor = arred(Number(s.valor) || 0);
+  const parte = Math.floor((valor / n) * 100) / 100;
+  const cartao = s.tipo === 'cartao';
+  const extra = Array.from({ length: n }, (_, i) => ({ id: `SIM${i}`, tipo: s.tipo, valor: i === n - 1 ? arred(valor - parte * (n - 1)) : parte, descricao: 'Simulação', data: addMeses(s.data || hoje, i),
+    cartao_id: cartao ? s.cartao_id : null, conta_id: cartao ? null : (s.conta_id || C.principal), pago: false, categoria: null, tags: [], ...(n > 1 ? { parcela: `${i + 1}/${n}`, grupo: 'SIMG' } : {}) }));
+  const C2 = calcular({ ...E, lancamentos: [...E.lancamentos, ...extra] }, hoje);
+  const meses = Math.max(3, Math.min(24, Number(E.config.horizonte_meses) || 12));
+  const fim = addMeses(hoje, meses);
+  const colchao = Number(E.config.respiro?.colchao) || 0;
+  const limite = limiteContas(E);
+  const ver = (X) => {
+    const d = saldoDiario(X, hoje, fim); let menor = d[0] || { saldo: 0, data: hoje }; let neg = null; let abaixo = null; let estoura = null;
+    for (const x of d) { if (x.saldo < menor.saldo) menor = x; if (!neg && x.saldo < -0.004) neg = x; if (!abaixo && x.saldo < colchao - 0.004) abaixo = x; if (!estoura && x.saldo < -limite - 0.004) estoura = x; }
+    return { menor, neg, abaixo, estoura, respiro: respiro(X).valor, serie: d };
+  };
+  const antes = ver(C); const depois = ver(C2);
+  let nivel;
+  if (depois.menor.saldo >= colchao - 0.004) nivel = 'cabe';
+  else if (depois.menor.saldo >= -0.004) nivel = 'aperta';
+  else if (depois.menor.saldo >= -limite - 0.004) nivel = 'limite';
+  else nivel = antes.menor.saldo < -limite - 0.004 ? 'ja-negativo' : 'nao';
+  // à vista e de uma vez: a partir de quando cabe sem ficar abaixo do colchão (procura nos próximos 6 meses)
+  let quando = null;
+  if (nivel !== 'cabe' && n === 1 && !cartao) {
+    const S = antes.serie; const limite = addMeses(hoje, 6);
+    const minDaqui = new Array(S.length); let m = Infinity;
+    for (let i = S.length - 1; i >= 0; i--) { m = Math.min(m, S[i].saldo); minDaqui[i] = m; }
+    for (let i = 0; i < S.length && S[i].data <= limite; i++) if (minDaqui[i] - valor >= colchao - 0.004) { quando = S[i].data; break; }
+  }
+  return { n, parte, valor, colchao, limite, meses, antes, depois, nivel, quando, impacto: arred(depois.menor.saldo - antes.menor.saldo) };
+}
+/** Quanto dá para gastar por dia em diários até o fim do mês sem o saldo ficar abaixo do colchão na janela do respiro. */
+function livrePorDia(C, sel) {
+  const hoje = C.hoje; const t = totaisMes(C, ymDe(hoje));
+  const meses = Math.max(1, Math.min(12, Number(C.E.config.respiro?.meses) || 3));
+  const colchao = Number(C.E.config.respiro?.colchao) || 0;
+  const d = saldoDiario(C, hoje, addMeses(hoje, meses), sel);
+  const menor = d.reduce((m, x) => (x.saldo < m.saldo ? x : m), d[0] || { saldo: 0, data: hoje });
+  const dias = t.diasRestantes + 1;
+  const folga = menor.saldo - colchao;
+  const valor = Math.max(0, Math.floor(((t.prevDiario + folga) / dias) * 100) / 100);
+  const gastoHoje = arred(C.todos.filter((l) => l.tipo === 'diario' && !l.virtual && l.data === hoje).reduce((a, l) => a + (Number(l.valor) || 0), 0));
+  return { valor, dias, menor, colchao, meses, folga: arred(folga), media: t.mediaDiaria, gastoHoje, previsto: t.prevDiario };
+}
+/** Em que fase da vida financeira a pessoa está (sufoco → sobrar → reserva → patrimônio), pelos próprios números. */
+function faseFinanceira(C) {
+  const hoje = C.hoje; const ym = ymDe(hoje);
+  const meses = [1, 2, 3].map((i) => somaMes(ym, -i)).map((m) => totaisMes(C, m));
+  const custo = arred(meses.reduce((a, t) => a + t.custoVida, 0) / 3);
+  const sobra = arred(meses.reduce((a, t) => a + t.performance, 0) / 3);
+  const reserva = arred(C.E.porquinhos.filter((p) => !p.arquivado).reduce((a, p) => a + C.saldoPorquinho(p.id, hoje), 0));
+  const mesesReserva = custo > 0 ? reserva / custo : 0;
+  const so = socorro(C);
+  const atrasados = C.todos.filter((l) => l._atrasado && !l.virtual).length;
+  let n;
+  if ((so.precisa && so.falta > 0) || atrasados > 3) n = 0;
+  else if (sobra <= 0) n = 1;
+  else if (mesesReserva < 6) n = 2;
+  else n = 3;
+  return { n, custo, sobra, reserva, mesesReserva, falta: so.falta || 0, negativoEm: so.retirada || null };
+}
+/**
+ * Redistribui as economias programadas (ainda não feitas) para o saldo das contas não ficar abaixo do colchão:
+ * tira todas da projeção, e recoloca uma a uma, na ordem, na primeira data (a original ou um dia de entrada depois dela)
+ * em que cabem; se só cabe parte, guarda a parte e o resto vai para o próximo dia de entrada.
+ */
+function redistribuirEconomias(C, meses = 12) {
+  const E = C.E; const hoje = C.hoje;
+  const colchao = Number(E.config.respiro?.colchao) || 0;
+  const pend = E.lancamentos.filter((l) => l.tipo === 'economia' && !l.pago && !l.cancelado && !estaCongelado(E, l) && !l.virtual && (l.data >= hoje || l._atrasado || l.data < hoje))
+    .filter((l) => l.data >= addDias(hoje, -62)).sort((a, b) => a.data.localeCompare(b.data) || (b.valor - a.valor));
+  if (!pend.length) return { pend: [], movs: [], sobra: [], mudou: false };
+  const fim = addMeses(hoje, meses);
+  const ids = new Set(pend.map((l) => l.id));
+  const C0 = calcular({ ...E, lancamentos: E.lancamentos.filter((l) => !ids.has(l.id)) }, hoje);
+  const serie = saldoDiario(C0, hoje, fim);
+  const S = serie.map((d) => d.saldo); const datas = serie.map((d) => d.data);
+  const idx = new Map(datas.map((d, i) => [d, i]));
+  const antes = saldoDiario(C, hoje, fim); const menorAntes = antes.reduce((m, x) => (x.saldo < m.saldo ? x : m), antes[0]);
+  // dias com entrada (salário, 13º…) são os candidatos naturais para guardar
+  const diasEntrada = new Set(C0.todos.filter((l) => ['entrada', 'rendimento'].includes(l.tipo) && !l.virtual && !l.prevista && l.data >= hoje && l.data <= fim).map((l) => l.data));
+  const minDaqui = (i) => { let m = Infinity; for (let k = i; k < S.length; k++) if (S[k] < m) m = S[k]; return m; };
+  const movs = []; const sobra = [];
+  for (const l of pend) {
+    const ini = l.data < hoje ? hoje : l.data;
+    const cands = datas.filter((d) => d >= ini && (d === ini || diasEntrada.has(d)));
+    let resta = arred(Number(l.valor) || 0); const partes = [];
+    // de preferência inteira: na primeira data em que cabe toda; só divide se não couber inteira em nenhuma
+    const inteira = cands.find((d) => minDaqui(idx.get(d)) - colchao >= resta - 0.004);
+    if (inteira) { const i = idx.get(inteira); partes.push({ data: inteira, valor: resta }); for (let k = i; k < S.length; k++) S[k] -= resta; resta = 0; }
+    for (const d of resta >= 0.01 ? cands : []) {
+      const i = idx.get(d); const cap = Math.floor((minDaqui(i) - colchao) * 100) / 100;
+      if (cap <= 0) continue;
+      let pega = Math.min(resta, cap);
+      if (pega < resta) pega = Math.floor(pega / 10) * 10; // partes redondas
+      if (pega < Math.min(50, resta)) continue;
+      pega = arred(pega);
+      partes.push({ data: d, valor: pega });
+      for (let k = i; k < S.length; k++) S[k] -= pega;
+      resta = arred(resta - pega);
+      if (resta < 0.01) break;
+    }
+    if (resta >= 0.01) sobra.push({ l, valor: resta });
+    const igual = partes.length === 1 && partes[0].data === l.data && resta < 0.01;
+    movs.push({ l, partes, resta, igual });
+  }
+  const depois = S.reduce((m, v, i) => (v < m.saldo ? { saldo: v, data: datas[i] } : m), { saldo: Infinity, data: hoje });
+  return { pend, movs, sobra, menorAntes, menorDepois: { saldo: arred(depois.saldo), data: depois.data }, colchao, mudou: movs.some((m) => !m.igual), totalPend: arred(pend.reduce((a, l) => a + l.valor, 0)) };
+}
+/** Quanto o porquinho rendeu até hoje: saldo atual − (o que foi guardado − o que foi resgatado). Inclui rendimentos e ajustes de saldo. */
+function rendeuPorquinho(C, id) {
+  const hoje = C.hoje; let liquido = 0;
+  const ls = C.E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(C.E, l) && l.porquinho_id === id && l.pago && (l.pago_em || l.data) <= hoje && ['economia', 'resgate', 'ajuste'].includes(l.tipo))
+    .sort((a, b) => (a.data + (a.criado || a.upd || '')).localeCompare(b.data + (b.criado || b.upd || '')));
+  for (const l of ls) {
+    if (l.tipo === 'economia') liquido += Number(l.valor) || 0;
+    else if (l.tipo === 'resgate') liquido -= Number(l.valor) || 0;
+    else if (l.inicial) liquido = Number(l.aporte) || 0; // saldo que já existia ao criar o porquinho (sem o rendimento): o que veio antes já está nele
+  }
+  return arred(C.saldoPorquinho(id, hoje) - liquido);
+}
+/** Meta de um porquinho: quanto falta e quanto guardar por mês até a data. */
+function planoMeta(C, p) {
+  if (!(Number(p.meta) > 0)) return null;
+  const saldo = C.saldoPorquinho(p.id, C.hoje);
+  const falta = arred(Math.max(0, p.meta - saldo));
+  let meses = null; let porMes = null;
+  if (p.data_meta && p.data_meta > C.hoje) {
+    const [y1, m1] = C.hoje.split('-').map(Number); const [y2, m2] = p.data_meta.split('-').map(Number);
+    meses = Math.max(1, (y2 - y1) * 12 + (m2 - m1));
+    porMes = arred(Math.ceil((falta / meses) * 100) / 100);
+  }
+  return { saldo, falta, meses, porMes, pct: Math.min(100, Math.max(0, (saldo / p.meta) * 100)), atrasada: !!(p.data_meta && p.data_meta <= C.hoje && falta > 0) };
+}
+/** Diário em dia: o dia conta se teve diário lançado ou se marcou "hoje não gastei". */
+function diarioEmDia(E, hoje) {
+  const dias = new Set((E.checkins || []).map((c) => c.data));
+  for (const l of E.lancamentos) if (l.tipo === 'diario' && !l.serie_id && !l.cancelado) dias.add(l.data);
+  const feitoHoje = dias.has(hoje);
+  let seq = 0; let d = feitoHoje ? hoje : addDias(hoje, -1);
+  while (dias.has(d) && seq < 3660) { seq++; d = addDias(d, -1); }
+  return { feitoHoje, seq };
+}
+
+// ------------------------------------------------------------------ respiro e socorro
+function respiro(C) {
+  const cfg = C.E.config.respiro || {};
+  const meses = Math.max(1, Math.min(12, Number(cfg.meses) || 3));
+  const hoje = C.hoje;
+  const ate = addMeses(hoje, meses);
+  const dias = saldoDiario(C, hoje, addMeses(ate, 1));
+  const base = { ativo: cfg.ativo !== false, minimo: Number(cfg.minimo) || 0, colchao: Number(cfg.colchao) || 0, meses, valor: 0 };
+  if (!base.ativo || !dias.length) return base;
+  // menor saldo de cada dia até o fim da janela de N meses a partir dele
+  for (let i = 0; i < dias.length && dias[i].data <= addDias(hoje, 45); i++) {
+    const fimJ = addMeses(dias[i].data, meses);
+    let menor = Infinity; let quando = null;
+    for (let j = i; j < dias.length && dias[j].data <= fimJ; j++) if (dias[j].saldo < menor) { menor = dias[j].saldo; quando = dias[j].data; }
+    const v = Math.floor((menor - base.colchao) / 50) * 50;
+    if (v >= base.minimo && v > 0) return { ...base, valor: v, data: dias[i].data, ehHoje: i === 0, menor, quando };
+  }
+  return base;
+}
+/**
+ * Socorro automático (do jeito que você faz): olhando só o que está LANÇADO (sem previsões), quando o saldo das contas
+ * fica abaixo do mínimo, retira dos porquinhos exatamente o que falta, dividido pelo saldo de cada um (ou igual),
+ * e devolve no primeiro dia em que dá (de preferência no mesmo mês): quando o saldo, já devolvendo, fica acima do mínimo
+ * pelos 35 dias seguintes. Repete para cada aperto (ex.: cada fatura alta). Devolve itens virtuais para a projeção.
+ */
+/** Quanto dá para tirar do porquinho: o que está lá, menos resgates já programados para hoje ou atrasados. Economia ainda não feita não conta. */
+const disponivelPorquinho = (C, id) => Math.min(C.saldoPorquinho(id), C.saldoPorquinho(id, C.hoje, false));
+function socorroAutomatico(Creal, meses = 3) {
+  const E = Creal.E; const cfg = E.config.socorro || {};
+  if (!cfg.auto || cfg.ativo === false) return [];
+  const hoje = Creal.hoje; const folga = (Number(cfg.folga) || 0) - limiteContas(E); // o limite da conta absorve antes de mexer nos porquinhos
+  const fim = addMeses(hoje, meses); const fimSerie = addMeses(fim, 2);
+  const dias = saldoDiario(Creal, hoje, fimSerie); if (!dias.length) return [];
+  const excl = new Set(cfg.excluir || []);
+  const saldoPq = Object.fromEntries(E.porquinhos.filter((p) => !p.arquivado && !excl.has(p.id)).map((p) => [p.id, Math.max(0, disponivelPorquinho(Creal, p.id))]));
+  const S = dias.map((d) => d.saldo); const datas = dias.map((d) => d.data);
+  const mov = []; let fora = 0; // fora = quanto está retirado e ainda não devolvido
+  const conta = Creal.principal;
+  const dividir = (valor) => {
+    const ids = Object.keys(saldoPq).filter((id) => saldoPq[id] > 0.5); const disp = ids.reduce((a, id) => a + saldoPq[id], 0);
+    if (disp <= 0) return [];
+    const usar = Math.min(valor, disp);
+    const igual = cfg.dividir === 'igual';
+    let partes = ids.map((id) => ({ id, v: Math.min(saldoPq[id], Math.ceil((igual ? usar / ids.length : (usar * saldoPq[id]) / disp) / 10) * 10) }));
+    let exc = partes.reduce((a, x) => a + x.v, 0) - usar;
+    for (const x of [...partes].sort((a, b) => b.v - a.v)) { if (exc < 10) break; const t = Math.min(Math.floor(exc / 10) * 10, x.v); x.v -= t; exc -= t; }
+    partes = partes.filter((x) => x.v > 0);
+    for (const x of partes) saldoPq[x.id] -= x.v;
+    return partes;
+  };
+  let aberto = []; // retiradas do aperto atual, para devolver juntas
+  for (let i = 0; i < S.length && datas[i] <= fim; i++) {
+    const efetivo = S[i] + fora;
+    if (efetivo < folga - 0.005) {
+      const falta = Math.ceil((folga - efetivo) / 10) * 10;
+      const partes = dividir(falta);
+      for (const x of partes) { mov.push({ tipo: 'resgate', data: datas[i], pid: x.id, valor: x.v }); aberto.push(x); fora += x.v; }
+      continue;
+    }
+    if (fora > 0 && i > 0) {
+      // quanto dá para devolver hoje sem o saldo ficar abaixo do mínimo nos próximos 35 dias? devolve o que der, o resto depois
+      const lim = addDias(datas[i], 35); let menor = Infinity;
+      for (let k = i; k < S.length && datas[k] <= lim; k++) menor = Math.min(menor, S[k]);
+      let dev = Math.min(fora, menor + fora - folga);
+      if (dev < fora - 0.005) dev = Math.floor(dev / 10) * 10;
+      if (dev >= Math.min(fora, 50) - 0.005) { // devolução pequena demais (menos de R$ 50) espera juntar
+        const porPq = {}; for (const x of aberto) porPq[x.id] = (porPq[x.id] || 0) + x.v;
+        const tot = fora; let resto = dev; const ids = Object.keys(porPq).sort((a, b) => porPq[b] - porPq[a]);
+        ids.forEach((pid, j) => {
+          const v = j === ids.length - 1 ? resto : Math.min(resto, Math.round((dev * porPq[pid]) / tot / 10) * 10);
+          if (v <= 0.005) return; resto = arred(resto - v);
+          mov.push({ tipo: 'economia', data: datas[i], pid, valor: arred(v) }); saldoPq[pid] += v; porPq[pid] = arred(porPq[pid] - v);
+        });
+        fora = arred(fora - dev); aberto = Object.entries(porPq).filter(([, v]) => v > 0.005).map(([id, v]) => ({ id, v }));
+      }
+    }
+  }
+  return mov.map((m, i) => ({ id: `SOC-${m.tipo === 'resgate' ? 'R' : 'D'}-${m.pid}-${m.data}`, tipo: m.tipo, valor: arred(m.valor), data: m.data, pago: false, virtual: true, auto: true,
+    conta_id: conta, porquinho_id: m.pid, categoria: 'Investimentos', tags: ['socorro'],
+    descricao: m.tipo === 'resgate' ? 'Socorro automático · retirada' : 'Socorro automático · devolução' }));
+}
+function socorro(C) {
+  const cfg = C.E.config.socorro || {};
+  const limite = limiteContas(C.E); const folga = (Number(cfg.folga) || 0) - limite;
+  const meses = Math.max(1, Math.min(12, Number(C.E.config.respiro?.meses) || 3));
+  const hoje = C.hoje;
+  const ate = addMeses(hoje, meses); const fimSerie = addMeses(ate, meses);
+  const base = { ativo: cfg.ativo !== false, folga, limite, meses, precisa: false, devolver: cfg.devolver || 'fim_mes' };
+  if (!base.ativo) return base;
+  const dias = saldoDiario(C, hoje, fimSerie);
+  const i0 = dias.findIndex((d) => d.data <= ate && d.saldo < folga - 0.005);
+  if (i0 < 0) return base;
+  const suf = new Array(dias.length + 1).fill(Infinity);
+  for (let i = dias.length - 1; i >= 0; i--) suf[i] = Math.min(dias[i].saldo, suf[i + 1]);
+  let j = -1;
+  for (let i = i0 + 1; i < dias.length && dias[i].data <= ate; i++) if (suf[i] >= folga - 0.005) { j = i; break; }
+  let devolucao = j >= 0 ? dias[j].data : null;
+  if (devolucao && base.devolver === 'fim_mes') { const f = fimDoMes(ymDe(devolucao)); if (f <= fimSerie) devolucao = f; }
+  const janela = dias.filter((d, i) => i >= i0 && (devolucao ? d.data < devolucao : d.data <= ate));
+  const pior = janela.reduce((m, d) => (!m || d.saldo < m.saldo ? d : m), null);
+  const etapas = []; let acum = 0;
+  for (const d of janela) if (d.saldo + acum < folga - 0.005) { const extra = Math.ceil((folga - (d.saldo + acum)) / 50) * 50; etapas.push({ data: d.data, valor: extra, saldoSem: d.saldo }); acum += extra; }
+  const excl = new Set(cfg.excluir || []);
+  const pqs = C.E.porquinhos.filter((p) => !p.arquivado && !excl.has(p.id)).map((p) => ({ p, saldo: disponivelPorquinho(C, p.id), retirar: 0 })).filter((x) => x.saldo > 0.5);
+  const total = arred(pqs.reduce((a, x) => a + x.saldo, 0));
+  for (const e of etapas) {
+    const resta = (x) => arred(x.saldo - x.retirar);
+    const disp = arred(pqs.reduce((a, x) => a + resta(x), 0));
+    const usar = Math.min(e.valor, disp);
+    e.itens = pqs.map((x) => ({ pid: x.p.id, retirar: disp ? Math.min(resta(x), Math.ceil((usar * resta(x)) / disp / 10) * 10) : 0 }));
+    let exc = arred(e.itens.reduce((a, it) => a + it.retirar, 0) - usar);
+    for (const it of [...e.itens].sort((a, b) => b.retirar - a.retirar)) { if (exc < 10) break; const t = Math.min(Math.floor(exc / 10) * 10, it.retirar); it.retirar -= t; exc -= t; }
+    for (const it of e.itens) pqs.find((x) => x.p.id === it.pid).retirar += it.retirar;
+    e.coberto = arred(e.itens.reduce((a, it) => a + it.retirar, 0));
+  }
+  const coberto = arred(pqs.reduce((a, x) => a + x.retirar, 0));
+  return { ...base, precisa: true, retirada: dias[i0].data, devolucao, pior, etapas, itens: pqs, total, coberto, valor: acum, falta: arred(Math.max(0, acum - coberto)) };
+}
+
+// ------------------------------------------------------------------ sugestões (padronização)
+/** Último lançamento com descrição igual/parecida: usado para preencher tipo, categoria, conta, cartão. */
+/** Palavras óbvias na descrição → categoria (usado quando ainda não há lançamento parecido). */
+const PALAVRAS_CATEGORIA = [
+  [/\b(farm|drog|droga|raia|pacheco|panvel|pague menos|hospital|clinica|laborat|dentist|odonto|medic|consulta|exame|gympass|wellhub|smart ?fit|academia)/, 'Saúde'],
+  [/\b(mercado|minimer|supermerc|atacad|assai|carrefour|sacolao|hortifr|acougue|padaria|panific|adega|emporio|distribuidora|feira|ovos)/, 'Mercado'],
+  [/\b(ifood|rappi|pizza|burger|mc ?donald|bk |lanch|restaur|espetinho|esfih|sushi|hamburg|churrasc|bar |cafe|coffee|doceria|doces|brownie|acai|sorvet)/, 'Delivery e restaurantes'],
+  [/\b(uber|99 |99app|99 -|cabify|metro|cptm|onibus|bilhete unico|top \*|sptrans|pedagio|estaciona|sem parar|veloe|conectcar)/, 'Aplicativos'],
+  [/\b(posto|shell|ipiranga|petrobras|br mania|combust|gasolina|etanol|alcool)/, 'Combustível'],
+  [/\b(netflix|spotify|disney|prime video|hbo|max\b|globoplay|deezer|youtube|ingresso|ingresse|sympla|cinema|show|teatro|evento)/, 'Lazer'],
+  [/\b(chatgpt|openai|claude|anthropic|google one|notion|canva|adobe|microsoft|icloud|apple\.com|dropbox|github)/, 'Assinaturas'],
+  [/\b(petz|cobasi|pet ?shop|pet |racao|veterin)/, 'Pet'],
+  [/\b(iof|juros|encargo|tarifa|anuidade|multa)/, 'Encargos financeiros'],
+  [/\b(claro|vivo|tim |oi |internet|net virtua|luz|enel|eletropaulo|sabesp|agua|gas |comgas|aluguel|condominio)/, 'Moradia'],
+  [/\b(kabum|samsung|apple store|fast shop|eletron|celular|notebook|fone)/, 'Eletrônicos'],
+  [/\b(tiktok|shein|shopee|renner|riachuelo|c&a|cea |zara|hering|centauro|netshoes|americanas|magalu|magazine|amazon|mercado ?livre|aliexpress|roupa|calcad|bijou|otica|oculos)/, 'Vestuário e compras'],
+  [/\b(curso|faculdade|universidade|unicid|escola|udemy|alura|livro|livraria)/, 'Educação'],
+  [/\b(ipva|iptu|imposto|detran|licenciamento|darf)/, 'Impostos e taxas'],
+  [/\b(oficina|revisao|mecanic|pneu|seguro|consorcio|yamaha|honda)/, 'Transporte'],
+];
+const PALAVRAS_GENERICAS = new Set(['shop', 'loja', 'lojas', 'comercio', 'comercial', 'ltda', 'pagamento', 'compra', 'brasil', 'pix', 'transferencia', 'enviada', 'recebida', 'nupay']);
+const palavrasDe = (t) => norm(t).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter((w) => w.length >= 4 && !/^\d+$/.test(w) && !PALAVRAS_GENERICAS.has(w));
+/**
+ * Sugere a categoria (e, se for igual a um lançamento anterior, também tipo, conta e valor):
+ * 1) descrição igual ou que começa igual a um lançamento anterior; 2) uma palavra forte em comum com lançamentos anteriores
+ * (ex.: "Tiktok Shop *Gsmartigo" ~ "Tiktok Shop *Paperlloc"); 3) palavras óbvias (ex.: "Drogaria" → Saúde).
+ */
+function sugestaoPorDescricao(E, desc) {
+  const k = norm(desc);
+  if (k.length < 2) return null;
+  let melhor = null;
+  for (const l of E.lancamentos) {
+    if (!l.descricao || (l.serie_id && l.virtual)) continue;
+    const n = norm(l.descricao);
+    if ((n === k || (k.length >= 4 && n.startsWith(k))) && l.categoria) if (!melhor || l.data > melhor.data || (l.data === melhor.data && (l.criado || '') >= (melhor.criado || ''))) melhor = l;
+  }
+  if (melhor) return melhor;
+  const ws = palavrasDe(desc);
+  if (ws.length) {
+    const cont = new Map();
+    for (const l of E.lancamentos) {
+      if (!l.categoria || !l.descricao || !['saida', 'diario', 'cartao', 'entrada'].includes(l.tipo)) continue;
+      const lw = palavrasDe(l.descricao);
+      if (ws.some((w) => lw.includes(w))) cont.set(l.categoria, (cont.get(l.categoria) || 0) + 1);
+    }
+    const top = [...cont.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (top) return { categoria: top[0], fraca: true };
+  }
+  const t = ` ${k} `;
+  for (const [re, cat] of PALAVRAS_CATEGORIA) if (re.test(t)) return { categoria: cat, fraca: true };
+  return null;
+}
+function descricoesConhecidas(E) {
+  const m = new Map();
+  for (const l of E.lancamentos) if (l.descricao) { const k = norm(l.descricao); const x = m.get(k); if (!x || l.data > x.data) m.set(k, l); }
+  return [...m.values()].sort((a, b) => b.data.localeCompare(a.data)).map((l) => l.descricao);
+}
+function categoriasDe(E, tipo) {
+  const grupo = tipo === 'entrada' || tipo === 'rendimento' ? 'entrada' : 'saida';
+  const base = (E.config.categorias?.[grupo]) || CATEGORIAS_PADRAO[grupo];
+  const usadas = new Map();
+  for (const l of E.lancamentos) {
+    const g = l.tipo === 'entrada' || l.tipo === 'rendimento' ? 'entrada' : ['saida', 'diario', 'cartao'].includes(l.tipo) ? 'saida' : null;
+    if (g === grupo && l.categoria) usadas.set(l.categoria, (usadas.get(l.categoria) || 0) + 1);
+  }
+  const lista = [...new Set([...[...usadas.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]), ...base])];
+  return lista;
+}
+function todasTags(E) {
+  const m = new Map();
+  for (const l of E.lancamentos) for (const t of l.tags || []) m.set(t, (m.get(t) || 0) + 1);
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+}
+/** Divergências: mesma descrição com categorias diferentes (para revisar). */
+function divergencias(E) {
+  const g = new Map();
+  for (const l of E.lancamentos) {
+    if (!['saida', 'diario', 'cartao', 'entrada'].includes(l.tipo) || !l.descricao) continue;
+    const k = norm(l.descricao); if (k.length < 3) continue;
+    if (!g.has(k)) g.set(k, { nome: l.descricao, cats: new Map(), ids: [] });
+    const x = g.get(k); const c = l.categoria || '—';
+    x.cats.set(c, (x.cats.get(c) || 0) + 1); x.ids.push(l.id);
+  }
+  return [...g.values()].filter((x) => x.cats.size > 1).map((x) => ({ ...x, cats: [...x.cats.entries()].sort((a, b) => b[1] - a[1]) }));
+}
+
+// ------------------------------------------------------------------ importação do app antigo (servidor)
+/** Converte o backup/base do app antigo (tabelas lancamentos, recorrencias...) para o formato novo, sem mexer em datas, valores, descrições ou categorias. */
+function importarAppAntigo(src) {
+  const d = src.dados || src;
+  const t = agoraISO();
+  const E = vazio();
+  const ok = (v) => v !== null && v !== undefined && v !== '';
+  const ativo = (v) => v === undefined || v === null || Number(v) !== 0;
+  const insts = Object.fromEntries((d.instituicoes || []).map((i) => [i.id, i]));
+  E.contas = (d.contas || []).map((c) => ({ id: c.id, nome: c.nome, cor: insts[c.instituicao_id]?.cor || null, instituicao: insts[c.instituicao_id]?.nome || null,
+    saldo_inicial: Number(c.saldo_inicial) || 0, data_inicial: c.data_inicial || null, principal: !!Number(c.principal), ativo: ativo(c.ativo), upd: t }));
+  E.cartoes = (d.cartoes || []).map((c) => ({ id: c.id, nome: c.nome, cor: insts[c.instituicao_id]?.cor || null, limite: Number(c.limite) || 0,
+    fechamento: Number(c.dia_fechamento) || 1, vencimento: Number(c.dia_vencimento) || 10, conta_id: c.conta_pagamento_id || null, ativo: ativo(c.ativo), upd: t }));
+  E.porquinhos = (d.porquinhos || []).map((p) => ({ id: p.id, nome: p.nome, meta: Number(p.meta) || 0, data_meta: p.data_meta || null,
+    rentabilidade: p.rentabilidade || null, instituicao: insts[p.instituicao_id]?.nome || null, arquivado: !!Number(p.arquivado), ordem: Number(p.ordem) || 0, upd: t }));
+  const serieDe = new Set((d.recorrencias || []).map((r) => r.id));
+  const freqDe = (p) => (Number(p) === 12 ? 'anual' : 'mensal');
+  E.series = (d.recorrencias || []).map((r) => {
+    const tipo = r.tipo === 'receita' ? 'entrada' : r.tipo === 'aplicacao' ? 'economia' : r.tipo === 'transferencia' ? 'transferencia' : r.cartao_id ? 'cartao' : 'saida';
+    return { id: r.id, v: 0, tipo, valor: Number(r.valor) || 0, descricao: r.descricao, categoria: r.categoria || null, subcategoria: r.subcategoria || null,
+      conta_id: r.cartao_id ? null : r.conta_id || null, cartao_id: r.cartao_id || null, porquinho_id: r.porquinho_id || null, conta_destino_id: r.conta_destino_id || null,
+      freq: freqDe(r.periodicidade), meses: Number(r.periodicidade) || 1, dia: Number(r.dia) || null, dia_util: !!Number(r.dia_util), inicio: r.inicio, fim: r.fim || null,
+      gerado_ate: r.materializado_ate || null, obs: r.observacoes || null, tags: [], upd: t };
+  });
+  let ignorados = 0;
+  for (const l of d.lancamentos || []) {
+    if (l.status === 'cancelado') { ignorados++; continue; }
+    const real = l.status === 'realizado';
+    const valor = real ? (ok(l.valor_realizado) ? Number(l.valor_realizado) : Number(l.valor_previsto)) : (ok(l.valor_previsto) ? Number(l.valor_previsto) : Number(l.valor_realizado));
+    let tipo;
+    switch (l.tipo) {
+      case 'receita': tipo = 'entrada'; break;
+      case 'despesa': tipo = l.cartao_id ? 'cartao' : (l.natureza === 'recorrente' || serieDe.has(l.grupo_id) ? 'saida' : 'diario'); break;
+      case 'aplicacao': tipo = 'economia'; break;
+      case 'pagamento_fatura': tipo = 'fatura'; break;
+      default: tipo = l.tipo; // resgate, rendimento, ajuste, transferencia
+    }
+    const cartaoCompra = tipo === 'cartao';
+    const data = cartaoCompra ? l.competencia : (l.vencimento || l.competencia);
+    const pagoEm = !cartaoCompra && real && l.data_pagamento && l.data_pagamento !== data ? l.data_pagamento : undefined;
+    E.lancamentos.push({ id: l.id, tipo, valor: arred(valor), descricao: l.descricao, data, pago: cartaoCompra ? undefined : real, pago_em: pagoEm,
+      competencia: l.competencia !== data ? l.competencia : undefined,
+      conta_id: cartaoCompra ? null : (l.conta_id || null), conta_destino_id: l.conta_destino_id || null, cartao_id: l.cartao_id || null,
+      porquinho_id: l.porquinho_id || null, fatura: l.fatura_ref || null, categoria: l.categoria || null, subcategoria: l.subcategoria || null,
+      tags: [], serie_id: serieDe.has(l.grupo_id) ? l.grupo_id : null, grupo: !serieDe.has(l.grupo_id) ? l.grupo_id || null : null,
+      parcela: l.parcela || null, obs: l.observacoes || null, origem_antiga: l.origem || null,
+      // aplicação de abertura (sem conta) não mexe no caixa
+      ...(l.tipo === 'aplicacao' && !l.conta_id ? { conta_id: '' } : {}),
+      upd: t });
+  }
+  const cfg = d.config || {};
+  E.config = { ...E.config, dia_adiantamento: cfg.dia_adiantamento ?? 15, dia_salario: cfg.dia_pagamento_salario ?? 30, ajustar_dia_util: cfg.ajustar_dia_util !== false,
+    respiro: { ativo: cfg.respiro_ativo !== false, minimo: cfg.respiro_minimo ?? 300, colchao: cfg.respiro_colchao ?? 0, meses: cfg.respiro_meses ?? 3 },
+    socorro: { ativo: cfg.socorro_ativo !== false, folga: cfg.socorro_folga ?? 0, devolver: cfg.socorro_devolver || 'fim_mes', excluir: cfg.socorro_excluir || [] },
+    upd: t };
+  if (cfg.categorias) {
+    E.config.categorias = { entrada: Object.keys(cfg.categorias.receita || {}), saida: Object.keys(cfg.categorias.despesa || {}) };
+  }
+  E.orcamento = (d.orcamento || []).filter((o) => o.tipo !== 'receita').map((o) => ({ id: o.id, mes: o.mes, categoria: o.categoria, valor: Number(o.valor) || 0, upd: t }));
+  E.atualizado = t;
+  return { E, ignorados };
+}
+
+// ------------------------------------------------------------------ armazenamento local (IndexedDB)
+const Banco = (() => {
+  let dbp = null;
+  const abrir = () => dbp || (dbp = new Promise((ok, erro) => {
+    try {
+      const r = indexedDB.open('financas', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
+    } catch (e) { erro(e); }
+  }));
+  const op = async (modo, fn) => { const db = await abrir(); return new Promise((ok, erro) => { const tx = db.transaction('kv', modo); const st = tx.objectStore('kv'); const r = fn(st); tx.oncomplete = () => ok(r?.result); tx.onerror = () => erro(tx.error); }); };
+  return {
+    async ler(k) { try { return await op('readonly', (s) => s.get(k)); } catch { try { const v = localStorage.getItem('fin:' + k); return v ? JSON.parse(v) : undefined; } catch { return undefined; } } },
+    async gravar(k, v) { try { await op('readwrite', (s) => s.put(v, k)); } catch { try { localStorage.setItem('fin:' + k, JSON.stringify(v)); } catch { /* sem armazenamento */ } } },
+    async apagar(k) { try { await op('readwrite', (s) => s.delete(k)); } catch { /* */ } },
+  };
+})();
+
+// ------------------------------------------------------------------ arquivo de sincronização
+const Arquivo = {
+  // no celular o navegador não consegue reabrir o arquivo depois: lá a sincronização é por Juntar/Salvar
+  suportaGravar: typeof window !== 'undefined' && 'showSaveFilePicker' in window && !/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent),
+  handle: null,
+  async carregarHandle() { this.handle = (await Banco.ler('arquivo')) || null; return this.handle; },
+  async permissao(pedir) {
+    if (!this.handle) return 'sem';
+    const o = { mode: 'readwrite' };
+    try {
+      let p = await this.handle.queryPermission(o);
+      if (p !== 'granted' && pedir) p = await this.handle.requestPermission(o);
+      return p;
+    } catch { return 'sem'; }
+  },
+  async escolherExistente() {
+    const [h] = await window.showOpenFilePicker({ types: [{ description: 'Dados das finanças', accept: { 'application/json': ['.json'] } }], multiple: false });
+    this.handle = h; await Banco.gravar('arquivo', h); return h;
+  },
+  async criarNovo() {
+    const h = await window.showSaveFilePicker({ suggestedName: 'financas.json', types: [{ description: 'Dados das finanças', accept: { 'application/json': ['.json'] } }] });
+    this.handle = h; await Banco.gravar('arquivo', h); return h;
+  },
+  async esquecer() { this.handle = null; await Banco.apagar('arquivo'); },
+  async ler() {
+    const f = await this.handle.getFile();
+    const txt = await f.text();
+    return { dados: txt.trim() ? JSON.parse(txt) : null, modificado: f.lastModified, nome: f.name };
+  },
+  async gravar(E) {
+    const w = await this.handle.createWritable();
+    await w.write(JSON.stringify(E));
+    await w.close();
+  },
+};
+function arquivoParaBaixar(E) {
+  const nome = 'financas.json';
+  return new File([JSON.stringify(E)], nome, { type: 'application/json' });
+}
+
+  return { COLECOES, VERSAO: 2, normalizar, juntar };
+}) };
+const clone = (x) => JSON.parse(JSON.stringify(x)); const motores = {}; const motor = (app) => (motores[app] ||= Motor[app]());
+const BancoDe = { notas: criarBanco('notas', 'notas:'), financas: BancoLogin }; const NOME_APP = { financas: 'Finanças', notas: 'Notas' };
+const NOME_COL = { itens: ['cartão', 'cartões'], quadros: ['quadro', 'quadros'], habitos: ['hábito', 'hábitos'], checks: ['check-in', 'check-ins'], exercicios: ['exercício', 'exercícios'], sessoes: ['treino feito', 'treinos feitos'], curriculo: ['item do currículo', 'itens do currículo'], blocos: ['bloco', 'blocos'], comentarios: ['comentário', 'comentários'], modelos: ['modelo', 'modelos'], arquivo: ['arquivado', 'arquivados'], contas: ['conta', 'contas'], cartoes: ['cartão', 'cartões'], porquinhos: ['economia', 'economias'], lancamentos: ['lançamento', 'lançamentos'], series: ['repetição', 'repetições'], orcamento: ['limite', 'limites'], checkins: ['registro', 'registros'] };
+const semUpd = (r) => { const { upd, criado, ...x } = r; return JSON.stringify(Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== null).sort(([a], [b]) => (a < b ? -1 : 1)))); };
+const nomeReg = (c, r) => (c === 'lancamentos' ? `${r.descricao || 'Lançamento'} (${ddmm(r.data)})` : c === 'orcamento' ? `${r.categoria} (${r.mes?.slice(5)}/${r.mes?.slice(0, 4)})` : c === 'comentarios' ? r.t : r.nome || r.descricao || r.cargo || r.curso || r.txt || r.div || '').toString().slice(0, 90);
+/** O que muda se voltar: volta (excluídos depois), muda (alterados depois), sai (criados depois). Cada um: [coleção, registro]. */
+function compararBackup(app, agora, velho) {
+  const out = { volta: [], muda: [], sai: [], config: false }; for (const c of motor(app).COLECOES) { const a = new Map(agora[c].map((r) => [r.id, r])); const v = new Map(velho[c].map((r) => [r.id, r])); for (const [id, r] of v) { const x = a.get(id); if (!x) out.volta.push([c, r]); else if (semUpd(x) !== semUpd(r)) out.muda.push([c, r]); } for (const [id, r] of a) if (!v.has(id)) out.sai.push([c, r]); }
+  if (app === 'financas') out.config = semUpd(agora.config || {}) !== semUpd(velho.config || {}); return out;
+}
+/** Estado restaurado, pronto para gravar e para vencer nos outros aparelhos. */
+function restaurado(app, agora, velho, dif, tudo) {
+  const E = clone(agora); const t = agoraISO(); const dep = (u) => (u && u >= t ? new Date(Date.parse(u) + 1).toISOString() : t);
+  for (const [c, r] of dif.volta) { E[c].push({ ...clone(r), upd: dep(E.excluidos[r.id]) }); delete E.excluidos[r.id]; }
+  if (tudo) { for (const [c, r] of dif.muda) { const i = E[c].findIndex((x) => x.id === r.id); E[c][i] = { ...clone(r), upd: dep(E[c][i].upd) }; } for (const [c, r] of dif.sai) { E[c] = E[c].filter((x) => x.id !== r.id); E.excluidos[r.id] = dep(r.upd); } if (dif.config) E.config = { ...clone(velho.config), upd: dep(agora.config?.upd) }; }
+  E.atualizado = t; return E;
+}
+const arqDe = (app) => (app === 'financas' ? (Nuvem.cfg?.caminho || 'financas.json').split('/').pop() : 'notas.json'); const enderecoDe = (app) => `${Nuvem.pasta()}/${arqDe(app)}`.replace(/^\//, ''); const pastaBk = () => `${Nuvem.pasta()}/backups`.replace(/^\//, '');
+/** O mais atual: o deste aparelho junto com o do OneDrive. */
+async function estadoAgora(app) {
+  const M = motor(app); const local = await BancoDe[app].ler('estado'); const L = local && Array.isArray(local[M.COLECOES[0]]) ? M.normalizar(clone(local)) : null; if (!Nuvem.ativo()) return { E: L || M.normalizar(null), eTag: null };
+  const r = await Nuvem.lerTexto(enderecoDe(app)); const d = r?.texto.trim() ? JSON.parse(r.texto) : null; if (d && d.app !== app) throw new Error(`o ${arqDe(app)} do OneDrive não é deste app`); if (d && d.versao > M.VERSAO) throw new Error('o arquivo é de uma versão mais nova do app. Atualize antes'); const R = d ? M.normalizar(d) : null; return { E: R && L ? M.juntar(L, R) : R || L || M.normalizar(null), eTag: r?.eTag || null };
+}
+async function gravarRestaurado(app, velho, tudo) {
+  const M = motor(app); const put = (cam, corpo, h = {}) => Nuvem.pedir(`${Nuvem.local(cam)}:/content`, { method: 'PUT', body: corpo, headers: { 'Content-Type': 'application/json', ...h } });
+  for (let i = 0; i < 4; i++) {
+    const { E: agora, eTag } = await estadoAgora(app); const dif = compararBackup(app, agora, velho); const novo = restaurado(app, agora, velho, dif, tudo); let r = null;
+    if (Nuvem.ativo()) { if (!i) { const d = new Date(); const g = await put(`${pastaBk()}/${app}-antes-${hojeISO()}-${pad2(d.getHours())}${pad2(d.getMinutes())}.json`, JSON.stringify(agora)); if (!g.ok) throw new Error('não consegui guardar o estado atual antes; nada foi mudado'); }
+      r = await put(enderecoDe(app), JSON.stringify(novo), eTag ? { 'If-Match': eTag } : {}); if (r.status === 412) continue; if (!r.ok) throw new Error(`OneDrive respondeu ${r.status}`); }
+    else await BancoDe[app].gravar('antesDeRestaurar', agora);
+    await BancoDe[app].gravar('estado', { ...M.normalizar(novo), app, versao: agora.versao || M.VERSAO }); limparAntes(app).catch(() => {}); return dif;
+  }
+  throw new Error('outro aparelho está gravando ao mesmo tempo');
+}
+/** Só as 5 cópias "antes" mais novas ficam. */
+async function limparAntes(app) { if (!Nuvem.ativo()) return; const l = await (await Nuvem.pedir(`${Nuvem.local(pastaBk())}:/children?$select=id,name&$top=200`)).json(); for (const v of (l.value || []).filter((x) => x.name.startsWith(`${app}-antes-`)).sort((a, b) => b.name.localeCompare(a.name)).slice(5)) await Nuvem.pedir(`/me/drive/items/${v.id}`, { method: 'DELETE' }); }
+
+function telaBackups() {
+  let app = 'notas'; let lista = null; let erro = ''; const el = abrirCamada('<div class="bk"></div>', { titulo: 'Backups', larga: true }); const c = el.querySelector('.bk'); const on = Nuvem.ativo();
+  const rotulo = (n) => { const m = n.match(/^(\w+)-(antes-)?(\d{4}-\d{2}-\d{2})(?:-(\d{2})(\d{2}))?\.json$/); return m && { nome: n, dia: m[3], t: m[2] ? 'Antes de restaurar' : m[3] === hojeISO() ? 'Hoje' : m[3] === addDias(hojeISO(), -1) ? 'Ontem' : ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][diaSemana(m[3])], s: `${ddmm(m[3])}/${m[3].slice(0, 4)}${m[4] ? ` às ${m[4]}:${m[5]}` : ''}`, ord: m[3] + (m[4] || '00') + (m[5] || '00') }; };
+  const pinta = () => { c.innerHTML = `<div class="chips" role="group" aria-label="Módulo">${Object.entries(NOME_APP).map(([k, n]) => `<button type="button" class="chip${app === k ? ' on' : ''}" aria-pressed="${app === k}" data-k="${k}">${n}</button>`).join('')}</div>
+      ${!on ? '<p class="txt">As cópias diárias ficam no OneDrive. Sem conta neste aparelho, dá para restaurar de um arquivo.</p>' : erro ? `<p class="txt neg">Não consegui abrir os backups: ${esc(erro)}</p>` : !lista ? '<p class="txt">Procurando as cópias…</p>' : lista.length ? `<p class="dica">Toque em um dia para comparar com agora. Nada muda antes de você confirmar.</p><div class="lista">${lista.map((x) => `<button type="button" class="item sozinho" data-n="${esc(x.nome)}"><span class="bol">${ic('sync')}</span><span class="tx"><b>${x.t}</b><small>${x.s}</small></span>${ic('dir')}</button>`).join('')}</div>` : '<p class="txt">Ainda não há cópias deste módulo. A primeira é feita na próxima sincronização.</p>'}
+      <label class="btn largo">${ic('pasta')} Restaurar de um arquivo<input type="file" accept=".json,application/json" hidden></label>`; };
+  const buscar = async () => { if (!on) return; const meu = app; lista = null; erro = ''; pinta(); try { const r = await Nuvem.pedir(`${Nuvem.local(pastaBk())}:/children?$select=id,name&$top=200`); const xs = r.status === 404 ? [] : r.ok ? (await r.json()).value || [] : (() => { throw new Error(`OneDrive respondeu ${r.status}`); })(); if (meu !== app) return; lista = xs.map((x) => x.name.startsWith(`${meu}-`) && rotulo(x.name)).filter(Boolean).sort((a, b) => (a.ord < b.ord ? 1 : -1)); } catch (e) { erro = e.message; } if (el.isConnected) pinta(); };
+  const abrir = async (texto, rot) => { let d = null; try { d = JSON.parse(texto); } catch { /* inválido */ } if (!NOME_APP[d?.app] || !Array.isArray(d[motor(d.app).COLECOES[0]])) { toast('Esse arquivo não é um backup do Hub'); return; } if (d.versao > motor(d.app).VERSAO) { toast('Esse backup é de uma versão mais nova do app'); return; } try { const { E } = await estadoAgora(d.app); verDiferenca(d.app, E, motor(d.app).normalizar(d), rot); } catch (e) { toast(`Não consegui comparar: ${e.message}`); } };
+  pinta(); buscar(); c.addEventListener('click', async (e) => { const b = e.target.closest('[data-k], [data-n]'); if (!b) return; if (b.dataset.k) { app = b.dataset.k; pinta(); buscar(); return; } const x = lista.find((y) => y.nome === b.dataset.n); b.disabled = true; try { const r = await Nuvem.lerTexto(`${pastaBk()}/${x.nome}`); if (!r) throw new Error('a cópia não está mais lá'); await abrir(r.texto, `${x.t}, ${x.s}`); } catch (er) { toast(`Não consegui abrir: ${er.message}`); } b.disabled = false; });
+  c.addEventListener('change', async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) abrir(await f.text(), f.name); });
+}
+function verDiferenca(app, agora, velho, rot) {
+  const d = compararBackup(app, agora, velho); const nada = !d.volta.length && !d.muda.length && !d.sai.length && !d.config; const conta = (xs) => { const m = new Map(); for (const [c] of xs) m.set(c, (m.get(c) || 0) + 1); return [...m].map(([c, n]) => `${n} ${NOME_COL[c]?.[n === 1 ? 0 : 1] || c}`).join(', '); };
+  const bloco = (t, sub, xs) => (xs.length ? `<details class="bk-d"><summary><b>${xs.length}</b><span>${t}<small>${conta(xs)}</small></span>${ic('baixo')}</summary>${xs.filter(([c]) => c !== 'checks').slice(0, 40).map(([c, r]) => `<p><small>${NOME_COL[c]?.[0] || c}</small> ${esc(nomeReg(c, r) || 'sem nome')}</p>`).join('')}${xs.length > 40 ? `<p>e mais ${xs.length - 40}</p>` : ''}<p class="dica">${sub}</p></details>` : '');
+  const el = abrirCamada(`<div class="bk"><p class="txt">${NOME_APP[app]}, cópia de <b>${esc(rot)}</b>, comparada com agora.</p>${nada ? '<p class="txt">Está tudo igual: não há o que restaurar.</p>' : `${bloco('excluídos depois da cópia', 'Voltam nas duas opções.', d.volta)}${bloco('alterados depois da cópia', 'Só voltam ao que eram em "Voltar tudo".', d.muda)}${bloco('criados depois da cópia', 'Só saem em "Voltar tudo".', d.sai)}${d.config ? '<p class="dica">As configurações do Finanças também mudaram depois. Só voltam em "Voltar tudo".</p>' : ''}
+    <div class="pe">${d.volta.length ? `<button type="button" class="btn pri largo" data-r="so">Trazer só ${d.volta.length === 1 ? 'o que foi excluído' : `os ${d.volta.length} excluídos`}</button><p class="dica">O que você fez depois continua como está.</p>` : ''}<button type="button" class="btn largo" data-r="tudo">Voltar tudo para esta cópia</button><p class="dica">O estado de agora fica guardado${Nuvem.ativo() ? ' na lista de backups' : ' neste aparelho'} antes.</p></div>`}</div>`, { titulo: 'Restaurar', larga: true });
+  el.querySelector('.bk').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-r]'); if (!b) return; const tudo = b.dataset.r === 'tudo'; if (tudo && !(await confirmar('Voltar tudo', `O ${NOME_APP[app]} volta para ${rot} em todos os aparelhos. ${d.sai.length ? `${d.sai.length === 1 ? '1 item criado' : `${d.sai.length} itens criados`} depois ${d.sai.length === 1 ? 'sai' : 'saem'}.` : ''}`, 'Voltar tudo'))) return;
+    el.querySelectorAll('button').forEach((x) => { x.disabled = true; }); const t0 = b.textContent; b.textContent = 'Restaurando…'; try { await gravarRestaurado(app, velho, tudo); while (pilha.length) { fecharCamada(); await new Promise((ok) => setTimeout(ok, 40)); } toast(tudo ? `${NOME_APP[app]} restaurado` : 'Excluídos de volta'); } catch (er) { toast(`Não restaurou: ${er.message}`); el.querySelectorAll('button').forEach((x) => { x.disabled = false; }); b.textContent = t0; }
+  });
+}
 
 /** Dados inventados do Finanças para o usuário de exemplo: cinco meses até hoje, com salário, contas, cartões, porquinhos e limites. */
 function financasExemplo() {
@@ -830,7 +2046,7 @@ function render() {
     <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>`;
   const conta = `<h2 class="sec">Conta e dados</h2><div class="lista">
       <div class="item sozinho"><span class="bol">${ic('pessoa')}</span><span class="tx"><b>${on ? esc(p?.nome || 'OneDrive conectado') : window.HUB_DEMO ? 'Bia, usuário de exemplo' : 'Sem conta neste aparelho'}</b><small>${on ? esc(Nuvem.cfg.usuario || '') : window.HUB_DEMO ? 'Sem OneDrive: nada sai deste aparelho' : 'Entre para sincronizar seus aparelhos'}</small></span>${on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</div>
-      ${on ? `<button class="item sozinho" data-a="pasta"><span class="bol">${ic('pasta')}</span><span class="tx"><b>Pasta dos dados</b><small>${esc(nomePasta(pasta))}</small></span>${ic('dir')}</button>` : ''}</div>
+      ${on ? `<button class="item sozinho" data-a="pasta"><span class="bol">${ic('pasta')}</span><span class="tx"><b>Pasta dos dados</b><small>${esc(nomePasta(pasta))}</small></span>${ic('dir')}</button>` : ''}<button class="item sozinho" data-a="backups"><span class="bol">${ic('sync')}</span><span class="tx"><b>Backups</b><small>Recuperar o que foi excluído ou voltar a um dia</small></span>${ic('dir')}</button></div>
     <h2 class="sec" id="ia">Inteligência artificial</h2><div class="lista"><button class="item sozinho" data-a="ia"><span class="bol">${ICO_IA}</span><span class="tx"><b>Gemini, da Google</b><small>${IA.cfg.chave ? `Ligado. Vê ${[IA.cfg.notas && 'Notas', IA.cfg.financas && 'Finanças'].filter(Boolean).join(' e ') || 'nada ainda'}` : 'Desligado. Precisa da sua chave'}</small></span>${ic('dir')}</button></div>
     <h2 class="sec">Só de um módulo</h2><div class="lista">${ir('../financas/#config', MODULOS.find((m) => m.i === 'financas').ic, 'Finanças', 'Salário, previsões, respiro e socorro')}</div>
     <h2 class="sec">Aplicativo</h2><div class="lista"><div class="item sozinho"><span class="bol">${ic('sync')}</span><span class="tx"><b>Versão de ${VERSAO_HUB}</b><small>Avisa quando houver outra</small></span><button class="btn" data-a="atualizar" ${C.procurando ? 'disabled' : ''}>${C.procurando ? 'Procurando…' : 'Atualizar agora'}</button></div>
@@ -862,7 +2078,7 @@ function telaIa() {
   c.addEventListener('click', async (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const { i, k, v } = b.dataset; if (i === 'pronto') { fecharCamada(); return; } if (i === 'ver') await IA.guardar({ [k]: !IA.cfg[k] }); else if (i === 'tirar') { chave = ''; lista = null; await IA.guardar({ chave: '' }); msg = 'Chave apagada deste aparelho'; ruim = false; } else if (i === 'modelos') lista = lista ? null : await testar(); else if (i === 'modelo') { await IA.usarModelo(v); lista = null; } else if (i === 'salvar') { if (!chave) { msg = 'Cole a chave primeiro'; ruim = true; } else { const xs = await testar(chave); if (xs) { await IA.guardar({ chave }); chave = ''; msg = 'Funcionou. O botão de IA já está no Notas e no Finanças.'; ruim = false; } } } pinta(); });
 }
 const AC = {
-  ia: telaIa,
+  ia: telaIa, backups: () => telaBackups(),
   demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), demoSair: () => Demo.sair(Nuvem.raiz()),
   mudar: (d) => { Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, pasta: () => escolherPasta({ pronto: () => { render(); Ajustes.sincronizar(true); } }), fechar: () => fecharCamada(),

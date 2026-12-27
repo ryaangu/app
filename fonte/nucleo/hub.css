@@ -20,7 +20,7 @@
 /* troca de módulo (transicao.js marca o <html> só durante a troca) */
 @view-transition { navigation: auto; }
 [data-vt] .hub { view-transition-name: hub; } [data-vt] .hub-b > svg:first-child { view-transition-name: icone; } [data-vt] .aberto .hub-deck { view-transition-name: deck; } [data-vt] .barra { view-transition-name: barra; } [data-vt] .lateral { view-transition-name: lateral; }
-[data-vt="sai"] :is(#raiz, #casa, #cfg) { view-transition-name: sai; } [data-vt="entra"] :is(#raiz, #casa, #cfg) { view-transition-name: entra; }
+[data-vt="sai"] :is(#raiz, #cfg) { view-transition-name: sai; } [data-vt="entra"] :is(#raiz, #cfg) { view-transition-name: entra; }
 ::view-transition-group(*) { animation-duration: .36s; animation-timing-function: cubic-bezier(.22, .8, .24, 1); }
 ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .26s; animation-timing-function: ease; }
 ::view-transition-old(hub), ::view-transition-new(hub) { height: 100%; width: 100%; object-fit: none; object-position: left top; }

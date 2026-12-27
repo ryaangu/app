@@ -29,7 +29,7 @@ def seletor(atual, raiz='../'):
     nome = next(n for i, n, *_ in MODULOS if i == atual)
     linha = lambda i, n, c, sub: f'<a href="{raiz + c}"' + (' class="on" aria-current="page"' if i == atual else '') + f'>{svg(i)}<span><b>{n}</b><small>{sub}</small></span></a>'
     return (f'<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="{nome}: trocar de módulo">{svg("hub")}<span>{nome}</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck">'
-        + linha('hub', 'Início', '', 'Sua conta e os módulos') + ''.join(linha(*m) for m in MODULOS) + '</div></nav>' + ('<button type="button" class="hub-ia" aria-label="Abrir a IA" hidden></button>' if atual in ('notas', 'financas') else '') + '\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + ler('nucleo/arrastar.js') + '</script>')
+        + linha("hub", "Início", "", "O seu dia numa tela só") + ''.join(linha(*m) for m in MODULOS) + '</div></nav>' + ('<button type="button" class="hub-ia" aria-label="Abrir a IA" hidden></button>' if atual in ('notas', 'financas') else '') + '\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + ler('nucleo/arrastar.js') + '</script>')
 
 def pagina(nome, titulo, raiz, corpo):
     css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler(f'{nome}/style.css')])
@@ -46,7 +46,7 @@ const HUB_RAIZ = '{raiz or './'}'; const VERSAO_HUB = '{time.strftime('%d/%m às
 const MODULOS = {mods};
 {'' if nome == 'config' else ler('nucleo/proprio.js') + ler('nucleo/arrastar.js')}
 {ler('nucleo/nucleo.js')}
-{ler('nucleo/pasta.js') + ler('nucleo/ia.js') if nome == 'config' else ''}
+{ler('nucleo/pasta.js') + ler('nucleo/ia.js') + ler('config/backup.js').replace('/*__DADOS__*/', ler('notas/src/dados.js')).replace('/*__CORE__*/', ler('financas/src/core.js')) if nome == 'config' else ''}
 {ler('demo/financas.js')}
 {ler(f'{nome}/app.js')}
 </script>
@@ -60,11 +60,44 @@ def icones_financas():
     app = ler('financas/src/app.js'); g = ler('financas/src/gastos.js'); des = dict(re.findall(r"(\w+): ('<[^']*')", app[app.index('const IC = {'):app.index('const ic = ')] + g[g.index('Object.assign(IC'):g.index('const SEM_CAT')])); assert len(des) > 70
     return 'const ICF = {' + ', '.join(f'{k}: {v}' for k, v in des.items()) + '};\n' + g[g.index('const CAT_VISUAL'):g.index('function visualCat')]
 
-def notas(exemplo=False):
-    css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler('notas/src/style.css'), ler('notas/src/estampas.css')])
-    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/estampas.js', 'notas/src/icones.js', 'notas/src/comentarios.js', 'notas/src/repetir.js', 'notas/src/guardados.js', 'notas/src/calendario.js', 'notas/src/dependencias.js', 'notas/src/pagina.js', 'notas/src/importar.js', 'notas/src/corpo.js', 'notas/src/agenda.js', 'notas/src/pastas.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/src/cvtexto.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/caminho.js', 'nucleo/ia.js', 'nucleo/ia-fin.js', 'nucleo/ia-chat.js', 'notas/src/ia.js', 'notas/src/inicio.js'))
+def css_notas(): return '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler('notas/src/style.css'), ler('notas/src/estampas.css')])
+def js_notas():
+    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/estampas.js', 'notas/src/icones.js', 'notas/src/comentarios.js', 'notas/src/repetir.js', 'notas/src/guardados.js', 'notas/src/calendario.js', 'notas/src/dependencias.js', 'notas/src/pagina.js', 'notas/src/importar.js', 'notas/src/corpo.js', 'notas/src/agenda.js', 'notas/src/semana.js', 'notas/src/pastas.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/src/cvtexto.js', 'notas/src/vaga.js', 'notas/src/visita.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/caminho.js', 'nucleo/ia.js', 'nucleo/ia-fin.js', 'nucleo/ia-chat.js', 'notas/src/ia.js'))
     assert js.count('/*__ICONES__*/') == 1; js = js.replace('/*__ICONES__*/', icones_financas())
     assert js.count('/*__CORE__*/') == 1; js = js.replace('/*__CORE__*/', ler('financas/src/core.js'))
+    return js
+
+def casa():
+    """Início: o código do Notas com a tela própria do hub por cima (hub/app.js, no lugar do inicio.js)."""
+    mods = json.dumps([{'i': i, 'n': n, 'c': c, 'sub': sub, 'ic': icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)} for i, n, c, sub in MODULOS], ensure_ascii=False)
+    pag = notas(); cab = pag[:pag.index('<style>')].replace('<title>Notas</title>', '<title>Hub</title>').replace('"../', '"')
+    return f'''{cab}<style>
+{css_notas()}
+{ler('hub/style.css')}
+</style>
+</head>
+<body>
+<div class="app"><main id="raiz"></main></div>
+<script>
+{ler('hub/antes.js')}
+</script>
+<script>
+{ler('nucleo/proprio.js') + ler('nucleo/arrastar.js')}
+</script>
+<script>
+const HUB_RAIZ = './'; const EH_PREVIA = false; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {ler('financas/nuvem.json').strip()};
+const MODULOS = {mods};
+{js_notas()}
+{ler('demo/financas.js')}
+{ler('hub/app.js')}
+</script>
+{PRONTO}
+</body>
+</html>
+'''
+
+def notas(exemplo=False):
+    css = css_notas(); js = js_notas() + '\n' + ler('notas/src/inicio.js')
     od = 'null' if exemplo else ler('financas/nuvem.json').strip()
     return f'''<!doctype html>
 <html lang="pt-BR">
@@ -114,7 +147,7 @@ def main():
     fin, n = re.subn(r'<link rel="icon"[^>]*>', '<link rel="icon" type="image/svg+xml" href="../hub.svg">', fin, count=1); assert n == 1
     assert fin.count('<link rel="apple-touch-icon" href="icone.svg">') == 1; fin = fin.replace('<link rel="apple-touch-icon" href="icone.svg">', '<link rel="apple-touch-icon" href="../hub.svg">').replace('<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="../manifest.webmanifest">')
     (RAIZ / 'financas').mkdir(exist_ok=True); (RAIZ / 'financas/index.html').write_text(fin, encoding='utf-8')
-    (RAIZ / 'index.html').write_text(pagina('hub', 'Hub', '', '<main id="casa"></main>'), encoding='utf-8')
+    (RAIZ / 'index.html').write_text(casa(), encoding='utf-8')
     (RAIZ / 'config').mkdir(exist_ok=True); (RAIZ / 'config/index.html').write_text(pagina('config', 'Configurações', '../', seletor('config') + '\n<main id="cfg"></main>'), encoding='utf-8')
     (RAIZ / 'hub.svg').write_text(icone('hub'), encoding='utf-8')
     m = json.loads((d / 'manifest.webmanifest').read_text(encoding='utf-8'))

@@ -1,6 +1,6 @@
 // Troca de módulo: a tela antiga fica parada até a nova ter conteúdo; aí uma sai e a outra entra, no sentido da ordem dos módulos.
 (() => {
-  const raiz = document.documentElement; const ORDEM = [__ORDEM__]; const TELA = '#raiz, #casa, #cfg';
+  const raiz = document.documentElement; const ORDEM = [__ORDEM__]; const TELA = '#raiz, #cfg';
   const lugar = (u) => { try { const p = new URL(u).pathname; const i = ORDEM.findIndex((m) => p.includes(`/${m}/`)); return i + 1; } catch { return 0; } }; // 0 = Início
   const sentido = (de, para) => (de === 0 ? 'abre' : para === 0 ? 'fecha' : para > de ? 'dir' : 'esq');
   const limpar = () => { delete raiz.dataset.vt; delete raiz.dataset.sentido; document.querySelectorAll('[data-vt-icone]').forEach((x) => { x.style.viewTransitionName = ''; x.removeAttribute('data-vt-icone'); }); };
