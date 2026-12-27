@@ -9,6 +9,7 @@ const naTag = (x) => !A.tag || tagsDe(A.E, x).includes(A.tag);
 const quadrosVisiveis = () => A.E.quadros.filter((q) => naTag(q) || A.E.itens.some((t) => t.q === q.id && naTag(t))).sort(porOrd);
 
 function render() {
+  if (A.pegando) { A.redesenhar = true; return; } A.redesenhar = false;
   if (A.tag && !todasTags(A.E).includes(A.tag)) A.tag = null;
   const r = rota(); const q = quadroAberto(); const raiz = document.getElementById('raiz'); const rol = raiz.dataset.r === r ? [scrollY, document.querySelector('.colunas')?.scrollLeft || 0] : [0, 0];
   raiz.dataset.r = r;
@@ -20,9 +21,9 @@ function render() {
     <nav>${[['hoje', 'cal', 'Hoje'], ['notas', 'nota', 'Notas soltas'], ['buscar', 'busca', 'Buscar']].map((n) => `<a href="#${n[0]}" class="${r === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>`).join('')}<hr>
     ${A.E.quadros.slice().sort(porOrd).map((x) => `<a href="#q-${esc(x.id)}" class="${q === x ? 'ativo' : ''}">${ic(iconeQuadro(x))}<span>${esc(x.nome)}</span></a>`).join('')}
     <a href="#" data-a="novo-quadro">${ic('mais')}<span>Novo quadro</span></a></nav>`;
-  desenharSinc();
+  desenharSinc(); Fotos.mostrar(raiz);
 }
-const iconeQuadro = (q) => ({ checkins: 'ok', treino: 'halter', cv: 'curriculo' }[q.m] || 'quadros');
+const iconeQuadro = (q) => ({ checkins: 'ok', treino: 'halter', cv: 'curriculo', visao: 'visao' }[q.m] || 'quadros');
 const topo = (t, extra = '') => `<header class="topo"><h1>${esc(t)}</h1>${extra}</header><div id="sinc" class="sinc"></div>`;
 /** Filtro por tag: só aparece quando existe alguma. */
 const filtro = () => { const ts = todasTags(A.E); if (!ts.length) return ''; const b = (v, r) => `<button class="chip${(A.tag || '') === v ? ' on' : ''}" aria-pressed="${(A.tag || '') === v}" data-a="tag" data-v="${esc(v)}">${esc(r)}</button>`;
@@ -30,7 +31,7 @@ const filtro = () => { const ts = todasTags(A.E); if (!ts.length) return ''; con
 const caixa = (t) => `<button class="cx${t.ok ? ' on' : ''}" data-a="concluir" data-id="${esc(t.id)}" aria-pressed="${!!t.ok}" aria-label="${t.ok ? 'Reabrir' : 'Concluir'}: ${esc(t.nome)}"><i>${ic('ok')}</i></button>`;
 function detalhe(t, comQuadro) {
   const q = comQuadro && quadroDe(A.E, t.q); const l = t.lista || []; const atras = t.d && !t.ok && t.d < hojeISO();
-  return [t.d && `<span class="${atras ? 'neg' : ''}">${diaCurto(t.d)}</span>`, q && esc(q.nome), ...(t.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, !l.length && t.txt && t.nome !== t.txt && esc(t.txt.slice(0, 90))].filter(Boolean).join(' · ');
+  return [t.d && `<span class="${atras ? 'neg' : ''}">${diaCurto(t.d)}</span>`, q && esc(q.nome), ...(t.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, ...(t.liga || []).map(verRef).filter(Boolean).map((r) => `<span class="lgs">${ic('liga')} ${esc(r.espera ? r.nome : txtRef(r))}</span>`), !l.length && t.txt && t.nome !== t.txt && esc(t.txt.slice(0, 90))].filter(Boolean).join(' · ');
 }
 const linhaItem = (t) => { const d = detalhe(t, true); return `<div class="item${t.ok ? ' feito' : ''}">${ehTarefa(A.E, t) ? caixa(t) : `<span class="cx nt">${ic('nota')}</span>`}<button class="tx" data-a="abrir" data-id="${esc(t.id)}"><b>${esc(t.nome)}</b>${d ? `<small>${d}</small>` : ''}</button></div>`; };
 const bloco = (nome, xs, cls = '') => (xs.length ? `<h2 class="sec ${cls}">${nome} · ${xs.length}</h2><div class="lista">${xs.map(linhaItem).join('')}</div>` : '');
@@ -56,21 +57,25 @@ function tijolo(h, d) {
 }
 
 // ------------------------------------------------------------------ quadros
-function mini(m, cols) { const M = MODELOS[m]; if (M.cols.length === 0 || m === 'treino') return `<span class="mini um">${ic({ treino: 'halter', cv: 'curriculo' }[m] || 'ok')}</span>`; const n = M.mat ? 4 : Math.min(4, cols || M.cols.length); return `<span class="mini${M.mat ? ' mat' : ''}" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<i class="${M.mat ? 'm' + i : i === n - 1 && M.fim ? 'm0' : ''}"></i>`).join('')}</span>`; }
+function mini(m, cols) { const M = MODELOS[m]; if (M.cols.length === 0 || m === 'treino') return `<span class="mini um">${ic({ treino: 'halter', cv: 'curriculo', visao: 'visao' }[m] || 'ok')}</span>`; const n = M.mat ? 4 : Math.min(4, cols || M.cols.length); return `<span class="mini${M.mat ? ' mat' : ''}" style="--n:${n}">${Array.from({ length: n }, (_, i) => `<i class="${M.mat ? 'm' + i : i === n - 1 && M.fim ? 'm0' : ''}"></i>`).join('')}</span>`; }
 function contagem(q) {
   const n = (xs, a, b) => { const k = xs.filter((x) => x.q === q.id).length; return `${k} ${k === 1 ? a : b}`; };
-  return q.m === 'cv' ? n(A.E.curriculo.filter((x) => x.s === 'conq'), 'conquista', 'conquistas') : q.m === 'checkins' ? n(A.E.habitos, 'hábito', 'hábitos') : q.m === 'treino' ? n(A.E.exercicios, 'exercício', 'exercícios') : n(A.E.itens, 'cartão', 'cartões');
+  return q.m === 'visao' ? n(A.E.blocos, 'bloco', 'blocos') : q.m === 'cv' ? n(A.E.curriculo.filter((x) => x.s === 'conq'), 'conquista', 'conquistas') : q.m === 'checkins' ? n(A.E.habitos, 'hábito', 'hábitos') : q.m === 'treino' ? n(A.E.exercicios, 'exercício', 'exercícios') : n(A.E.itens, 'cartão', 'cartões');
 }
+/** Vision board mostra a primeira foto no lugar do desenho. */
+const capa = (q) => { const f = q.m === 'visao' && blocosDe(A.E, q.id).find((b) => b.foto); return f ? `<span class="mini ft"><img data-foto="${esc(f.foto)}" alt=""></span>` : ''; };
 function telaQuadros() {
   const qs = quadrosVisiveis();
-  return topo('Quadros') + filtro() + `<div class="grade">${qs.map((q) => `<button class="qd" data-a="ir" data-v="q-${esc(q.id)}">${mini(q.m, q.cols.length)}<span><b>${esc(q.nome)}</b><small>${q.nome === MODELOS[q.m].nome ? '' : MODELOS[q.m].nome + ' · '}${contagem(q)}${(q.tags || []).map((t) => ` · ${esc(t)}`).join('')}</small></span></button>`).join('')}
+  return topo('Quadros') + filtro() + `<div class="grade">${qs.map((q) => `<button class="qd" data-a="ir" data-v="q-${esc(q.id)}">${capa(q) || mini(q.m, q.cols.length)}<span><b>${esc(q.nome)}</b><small>${q.nome === MODELOS[q.m].nome ? '' : MODELOS[q.m].nome + ' · '}${contagem(q)}${(q.tags || []).map((t) => ` · ${esc(t)}`).join('')}</small></span></button>`).join('')}
     <button class="qd novo" data-a="novo-quadro">${ic('mais')} Novo quadro</button></div>`;
 }
 function telaQuadro(q) {
-  const cab = `<header class="topo"><a class="ib so-cel" href="#quadros" aria-label="Voltar aos quadros">${ic('voltar')}</a><h1>${esc(q.nome)}</h1><button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button></header><div id="sinc" class="sinc"></div>`;
+  const veio = quadroDe(A.E, A.veio?.[q.id]); // chegou por uma ligação: a seta volta para o quadro de onde veio
+  const cab = `<header class="topo"><a class="ib so-cel${veio ? ' veio' : ''}" href="#${veio ? `q-${esc(veio.id)}` : 'quadros'}" aria-label="Voltar ${veio ? `para ${esc(veio.nome)}` : 'aos quadros'}">${ic('voltar')}</a><h1>${esc(q.nome)}</h1>${q.m === 'visao' ? botoesVisao(q) : ''}<button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button></header><div id="sinc" class="sinc"></div>`;
   if (q.m === 'checkins') return cab + telaCheckins(q);
   if (q.m === 'treino') return cab + telaTreino(q);
   if (q.m === 'cv') return cab + telaCurriculo(q);
+  if (q.m === 'visao') return cab + telaVisao(q);
   const mat = MODELOS[q.m].mat; const xs = A.E.itens.filter((t) => t.q === q.id).sort(porOrd);
   return cab + `<div class="${mat ? 'matriz' : 'colunas'}">${q.cols.map((c, i) => { const ys = xs.filter((t) => colDe(q, t) === c.id); const lim = c.fim && !A.todosFeitos ? ys.slice().sort((a, b) => ((a.feito || '') < (b.feito || '') ? 1 : -1)).slice(0, 15) : ys;
     return `<section class="col ${mat ? 'm' + i : c.fim ? 'm0' : ''}" data-col="${esc(c.id)}"><h2>${esc(c.nome)}${ys.length ? ` · ${ys.length}` : ''}</h2>${lim.map((t) => cartao(t)).join('')}${lim.length < ys.length ? `<button class="add" data-a="ver-feitos">Ver todos (${ys.length})</button>` : ''}<button class="add" data-a="adicionar" data-c="${esc(c.id)}">${ic('mais')} Adicionar</button></section>`; }).join('')}</div>`;
@@ -108,7 +113,7 @@ function telaNotas() {
 function resultados() {
   const b = norm(A.busca).trim(); if (!b) return '<p class="txt">Procura em cartões, notas, listas, quadros, hábitos, exercícios e currículo.</p>'; const tem = (...t) => t.some((x) => norm(x).includes(b)); const E = A.E;
   const it = E.itens.filter((t) => tem(t.nome, t.txt, ...tagsDe(E, t), ...(t.lista || []).map((l) => l.t))).sort((a, c) => (!!a.ok - !!c.ok) || ((a.upd || '') < (c.upd || '') ? 1 : -1));
-  const outros = [...E.quadros.filter((q) => tem(q.nome, ...(q.tags || []))).map((q) => ['ir', `q-${q.id}`, q.nome, MODELOS[q.m].nome, iconeQuadro(q)]), ...E.habitos.filter((h) => tem(h.nome)).map((h) => ['habito', h.id, h.nome, 'Check-in', h.ic]), ...E.exercicios.filter((x) => tem(x.nome)).map((x) => ['exercicio', x.id, x.nome, 'Exercício', 'halter']), ...E.curriculo.filter((r) => !['dados', 'versao'].includes(r.s) && tem(...cvTexto(r))).map((r) => ['cv-abrir', r.id, cvTexto(r)[0], 'Currículo', 'curriculo'])];
+  const outros = [...E.quadros.filter((q) => tem(q.nome, ...(q.tags || []))).map((q) => ['ir', `q-${q.id}`, q.nome, MODELOS[q.m].nome, iconeQuadro(q)]), ...E.blocos.filter((b) => tem(b.nome) && quadroDe(E, b.q)).map((b) => ['ir', `q-${b.q}`, b.nome, quadroDe(E, b.q).nome, { foto: 'foto', frase: 'frase', meta: 'alvo' }[b.t] || 'liga']), ...E.habitos.filter((h) => tem(h.nome)).map((h) => ['habito', h.id, h.nome, 'Check-in', h.ic]), ...E.exercicios.filter((x) => tem(x.nome)).map((x) => ['exercicio', x.id, x.nome, 'Exercício', 'halter']), ...E.curriculo.filter((r) => !['dados', 'versao'].includes(r.s) && tem(...cvTexto(r))).map((r) => ['cv-abrir', r.id, cvTexto(r)[0], 'Currículo', 'curriculo'])];
   return emColunas(outros.length ? `<div class="lista">${outros.map((o) => `<button class="item sozinho" data-a="${o[0]}" data-id="${esc(o[1])}" data-v="${esc(o[1])}"><span class="bol">${ic(o[4])}</span><span class="tx"><b>${esc(o[2])}</b><small>${o[3]}</small></span></button>`).join('')}</div>` : '', bloco('Cartões e notas', it.slice(0, 80))) || '<p class="txt">Nada encontrado.</p>';
 }
 const telaBusca = () => topo('Buscar') + `<div class="campo-busca"><input id="busca" class="inp" aria-label="Buscar em tudo" placeholder="Buscar em tudo" value="${esc(A.busca)}" autocomplete="off"></div><div id="res">${resultados()}</div>`;
