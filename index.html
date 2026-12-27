@@ -2383,7 +2383,7 @@ const Fin = {
   calcular(E) { if (!E) return; const h = hojeISO(); this.M.materializar(E, h); this.E = E; this.dia = h;
     // o mesmo que recalcular(), no app.js do Finanças: sem previsões e, só se ligado aqui, com o plano de socorro
     const semPrev = (x) => ({ ...x, config: { ...x.config, previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } }); let base = E; this.plano = [];
-    if (E.config?.socorro?.auto) { this.plano = this.M.socorroAutomatico(this.M.calcular(semPrev(E), h)); for (const l of this.plano) { l._dia = l.data; l._pago = false; l._atrasado = false; } if (Visao.soc && this.plano.length) base = { ...E, lancamentos: [...E.lancamentos, ...this.plano] }; }
+    if (E.config?.socorro?.auto) { this.plano = this.M.socorroAutomatico(this.M.calcular(Visao.soReal ? semPrev(E) : E, h)); for (const l of this.plano) { l._dia = l.data; l._pago = false; l._atrasado = false; } if (Visao.soc && this.plano.length) base = { ...E, lancamentos: [...E.lancamentos, ...this.plano] }; }
     this.C = this.M.calcular(Visao.soReal ? semPrev(base) : base, h); },
   avisar() { if (!pilha.length && !A.pegando) render(); else setTimeout(() => this.avisar(), 600); },
   pronto() { if (!this.estado || (this.dia && this.dia !== hojeISO() && this.estado === 'ok')) this.carregar(); return !!this.C; },

@@ -67,11 +67,11 @@ function recalcular() {
   // "só o lançado": a mesma conta, sem previsões (média de diários e cartão, orçamento a gastar)
   const semPrev = (E) => ({ ...E, config: { ...E.config, previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } });
   let base = A.E;
-  // socorro automático: planejado sobre o que está lançado (sem previsões). É só um plano: o saldo mostra a conta real,
+  // socorro automático: planejado sobre a mesma visão do saldo (com previsões, antecipa o aperto que elas trazem). É só um plano: o saldo mostra a conta real,
   // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
   A.socorroAuto = [];
   if (A.E.config.socorro?.auto) {
-    A.socorroAuto = socorroAutomatico(calcular(semPrev(A.E), A.hoje));
+    A.socorroAuto = socorroAutomatico(calcular(A.ui.soReal ? semPrev(A.E) : A.E, A.hoje));
     for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
     if (A.ui.verSocorro && A.socorroAuto.length) base = { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] };
   }

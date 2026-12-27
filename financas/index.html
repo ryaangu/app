@@ -2501,11 +2501,11 @@ function recalcular() {
   // "só o lançado": a mesma conta, sem previsões (média de diários e cartão, orçamento a gastar)
   const semPrev = (E) => ({ ...E, config: { ...E.config, previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } });
   let base = A.E;
-  // socorro automático: planejado sobre o que está lançado (sem previsões). É só um plano: o saldo mostra a conta real,
+  // socorro automático: planejado sobre a mesma visão do saldo (com previsões, antecipa o aperto que elas trazem). É só um plano: o saldo mostra a conta real,
   // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
   A.socorroAuto = [];
   if (A.E.config.socorro?.auto) {
-    A.socorroAuto = socorroAutomatico(calcular(semPrev(A.E), A.hoje));
+    A.socorroAuto = socorroAutomatico(calcular(A.ui.soReal ? semPrev(A.E) : A.E, A.hoje));
     for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
     if (A.ui.verSocorro && A.socorroAuto.length) base = { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] };
   }
@@ -3116,7 +3116,7 @@ function avisosHtml(C) {
   const proxAuto = (A.socorroAuto || []).filter((l) => l.data > A.hoje && l.tipo === 'resgate');
   if (hojeAuto.length) out.push(`<div class="aviso av"><span class="ico">${ic('porco')}</span><span><b>Socorro de hoje:</b> ${hojeAuto.map((l) => `${l.tipo === 'resgate' ? 'retirar' : 'devolver'} ${brl(l.valor)} ${l.tipo === 'resgate' ? 'de' : 'para'} ${esc(nomePq(l.porquinho_id))}`).join(', ')}. <button class="btn mini pri" data-a="socorro-feito">Fiz no banco</button></span></div>`);
   else if (proxAuto.length) { const d0 = proxAuto[0].data; const doDia = proxAuto.filter((l) => l.data === d0); const dev = (A.socorroAuto || []).find((l) => l.tipo === 'economia' && l.data > d0);
-    out.push(`<div class="aviso"><span class="ico">${ic('porco')}</span><span><b>Socorro automático</b> em ${ddmm(d0)}: retirar ${doDia.map((l) => `${brl(l.valor)} de ${esc(nomePq(l.porquinho_id))}`).join(' + ')}${dev ? `, devolvendo em ${ddmm(dev.data)}` : ''}.</span></div>`); }
+    out.push(`<div class="aviso"><span class="ico">${ic('porco')}</span><span><b>Socorro automático</b> em ${ddmm(d0)}: retirar ${doDia.map((l) => `${brl(l.valor)} de ${esc(nomePq(l.porquinho_id))}`).join(' + ')}${dev ? `, devolvendo em ${ddmm(dev.data)}` : ''}${A.ui.soReal ? '' : ', contando as previsões'}.</span></div>`); }
   const lim = limiteContas(A.E);
   if (lim > 0) {
     const uh = usoLimite(C, A.hoje, true);
@@ -3979,7 +3979,7 @@ function blocosEconomias() {
   const bloco = [];
   if (A.E.config.socorro?.auto) {
     const ap = A.socorroAuto || [];
-    bloco.push(`<div class="sec">socorro automático</div>${ap.length ? `<div class="lista">${ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div><p class="txt">Planejado sobre o saldo <b>lançado</b> (sem previsões). No dia, toque em "Fiz no banco" no aviso da tela de Saldos.</p>` : '<p class="txt">Ligado: nenhum aperto no saldo lançado nos próximos 3 meses.</p>'}`);
+    bloco.push(`<div class="sec">socorro automático</div>${ap.length ? `<div class="lista">${ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div><p class="txt">${A.ui.soReal ? 'Planejado só sobre o que está <b>lançado</b>, sem as previsões.' : 'Planejado sobre o saldo <b>com previsões</b>: antecipa também o que você costuma gastar.'} No dia, toque em "Fiz no banco" no aviso da tela de Saldos.</p>` : `<p class="txt">Ligado: nenhum aperto ${A.ui.soReal ? 'no que está lançado' : 'no saldo com previsões'} nos próximos 3 meses.</p>`}`);
   }
   const rdE = redistribuirEconomias(C);
   if (rdE.pend.length) bloco.push(`<div class="sec">economias programadas</div><p class="txt"><b>${brl(rdE.totalPend)}</b> em ${rdE.pend.length} economia(s) ainda por fazer.${rdE.mudou && rdE.menorAntes.saldo < rdE.colchao ? ` Do jeito que estão, o saldo das contas chega a <b class="neg">${brl(rdE.menorAntes.saldo)}</b> em ${ddmm(rdE.menorAntes.data)}.` : ' Cabem no saldo previsto.'}</p>

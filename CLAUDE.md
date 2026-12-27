@@ -77,6 +77,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Desfazer/refazer guarda só os registros que mudaram (`Historico` no Finanças, `alterar`/`desfazer` no Notas); nunca voltar o estado inteiro, que apagaria o que chegou de outro aparelho.
 - Registros têm `upd`; exclusões viram marcas em `excluidos`; `juntar` fica com a versão mais recente. Não sobrescrever o arquivo da nuvem sem juntar.
 - Finanças: janela que mostra números (fatura, dia) usa `abrirViva`: continua aberta ao incluir, editar ou excluir e se redesenha a cada `render`.
+- O seletor de visão vale para tudo o que olha para a frente: saldo, livre por dia, respiro, socorro (sugerido e automático) e plano. Estimativa começa amanhã, então o socorro "de hoje" nunca vem só de previsão.
 - Socorro automático é só plano: o saldo não o conta, a não ser com "ver com o socorro" ligado (`A.ui.verSocorro`, não é guardado). `A.socorroAuto` alimenta os avisos e Economias sempre.
 - `saldoPorquinho` conta só o que está pago; atrasado e a pagar ficam fora do guardado, do economizado e do quanto o socorro pode tirar (`disponivelPorquinho`).
 - Valor na tela sempre por `brl`, `brlSinal` ou `curto`: são eles que escondem tudo com o olho (`Oculto.on`). Nunca escrever valor direto no HTML; só os campos de digitar mostram o número.
