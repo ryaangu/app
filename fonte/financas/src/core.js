@@ -487,10 +487,10 @@ function saldoDiario(C, ini, fim, idsContas) {
 }
 
 // ------------------------------------------------------------------ agendado nos porquinhos
-/** O que está lançado com data para entrar ou sair dos porquinhos, por mês: [{ym, v, ls: [{l, v}]}]. Fora: congelado, atrasado, estimativa e o plano de socorro. */
+/** O que está lançado com data para entrar ou sair dos porquinhos, por mês: [{ym, v, ls: [{l, v}]}]. O atrasado conta hoje, como no saldo previsto. Fora: congelado, estimativa e o plano de socorro. */
 function agendadoPorquinhos(C, ids, meses = 12) {
   const alvos = new Set(ids.map((id) => 'p:' + id)); const ate = fimDoMes(somaMes(ymDe(C.hoje), meses)); const m = new Map();
-  for (const x of C.movs) { if (!alvos.has(x.alvo) || x.real || x.data < C.hoje || x.data > ate || x.l._atrasado || x.l.prevista || x.l.auto) continue; const ym = ymDe(x.data); if (!m.has(ym)) m.set(ym, { ym, v: 0, ls: [] }); const g = m.get(ym); g.v += x.efeito; g.ls.push({ l: x.l, v: x.efeito }); }
+  for (const x of C.movs) { if (!alvos.has(x.alvo) || x.real || x.data < C.hoje || x.data > ate || x.l.prevista || x.l.auto) continue; const ym = ymDe(x.data); if (!m.has(ym)) m.set(ym, { ym, v: 0, ls: [] }); const g = m.get(ym); g.v += x.efeito; g.ls.push({ l: x.l, v: x.efeito }); }
   return [...m.values()].map((g) => ({ ...g, v: arred(g.v), ls: g.ls.sort((a, b) => a.l.data.localeCompare(b.l.data)) })).filter((g) => g.ls.some((x) => Math.abs(x.v) > 0.004)).sort((a, b) => a.ym.localeCompare(b.ym));
 }
 

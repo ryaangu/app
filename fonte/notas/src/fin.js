@@ -39,6 +39,8 @@ const Fin = {
   aReceber() { const h = hojeISO(); return this.C ? this.C.todos.filter((l) => l.tipo === 'entrada' && !l._pago && !l.virtual && !l.prevista && !l.serie_id && !l._deles && !l.congelado && l.data >= h).sort((a, b) => (a.data < b.data ? -1 : 1)) : []; },
   /** Meses com algo agendado nos porquinhos: ref f:guardado (todos) ou f:pq:<id>. */
   agendado(ref) { const ids = ref === 'f:guardado' ? this.E.porquinhos.filter((p) => !p.arquivado).map((p) => p.id) : ref?.startsWith('f:pq:') ? [ref.slice(5)] : []; return ids.length ? this.M.agendadoPorquinhos(this.C, ids) : []; },
+  /** O que ainda vai ser guardado (ou tirado) num mês. No "só o lançado", nada. */
+  aGuardar(ym) { return (!Visao.soReal && this.agendado('f:guardado').find((g) => g.ym === ym)) || { v: 0, ls: [] }; },
   /** "mais R$ X em janeiro", só com previsões. */
   textoAgendado(ref) { const g = !Visao.soReal && this.agendado(ref)[0]; return g ? `${g.v < 0 ? 'menos' : 'mais'} ${valorCom(Math.abs(g.v), 'R$')} em ${MESES_LONGOS[+g.ym.slice(5) - 1]}` : ''; },
   /** Dívida = só compra parcelada: as parcelas que ainda não foram pagas, por fatura. Fora: compra à vista, assinatura, previsão e cartão que outra pessoa paga. Fatura paga em parte: vale o que resta dela, até o valor das parcelas. */
@@ -59,7 +61,7 @@ const Fin = {
       case 'livre': return { nome: 'Livre por dia', sub: Visao.nome(), v: M.livrePorDia(C).valor, tela: 'saldos' };
       case 'entrou': return { nome: `Entrou em ${mes}`, sub: 'Totais', v: T().recebido, tela: 'totais' };
       case 'gastou': { const t = T(); return { nome: `Gastos de ${mes}`, sub: 'Totais', v: t.saidas + t.diarios + t.cartao, teto: true, tela: 'totais' }; }
-      case 'guardou': { const t = T(); const pos = t.aplicado - t.aGuardar; const tirou = pos - t.guardado; return { nome: `Guardado em ${mes}`, sub: 'Totais', v: t.guardado, tela: 'economias', ...(t.guardado < -0.004 ? { pre: 'Tirou', pos: 'das economias, a mais do que guardou' } : {}), det: tirou > 0.004 ? [['Guardou', pos], ['Resgatou', tirou]] : null }; }
+      case 'guardou': { const t = T(); const pos = t.aplicado - t.aGuardar; const tirou = pos - t.guardado; const ag = this.aGuardar(ym); const v = Math.round((t.guardado + ag.v) * 100) / 100; const falta = ag.ls.length > 0; return { nome: `Guardado em ${mes}`, sub: 'Totais', v, tela: 'economias', ...(v < -0.004 ? { pre: 'Tirou', pos: `das economias, a mais do que ${falta ? 'guarda no mês' : 'guardou'}` } : {}), ...(falta ? { mais: `já contando ${valorCom(Math.abs(ag.v), 'R$')} a ${ag.v < 0 ? 'resgatar' : 'guardar'}` } : {}), det: tirou > 0.004 || falta ? [['Guardou', pos], ...(tirou > 0.004 ? [['Resgatou', tirou]] : []), ...(falta ? [[ag.v < 0 ? 'Ainda vai resgatar' : 'Ainda vai guardar', Math.abs(ag.v)]] : [])] : null }; }
       case 'div': { const d = this.dividas(); return { nome: 'Parcelas a pagar', sub: d.ate ? `Parcelas até ${MESES_LONGOS[+d.ate.slice(5) - 1]}${d.ate.slice(0, 4) === h.slice(0, 4) ? '' : ` de ${d.ate.slice(0, 4)}`}` : 'Nenhuma parcela em aberto', v: d.v, menos: true, tela: 'cartoes' }; }
       case 'lan': { const l = C.todos.find((x) => x.id === id && !x.cancelado); return l ? { nome: l.descricao || 'Entrada', sub: `${l._pago ? 'Recebido em' : 'Previsto para'} ${ddmm(l.data)}/${l.data.slice(0, 4)}`, v: Number(l.valor) || 0, tela: 'saldos' } : null; }
       case 'pq': { const p = E.porquinhos.find((x) => x.id === id); return p ? { nome: p.nome, sub: 'Economias', mais: this.textoAgendado(ref), v: C.saldoPorquinho(id), alvo: Number(p.meta) || null, prazo: p.data_meta || null, tela: 'economias' } : null; }
@@ -72,12 +74,12 @@ const Fin = {
 /** A linha de visão do Finanças: com previsões ou só o lançado (a mesma escolha nos dois módulos, neste aparelho) e com o socorro (não é guardado, como lá). */
 const Visao = {
   soc: false, get soReal() { try { return localStorage.getItem('fin:soReal') === '1'; } catch { return false; } },
-  nome() { return (this.soReal ? 'Só o lançado' : 'Com previsões') + (this.soc && Fin.plano?.length ? ' e o socorro' : ''); },
+  nome() { return [this.soReal ? 'só o lançado' : 'com previsões', ...(this.soc && Fin.plano?.length ? ['com o socorro'] : [])].join(' · '); },
   mudar(k) { if (k === 'soc') this.soc = !this.soc; else try { localStorage.setItem('fin:soReal', k === 'real' ? '1' : ''); } catch { /* */ } Fin.calcular(Fin.E); render(); },
-  itens() { return [['prev', 'Com previsões', !this.soReal], ['real', 'Só o lançado', this.soReal], ...(Fin.plano?.length ? [['soc', 'Com o socorro', this.soc]] : [])]; },
+  itens() { return [['prev', 'com previsões', !this.soReal], ['real', 'só o lançado', this.soReal], ...(Fin.plano?.length ? [['soc', 'com o socorro', this.soc]] : [])]; },
   botao() { return Fin.C ? `<button type="button" class="vs-bt${this.soReal || this.soc ? ' on' : ''}" data-a="visao" aria-haspopup="menu">${ic('ajustes')}<span>${this.nome()}</span>${ic('baixo')}</button>` : ''; },
   /** Só onde a escolha muda algum número. */
-  muda: (ref) => ['f:fim', 'f:livre'].includes(ref) || (!!Fin.C && !!ref && (ref === 'f:guardado' || ref.startsWith('f:pq:')) && Fin.agendado(ref).length > 0),
+  muda: (ref) => ['f:fim', 'f:livre'].includes(ref) || (!!Fin.C && !!ref && (['f:guardado', 'f:guardou'].includes(ref) || ref.startsWith('f:pq:')) && Fin.agendado(ref === 'f:guardou' ? 'f:guardado' : ref).length > 0),
 };
 /** O mesmo olho do Finanças: escondeu lá, esconde aqui. */
 const Olho = { get on() { try { return localStorage.getItem('fin:oculto') === '1'; } catch { return false; } }, trocar() { try { localStorage.setItem('fin:oculto', this.on ? '' : '1'); } catch { /* */ } render(); } };
