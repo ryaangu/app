@@ -97,4 +97,4 @@ function ligarDoFin() {
 const ligarBloco = (id, ref, nome) => alterar((E) => { const b = E.blocos.find((y) => y.id === id); if (!b) return; b.ref = ref; if (b.t === 'meta') Object.assign(b, { alvo: null, prazo: null, teto: null, de: null, un: null, atual: null }); }, `Ligado a ${nome || verRef(ref)?.nome || 'Finanças'}`);
 const buscarNoFin = (id) => escolherRef({ so: 'metricas', abre: 'f', criar: (tipo) => { fecharCamada(); criarNoFin(id, tipo); } }).then((r) => { if (r) ligarBloco(id, r); });
 /** Para um KPI digitado, o que combina com o nome dele. */
-const sugereFin = (b) => { const n = norm(b.nome); return /divida|fatura|parcela/.test(n) ? ['f:div', 'Usar o que falta dos cartões'] : /\bplr\b|bonus|13|decimo|restituicao|receber/.test(n) ? ['entrada', 'Lançar no Finanças como previsto'] : null; };
+const sugereFin = (b) => { const n = norm(b.nome); return /divida|fatura|parcela/.test(n) ? ['f:div', 'Usar as parcelas que faltam'] : /\bplr\b|bonus|13|decimo|restituicao|receber/.test(n) ? ['entrada', 'Lançar no Finanças como previsto'] : null; };

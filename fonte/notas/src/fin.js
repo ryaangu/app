@@ -33,8 +33,12 @@ const Fin = {
   },
   /** Entradas lançadas para a frente, fora das repetições (PLR, 13º, restituição). */
   aReceber() { const h = hojeISO(); return this.C ? this.C.todos.filter((l) => l.tipo === 'entrada' && !l._pago && !l.virtual && !l.prevista && !l.serie_id && !l._deles && !l.congelado && l.data >= h).sort((a, b) => (a.data < b.data ? -1 : 1)) : []; },
-  /** O que falta pagar dos cartões: faturas em aberto e parcelas que ainda vão cair. Fora: previsão, assinatura que ainda não aconteceu e cartão que outra pessoa paga. */
-  dividas() { const h = hojeISO(); let v = 0; let parc = 0; let ate = null; for (const f of this.C.faturas) { if (f.deles) continue; const ls = f.compras.filter((l) => !l.prevista && !l.virtual && (!l.serie_id || l.data <= h)); const soma = (xs) => xs.reduce((a, l) => a + (Number(l.valor) || 0), 0); const x = soma(ls) - f.pago; if (x > 0.004) { v += x; parc += Math.max(0, Math.min(x, soma(ls.filter((l) => l.parcela || l.grupo)))); if (!ate || f.ref > ate) ate = f.ref; } } return { v: Math.round(v * 100) / 100, parc: Math.round(parc * 100) / 100, ate }; },
+  /** Dívida = só compra parcelada: as parcelas que ainda não foram pagas, por fatura. Fora: compra à vista, assinatura, previsão e cartão que outra pessoa paga. Fatura paga em parte: vale o que resta dela, até o valor das parcelas. */
+  dividas() {
+    const cent = (n) => Math.round(n * 100) / 100; const soma = (xs) => xs.reduce((a, l) => a + (Number(l.valor) || 0), 0); const h = hojeISO();
+    const fs = this.C.faturas.filter((f) => !f.deles).map((f) => { const ls = f.compras.filter((l) => !l.prevista && !l.virtual && (!l.serie_id || l.data <= h)); const ps = ls.filter((l) => !l.serie_id && (l.parcela || l.grupo)); return { f, ls: ps, v: cent(Math.max(0, Math.min(soma(ls) - f.pago, soma(ps)))) }; }).filter((x) => x.v > 0.004);
+    return { v: cent(fs.reduce((a, x) => a + x.v, 0)), ate: fs.reduce((a, x) => (!a || x.f.ref > a ? x.f.ref : a), null), fs };
+  },
   /** {nome, sub, v, alvo, prazo, teto, tela} ou null, se não existe mais. */
   medir(ref) {
     const { C, E, M } = this; const [, k, ...r] = ref.split(':'); const id = r.join(':'); const h = hojeISO(); const ym = h.slice(0, 7); const mes = MESES_LONGOS[+ym.slice(5) - 1];
@@ -48,7 +52,7 @@ const Fin = {
       case 'entrou': return { nome: `Entrou em ${mes}`, sub: 'Totais', v: T().recebido, tela: 'totais' };
       case 'gastou': { const t = T(); return { nome: `Gastos de ${mes}`, sub: 'Totais', v: t.saidas + t.diarios + t.cartao, teto: true, tela: 'totais' }; }
       case 'guardou': { const t = T(); const pos = t.aplicado - t.aGuardar; const tirou = pos - t.guardado; return { nome: `Guardado em ${mes}`, sub: 'Totais', v: t.guardado, tela: 'economias', ...(t.guardado < -0.004 ? { pre: 'Tirou', pos: 'das economias, a mais do que guardou' } : {}), det: tirou > 0.004 ? [['Guardou', pos], ['Resgatou', tirou]] : null }; }
-      case 'div': { const d = this.dividas(); return { nome: 'Dívidas nos cartões', sub: d.ate ? `${valorCom(d.parc, 'R$')} em parcelas, até ${MESES_LONGOS[+d.ate.slice(5) - 1]}${d.ate.slice(0, 4) === h.slice(0, 4) ? '' : ` de ${d.ate.slice(0, 4)}`}` : 'Nada em aberto', det: d.ate ? [['Parcelas que faltam', d.parc], ['Compras à vista e assinaturas ainda não pagas', d.v - d.parc]] : null, v: d.v, menos: true, tela: 'cartoes' }; }
+      case 'div': { const d = this.dividas(); return { nome: 'Parcelas a pagar', sub: d.ate ? `Parcelas até ${MESES_LONGOS[+d.ate.slice(5) - 1]}${d.ate.slice(0, 4) === h.slice(0, 4) ? '' : ` de ${d.ate.slice(0, 4)}`}` : 'Nenhuma parcela em aberto', v: d.v, menos: true, tela: 'cartoes' }; }
       case 'lan': { const l = C.todos.find((x) => x.id === id && !x.cancelado); return l ? { nome: l.descricao || 'Entrada', sub: `${l._pago ? 'Recebido em' : 'Previsto para'} ${ddmm(l.data)}/${l.data.slice(0, 4)}`, v: Number(l.valor) || 0, tela: 'saldos' } : null; }
       case 'pq': { const p = E.porquinhos.find((x) => x.id === id); return p ? { nome: p.nome, sub: 'Economias', v: C.saldoPorquinho(id), alvo: Number(p.meta) || null, prazo: p.data_meta || null, tela: 'economias' } : null; }
       case 'cat': return { nome: id, sub: `Gasto em ${mes}`, v: M.porCategoria(C, ym).find((c) => c.categoria === id)?.valor || 0, alvo: Number(E.orcamento.find((o) => o.mes === ym && o.categoria === id)?.valor) || null, teto: true, tela: 'orcamento' };
