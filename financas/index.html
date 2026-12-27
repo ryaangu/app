@@ -1763,6 +1763,14 @@ function saldoDiario(C, ini, fim, idsContas) {
   return out;
 }
 
+// ------------------------------------------------------------------ agendado nos porquinhos
+/** O que está lançado com data para entrar ou sair dos porquinhos, por mês: [{ym, v, ls: [{l, v}]}]. Fora: congelado, atrasado, estimativa e o plano de socorro. */
+function agendadoPorquinhos(C, ids, meses = 12) {
+  const alvos = new Set(ids.map((id) => 'p:' + id)); const ate = fimDoMes(somaMes(ymDe(C.hoje), meses)); const m = new Map();
+  for (const x of C.movs) { if (!alvos.has(x.alvo) || x.real || x.data < C.hoje || x.data > ate || x.l._atrasado || x.l.prevista || x.l.auto) continue; const ym = ymDe(x.data); if (!m.has(ym)) m.set(ym, { ym, v: 0, ls: [] }); const g = m.get(ym); g.v += x.efeito; g.ls.push({ l: x.l, v: x.efeito }); }
+  return [...m.values()].map((g) => ({ ...g, v: arred(g.v), ls: g.ls.sort((a, b) => a.l.data.localeCompare(b.l.data)) })).filter((g) => g.ls.some((x) => Math.abs(x.v) > 0.004)).sort((a, b) => a.ym.localeCompare(b.ym));
+}
+
 // ------------------------------------------------------------------ totais do mês
 function lancsDoMes(C, ym) { return C.todos.filter((l) => !l.virtual && !l._deles && ymDe(l.data) === ym); }
 function totaisMes(C, ym) {
@@ -3942,6 +3950,8 @@ function telaEconomias() {
   return `${topo}${deck}${linha}${aviso}${montar()}`;
   function montar() { const p = todos ? resumoPqs(pqs, cores, total) : detalhePq(pqs.find((x) => x.id === A.ui.pq), cores[A.ui.pq]); const [avisos, ano] = blocosEconomias(); const n = colunas(); return n === 3 ? (pc() ? principalELado : emColunas)(p, avisos, ano) : pc() ? principalELado(p, avisos + ano) : emColunas(p, avisos + ano); }
 }
+/** Com previsões: quanto fica com o que já está agendado no próximo mês que tem algo. No "só o lançado" não aparece. */
+function linhaAgendado(ids, guardado) { const g = !A.ui.soReal && agendadoPorquinhos(A.C, ids)[0]; return g ? `<div><span>com o agendado de ${mesNome(g.ym)}</span><b class="vs-ag">${brl(arred(guardado + g.v))}</b></div>` : ''; }
 function linhasMes(ids, ym) {
   const L = movsPq(ids, ym); const s = (t, pago) => somaV(L.filter((l) => l.tipo === t && !!l._pago === pago)); const lin = (r, v, cls = '') => `<div><span>${r}</span><b class="${cls}">${v}</b></div>`;
   const g = s('economia', true); const r = s('resgate', true); const j = arred(s('rendimento', true) + L.filter((l) => l.tipo === 'ajuste' && l._pago && !l.inicial).reduce((a, l) => a + (l._efeito || 0), 0)); const falta = s('economia', false);
@@ -3951,13 +3961,13 @@ function linhasMes(ids, ym) {
 function resumoPqs(pqs, cores, total) {
   const C = A.C; const ref = A.ui.pqRef; const atual = ref === ymDe(A.hoje); const ids = pqs.map((p) => p.id); const ano = ref.slice(0, 4); const tm = Array.from({ length: 12 }, (_, i) => totaisMes(C, `${ano}-${pad2(i + 1)}`)); const eco = arred(tm.reduce((a, t) => a + t.guardado, 0)); const ent = arred(tm.reduce((a, t) => a + t.recebido, 0));
   const comMeta = pqs.map((p) => [p, planoMeta(C, p)]).filter(([, m]) => m); const porMes = comMeta.reduce((a, [, m]) => a + (m.falta > 0 && m.porMes ? m.porMes : 0), 0);
-  return `<section class="ct-det" style="--c:#2F9F94"><div class="ct-h"><span>${atual ? 'total guardado' : `em ${mesNome(ref)}`}</span><strong>${brl(atual ? total : ids.reduce((a, id) => a + C.saldoPorquinho(id, fimDoMes(ref), ref < ymDe(A.hoje)), 0))}</strong></div><div class="ct-l">${linhasMes(ids, ref)}<div><span>economizado em ${ano}</span><b>${ent ? `${Math.round((eco / ent) * 100)}% · ` : ''}${brl(eco)}</b></div></div></section>
+  return `<section class="ct-det" style="--c:#2F9F94"><div class="ct-h"><span>${atual ? 'total guardado' : `em ${mesNome(ref)}`}</span><strong>${brl(atual ? total : ids.reduce((a, id) => a + C.saldoPorquinho(id, fimDoMes(ref), ref < ymDe(A.hoje)), 0))}</strong></div><div class="ct-l">${atual ? linhaAgendado(ids, total) : ''}${linhasMes(ids, ref)}<div><span>economizado em ${ano}</span><b>${ent ? `${Math.round((eco / ent) * 100)}% · ` : ''}${brl(eco)}</b></div></div></section>
     ${comMeta.length ? `<div class="sec">metas${porMes ? ` · ${brl(porMes)} por mês` : ''}</div><div class="lista">${comMeta.map(([p, m]) => `<button class="item meta-i" data-ct="pq" data-v="${esc(p.id)}" style="--c:${cores[p.id]}"><span class="cat-ic">${ic(m.falta <= 0 ? 'ok' : 'porco')}</span><span class="tx"><b>${esc(p.nome)}</b><small>${textoMeta(p, m)}</small>${barraMeta(p, m)}</span><span class="vl">${Math.round(m.pct)}%<small>de ${brl(p.meta)}</small></span></button>`).join('')}</div>` : ''}`;
 }
 function detalhePq(p, cor) {
   const C = A.C; const ref = A.ui.pqRef; const h = ymDe(A.hoje); const atual = ref === h; const m = planoMeta(C, p); const r = rendeuPorquinho(C, p.id); const L = movsPq([p.id], ref); const ac = (t, i, rot, cls = '') => `<button class="btn ${cls}" data-a="pq-acao" data-tipo="${t}" data-id="${esc(p.id)}">${ic(i)} ${rot}</button>`;
   return `<section class="ct-det" data-pqm="${esc(p.id)}" style="--c:${cor}"><div class="ct-h"><span>${atual ? 'guardado' : `em ${mesNome(ref)}`}</span><strong>${brl(atual ? C.saldoPorquinho(p.id) : C.saldoPorquinho(p.id, fimDoMes(ref), ref < h))}</strong></div>
-      <div class="ct-l">${linhasMes([p.id], ref)}${Math.abs(r) >= 0.01 ? `<div><span>rendimentos até hoje</span><b class="${r > 0 ? 'pos' : ''}">${brlSinal(r)}</b></div>` : ''}${p.rentabilidade ? `<div><span>rentabilidade</span><b>${esc(p.rentabilidade)}</b></div>` : ''}</div>
+      <div class="ct-l">${atual ? linhaAgendado([p.id], C.saldoPorquinho(p.id)) : ''}${linhasMes([p.id], ref)}${Math.abs(r) >= 0.01 ? `<div><span>rendimentos até hoje</span><b class="${r > 0 ? 'pos' : ''}">${brlSinal(r)}</b></div>` : ''}${p.rentabilidade ? `<div><span>rentabilidade</span><b>${esc(p.rentabilidade)}</b></div>` : ''}</div>
       ${m ? `<div class="cc-lim">${barraMeta(p, m)}<div><span>${textoMeta(p, m)}</span><span><b>${Math.round(m.pct)}%</b> de ${brl(p.meta)}</span></div></div>` : ''}
       <div class="ct-a">${ac('economia', 'mais', 'guardar', 'pri')}${ac('resgate', 'saida', 'resgatar')}${ac('rendimento', 'porcento', 'rendimento')}${ac('ajuste', 'alvo', 'ajustar saldo')}<button class="btn" data-pq="${esc(p.id)}">${ic('lapis')} ${m ? 'editar' : 'definir meta'}</button></div></section>
     <div class="sec">${L.length ? `${L.length} movimento${L.length > 1 ? 's' : ''} em ${mesNome(ref)}` : mesNome(ref)}</div>${L.length ? `<div class="lista">${L.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div>` : '<p class="txt">Nenhum movimento neste mês.</p>'}`;

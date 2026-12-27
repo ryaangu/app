@@ -4,7 +4,7 @@
 // =====================================================================================
 const FinMotor = () => {
 /*__CORE__*/
-  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, hojeISO, ymDe, fimDoMes, somaMes, norm };
+  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, hojeISO, ymDe, fimDoMes, somaMes, norm };
 };
 const Fin = {
   M: null, E: null, C: null, dia: null, estado: '', viu: 0,
@@ -22,7 +22,11 @@ const Fin = {
     } catch { /* fica com o que já tinha */ }
     this.estado = this.C ? 'ok' : 'vazio'; this.avisar();
   },
-  calcular(E) { if (!E) return; const h = hojeISO(); this.M.materializar(E, h); this.E = E; this.C = this.M.calcular(E, h); this.dia = h; },
+  calcular(E) { if (!E) return; const h = hojeISO(); this.M.materializar(E, h); this.E = E; this.dia = h;
+    // o mesmo que recalcular(), no app.js do Finanças: sem previsões e, só se ligado aqui, com o plano de socorro
+    const semPrev = (x) => ({ ...x, config: { ...x.config, previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } }); let base = E; this.plano = [];
+    if (E.config?.socorro?.auto) { this.plano = this.M.socorroAutomatico(this.M.calcular(semPrev(E), h)); for (const l of this.plano) { l._dia = l.data; l._pago = false; l._atrasado = false; } if (Visao.soc && this.plano.length) base = { ...E, lancamentos: [...E.lancamentos, ...this.plano] }; }
+    this.C = this.M.calcular(Visao.soReal ? semPrev(base) : base, h); },
   avisar() { if (!pilha.length && !A.pegando) render(); else setTimeout(() => this.avisar(), 600); },
   pronto() { if (!this.estado || (this.dia && this.dia !== hojeISO() && this.estado === 'ok')) this.carregar(); return !!this.C; },
   /** Tudo o que dá para ligar: [{ref, nome, sub}] */
@@ -33,6 +37,10 @@ const Fin = {
   },
   /** Entradas lançadas para a frente, fora das repetições (PLR, 13º, restituição). */
   aReceber() { const h = hojeISO(); return this.C ? this.C.todos.filter((l) => l.tipo === 'entrada' && !l._pago && !l.virtual && !l.prevista && !l.serie_id && !l._deles && !l.congelado && l.data >= h).sort((a, b) => (a.data < b.data ? -1 : 1)) : []; },
+  /** Meses com algo agendado nos porquinhos: ref f:guardado (todos) ou f:pq:<id>. */
+  agendado(ref) { const ids = ref === 'f:guardado' ? this.E.porquinhos.filter((p) => !p.arquivado).map((p) => p.id) : ref?.startsWith('f:pq:') ? [ref.slice(5)] : []; return ids.length ? this.M.agendadoPorquinhos(this.C, ids) : []; },
+  /** "mais R$ X em janeiro", só com previsões. */
+  textoAgendado(ref) { const g = !Visao.soReal && this.agendado(ref)[0]; return g ? `${g.v < 0 ? 'menos' : 'mais'} ${valorCom(Math.abs(g.v), 'R$')} em ${MESES_LONGOS[+g.ym.slice(5) - 1]}` : ''; },
   /** Dívida = só compra parcelada: as parcelas que ainda não foram pagas, por fatura. Fora: compra à vista, assinatura, previsão e cartão que outra pessoa paga. Fatura paga em parte: vale o que resta dela, até o valor das parcelas. */
   dividas() {
     const cent = (n) => Math.round(n * 100) / 100; const soma = (xs) => xs.reduce((a, l) => a + (Number(l.valor) || 0), 0); const h = hojeISO();
@@ -45,21 +53,31 @@ const Fin = {
     const saldo = () => C.contas.reduce((a, c) => a + C.saldoConta(c.id, h, true), 0); const pqs = () => E.porquinhos.filter((p) => !p.arquivado).reduce((a, p) => a + C.saldoPorquinho(p.id), 0); const T = () => M.totaisMes(C, ym);
     switch (k) {
       case 'saldo': return { nome: 'Saldo hoje', sub: 'Contas', v: saldo(), tela: 'saldos' };
-      case 'guardado': return { nome: 'Total guardado', sub: 'Economias', v: pqs(), tela: 'economias' };
+      case 'guardado': return { nome: 'Total guardado', sub: 'Economias', mais: this.textoAgendado(ref), v: pqs(), tela: 'economias' };
       case 'total': return { nome: 'Saldo e economias', sub: 'Contas e economias', v: saldo() + pqs(), tela: 'saldos' };
-      case 'fim': return { nome: `Saldo no fim de ${mes}`, sub: 'Previsto', v: M.saldoDiario(C, h, M.fimDoMes(ym)).at(-1)?.saldo || 0, tela: 'saldos' };
-      case 'livre': return { nome: 'Livre por dia', sub: 'Até o fim do mês', v: M.livrePorDia(C).valor, tela: 'saldos' };
+      case 'fim': return { nome: `Saldo no fim de ${mes}`, sub: Visao.nome(), v: M.saldoDiario(C, h, M.fimDoMes(ym)).at(-1)?.saldo || 0, tela: 'saldos' };
+      case 'livre': return { nome: 'Livre por dia', sub: Visao.nome(), v: M.livrePorDia(C).valor, tela: 'saldos' };
       case 'entrou': return { nome: `Entrou em ${mes}`, sub: 'Totais', v: T().recebido, tela: 'totais' };
       case 'gastou': { const t = T(); return { nome: `Gastos de ${mes}`, sub: 'Totais', v: t.saidas + t.diarios + t.cartao, teto: true, tela: 'totais' }; }
       case 'guardou': { const t = T(); const pos = t.aplicado - t.aGuardar; const tirou = pos - t.guardado; return { nome: `Guardado em ${mes}`, sub: 'Totais', v: t.guardado, tela: 'economias', ...(t.guardado < -0.004 ? { pre: 'Tirou', pos: 'das economias, a mais do que guardou' } : {}), det: tirou > 0.004 ? [['Guardou', pos], ['Resgatou', tirou]] : null }; }
       case 'div': { const d = this.dividas(); return { nome: 'Parcelas a pagar', sub: d.ate ? `Parcelas até ${MESES_LONGOS[+d.ate.slice(5) - 1]}${d.ate.slice(0, 4) === h.slice(0, 4) ? '' : ` de ${d.ate.slice(0, 4)}`}` : 'Nenhuma parcela em aberto', v: d.v, menos: true, tela: 'cartoes' }; }
       case 'lan': { const l = C.todos.find((x) => x.id === id && !x.cancelado); return l ? { nome: l.descricao || 'Entrada', sub: `${l._pago ? 'Recebido em' : 'Previsto para'} ${ddmm(l.data)}/${l.data.slice(0, 4)}`, v: Number(l.valor) || 0, tela: 'saldos' } : null; }
-      case 'pq': { const p = E.porquinhos.find((x) => x.id === id); return p ? { nome: p.nome, sub: 'Economias', v: C.saldoPorquinho(id), alvo: Number(p.meta) || null, prazo: p.data_meta || null, tela: 'economias' } : null; }
+      case 'pq': { const p = E.porquinhos.find((x) => x.id === id); return p ? { nome: p.nome, sub: 'Economias', mais: this.textoAgendado(ref), v: C.saldoPorquinho(id), alvo: Number(p.meta) || null, prazo: p.data_meta || null, tela: 'economias' } : null; }
       case 'cat': return { nome: id, sub: `Gasto em ${mes}`, v: M.porCategoria(C, ym).find((c) => c.categoria === id)?.valor || 0, alvo: Number(E.orcamento.find((o) => o.mes === ym && o.categoria === id)?.valor) || null, teto: true, tela: 'orcamento' };
       case 'fat': { const c = E.cartoes.find((x) => x.id === id); const f = c && C.faturas.find((x) => x.cartao_id === id && x.situacao === 'aberta'); return c ? { nome: `Fatura ${c.nome}`, sub: 'Aberta', v: f?.real || 0, teto: true, tela: 'cartoes' } : null; }
       default: return null;
     }
   },
+};
+/** A linha de visão do Finanças: com previsões ou só o lançado (a mesma escolha nos dois módulos, neste aparelho) e com o socorro (não é guardado, como lá). */
+const Visao = {
+  soc: false, get soReal() { try { return localStorage.getItem('fin:soReal') === '1'; } catch { return false; } },
+  nome() { return (this.soReal ? 'Só o lançado' : 'Com previsões') + (this.soc && Fin.plano?.length ? ' e o socorro' : ''); },
+  mudar(k) { if (k === 'soc') this.soc = !this.soc; else try { localStorage.setItem('fin:soReal', k === 'real' ? '1' : ''); } catch { /* */ } Fin.calcular(Fin.E); render(); },
+  itens() { return [['prev', 'Com previsões', !this.soReal], ['real', 'Só o lançado', this.soReal], ...(Fin.plano?.length ? [['soc', 'Com o socorro', this.soc]] : [])]; },
+  botao() { return Fin.C ? `<button type="button" class="vs-bt${this.soReal || this.soc ? ' on' : ''}" data-a="visao" aria-haspopup="menu">${ic('ajustes')}<span>${this.nome()}</span>${ic('baixo')}</button>` : ''; },
+  /** Só onde a escolha muda algum número. */
+  muda: (ref) => ['f:fim', 'f:livre'].includes(ref) || (!!Fin.C && !!ref && (ref === 'f:guardado' || ref.startsWith('f:pq:')) && Fin.agendado(ref).length > 0),
 };
 /** O mesmo olho do Finanças: escondeu lá, esconde aqui. */
 const Olho = { get on() { try { return localStorage.getItem('fin:oculto') === '1'; } catch { return false; } }, trocar() { try { localStorage.setItem('fin:oculto', this.on ? '' : '1'); } catch { /* */ } render(); } };
