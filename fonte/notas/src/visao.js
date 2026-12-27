@@ -75,7 +75,7 @@ function verRef(ref) {
 const txtRef = (r) => (r.v === undefined ? r.nome : `${r.nome}: ${valorCom(r.v, r.un)}`);
 function abrirRef(ref) {
   const [k, id] = ref.split(':'); const E = A.E;
-  if (k === 'q') { if (!quadroDe(E, id)) { toast('Esse quadro não existe mais'); return; } location.hash = `q-${id}`; } else if (k === 'i') { if (E.itens.some((x) => x.id === id)) AC.abrir({ id }); else toast('Esse cartão não existe mais'); } else if (k === 'h') { if (E.habitos.some((x) => x.id === id)) verHabito(id); } else if (k === 'x') { if (E.exercicios.some((x) => x.id === id)) verExercicio(id); } else if (k === 'k') { const s = ref.split(':')[2]; if (quadroDe(E, s)) location.hash = `q-${s}`; else { if (s[0] === '#') A.tag = decodeURIComponent(s.slice(1)); location.hash = 'quadros'; } } else if (k === 'f') irFinancas(Fin.C && Fin.medir(ref)?.tela);
+  if (k === 'q') { if (!quadroDe(E, id)) { toast('Esse quadro não existe mais'); return; } location.hash = `q-${id}`; } else if (k === 'i') { if (E.itens.some((x) => x.id === id)) AC.abrir({ id }); else toast('Esse cartão não existe mais'); } else if (k === 'h') { if (E.habitos.some((x) => x.id === id)) verHabito(id); } else if (k === 'x') { if (E.exercicios.some((x) => x.id === id)) verExercicio(id); } else if (k === 'k') { const s = ref.split(':')[2]; if (quadroDe(E, s)) location.hash = `q-${s}`; else { if (s[0] === '#') A.tag = decodeURIComponent(s.slice(1)); location.hash = 'quadros'; } } else if (k === 'f') { if (Fin.pronto() && Fin.medir(ref)) verOrigem(ref); else irFinancas(); }
 }
 /** Abre uma tela do Finanças, que ganha o botão de voltar para este ponto. */
 function irFinancas(t) {
