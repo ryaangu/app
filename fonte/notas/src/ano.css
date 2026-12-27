@@ -28,3 +28,5 @@ textarea.inp { flex: none; }
 .vs-l { margin: 12px 12px 0; } .casa .vs-l { margin: 0 12px 10px; } .vs-bt { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--linha); border-radius: 10px; background: var(--sup); color: var(--txt2); font: 600 14px var(--fonte); cursor: pointer; } .vs-bt .ic { width: 17px; height: 17px; } .vs-bt .ic:last-child { width: 14px; height: 14px; } .vs-bt.on { color: var(--txt); border-color: var(--pri); }
 @media (min-width: 1000px) and (pointer: fine) { .vs-l { margin: 14px 24px 0; } .casa .vs-l { margin: 0 24px 10px; } .vs-bt { min-height: 34px; font-size: 13.5px; } }
 .kp-m { display: block; margin-top: 2px; } .bl-ag { margin-top: 2px; }
+
+.or-g.parte { border: 1px dashed var(--pos); } .or-c .tx .or-p { color: var(--pos); font-weight: 600; margin-top: 3px; } .or-ant { background: color-mix(in srgb, var(--pos) 9%, transparent); }
