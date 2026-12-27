@@ -1,7 +1,7 @@
 """Monta o hub: python3 fonte/build.py  (rodar da raiz do repositório ou de qualquer lugar)
 Compila o Finanças (sem mudar o fonte dele), põe o seletor por fora, monta o Notas e grava os arquivos publicados na raiz.
 """
-import json, pathlib, re, subprocess, sys, time
+import shutil, json, pathlib, re, subprocess, sys, time
 F = pathlib.Path(__file__).resolve().parent; RAIZ = F.parent; N = F / 'nucleo'
 ler = lambda p: (F / p).read_text(encoding='utf-8')
 MODULOS = [('financas', 'Finanças', 'financas/', 'Saldos, faturas e previsões'), ('notas', 'Notas', 'notas/', 'Cartões, quadros e check-ins'),
@@ -19,7 +19,7 @@ def css_cores():
         out.append(f'[data-amostra="{k}"] {{ --amostra: {c}; }} @media (prefers-color-scheme: dark) {{ :root:not([data-tema="claro"]) [data-amostra="{k}"] {{ --amostra: {e}; }} }} :root[data-tema="escuro"] [data-amostra="{k}"] {{ --amostra: {e}; }}')
         if k != 'azul': out.append(f':root[data-cor="{k}"][data-cor] {{ {claro(c)} }} @media (prefers-color-scheme: dark) {{ :root[data-cor="{k}"]:not([data-tema="claro"]) {{ {escuro(e)} }} }} :root[data-cor="{k}"][data-tema="escuro"] {{ {escuro(e)} }}')
     return '\n'.join(out)
-def hub_css(): return ler('nucleo/hub.css') + ler('nucleo/teclado.css') + css_cores() + '\n'
+def hub_css(): return ler('nucleo/hub.css') + ler('nucleo/teclado.css') + ler('nucleo/ia.css') + css_cores() + '\n'
 # a primeira pintura espera a página toda ser lida (#pronto), para a animação de entrada não perder a tela
 PRONTO = '<span id="pronto" hidden></span>'
 def ajustes(): return '<link rel="expect" href="#pronto" blocking="render">\n<script>\n' + ler('nucleo/demo.js') + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + ler('nucleo/transicao.js').replace('__ORDEM__', ', '.join(f"'{m[0]}'" for m in MODULOS)) + ler('nucleo/novidade.js') + '</script>'
@@ -29,7 +29,7 @@ def seletor(atual, raiz='../'):
     nome = next(n for i, n, *_ in MODULOS if i == atual)
     linha = lambda i, n, c, sub: f'<a href="{raiz + c}"' + (' class="on" aria-current="page"' if i == atual else '') + f'>{svg(i)}<span><b>{n}</b><small>{sub}</small></span></a>'
     return (f'<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="{nome}: trocar de módulo">{svg("hub")}<span>{nome}</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck">'
-        + linha('hub', 'Início', '', 'Sua conta e os módulos') + ''.join(linha(*m) for m in MODULOS) + '</div></nav>\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + ler('nucleo/arrastar.js') + '</script>')
+        + linha('hub', 'Início', '', 'Sua conta e os módulos') + ''.join(linha(*m) for m in MODULOS) + '</div></nav>' + ('<button type="button" class="hub-ia" aria-label="Abrir a IA" hidden></button>' if atual in ('notas', 'financas') else '') + '\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + ler('nucleo/arrastar.js') + '</script>')
 
 def pagina(nome, titulo, raiz, corpo):
     css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler(f'{nome}/style.css')])
@@ -46,7 +46,7 @@ const HUB_RAIZ = '{raiz or './'}'; const VERSAO_HUB = '{time.strftime('%d/%m às
 const MODULOS = {mods};
 {'' if nome == 'config' else ler('nucleo/proprio.js') + ler('nucleo/arrastar.js')}
 {ler('nucleo/nucleo.js')}
-{ler('nucleo/pasta.js') if nome == 'config' else ''}
+{ler('nucleo/pasta.js') + ler('nucleo/ia.js') if nome == 'config' else ''}
 {ler('demo/financas.js')}
 {ler(f'{nome}/app.js')}
 </script>
@@ -62,7 +62,7 @@ def icones_financas():
 
 def notas(exemplo=False):
     css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler('notas/src/style.css')])
-    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/icones.js', 'notas/src/comentarios.js', 'notas/src/corpo.js', 'notas/src/agenda.js', 'notas/src/pastas.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/caminho.js', 'notas/src/inicio.js'))
+    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/icones.js', 'notas/src/comentarios.js', 'notas/src/corpo.js', 'notas/src/agenda.js', 'notas/src/pastas.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/caminho.js', 'nucleo/ia.js', 'nucleo/ia-fin.js', 'nucleo/ia-chat.js', 'notas/src/ia.js', 'notas/src/inicio.js'))
     assert js.count('/*__ICONES__*/') == 1; js = js.replace('/*__ICONES__*/', icones_financas())
     assert js.count('/*__CORE__*/') == 1; js = js.replace('/*__CORE__*/', ler('financas/src/core.js'))
     od = 'null' if exemplo else ler('financas/nuvem.json').strip()
@@ -96,6 +96,13 @@ const HUB_RAIZ = '../'; const EH_PREVIA = {'true' if exemplo else 'false'}; cons
 </html>
 '''
 
+def conferir():
+    """Erro de sintaxe para a montagem aqui, antes de o sw.js mudar (sem ele, nenhum aparelho baixa a versão). Precisa do node; sem ele, só avisa."""
+    if not shutil.which('node'): print('sem node: sintaxe não conferida'); return
+    for f in ('index.html', 'financas/index.html', 'notas/index.html', 'config/index.html'):
+        for js in re.findall(r'<script>(.*?)</script>', (RAIZ / f).read_text(encoding='utf-8'), re.S):
+            r = subprocess.run(['node', '--check', '-'], input=js, text=True, capture_output=True); assert not r.returncode, f'{f}: {r.stderr[:600]}'
+
 def main():
     subprocess.run([sys.executable, str(F / 'financas/build.py')], check=True)
     d = F / 'financas/dist'; fin = (d / 'index.html').read_text(encoding='utf-8')
@@ -117,6 +124,7 @@ def main():
     m['shortcuts'].insert(2, {'name': 'Nova nota', 'short_name': 'Nota', 'url': './notas/#novo'})
     (RAIZ / 'manifest.webmanifest').write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding='utf-8')
     (RAIZ / 'ocr').mkdir(exist_ok=True); (RAIZ / 'ocr/leitor.js').write_text(ler('ocr/leitor.js'), encoding='utf-8')  # o motor (motor.bin, por.bin, tesseract-core.js) já fica na pasta
+    conferir()
     (RAIZ / 'sw.js').write_text(ler('nucleo/sw.js').replace('__VERSAO__', time.strftime('%Y%m%d%H%M%S')), encoding='utf-8')
     (RAIZ / 'notas').mkdir(exist_ok=True); (RAIZ / 'notas/index.html').write_text(notas(), encoding='utf-8')
     print('hub pronto')

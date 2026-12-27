@@ -5,3 +5,6 @@
 #cfg a.item { color: var(--txt); text-decoration: none; } #cfg .item > svg:first-child { width: 34px; height: 34px; flex: none; } #cfg .item .btn { flex: none; min-height: 40px; } #cfg .item > .ic { color: var(--mut); }
 .cor { width: 14px; height: 14px; border-radius: 50%; background: var(--amostra); box-shadow: 0 0 0 1.5px var(--sup); }
 @media (min-width: 1000px) and (pointer: fine) { .hub { width: 100%; } #cfg { padding: 92px clamp(8px, 3vw, 60px) 40px; } .toast { left: 50% !important; } }
+
+/* IA */
+.ia-c { margin: 0; } .chave { -webkit-text-security: disc; } a.btn { text-decoration: none; text-align: center; color: var(--txt); } .ia-av { padding: 12px 14px; border-radius: 12px; background: var(--aviso-bg); font-size: 14px; line-height: 1.5; } .ia-av p { margin: 4px 0 0; } .lig { width: 44px; height: 26px; border-radius: 13px; background: var(--borda2); padding: 3px; box-sizing: border-box; flex: none; transition: background .15s; } .lig i { display: block; width: 20px; height: 20px; border-radius: 10px; background: #fff; transition: transform .15s; } .lig.on { background: var(--pri); } .lig.on i { transform: translateX(18px); } p.neg { margin: 0; color: var(--neg); font-weight: 600; }

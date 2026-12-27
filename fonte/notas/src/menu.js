@@ -1,7 +1,8 @@
 // =====================================================================================
 //  Notas: menu do botão direito (no celular, pressionar e segurar)
 // =====================================================================================
-function apagarQuadro(id) { alterar((E) => { const hs = new Set(E.habitos.filter((h) => h.q === id).map((h) => h.id)); E.checks = E.checks.filter((c) => !hs.has(c.h)); for (const c of ['itens', 'habitos', 'exercicios', 'sessoes', 'curriculo', 'blocos']) E[c] = E[c].filter((x) => x.q !== id); E.quadros = E.quadros.filter((x) => x.id !== id); }, 'Quadro excluído'); }
+function tirarQuadro(E, id) { const hs = new Set(E.habitos.filter((h) => h.q === id).map((h) => h.id)); E.checks = E.checks.filter((c) => !hs.has(c.h)); for (const c of ['itens', 'habitos', 'exercicios', 'sessoes', 'curriculo', 'blocos']) E[c] = E[c].filter((x) => x.q !== id); E.quadros = E.quadros.filter((x) => x.id !== id); }
+const apagarQuadro = (id) => alterar((E) => tirarQuadro(E, id), 'Quadro excluído');
 const perguntaQuadro = (q) => confirmar('Excluir quadro', `Excluir "${q.nome}" e tudo o que está nele (${contagem(q)}${q.m === 'checkins' || q.m === 'treino' ? ', com o histórico' : ''})?`, 'Excluir quadro');
 function menuCartao(t) {
   const E = A.E; const q = quadroDe(E, t.q); const h = hojeISO(); const muda = (f, msg) => () => alterar((E2) => f(E2, E2.itens.find((x) => x.id === t.id)), msg); const onde = q && colDe(q, t);

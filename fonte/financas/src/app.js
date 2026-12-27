@@ -86,6 +86,7 @@ async function gravarLocal() { await Banco.gravar('estado', A.E); }
  */
 /** ver: id do lançamento que acabou de entrar; o aviso ganha o botão "Ver". */
 async function alterar(fn, msg, { semDesfazer, ver } = {}) {
+  if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }
   await guardarVersao('diária');
   const antes = JSON.stringify(A.E);
   const t = agoraISO();
@@ -107,6 +108,7 @@ function excluirRegistro(E, colecao, id, t) {
 }
 /** Volta o estado para "ant", de um jeito que vence no merge com outros aparelhos (tudo com upd novo). */
 async function restaurarPara(ant, msg) {
+  if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }
   ant = normalizar(JSON.parse(JSON.stringify(ant)));
   const t = agoraISO();
   const idsAntes = new Set();
@@ -137,6 +139,7 @@ const Historico = {
     if (!m.length) return; this.feitos.push({ msg: msg || 'alteração', m }); if (this.feitos.length > this.MAX) this.feitos.shift(); this.desfeitos = []; this.guardar();
   },
   async aplicar(refazer) {
+    if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }
     const p = (refazer ? this.desfeitos : this.feitos).pop(); if (!p) { toast(refazer ? 'Nada para refazer' : 'Nada para desfazer'); return; }
     const t = agoraISO(); const E = A.E;
     for (const [c, id, antes, depois] of p.m) {
@@ -179,6 +182,7 @@ function marcarPendente() {
   desenharSinc();
 }
 async function sincronizar(pedirPermissao) {
+  if (A.previa) return;
   if (!Arquivo.handle) { desenharSinc(); return; }
   const p = await Arquivo.permissao(pedirPermissao);
   if (p !== 'granted' && pedirPermissao) { await perdeuArquivo(); return; }

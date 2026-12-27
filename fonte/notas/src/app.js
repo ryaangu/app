@@ -10,6 +10,7 @@ let fila = Promise.resolve();
 const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)));
 /** Muda o estado com fn(E): marca sozinho o que mudou (upd), o que saiu (excluidos) e guarda como desfazer. */
 function alterar(fn, msg, { semDesenhar, semDesfazer, refez, ver } = {}) {
+  if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }
   const antes = fotografar(A.E); fn(A.E); tirarOrfaos(A.E, antes); const dif = marcar(antes);
   if (!dif.length) { if (!semDesenhar) render(); return; }
   if (!semDesfazer) Passos.anotar(dif, msg, refez); gravarLocal(); pendente();
@@ -36,7 +37,7 @@ let timerSinc = null; let emCurso = false; let deNovo = false;
 function pendente() { A.sinc.pendente = true; Local.gravar('pendente', true); clearTimeout(timerSinc); if (Nuvem.ativo()) timerSinc = setTimeout(sincronizar, 1500); desenharSinc(); }
 async function sincronizar() {
   if (!Nuvem.ativo()) { if (Nuvem.configurado()) A.sinc.estado = 'entrar'; desenharSinc(); return; }
-  if (emCurso) { deNovo = true; return; }
+  if (A.previa) return; if (emCurso) { deNovo = true; return; }
   emCurso = true; A.sinc.estado = 'trab'; desenharSinc();
   try {
     if (Date.now() - (A.viuPasta || 0) > 600000) { if (await Nuvem.seguirPasta()) toast('A pasta dos dados mudou em outro aparelho: já estou usando a nova'); A.viuPasta = Date.now(); }

@@ -105,6 +105,7 @@ const Nuvem = {
 
 /** Sincroniza com o OneDrive: lê, junta, grava (com proteção de eTag) e faz o backup do dia. */
 async function sincronizarNuvem(interativo) {
+  if (A.previa) return; // prévia da IA na tela: o estado mostrado não é o gravado
   if (!Nuvem.ativo()) { if (Nuvem.configurado()) { A.sinc.estado = 'entrar'; desenharSinc(); } return; }
   if (A.sincEmCurso) { A.sincDeNovo = true; return; }
   A.sincEmCurso = true;

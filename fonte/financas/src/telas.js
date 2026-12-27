@@ -36,7 +36,7 @@ function render() {
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
     <button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
     <nav>${L.map((x) => x ? `<a href="#${x[0]}" class="${x[0] === pai ? 'ativo' : ''}">${ic(x[1])}<span>${x[2]}</span></a>` : '<hr>').join('')}</nav>`;
-  desenharSinc(); atualizarVivas(); ajustarCartoes(); Volta.desenhar(); Mes.desenhar();
+  desenharSinc(); atualizarVivas(); ajustarCartoes(); Volta.desenhar(); Mes.desenhar(); if (A.previa) IaChat.marcar(A.previa, (id) => `#raiz [data-editar="${id}"]`); if (A.previa) for (const id of A.previa) if (/^\d{4}-\d{2}\|/.test(id)) document.querySelectorAll(`#raiz .or-i:has([data-gasto="${CSS.escape(id.slice(8))}"])`).forEach((x) => x.classList.add('ia-mudou'));
   if (r === 'sync' || r === 'dados') preencherSync();
   const dh = document.querySelector('.dia.hoje');
   if (r === 'saldos' && dh && A.ui.rolarHoje) { A.ui.rolarHoje = false; if (pc() || A.ui.mesTodo === A.ui.mes) dh.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); }
