@@ -34,8 +34,9 @@ function telaEconomias() {
   return `${topo}${deck}${linha}${aviso}${montar()}`;
   function montar() { const p = todos ? resumoPqs(pqs, cores, total) : detalhePq(pqs.find((x) => x.id === A.ui.pq), cores[A.ui.pq]); const [avisos, ano] = blocosEconomias(); const n = colunas(); return n === 3 ? (pc() ? principalELado : emColunas)(p, avisos, ano) : pc() ? principalELado(p, avisos + ano) : emColunas(p, avisos + ano); }
 }
-/** Com previsões: quanto fica com o que já está agendado no próximo mês que tem algo. No "só o lançado" não aparece. */
-function linhaAgendado(ids, guardado) { const g = !A.ui.soReal && agendadoPorquinhos(A.C, ids)[0]; return g ? `<div><span>com o agendado de ${mesNome(g.ym)}</span><b class="vs-ag">${brl(arred(guardado + g.v))}</b></div>` : ''; }
+/** "Com valores a guardar": quanto fica com o que já está agendado no próximo mês que tem algo. */
+const temAGuardar = () => agendadoPorquinhos(A.C, pqAtivos().map((p) => p.id)).length > 0;
+function linhaAgendado(ids, guardado) { const g = A.ui.aGuardar && agendadoPorquinhos(A.C, ids)[0]; return g ? `<div><span>com o agendado de ${mesNome(g.ym)}</span><b class="vs-ag">${brl(arred(guardado + g.v))}</b></div>` : ''; }
 function linhasMes(ids, ym) {
   const L = movsPq(ids, ym); const s = (t, pago) => somaV(L.filter((l) => l.tipo === t && !!l._pago === pago)); const lin = (r, v, cls = '') => `<div><span>${r}</span><b class="${cls}">${v}</b></div>`;
   const g = s('economia', true); const r = s('resgate', true); const j = arred(s('rendimento', true) + L.filter((l) => l.tipo === 'ajuste' && l._pago && !l.inicial).reduce((a, l) => a + (l._efeito || 0), 0)); const falta = s('economia', false);

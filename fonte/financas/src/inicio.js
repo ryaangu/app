@@ -9,17 +9,17 @@ const COM_VISAO = ['saldos', 'horizonte', 'totais', 'economias', 'cartoes', 'dfc
 const botaoOlho = () => `<button class="ib vs-olho" data-a="ocultar" aria-pressed="${Oculto.on}" aria-label="${Oculto.on ? 'Mostrar valores' : 'Ocultar valores'}">${ic(Oculto.on ? 'olhoN' : 'olho')}</button>`;
 function linhaVisao(r) {
   const conta = ['saldos', 'horizonte'].includes(r) && contasSel();
-  const rot = [A.ui.soReal ? 'só o lançado' : 'com previsões', ...(A.ui.verSocorro && A.socorroAuto.length ? ['com o socorro'] : []), ...(conta ? [conta.length === 1 ? nomeConta(conta[0]) : `${conta.length} contas`] : [])];
-  return `<div class="visao"><button class="vs-bt${A.ui.soReal || rot.length > 1 ? ' on' : ''}" data-a="visao" aria-haspopup="dialog">${ic('ajustes')}<span>${esc(rot.join(' · '))}</span>${ic('baixo', 'mini')}</button><span class="esp"></span>${botaoOlho()}<button class="ib vs-sinc" data-a="sinc-estado" aria-label="Sincronização"><i class="pt"></i></button></div>`;
+  const rot = [A.ui.soReal ? 'só o lançado' : 'com previsões', ...(r === 'economias' && A.ui.aGuardar && temAGuardar() ? ['a guardar'] : []), ...(A.ui.verSocorro && A.socorroAuto.length ? ['com o socorro'] : []), ...(conta ? [conta.length === 1 ? nomeConta(conta[0]) : `${conta.length} contas`] : [])];
+  return `<div class="visao"><button class="vs-bt${A.ui.soReal || rot.filter((x) => x !== 'a guardar').length > 1 ? ' on' : ''}" data-a="visao" aria-haspopup="dialog">${ic('ajustes')}<span>${esc(rot.join(' · '))}</span>${ic('baixo', 'mini')}</button><span class="esp"></span>${botaoOlho()}<button class="ib vs-sinc" data-a="sinc-estado" aria-label="Sincronização"><i class="pt"></i></button></div>`;
 }
 function abrirVisao(b) {
   const r = rota(); const op = (k, v, on, t, extra = '') => `<button type="button" class="pop-op${on ? ' on' : ''}" data-k="${k}" data-v="${esc(v)}"><span>${t}${extra}</span>${on ? ic('ok') : ''}</button>`;
   const contas = A.E.contas.filter((c) => c.ativo !== false); const sel = contasSel();
-  const el = abrirPop(b, `<div class="pop-lista"><small class="pop-t">mostrar</small>${op('prev', '', !A.ui.soReal, 'com previsões', '<em class="vs-leg">previsto</em>')}${op('prev', '1', A.ui.soReal, 'só o lançado')}${A.socorroAuto.length ? `<hr>${op('soc', '', A.ui.verSocorro, 'com o socorro')}` : ''}${['saldos', 'horizonte'].includes(r) && contas.length > 1 ? `<hr><small class="pop-t">contas</small>${op('conta', '*', !sel, 'todas as contas')}${contas.map((c) => op('conta', c.id, sel?.length === 1 && sel[0] === c.id, esc(c.nome))).join('')}` : ''}</div>`, 230);
+  const el = abrirPop(b, `<div class="pop-lista"><small class="pop-t">mostrar</small>${op('prev', '', !A.ui.soReal, 'com previsões', '<em class="vs-leg">previsto</em>')}${op('prev', '1', A.ui.soReal, 'só o lançado')}${r === 'economias' && temAGuardar() ? `<hr>${op('ag', '', A.ui.aGuardar, 'com valores a guardar')}` : ''}${A.socorroAuto.length ? `<hr>${op('soc', '', A.ui.verSocorro, 'com o socorro')}` : ''}${['saldos', 'horizonte'].includes(r) && contas.length > 1 ? `<hr><small class="pop-t">contas</small>${op('conta', '*', !sel, 'todas as contas')}${contas.map((c) => op('conta', c.id, sel?.length === 1 && sel[0] === c.id, esc(c.nome))).join('')}` : ''}</div>`, 230);
   el.classList.add('lc-pop');
   el.addEventListener('click', (e) => {
     const x = e.target.closest('[data-k]'); if (!x) return; const { k, v } = x.dataset; fecharPop();
-    if (k === 'prev') { A.ui.soReal = v === '1'; try { localStorage.setItem('fin:soReal', v); } catch { /* */ } } else if (k === 'soc') A.ui.verSocorro = !A.ui.verSocorro; else { A.ui.contas = v === '*' ? [] : [v]; Banco.gravar('contasSel', A.ui.contas); }
+    if (k === 'prev') { A.ui.soReal = v === '1'; try { localStorage.setItem('fin:soReal', v); } catch { /* */ } } else if (k === 'ag') { A.ui.aGuardar = !A.ui.aGuardar; try { localStorage.setItem('fin:aGuardar', A.ui.aGuardar ? '1' : '0'); } catch { /* */ } } else if (k === 'soc') A.ui.verSocorro = !A.ui.verSocorro; else { A.ui.contas = v === '*' ? [] : [v]; Banco.gravar('contasSel', A.ui.contas); }
     recalcular(); render();
   });
 }

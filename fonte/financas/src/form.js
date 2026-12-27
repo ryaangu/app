@@ -927,7 +927,7 @@ async function iniciar() {
   A.ui.colTipo = (await Banco.ler('colTipo')) || 'diario';
   A.ui.contas = (await Banco.ler('contasSel')) || [];
   const us = await Banco.ler('ultimaSinc'); if (us) A.sinc.ultimo = new Date(us);
-  try { Oculto.on = localStorage.getItem('fin:oculto') === '1'; A.ui.soReal = localStorage.getItem('fin:soReal') === '1'; } catch { /* */ }
+  try { Oculto.on = localStorage.getItem('fin:oculto') === '1'; A.ui.soReal = localStorage.getItem('fin:soReal') === '1'; A.ui.aGuardar = localStorage.getItem('fin:aGuardar') !== '0'; } catch { /* */ }
   const uj = await Banco.ler('ultimoJuntar'); if (uj) A.sinc.ultimoJuntar = new Date(uj);
   A.sinc.nPend = Number(await Banco.ler('nPend')) || 0; if (A.sinc.nPend) A.sinc.pendente = true;
   aplicarTema();

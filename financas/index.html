@@ -3950,8 +3950,9 @@ function telaEconomias() {
   return `${topo}${deck}${linha}${aviso}${montar()}`;
   function montar() { const p = todos ? resumoPqs(pqs, cores, total) : detalhePq(pqs.find((x) => x.id === A.ui.pq), cores[A.ui.pq]); const [avisos, ano] = blocosEconomias(); const n = colunas(); return n === 3 ? (pc() ? principalELado : emColunas)(p, avisos, ano) : pc() ? principalELado(p, avisos + ano) : emColunas(p, avisos + ano); }
 }
-/** Com previsões: quanto fica com o que já está agendado no próximo mês que tem algo. No "só o lançado" não aparece. */
-function linhaAgendado(ids, guardado) { const g = !A.ui.soReal && agendadoPorquinhos(A.C, ids)[0]; return g ? `<div><span>com o agendado de ${mesNome(g.ym)}</span><b class="vs-ag">${brl(arred(guardado + g.v))}</b></div>` : ''; }
+/** "Com valores a guardar": quanto fica com o que já está agendado no próximo mês que tem algo. */
+const temAGuardar = () => agendadoPorquinhos(A.C, pqAtivos().map((p) => p.id)).length > 0;
+function linhaAgendado(ids, guardado) { const g = A.ui.aGuardar && agendadoPorquinhos(A.C, ids)[0]; return g ? `<div><span>com o agendado de ${mesNome(g.ym)}</span><b class="vs-ag">${brl(arred(guardado + g.v))}</b></div>` : ''; }
 function linhasMes(ids, ym) {
   const L = movsPq(ids, ym); const s = (t, pago) => somaV(L.filter((l) => l.tipo === t && !!l._pago === pago)); const lin = (r, v, cls = '') => `<div><span>${r}</span><b class="${cls}">${v}</b></div>`;
   const g = s('economia', true); const r = s('resgate', true); const j = arred(s('rendimento', true) + L.filter((l) => l.tipo === 'ajuste' && l._pago && !l.inicial).reduce((a, l) => a + (l._efeito || 0), 0)); const falta = s('economia', false);
@@ -4007,17 +4008,17 @@ const COM_VISAO = ['saldos', 'horizonte', 'totais', 'economias', 'cartoes', 'dfc
 const botaoOlho = () => `<button class="ib vs-olho" data-a="ocultar" aria-pressed="${Oculto.on}" aria-label="${Oculto.on ? 'Mostrar valores' : 'Ocultar valores'}">${ic(Oculto.on ? 'olhoN' : 'olho')}</button>`;
 function linhaVisao(r) {
   const conta = ['saldos', 'horizonte'].includes(r) && contasSel();
-  const rot = [A.ui.soReal ? 'só o lançado' : 'com previsões', ...(A.ui.verSocorro && A.socorroAuto.length ? ['com o socorro'] : []), ...(conta ? [conta.length === 1 ? nomeConta(conta[0]) : `${conta.length} contas`] : [])];
-  return `<div class="visao"><button class="vs-bt${A.ui.soReal || rot.length > 1 ? ' on' : ''}" data-a="visao" aria-haspopup="dialog">${ic('ajustes')}<span>${esc(rot.join(' · '))}</span>${ic('baixo', 'mini')}</button><span class="esp"></span>${botaoOlho()}<button class="ib vs-sinc" data-a="sinc-estado" aria-label="Sincronização"><i class="pt"></i></button></div>`;
+  const rot = [A.ui.soReal ? 'só o lançado' : 'com previsões', ...(r === 'economias' && A.ui.aGuardar && temAGuardar() ? ['a guardar'] : []), ...(A.ui.verSocorro && A.socorroAuto.length ? ['com o socorro'] : []), ...(conta ? [conta.length === 1 ? nomeConta(conta[0]) : `${conta.length} contas`] : [])];
+  return `<div class="visao"><button class="vs-bt${A.ui.soReal || rot.filter((x) => x !== 'a guardar').length > 1 ? ' on' : ''}" data-a="visao" aria-haspopup="dialog">${ic('ajustes')}<span>${esc(rot.join(' · '))}</span>${ic('baixo', 'mini')}</button><span class="esp"></span>${botaoOlho()}<button class="ib vs-sinc" data-a="sinc-estado" aria-label="Sincronização"><i class="pt"></i></button></div>`;
 }
 function abrirVisao(b) {
   const r = rota(); const op = (k, v, on, t, extra = '') => `<button type="button" class="pop-op${on ? ' on' : ''}" data-k="${k}" data-v="${esc(v)}"><span>${t}${extra}</span>${on ? ic('ok') : ''}</button>`;
   const contas = A.E.contas.filter((c) => c.ativo !== false); const sel = contasSel();
-  const el = abrirPop(b, `<div class="pop-lista"><small class="pop-t">mostrar</small>${op('prev', '', !A.ui.soReal, 'com previsões', '<em class="vs-leg">previsto</em>')}${op('prev', '1', A.ui.soReal, 'só o lançado')}${A.socorroAuto.length ? `<hr>${op('soc', '', A.ui.verSocorro, 'com o socorro')}` : ''}${['saldos', 'horizonte'].includes(r) && contas.length > 1 ? `<hr><small class="pop-t">contas</small>${op('conta', '*', !sel, 'todas as contas')}${contas.map((c) => op('conta', c.id, sel?.length === 1 && sel[0] === c.id, esc(c.nome))).join('')}` : ''}</div>`, 230);
+  const el = abrirPop(b, `<div class="pop-lista"><small class="pop-t">mostrar</small>${op('prev', '', !A.ui.soReal, 'com previsões', '<em class="vs-leg">previsto</em>')}${op('prev', '1', A.ui.soReal, 'só o lançado')}${r === 'economias' && temAGuardar() ? `<hr>${op('ag', '', A.ui.aGuardar, 'com valores a guardar')}` : ''}${A.socorroAuto.length ? `<hr>${op('soc', '', A.ui.verSocorro, 'com o socorro')}` : ''}${['saldos', 'horizonte'].includes(r) && contas.length > 1 ? `<hr><small class="pop-t">contas</small>${op('conta', '*', !sel, 'todas as contas')}${contas.map((c) => op('conta', c.id, sel?.length === 1 && sel[0] === c.id, esc(c.nome))).join('')}` : ''}</div>`, 230);
   el.classList.add('lc-pop');
   el.addEventListener('click', (e) => {
     const x = e.target.closest('[data-k]'); if (!x) return; const { k, v } = x.dataset; fecharPop();
-    if (k === 'prev') { A.ui.soReal = v === '1'; try { localStorage.setItem('fin:soReal', v); } catch { /* */ } } else if (k === 'soc') A.ui.verSocorro = !A.ui.verSocorro; else { A.ui.contas = v === '*' ? [] : [v]; Banco.gravar('contasSel', A.ui.contas); }
+    if (k === 'prev') { A.ui.soReal = v === '1'; try { localStorage.setItem('fin:soReal', v); } catch { /* */ } } else if (k === 'ag') { A.ui.aGuardar = !A.ui.aGuardar; try { localStorage.setItem('fin:aGuardar', A.ui.aGuardar ? '1' : '0'); } catch { /* */ } } else if (k === 'soc') A.ui.verSocorro = !A.ui.verSocorro; else { A.ui.contas = v === '*' ? [] : [v]; Banco.gravar('contasSel', A.ui.contas); }
     recalcular(); render();
   });
 }
@@ -4128,7 +4129,7 @@ const Volta = (() => {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const LUGAR = { saldos: ['saldos', 'saldos', '#5B8FC9'], horizonte: ['horizonte', 'grade', '#6C7FD0'], totais: ['totais', 'totais', '#D9864F'], economias: ['economias', 'porco', '#2F9F94'], lancamentos: ['lançamentos', 'lista', '#5B8FC9'], cartoes: ['cartões', 'cartao', '#8A75CC'], contas: ['contas', 'banco', '#4E86B8'], repeticoes: ['repetições', 'repete', '#3E9FA6'], orcamento: ['orçamento', 'alvo', '#D9864F'], analise: ['análise', 'lampada', '#B0903A'], categorias: ['categorias', 'tag', '#C46A9A'], sync: ['dados', 'sync', '#4FA37A'], config: ['configurações', 'config', '#7D92B5'], previsoes: ['previsões', 'fluxo', '#7D92B5'], dfc: ['mês a mês', 'grade', '#7D92B5'], menu: ['menu', 'menu', '#7D92B5'], plano: ['plano', 'boia', '#CC6A63'], fechamento: ['fechamento', 'cal', '#6C7FD0'] };
   const lugar = (hash) => LUGAR[(hash.slice(1) || 'saldos').split('?')[0]] || LUGAR.saldos;
-  const FICA = ['soReal', 'verSocorro', 'contas', 'colTipo', 'sel', 'rolarHoje']; // escolhas gerais: não voltam ao que eram
+  const FICA = ['soReal', 'verSocorro', 'aGuardar', 'contas', 'colTipo', 'sel', 'rolarHoje']; // escolhas gerais: não voltam ao que eram
   const pos = new Map(); let atual = history.state?.n || 0; let hash = location.hash; let trilha = []; let raiz = false; let y = 0; let alvo = null;
   const marcar = () => { if (!history.state?.camada) history.replaceState({ n: atual }, ''); }; marcar();
   window.addEventListener('scroll', () => { if (location.hash === hash && !pilha.length) y = scrollY; }, { passive: true });
@@ -6138,7 +6139,7 @@ async function iniciar() {
   A.ui.colTipo = (await Banco.ler('colTipo')) || 'diario';
   A.ui.contas = (await Banco.ler('contasSel')) || [];
   const us = await Banco.ler('ultimaSinc'); if (us) A.sinc.ultimo = new Date(us);
-  try { Oculto.on = localStorage.getItem('fin:oculto') === '1'; A.ui.soReal = localStorage.getItem('fin:soReal') === '1'; } catch { /* */ }
+  try { Oculto.on = localStorage.getItem('fin:oculto') === '1'; A.ui.soReal = localStorage.getItem('fin:soReal') === '1'; A.ui.aGuardar = localStorage.getItem('fin:aGuardar') !== '0'; } catch { /* */ }
   const uj = await Banco.ler('ultimoJuntar'); if (uj) A.sinc.ultimoJuntar = new Date(uj);
   A.sinc.nPend = Number(await Banco.ler('nPend')) || 0; if (A.sinc.nPend) A.sinc.pendente = true;
   aplicarTema();
