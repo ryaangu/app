@@ -111,15 +111,20 @@ ${JSON.stringify(M().dados(escolha))}
 \`\`\``;
   }
   const pedeCorrecao = (erros) => `O app não aceitou estas alterações:\n${erros.slice(0, 30).map((e) => `- ${e}`).join('\n')}\n\nCorrija e mande de novo o bloco json completo, no mesmo formato, com todas as alterações (as que deram certo também).`;
-  /** Acha o bloco de alterações na resposta. Devolve {args, texto} ; cortado: começou e não terminou. */
-  function lerResposta(t) {
-    t = String(t).replace(/\r/g, '').trim(); const conserta = (s) => { for (const x of [s, s.replace(/\u00a0/g, ' ').replace(/,\s*([}\]])/g, '$1'), s.replace(/\u00a0/g, ' ').replace(/[“”]/g, '"').replace(/,\s*([}\]])/g, '$1')]) { try { return JSON.parse(x); } catch { /* próxima tentativa */ } } return null; };
+  /** O primeiro json do texto que casa com re (e com vale). Aceita texto em volta, aspas curvas e vírgula sobrando. cortado: parece ter um, mas não fecha. */
+  function acharJson(t, re, vale = () => true) {
+    t = String(t).replace(/\r/g, ''); const conserta = (s) => { for (const x of [s, s.replace(/\u00a0/g, ' ').replace(/,\s*([}\]])/g, '$1'), s.replace(/\u00a0/g, ' ').replace(/[“”]/g, '"').replace(/,\s*([}\]])/g, '$1')]) { try { return JSON.parse(x); } catch { /* próxima tentativa */ } } return null; };
     for (let i = t.search(/[{[]/); i >= 0;) {
       let n = 0; let asp = false; let fim = -1; for (let k = i; k < t.length; k++) { const c = t[k]; if (asp) { if (c === '\\') k++; else if (c === '"') asp = false; } else if (c === '"') asp = true; else if (c === '{' || c === '[') n++; else if ((c === '}' || c === ']') && !--n) { fim = k; break; } }
-      const ped = fim > 0 ? t.slice(i, fim + 1) : ''; if (/"?(alteracoes|acao)"?/.test(ped) || /[“]alteracoes/.test(ped)) { const j = conserta(ped); const args = Array.isArray(j) ? { alteracoes: j } : j; if (Array.isArray(args?.alteracoes)) return { args: { resumo: '', ...args, observacoes: [].concat(args.observacoes || []).map(String), alteracoes: args.alteracoes.filter((a) => a && typeof a === 'object') }, texto: (t.slice(0, i).replace(/```\w*\s*$/, '').replace(/(^|\n)json\s*$/i, '$1') + t.slice(fim + 1).replace(/^\s*```/, '')).trim() }; }
+      if (fim < 0 && re.test(t.slice(i))) return { j: null, cortado: true }; const ped = fim > 0 ? t.slice(i, fim + 1) : ''; if (re.test(ped)) { const j = conserta(ped); if (j && vale(j)) return { j, antes: t.slice(0, i), depois: t.slice(fim + 1) }; }
       const p = t.slice(i + 1).search(/[{[]/); i = p < 0 ? -1 : i + 1 + p;
     }
-    return { args: null, texto: t, cortado: /["“]alteracoes["”]\s*:/.test(t) };
+    return { j: null, cortado: re.test(t) };
+  }
+  /** Acha o bloco de alterações na resposta. Devolve {args, texto} ; cortado: começou e não terminou. */
+  function lerResposta(t) {
+    t = String(t).replace(/\r/g, '').trim(); const { j, antes, depois } = acharJson(t, /["“]?(alteracoes|acao)["”]?\s*:/, (x) => Array.isArray(x) || Array.isArray(x?.alteracoes)); if (!j) return { args: null, texto: t, cortado: /["“]alteracoes["”]\s*:/.test(t) };
+    const args = Array.isArray(j) ? { alteracoes: j } : j; return { args: { resumo: '', ...args, observacoes: [].concat(args.observacoes || []).map(String), alteracoes: args.alteracoes.filter((a) => a && typeof a === 'object') }, texto: (antes.replace(/```\w*\s*$/, '').replace(/(^|\n)json\s*$/i, '$1') + depois.replace(/^\s*```/, '')).trim() };
   }
   function receber(t, pedido) {
     const r = lerResposta(t); S.msgs.push({ de: 'eu', t: pedido.trim() || 'Resposta trazida de outra IA' }); if (r.texto && !r.cortado) S.msgs.push({ de: 'ia', t: r.texto });
@@ -200,5 +205,5 @@ ${JSON.stringify(M().dados(escolha))}
   async function iniciar() {
     await IA.carregar(); const b = document.querySelector('.hub-ia'); if (!b) return; const mostra = () => { b.hidden = false; }; b.innerHTML = sv('ia'); b.addEventListener('click', () => abrir()); mostra(); window.addEventListener('pageshow', async (e) => { if (e.persisted) { await IA.carregar(); mostra(); } });
   }
-  iniciar(); return { abrir, marcar, texto, S };
+  iniciar(); return { abrir, marcar, texto, acharJson, S };
 })();
