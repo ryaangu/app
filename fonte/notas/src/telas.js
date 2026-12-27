@@ -96,7 +96,9 @@ function telaCheckins(q) {
   return `<h2 class="sec">Hoje</h2><div class="habs" style="--n:${hs.length}">${hs.map((x) => tijolo(x, h)).join('')}</div>${bl('Esta semana', dias)}${bl('Por semana', periodos('sem'))}${bl('Por mês', periodos('mes'))}`;
 }
 /** Barras com o valor em cima (sem grade nem eixos). xs: [{r: rótulo, v: valor, t: texto}] */
-const barras = (xs, c) => { const m = Math.max(...xs.map((x) => x.v), 0) || 1; return `<div class="barras" style="--c:${c}">${xs.map((x) => `<div><b>${x.t}</b><i style="height:${Math.max(x.v ? 6 : 2, (x.v / m) * 96)}px"></i><small>${x.r}</small></div>`).join('')}</div>`; };
+/** Com mês negativo: as barras dele descem a partir do zero. */
+const barrasZero = (xs, c) => { const H = 78; const alto = Math.max(...xs.map((x) => x.v), 0); const baixo = -Math.min(...xs.map((x) => x.v)); const u = H / (alto + baixo); const px = (v) => Math.max(4, Math.round(Math.abs(v) * u)); return `<div class="barras zero" style="--c:${c}">${xs.map((x) => `<div><span class="bz-a" style="height:${Math.round(alto * u) + (alto ? 20 : 0)}px">${x.v < 0 ? '' : `<b>${x.t}</b><i style="height:${x.v ? px(x.v) : 2}px"></i>`}</span><span class="bz-b" style="height:${Math.round(baixo * u) + 20}px">${x.v < 0 ? `<i style="height:${px(x.v)}px"></i><b>${x.t}</b>` : ''}</span><small>${x.r}</small></div>`).join('')}</div>`; };
+const barras = (xs, c) => { if (xs.some((x) => x.v < 0)) return barrasZero(xs, c); const m = Math.max(...xs.map((x) => x.v), 0) || 1; return `<div class="barras" style="--c:${c}">${xs.map((x) => `<div><b>${x.t}</b><i style="height:${Math.max(x.v ? 6 : 2, (x.v / m) * 96)}px"></i><small>${x.r}</small></div>`).join('')}</div>`; };
 
 const focoSessao = (E, q, s) => { const c = q.cols.find((x) => x.id === s.c); return c ? focoDe(E, q, c) : [...new Set(s.ex.map((x) => parteDe(x.nome)).filter((x) => PARTES[x]))]; };
 // ------------------------------------------------------------------ treino
