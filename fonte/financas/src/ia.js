@@ -42,6 +42,15 @@ Prefira as categorias que já existem: ${cats.join(', ')}.
 Contas: ${E.contas.filter((c) => c.ativo !== false).map((c) => `${c.nome} (${c.id})`).join(', ')}. Cartões: ${E.cartoes.filter((c) => c.ativo !== false).map((c) => `${c.nome} (${c.id}), fecha dia ${c.fechamento} e vence dia ${c.vencimento}${c.pagador ? ', pago por outra pessoa' : ''}`).join('; ') || 'nenhum'}.
 Em análise, diga primeiro a conclusão, depois os 2 a 4 números que a sustentam. Você não é consultor financeiro: não recomende investimentos específicos.
 Na tela agora: ${rota()}, mês ${A.ui.mes}.`; },
+  refs: 'Ligações: l:ID lançamento, c:Nome da categoria, k:ID cartão (abre a fatura), p:ID economia.',
+  refDe(alvo, nome) {
+    const E = A.E; const cats = () => [...new Set([...Object.values(E.config.categorias).flat(), ...E.lancamentos.map((l) => l.categoria).filter(Boolean)])]; if (alvo) { const k = alvo[0]; const id = alvo.slice(2).trim(); if (alvo[1] === ':' && (k === 'c' ? cats().includes(id) : { l: E.lancamentos, k: E.cartoes, p: E.porquinhos }[k]?.some((x) => x.id === id))) return `${k}:${id}`; }
+    const n = norm(nome || '').trim(); if (n.length < 3) return null; const c = cats().find((x) => norm(x) === n); if (c) return `c:${c}`; for (const [k, xs] of [['k', E.cartoes], ['p', E.porquinhos]]) { const y = xs.filter((x) => norm(x.nome) === n); if (y.length === 1) return `${k}:${y[0].id}`; } return null;
+  },
+  trocaTela: (ref) => ref[0] === 'p',
+  abrirRef(ref) {
+    const k = ref[0]; const id = ref.slice(2); if (k === 'l') { const l = A.E.lancamentos.find((x) => x.id === id); if (l) abrirForm(l, { editar: true }); } else if (k === 'c') abrirGasto(id, A.ui.mes); else if (k === 'p') { A.ui.pq = id; A.ui.pqRef = null; irPara('#economias'); } else { const fs = A.C.faturas.filter((f) => f.cartao_id === id).sort((a, b) => (a.vencimento < b.vencimento ? -1 : 1)); const f = fs.find((x) => x.fechamento >= A.hoje) || fs.at(-1); if (f) verFatura(id, f.ref); else toast('Esse cartão ainda não tem fatura'); }
+  },
   ferramentas: () => FerFinF,
   propor({ alteracoes = [] }) {
     const erros = []; const itens = []; const E = copiaE(A.E); const t = agoraISO(); this.ids ||= new Map(); let n = 0;

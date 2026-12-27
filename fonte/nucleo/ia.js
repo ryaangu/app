@@ -1,5 +1,6 @@
 // =====================================================================================
 //  IA (Gemini): chave, modelo e chamada direta à API da Google, sem servidor no meio
+//  O modelo escolhido vai para as configurações globais (Ajustes.iaModelo, hub-config.json) e vale em todos os aparelhos
 //  A chave fica só neste aparelho (IndexedDB "financas", chave "ia"): não vai para o OneDrive, nem para o endereço, nem para o repositório
 // =====================================================================================
 const IA = (() => {
@@ -8,6 +9,7 @@ const IA = (() => {
   let cfg = { ...PADRAO };
   const carregar = async () => { try { cfg = { ...PADRAO, ...(await banco()) }; } catch { /* sem banco: fica sem IA */ } return cfg; };
   const guardar = async (p) => { cfg = { ...cfg, ...p }; await banco(cfg); return cfg; };
+  const modelo = () => Ajustes.ler().iaModelo || cfg.modelo || ''; const usarModelo = async (v) => { Ajustes.mudar({ iaModelo: v }); if (cfg.modelo) await guardar({ modelo: '' }); }; // cfg.modelo: escolha antiga, só deste aparelho
   const falha = (msg, codigo) => Object.assign(new Error(msg), { codigo });
   async function pedir(caminho, { corpo, sinal, chave = cfg.chave } = {}, vez = 0) {
     if (!chave) throw falha('Falta a chave do Gemini. Ela fica em Configurações.', 'chave'); let r;
@@ -15,12 +17,12 @@ const IA = (() => {
     if (r.ok) return r.json(); const e = (await r.json().catch(() => null))?.error || {}; const motivo = JSON.stringify(e.details || '');
     if ([500, 502, 503, 504].includes(r.status) && !vez) { await new Promise((ok) => setTimeout(ok, 1500)); if (sinal?.aborted) throw new DOMException('', 'AbortError'); return pedir(caminho, { corpo, sinal, chave }, 1); }
     if (/API_KEY_INVALID/.test(motivo) || r.status === 401) throw falha('O Gemini não aceitou a chave. Confira em Configurações.', 'chave');
-    if (r.status === 403) throw falha(`A chave não tem permissão para isto. ${e.message || ''}`, 'chave'); if (r.status === 404) throw falha('Esse modelo não existe mais. Escolha outro em Configurações.', 'modelo');
-    if (r.status === 429) throw falha('Você chegou ao limite de uso da sua chave. Espere um pouco ou veja o plano no Google AI Studio.', 'limite'); if (r.status >= 500) throw falha('O Gemini está sobrecarregado. Tente de novo em instantes.', 'fora');
+    if (r.status === 403) throw falha(`A chave não tem permissão para isto. ${e.message || ''}`, 'chave'); if (r.status === 404) throw falha('Esse modelo não existe mais. Escolha outro.', 'modelo');
+    if (r.status === 429) throw falha('Você chegou ao limite de uso da sua chave. Espere um pouco ou troque de modelo: cada um tem o seu limite.', 'limite'); if (r.status >= 500) throw falha('O Gemini está sobrecarregado. Tente de novo em instantes.', 'fora');
     throw falha(`O Gemini recusou o pedido: ${e.message || r.status}`, 'pedido');
   }
   /** Modelos de texto da chave, os mais novos primeiro. Serve também de teste da chave. */
   const modelos = async (chave) => { const d = await pedir('models?pageSize=200', { chave }); return (d.models || []).filter((m) => m.supportedGenerationMethods?.includes('generateContent') && /^models\/gemini-/.test(m.name) && !/image|tts|audio|live|robotics|computer|embedding|omni/i.test(m.name)).map((m) => ({ id: m.name.slice(7), nome: m.displayName || m.name.slice(7) })).sort((a, b) => b.id.localeCompare(a.id, 'en', { numeric: true })); };
-  const gerar = (corpo, sinal) => pedir(`models/${encodeURIComponent(cfg.modelo || AUTO)}:generateContent`, { corpo: { ...corpo, store: false }, sinal }); // store: false = a Google não guarda o pedido nos registros do projeto
-  return { get cfg() { return cfg; }, carregar, guardar, modelos, gerar, AUTO };
+  const gerar = (corpo, sinal) => pedir(`models/${encodeURIComponent(modelo() || AUTO)}:generateContent`, { corpo: { ...corpo, store: false }, sinal }); // store: false = a Google não guarda o pedido nos registros do projeto
+  return { get cfg() { return cfg; }, carregar, guardar, modelo, usarModelo, modelos, gerar, AUTO };
 })();

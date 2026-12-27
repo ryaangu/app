@@ -17,7 +17,7 @@ function proximaRep(t, hoje = hojeISO()) { const base = !t.d || t.d < hoje ? hoj
 const idRep = (t, d) => `${t.id.split('~')[0]}~${d}`;
 function repetirCartao(E, t, coluna) {
   if (!t.rep) return; const d = proximaRep(t); const id = idRep(t, d); t.prox = id; if (E.itens.some((x) => x.id === id)) return; const q = quadroDe(E, t.q); const c = q ? (q.cols.find((k) => k.id === coluna && !k.fim) || q.cols.find((k) => !k.fim) || q.cols[0])?.id : null;
-  const { upd, criado, prox, rd, ...r } = clone(t); E.itens.push({ ...r, id, d, ok: false, feito: null, c: t.q ? c : null, lista: (t.lista || []).map((l) => ({ ...l, ok: false })), ord: proxOrd(E.itens.filter((x) => x.q === t.q && x.c === c)) });
+  const { upd, criado, prox, rd, ...r } = clone(t); if (r.dep) { r.dep = depsDe(E, t).map((x) => x.prox).filter(Boolean); if (!r.dep.length) delete r.dep; } E.itens.push({ ...r, id, d, ok: false, feito: null, c: t.q ? c : null, lista: (t.lista || []).map((l) => ({ ...l, ok: false })), ord: proxOrd(E.itens.filter((x) => x.q === t.q && x.c === c)) });
 }
 /** Reabriu: o próximo que tinha nascido sai, se ainda não foi feito. */
 function desrepetir(E, t) { if (!t.prox) return; E.itens = E.itens.filter((x) => x.id !== t.prox || x.ok); delete t.prox; }
@@ -31,8 +31,8 @@ const FAZ = { mover: 'Mover para', concluir: 'Concluir', hoje: 'Pôr a data de h
 const temRegras = (q) => q && !SEM_CARTAO.includes(q.m);
 function txtRegra(q, r) { const n = (id) => q.cols.find((c) => c.id === id)?.nome || '(coluna que saiu)'; return [`${QUANDO[r.q]}${r.q === 'entra' ? ` ${n(r.c)}` : ''}`, `${FAZ[r.f]}${r.f === 'mover' ? ` ${n(r.v)}` : r.f === 'tag' ? ` ${r.v || ''}` : ''}`]; }
 function fazerRegra(E, q, r, x) {
-  if (r.f === 'mover') { if (!q.cols.some((c) => c.id === r.v) || x.c === r.v) return false; moverCartao(E, x, q.id, r.v); x.ord = proxOrd(E.itens.filter((y) => y !== x && y.q === q.id && y.c === r.v)); return true; }
-  if (r.f === 'concluir') { if (x.ok) return false; concluir(E, x, true); return true; } if (r.f === 'hoje') { if (x.d === hojeISO()) return false; x.d = hojeISO(); x.rd = x.d; return true; } if (r.f === 'semdata') { if (!x.d) return false; x.d = null; return true; }
+  if (r.f === 'mover') { if (!q.cols.some((c) => c.id === r.v) || x.c === r.v) return false; if (!moverCartao(E, x, q.id, r.v)) return false; x.ord = proxOrd(E.itens.filter((y) => y !== x && y.q === q.id && y.c === r.v)); return true; }
+  if (r.f === 'concluir') { if (x.ok) return false; return concluir(E, x, true); } if (r.f === 'hoje') { if (x.d === hojeISO()) return false; x.d = hojeISO(); x.rd = x.d; return true; } if (r.f === 'semdata') { if (!x.d) return false; x.d = null; return true; }
   if (r.f === 'tag') { if (!r.v || x.tags?.includes(r.v)) return false; x.tags = [...(x.tags || []), r.v]; return true; } if (r.f === 'desmarcar') { if (!x.lista?.some((l) => l.ok)) return false; x.lista = x.lista.map((l) => ({ ...l, ok: false })); return true; } if (r.f === 'arquivar') { arquivarItens(E, [x.id]); return true; } return false;
 }
 /** Roda as regras nos cartões que mudaram. antes: Map id → [coleção, JSON]. Cada regra vale uma vez por cartão a cada mudança, para nunca entrar em círculo. Devolve quantas agiram. */

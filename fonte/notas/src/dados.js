@@ -1,10 +1,10 @@
 // =====================================================================================
 //  Notas: dados, modelos de quadro, junção entre aparelhos e contas (sem tela)
 // =====================================================================================
-const VERSAO = 3; // 2: currículo · 3: vision board (blocos) e ligações
+const VERSAO = 4; // 2: currículo · 3: vision board (blocos) e ligações · 4: página e as peças dela
 const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos', 'comentarios', 'modelos', 'arquivo'];
 const COM_COMENTARIO = ['itens', 'blocos', 'quadros', 'exercicios', 'habitos']; // quem pode receber comentário (ver comentarios.js)
-/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], rep e capa (ver repetir.js), ord}
+/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], rep e capa (ver repetir.js), dep (ver dependencias.js), ord}
    blocos (vision board) e o formato das ligações: ver visao.js
    quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco e dias (treino, ver corpo.js e agenda.js)}], tags:[nome], ord}
    habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), dias (dias certos), treino, qt (quadro de treino), ord, ver agenda.js
@@ -16,6 +16,7 @@ const COM_COMENTARIO = ['itens', 'blocos', 'quadros', 'exercicios', 'habitos']; 
    sessoes: {q, c, div, d, ex:[{e, nome, s:[[reps, kg]]}]} */
 const MODELOS = {
   kanban: { nome: 'Kanban', sub: 'A fazer, fazendo, feito', cols: ['A fazer', 'Fazendo', 'Feito'], fim: true, tarefa: true },
+  pagina: { nome: 'Página', sub: 'KPIs, quadros, listas e textos juntos', cols: [] },
   visao: { nome: 'Vision board', sub: 'Fotos, frases, metas e ligações', cols: [] },
   checkins: { nome: 'Check-ins', sub: 'Água, leitura, estudos, corrida', cols: [] },
   treino: { nome: 'Treino', sub: 'Divisões, séries, cargas e evolução', cols: ['Treino A', 'Treino B', 'Treino C'] },
@@ -25,7 +26,7 @@ const MODELOS = {
   retro: { nome: 'Retrospectiva', sub: 'Continuar, parar, começar', cols: ['Continuar', 'Parar', 'Começar'] },
   livre: { nome: 'Em branco', sub: 'Você dá nome às colunas', cols: ['Coluna 1', 'Coluna 2'] },
 };
-const SEM_CARTAO = ['checkins', 'treino', 'cv', 'visao']; // quadros com tela própria
+const SEM_CARTAO = ['checkins', 'treino', 'cv', 'visao', 'pagina']; // quadros com tela própria
 const HABITOS_PADRAO = [
   { nome: 'Academia', ic: 'halter', cor: 'cartao', un: '', meta: null, passo: null, vezes: 4, treino: true },
   { nome: 'Corrida', ic: 'corrida', cor: 'saida', un: 'km', meta: null, passo: null, vezes: 2 },
@@ -86,16 +87,20 @@ function trocarTag(E, de, para) { for (const x of [...E.itens, ...E.quadros]) if
 const ehTarefa = (E, t) => !!t.d || !!t.ok || !!MODELOS[quadroDe(E, t.q)?.m]?.tarefa || !!colFim(quadroDe(E, t.q));
 /** Concluir e a coluna final andam juntos. */
 function concluir(E, t, ok) {
+  if (ok && !t.ok && travas(E, t).length) return false;
   const q = quadroDe(E, t.q); const f = colFim(q); const era = !!t.ok; const de = t.c;
   t.ok = ok; t.feito = ok ? hojeISO() : null;
   if (f) { if (ok && t.c !== f.id) { t.c = f.id; t.ord = proxOrd(E.itens.filter((x) => x.q === t.q && x.c === f.id)); } else if (!ok && t.c === f.id) t.c = q.cols.find((c) => !c.fim)?.id || t.c; }
   if (ok && !era) repetirCartao(E, t, de); else if (!ok && era) desrepetir(E, t);
+  return true;
 }
 function moverCartao(E, t, q, c) {
+  if (q && !t.ok && colFim(quadroDe(E, q))?.id === c && travas(E, t).length) return false;
   const antes = colFim(quadroDe(E, t.q))?.id === t.c && !!t.q; const era = !!t.ok; const de = t.c; t.q = q || null; t.c = q ? c : null;
   const f = colFim(quadroDe(E, q));
   if (f && c === f.id) { if (!t.ok) { t.ok = true; t.feito = hojeISO(); } } else if (f || antes) { t.ok = false; t.feito = null; }
   if (t.ok && !era) repetirCartao(E, t, de); else if (!t.ok && era) desrepetir(E, t);
+  return true;
 }
 // check-ins
 const idCheck = (h, d) => `CK-${h}-${d}`;

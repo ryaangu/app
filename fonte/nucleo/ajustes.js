@@ -1,9 +1,9 @@
 // Configurações globais do hub: valem em todos os módulos. Fica no <head> para o tema entrar antes de a tela aparecer.
 // Guardadas em localStorage (hub:ajustes) e no OneDrive (hub-config.json, na pasta dos dados); vence a mudança mais nova.
 (() => {
-  const CHAVE = 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', upd: '' };
+  const CHAVE = 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', iaModelo: '', upd: '' };
   const VALE = { tema: ['auto', 'claro', 'escuro'], cor: __CORES__, abrir: ['', __MODULOS__] };
-  const limpo = (x) => { const o = { ...PADRAO }; for (const k in VALE) if (VALE[k].includes(x?.[k])) o[k] = x[k]; if (typeof x?.upd === 'string') o.upd = x.upd; return o; };
+  const limpo = (x) => { const o = { ...PADRAO }; for (const k in VALE) if (VALE[k].includes(x?.[k])) o[k] = x[k]; if (/^gemini-[\w.-]{1,60}$/.test(x?.iaModelo)) o.iaModelo = x.iaModelo; if (typeof x?.upd === 'string') o.upd = x.upd; return o; };
   let atual = null; const cru = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
   const ler = () => atual || (atual = limpo(cru()));
   const guardar = (x) => { atual = limpo(x); try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* sem armazenamento */ } aplicar(); };

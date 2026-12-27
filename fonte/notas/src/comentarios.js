@@ -4,7 +4,7 @@
 // =====================================================================================
 const comentariosDe = (E, id) => E.comentarios.filter((c) => c.de === id).sort((a, b) => ((a.criado || '') < (b.criado || '') ? 1 : -1));
 /** Quem recebeu o comentário: [coleção, registro, nome]. */
-function donoDe(E, id) { for (const c of COM_COMENTARIO) { const r = E[c].find((x) => x.id === id); if (r) return [c, r, r.nome || (c === 'blocos' ? (r.ref && verRef(r.ref)?.nome) || { foto: 'Foto', frase: 'Frase', meta: 'Meta', lig: 'Ligação' }[r.t] : 'Sem título')]; } return null; }
+function donoDe(E, id) { for (const c of COM_COMENTARIO) { const r = E[c].find((x) => x.id === id); if (r) return [c, r, r.nome || (c === 'blocos' ? (r.ref && verRef(r.ref)?.nome) || { foto: 'Foto', frase: 'Frase', meta: 'Meta', lig: 'Ligação', txt: 'Texto', kpi: 'KPI', lista: 'Lista', quadro: 'Quadro' }[r.t] : 'Sem título')]; } return null; }
 /** Balão com a quantidade, para as listas. */
 const seloComent = (id) => { const n = A.E.comentarios.reduce((s, c) => s + (c.de === id), 0); return n ? `<span class="lgs" role="img" aria-label="${plural(n, 'comentário', 'comentários')}">${ic('idioma')} ${n}</span>` : ''; };
 const quandoComent = (c) => { const d = new Date(c.criado || Date.now()); return `${diaCurto(isoDe(d))} às ${pad2(d.getHours())}:${pad2(d.getMinutes())}${c.ed ? ' · editado' : ''}`; };
@@ -39,7 +39,7 @@ function comentarios(id) {
 function verComentarios(id) {
   const D = donoDe(A.E, id); if (!D) return; const C = comentarios(id);
   const dentro = D[0] !== 'quadros' ? [] : A.E.comentarios.map((c) => [c, donoDe(A.E, c.de)]).filter(([c, d]) => d && c.de !== id && d[1].q === id).sort((a, b) => ((a[0].criado || '') < (b[0].criado || '') ? 1 : -1)).slice(0, 15);
-  const el = abrirCamada(`<div class="so-cm">${C.html()}</div>${dentro.length ? `<div class="gr"><span class="rot">Últimos em ${{ visao: 'blocos', treino: 'exercícios', checkins: 'hábitos' }[D[1].m] || 'cartões'}</span><div class="lg-l">${dentro.map(([c, d]) => `<button type="button" class="item sozinho" data-dono="${esc(c.de)}"><span class="tx"><b>${esc(d[2])}</b><small>${esc(c.t.slice(0, 140))}</small></span><span class="vl">${diaCurto(isoDe(new Date(c.criado)))}</span></button>`).join('')}</div></div>` : ''}`, { titulo: D[0] === 'quadros' ? `Comentários · ${D[2]}` : D[2], aoFechar: () => C.guardar() });
+  const el = abrirCamada(`<div class="so-cm">${C.html()}</div>${dentro.length ? `<div class="gr"><span class="rot">Últimos em ${{ visao: 'blocos', pagina: 'blocos', treino: 'exercícios', checkins: 'hábitos' }[D[1].m] || 'cartões'}</span><div class="lg-l">${dentro.map(([c, d]) => `<button type="button" class="item sozinho" data-dono="${esc(c.de)}"><span class="tx"><b>${esc(d[2])}</b><small>${esc(c.t.slice(0, 140))}</small></span><span class="vl">${diaCurto(isoDe(new Date(c.criado)))}</span></button>`).join('')}</div></div>` : ''}`, { titulo: D[0] === 'quadros' ? `Comentários · ${D[2]}` : D[2], aoFechar: () => C.guardar() });
   const corpo = el.querySelector('.fcorpo'); C.ligar(corpo); if (!comentariosDe(A.E, id).length && !dentro.length) focar(corpo, '[data-cmt]');
   corpo.addEventListener('click', (e) => { const b = e.target.closest('[data-dono]'); if (!b) return; fecharCamada(); setTimeout(() => abrirDono(b.dataset.dono), 60); });
 }
