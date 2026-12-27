@@ -281,22 +281,6 @@ function telaRepeticoes() {
     <div class="acoes"><button class="btn" data-a="programar-salario">Programar salário (dias ${A.E.config.dia_adiantamento} e ${A.E.config.dia_salario})</button></div>`;
 }
 
-// ------------------------------------------------------------------ orçamento
-function telaOrcamento() {
-  const ym = A.ui.orcMes; const C = A.C;
-  const gastos = Object.fromEntries(porCategoria(C, ym).map((c) => [c.categoria, c.valor]));
-  const orc = Object.fromEntries(A.E.orcamento.filter((o) => o.mes === ym).map((o) => [o.categoria, o]));
-  const cats = [...new Set([...Object.keys(orc), ...Object.keys(gastos), ...categoriasDe(A.E, 'saida').slice(0, 14)])];
-  const tot = Object.values(orc).reduce((a, o) => a + o.valor, 0); const totG = cats.filter((c) => orc[c]).reduce((a, c) => a + (gastos[c] || 0), 0);
-  return `${topoVoltar('orçamento', pc() ? navMes('orcMes', ym) : '')}
-    <div class="resumo"><div class="kpi"><small>orçado</small><b>${brl(tot)}</b><span>${Object.keys(orc).length} categoria(s)</span></div><div class="kpi"><small>gasto nessas categorias</small><b class="${totG > tot && tot ? 'neg' : ''}">${brl(totG)}</b><span>${tot ? Math.round((totG / tot) * 100) + '% do orçado' : ''}</span></div></div>
-    <p class="txt">Digite o limite de cada categoria (saídas + diários + cartão). Vazio = sem limite.</p>
-    <form data-form="orcamento" class="barras larga">${cats.map((c) => { const g = gastos[c] || 0; const o = orc[c]; return `<div class="barra-h"><span>${esc(c)} <small class="mut">gasto ${brl(g)}</small></span>
-      <input name="o::${esc(c)}" inputmode="decimal" value="${o ? fmtNum.format(o.valor) : ''}" placeholder="limite" style="width:120px;border:1px solid var(--linha);border-radius:9px;padding:6px 9px;text-align:right;background:var(--sup);color:var(--txt)">
-      <div class="bt"><i class="${o ? (g > o.valor ? 'alerta' : 'ok') : ''}" style="width:${o ? Math.min(100, (g / (o.valor || 1)) * 100) : 0}%"></i></div></div>`; }).join('')}
-      <div class="acoes" style="padding:10px 0"><button class="btn pri">Salvar orçamento</button><button class="btn" type="button" data-a="orc-copiar">Copiar de ${mesCurto(somaMes(ym, -1))}</button><button class="btn" type="button" data-a="orc-media">Sugerir pela média de 3 meses</button></div></form>`;
-}
-
 // ------------------------------------------------------------------ categorias e tags
 function telaCategorias() {
   const div = divergencias(A.E);

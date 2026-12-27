@@ -1,6 +1,6 @@
 // ------------------------------------------------------------------ início
-window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render(); });
-window.addEventListener('hashchange', () => { if (!pilha.length) render(); });
+window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; return; } if (Teclado.aberto()) { Teclado.fechar(true); if (pilha.length) history.pushState({ camada: true }, ''); return; } if (A.sel && !pilha.length) { Varios.sair(true); return; } if (pilha.length) { fecharCamada(true); if (pilha.length) history.pushState({ camada: true }, ''); } else render(); });
+window.addEventListener('hashchange', () => { if (A.sel) { A.sel = null; } const y = Caminho.trocou(); if (!pilha.length) { render(); if (y) scrollTo(0, y); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { A.salvarAberto?.(); return; } if (Fin.estado) Fin.carregar(); if (!pilha.length) render(); if (Nuvem.ativo()) sincronizar(); });
 window.addEventListener('pagehide', () => A.salvarAberto?.());
 window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });

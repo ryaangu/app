@@ -834,6 +834,11 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 .imp-prev { margin: 12px 20px 0; padding: 10px 12px 12px; border-radius: 12px; background: var(--sup2); font-size: 13px; color: var(--txt2); } .imp-prev div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .imp-prev .chip { min-height: 38px; }
 .imp-bate .ic { width: 16px; height: 16px; vertical-align: -3px; } .imp-bate.ok { color: var(--pos); } .imp .lc-pe .btn { min-height: 46px; } @media (max-width: 420px) { .imp-i .so-largo { display: none; } }
 
+/* orçamento: mesmas peças do plano */
+.pl-topo.neutro { background: var(--pri-suave); } .pl-topo .trilho, .or-i .trilho { display: block; height: 7px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--txt2) 20%, var(--sup)); } .pl-topo .trilho { margin-top: 11px; } .pl-topo .trilho i, .or-i .trilho i { display: block; height: 100%; border-radius: 99px; background: var(--pos); } .pl-topo .estourou i, .or-i .estourou i { background: var(--neg); } .or-i .perto i { background: var(--aviso); }
+.or-i { flex-wrap: wrap; row-gap: 8px; } .or-i > .trilho { flex: 0 0 100%; height: 5px; margin-bottom: 4px; } .or-a { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; text-align: left; } .or-a .tx small { display: block; } .or-a em { font-style: normal; font-weight: 600; } .or-a .av { color: var(--aviso); } .or-i .cat-ic { opacity: 1; } .pl-p .or-v { width: auto; min-width: 66px; padding: 0 2px; font-size: 13px; font-weight: 650; color: var(--txt); white-space: nowrap; }
+.pl-pe .txt.or-t { display: block; } .or-t .link-p { padding: 0; font-size: inherit; } @media (max-width: 699px) { .or-g { display: none; } }
+
 </style>
 <style>
 /* Seletor de módulos: fica por fora de cada módulo. O botão mostra onde você está; o deck abre embaixo dele. */
@@ -900,6 +905,7 @@ html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .volta-mod { position: fixed; z-index: 29; right: 12px; bottom: calc(var(--barra) + 14px + env(safe-area-inset-bottom)); max-width: calc(100vw - 196px); border: 1px solid var(--borda2); border-radius: 15px; background: var(--sup); box-shadow: var(--sombra-forte); overflow: hidden; } .volta-mod button { display: flex; align-items: center; gap: 6px; width: 100%; height: 48px; padding: 0 16px 0 11px; border: 0; background: none; color: var(--txt); font: 600 14.5px var(--fonte); cursor: pointer; } .volta-mod svg { width: 19px; height: 19px; flex: none; fill: none; stroke: var(--pri); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .volta-mod span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .com-volta-mod .app { padding-bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } .com-volta-mod .toast:not(.centro) { bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } body:has(.lc-barra) .volta-mod, body:has(input:focus) .volta-mod { display: none; } body:has(.mesn.larga) .volta-mod { max-width: calc(100vw - 226px); }
 @media (min-width: 1000px) and (pointer: fine) { .volta-mod { right: 24px; bottom: 22px; max-width: 320px; } .com-volta-mod .toast:not(.centro) { bottom: 24px; } }
+label:has(input[type="checkbox"]), label:has(input[type="radio"]), summary { cursor: pointer; }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -3215,22 +3221,6 @@ function telaRepeticoes() {
     <div class="acoes"><button class="btn" data-a="programar-salario">Programar salário (dias ${A.E.config.dia_adiantamento} e ${A.E.config.dia_salario})</button></div>`;
 }
 
-// ------------------------------------------------------------------ orçamento
-function telaOrcamento() {
-  const ym = A.ui.orcMes; const C = A.C;
-  const gastos = Object.fromEntries(porCategoria(C, ym).map((c) => [c.categoria, c.valor]));
-  const orc = Object.fromEntries(A.E.orcamento.filter((o) => o.mes === ym).map((o) => [o.categoria, o]));
-  const cats = [...new Set([...Object.keys(orc), ...Object.keys(gastos), ...categoriasDe(A.E, 'saida').slice(0, 14)])];
-  const tot = Object.values(orc).reduce((a, o) => a + o.valor, 0); const totG = cats.filter((c) => orc[c]).reduce((a, c) => a + (gastos[c] || 0), 0);
-  return `${topoVoltar('orçamento', pc() ? navMes('orcMes', ym) : '')}
-    <div class="resumo"><div class="kpi"><small>orçado</small><b>${brl(tot)}</b><span>${Object.keys(orc).length} categoria(s)</span></div><div class="kpi"><small>gasto nessas categorias</small><b class="${totG > tot && tot ? 'neg' : ''}">${brl(totG)}</b><span>${tot ? Math.round((totG / tot) * 100) + '% do orçado' : ''}</span></div></div>
-    <p class="txt">Digite o limite de cada categoria (saídas + diários + cartão). Vazio = sem limite.</p>
-    <form data-form="orcamento" class="barras larga">${cats.map((c) => { const g = gastos[c] || 0; const o = orc[c]; return `<div class="barra-h"><span>${esc(c)} <small class="mut">gasto ${brl(g)}</small></span>
-      <input name="o::${esc(c)}" inputmode="decimal" value="${o ? fmtNum.format(o.valor) : ''}" placeholder="limite" style="width:120px;border:1px solid var(--linha);border-radius:9px;padding:6px 9px;text-align:right;background:var(--sup);color:var(--txt)">
-      <div class="bt"><i class="${o ? (g > o.valor ? 'alerta' : 'ok') : ''}" style="width:${o ? Math.min(100, (g / (o.valor || 1)) * 100) : 0}%"></i></div></div>`; }).join('')}
-      <div class="acoes" style="padding:10px 0"><button class="btn pri">Salvar orçamento</button><button class="btn" type="button" data-a="orc-copiar">Copiar de ${mesCurto(somaMes(ym, -1))}</button><button class="btn" type="button" data-a="orc-media">Sugerir pela média de 3 meses</button></div></form>`;
-}
-
 // ------------------------------------------------------------------ categorias e tags
 function telaCategorias() {
   const div = divergencias(A.E);
@@ -4242,6 +4232,40 @@ document.addEventListener('click', (e) => {
   const muda = (x, max) => { const s = k === 'pq' ? 50 : passoDe(max); return Math.max(0, Math.min(max, d > 0 ? Math.floor(x / s + 1.0001) * s : Math.ceil(x / s - 1.0001) * s)); }; const troca = (xs) => (xs.includes(v) ? xs.filter((i) => i !== v) : [...xs, v]);
   if (k === 'cat') p.cats[v] = muda(p.cats[v] || 0, p.base.cats.find((c) => c.cat === v).media); else if (k === 'pq') p.pq = muda(p.pq, Math.floor(p.base.pq)); else if (k === 'eco') p.eco = !p.eco; else if (k === 'mover') p.mover = troca(p.mover); else if (k === 'serie') p.series = troca(p.series); else if (k === 'limpar') Object.assign(p, planoVazio(p.base, p.dia)); else if (k === 'sugerir') { A.ui.plano = null; }
   const y = scrollY; render(); window.scrollTo(0, y);
+}, true);
+
+// =====================================================================================
+//  Orçamento: quanto você quer gastar em cada categoria no mês. Limite se ajusta na própria linha; quem ainda não tem começa pelo costume.
+//  (O Plano é outra coisa: medidas para não faltar dinheiro nos próximos 3 meses. Os cortes dele viram limites daqui.)
+// =====================================================================================
+/** Média dos 3 meses anteriores com gasto, por categoria. */
+function costumeCats(ym) {
+  const ms = [1, 2, 3].map((i) => somaMes(ym, -i)).map((m) => porCategoria(A.C, m)).filter((x) => x.length); const m = new Map(); for (const cs of ms) for (const c of cs) m.set(c.categoria, (m.get(c.categoria) || 0) + c.valor / ms.length); return m;
+}
+const passoLim = (v) => (v >= 1000 ? 50 : v >= 300 ? 20 : 10);
+const gravarLimite = (cat, ym, v, msg = null) => alterar((E, t) => { let x = E.orcamento.find((y) => y.mes === ym && y.categoria === cat); if (!(v > 0)) { if (x) excluirRegistro(E, 'orcamento', x.id, t); return []; } if (x) x.valor = arred(v); else { x = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: arred(v) }; delete E.excluidos[x.id]; E.orcamento.push(x); } return [x]; }, msg);
+function telaOrcamento() {
+  const ym = A.ui.orcMes; const h = ymDe(A.hoje); const agora = ym === h; const passado = ym < h; const g = new Map(porCategoria(A.C, ym).map((c) => [c.categoria, c.valor])); const cost = costumeCats(ym); const lims = A.E.orcamento.filter((o) => o.mes === ym && Number(o.valor) > 0);
+  const nd = +fimDoMes(ym).slice(8); const dia = agora ? +A.hoje.slice(8) : passado ? nd : 0; const faltam = agora ? nd - dia + 1 : 0; const tot = arred(lims.reduce((a, o) => a + Number(o.valor), 0)); const gasto = arred(lims.reduce((a, o) => a + (g.get(o.categoria) || 0), 0)); const resta = arred(tot - gasto); const estouro = resta < -0.004;
+  const topo = topoVoltar('orçamento', pc() ? navMes('orcMes', ym) : ''); const trilho = (v, m, cls) => `<span class="trilho${cls}"><i style="width:${Math.min(100, m ? (v / m) * 100 : 0)}%"></i></span>`;
+  const resumo = lims.length ? `<section class="pl-topo ${estouro ? 'mal' : 'bom'}"><small>${mesNome(ym)}, em ${lims.length} categoria${lims.length > 1 ? 's' : ''} com limite</small><strong>${estouro ? `Passou ${brl(-resta)}` : `${passado ? 'Sobraram' : 'Restam'} ${brl(resta)}`}</strong><span>${brl(gasto)} de ${brl(tot)}${agora && resta > 0 ? ` · dá ${brl(Math.floor((resta / faltam) * 100) / 100)} por dia` : ''}</span>${trilho(gasto, tot, estouro ? ' estourou' : '')}</section>`
+    : `<section class="pl-topo neutro"><small>${mesNome(ym)}</small><strong>${passado ? 'Sem limites neste mês' : 'Defina seus limites'}</strong><span>${passado ? 'Nenhuma categoria tinha limite.' : 'Escolha quanto quer gastar em cada categoria. O app avisa o que resta e usa o limite nas previsões.'}</span></section>`;
+  const linha = (o) => {
+    const c = o.categoria; const v = g.get(c) || 0; const m = Number(o.valor); const vi = visualCat(c); const r = arred(m - v); const ritmo = agora && dia >= 5 ? arred((v / dia) * nd) : 0; const cls = r < -0.004 ? ' estourou' : ritmo > m * 1.05 ? ' perto' : '';
+    const dica = r < -0.004 ? `<em class="neg">passou ${brl(-r)}</em>` : cls ? `<em class="av">restam ${brl(r)}; nesse ritmo, fecha em ${brl(ritmo)}</em>` : `${passado ? 'sobraram' : 'restam'} ${brl(r)}`;
+    return `<div class="item pl-i or-i on"><button type="button" class="or-a" data-gasto="${esc(c)}" data-ym="${ym}" aria-label="Ver gastos de ${esc(c)}"><span class="cat-ic" style="--c:${vi.cor}">${ic(vi.ic)}</span><span class="tx"><b>${esc(c)}</b><small><span class="or-g">${brl(v)} · </span>${dica}</small></span></button><span class="pl-p"><button type="button" data-or="menos" data-v="${esc(c)}" aria-label="Diminuir o limite de ${esc(c)}">−</button><button type="button" class="or-v" data-or="valor" data-v="${esc(c)}" aria-label="Digitar o limite de ${esc(c)}">${brl(m)}</button><button type="button" data-or="mais" data-v="${esc(c)}" aria-label="Aumentar o limite de ${esc(c)}">+</button></span>${trilho(v, m, cls)}</div>`;
+  };
+  const com = [...lims].sort((a, b) => (g.get(b.categoria) || 0) / b.valor - (g.get(a.categoria) || 0) / a.valor); const tem = new Set(lims.map((o) => o.categoria));
+  const outras = [...new Set([...g.keys(), ...cost.keys()])].filter((c) => !tem.has(c) && c !== SEM_CAT).map((c) => ({ c, v: g.get(c) || 0, m: arred(cost.get(c) || 0) })).sort((a, b) => Math.max(b.m, b.v) - Math.max(a.m, a.v)); const vis = A.ui.orcTudo ? outras : outras.slice(0, 6);
+  const semLim = outras.length ? `<div class="sec">sem limite</div><div class="lista">${vis.map(({ c, v, m }) => { const vi = visualCat(c); return `<div class="item pl-i or-i"><button type="button" class="or-a" data-gasto="${esc(c)}" data-ym="${ym}"><span class="cat-ic" style="--c:${vi.cor}">${ic(vi.ic)}</span><span class="tx"><b>${esc(c)}</b><small>${v ? `${brl(v)} em ${mesNome(ym)}` : 'nada neste mês'}${m ? ` · costuma dar ${brl(m)}` : ''}</small></span></button><button type="button" class="btn mini" data-or="definir" data-v="${esc(c)}" data-m="${m || v}">definir</button></div>`; }).join('')}${outras.length > vis.length ? `<button class="item lc-mais" data-or="tudo">ver mais ${outras.length - vis.length}</button>` : ''}</div>` : '';
+  const ant = somaMes(ym, -1); const copiar = A.E.orcamento.some((o) => o.mes === ant && !tem.has(o.categoria)); const pe = `<div class="pl-pe">${copiar ? `<button type="button" class="btn${lims.length ? '' : ' pri'} largo" data-a="orc-copiar">${ic('repete')} Repetir os limites de ${mesNome(ant)}</button>` : ''}${cost.size ? `<button type="button" class="btn${lims.length || copiar ? '' : ' pri'} largo" data-a="orc-media">Usar o meu costume em todas</button>` : ''}<p class="txt or-t">Falta dinheiro nos próximos meses? O <button type="button" class="link-p" data-ir="#plano">Plano</button> sugere o que cortar e cria os limites aqui.</p></div>`;
+  const lista = com.length ? `<div class="sec">com limite</div><div class="lista">${com.map(linha).join('')}</div>` : ''; const n = colunas();
+  if (n === 1) return topo + resumo + lista + semLim + pe; if (pc()) return topo + (n === 3 ? principalELado(lista || semLim, lista ? semLim : '', resumo + pe) : principalELado(lista + semLim, resumo + pe)); return topo + (n === 3 && lista ? emColunas(resumo + pe, lista, semLim) : emColunas(resumo + pe, lista + semLim));
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-or]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const ym = A.ui.orcMes; const { or: k, v: cat } = b.dataset; const y = scrollY;
+  if (k === 'tudo') { A.ui.orcTudo = true; render(); window.scrollTo(0, y); return; } const o = limiteDe(cat, ym); if (k === 'valor') { formLimite(cat, ym, costumeCats(ym).get(cat) || 0); return; }
+  if (k === 'definir') await gravarLimite(cat, ym, Math.max(10, Math.ceil((+b.dataset.m || 0) / 10) * 10), `Limite de ${cat} criado pelo seu costume`); else if (o) { const p = passoLim(Number(o.valor)); const x = k === 'mais' ? Math.floor(o.valor / p + 1.0001) * p : Math.ceil(o.valor / p - 1.0001) * p; await gravarLimite(cat, ym, Math.max(p, x)); } window.scrollTo(0, y);
 }, true);
 
 // =====================================================================================
@@ -5889,10 +5913,10 @@ document.addEventListener('click', async (e) => {
       if (q) await alterar((E) => { const out = []; for (const l of E.lancamentos) if (ids.includes(l.id)) { l.pago = true; if (q === 'hoje') l.pago_em = A.hoje; out.push(l); } return out; }, 'Marcados como pagos'); break; }
     case 'orc-copiar': case 'orc-media': {
       const ym = A.ui.orcMes; let base = {};
-      if (ds.a === 'orc-copiar') for (const o of A.E.orcamento.filter((x) => x.mes === somaMes(ym, -1))) base[o.categoria] = o.valor;
-      else { for (const i of [1, 2, 3]) for (const c of porCategoria(A.C, somaMes(ym, -i))) base[c.categoria] = (base[c.categoria] || 0) + c.valor / 3; for (const k of Object.keys(base)) base[k] = Math.ceil(base[k] / 10) * 10; }
+      if (ds.a === 'orc-copiar') for (const o of A.E.orcamento.filter((x) => x.mes === somaMes(ym, -1) && !limiteDe(x.categoria, ym))) base[o.categoria] = o.valor;
+      else for (const [c, v] of costumeCats(ym)) if (c !== SEM_CAT && !limiteDe(c, ym)) base[c] = Math.max(10, Math.ceil(v / 10) * 10); // quem já tem limite fica como está
       if (!Object.keys(base).length) { toast('Nada para copiar'); break; }
-      await alterar((E) => { const out = []; for (const [cat, v] of Object.entries(base)) { let o = E.orcamento.find((x) => x.mes === ym && x.categoria === cat); if (!o) { o = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat }; E.orcamento.push(o); } o.valor = arred(v); out.push(o); } return out; }, 'Orçamento preenchido'); break; }
+      await alterar((E) => { const out = []; for (const [cat, v] of Object.entries(base)) { let o = E.orcamento.find((x) => x.mes === ym && x.categoria === cat); if (!o) { o = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat }; E.orcamento.push(o); } o.valor = arred(v); out.push(o); } return out; }, 'Limites criados'); break; }
     case 'od-entrar': if (!Nuvem.podeUsar()) { toast('Abra o app pelo endereço da internet para usar o OneDrive'); break; } await Nuvem.entrar(); break;
     case 'od-sinc': await sincronizarNuvem(true); render(); break;
     case 'od-editar': await Nuvem.sair(); render(); break;
@@ -5947,18 +5971,6 @@ document.addEventListener('submit', async (e) => {
     if (!/^[0-9a-f-]{36}$/i.test(id)) { toast('O ID do aplicativo tem o formato 00000000-0000-0000-0000-000000000000'); return; }
     Nuvem.cfg = { ...(Nuvem.cfg || {}), clientId: id, caminho: String(fd.get('caminho') || 'financas-novo/financas.json').replace(/^\/+/, ''), autoridade: fd.get('autoridade') };
     await Nuvem.gravarCfg(); await guardarVersao('antes de conectar o OneDrive', true); await Nuvem.entrar(); return;
-  }
-  if (f.dataset.form === 'orcamento') {
-    const ym = A.ui.orcMes;
-    await alterar((E, t) => {
-      const out = [];
-      for (const [k, raw] of fd.entries()) {
-        const cat = k.slice(3); const v = lerNumero(raw); const o = E.orcamento.find((x) => x.mes === ym && x.categoria === cat);
-        if (!raw || Number.isNaN(v) || v <= 0) { if (o) excluirRegistro(E, 'orcamento', o.id, t); continue; }
-        if (o) { if (o.valor !== arred(v)) { o.valor = arred(v); out.push(o); } } else { const x = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: arred(v) }; E.orcamento.push(x); out.push(x); }
-      }
-      return out;
-    }, 'Orçamento salvo');
   }
 });
 // girou o tablet ou mudou a janela: redesenha só quando muda o número de colunas ou o tipo de tela

@@ -757,10 +757,10 @@ document.addEventListener('click', async (e) => {
       if (q) await alterar((E) => { const out = []; for (const l of E.lancamentos) if (ids.includes(l.id)) { l.pago = true; if (q === 'hoje') l.pago_em = A.hoje; out.push(l); } return out; }, 'Marcados como pagos'); break; }
     case 'orc-copiar': case 'orc-media': {
       const ym = A.ui.orcMes; let base = {};
-      if (ds.a === 'orc-copiar') for (const o of A.E.orcamento.filter((x) => x.mes === somaMes(ym, -1))) base[o.categoria] = o.valor;
-      else { for (const i of [1, 2, 3]) for (const c of porCategoria(A.C, somaMes(ym, -i))) base[c.categoria] = (base[c.categoria] || 0) + c.valor / 3; for (const k of Object.keys(base)) base[k] = Math.ceil(base[k] / 10) * 10; }
+      if (ds.a === 'orc-copiar') for (const o of A.E.orcamento.filter((x) => x.mes === somaMes(ym, -1) && !limiteDe(x.categoria, ym))) base[o.categoria] = o.valor;
+      else for (const [c, v] of costumeCats(ym)) if (c !== SEM_CAT && !limiteDe(c, ym)) base[c] = Math.max(10, Math.ceil(v / 10) * 10); // quem já tem limite fica como está
       if (!Object.keys(base).length) { toast('Nada para copiar'); break; }
-      await alterar((E) => { const out = []; for (const [cat, v] of Object.entries(base)) { let o = E.orcamento.find((x) => x.mes === ym && x.categoria === cat); if (!o) { o = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat }; E.orcamento.push(o); } o.valor = arred(v); out.push(o); } return out; }, 'Orçamento preenchido'); break; }
+      await alterar((E) => { const out = []; for (const [cat, v] of Object.entries(base)) { let o = E.orcamento.find((x) => x.mes === ym && x.categoria === cat); if (!o) { o = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat }; E.orcamento.push(o); } o.valor = arred(v); out.push(o); } return out; }, 'Limites criados'); break; }
     case 'od-entrar': if (!Nuvem.podeUsar()) { toast('Abra o app pelo endereço da internet para usar o OneDrive'); break; } await Nuvem.entrar(); break;
     case 'od-sinc': await sincronizarNuvem(true); render(); break;
     case 'od-editar': await Nuvem.sair(); render(); break;
@@ -815,18 +815,6 @@ document.addEventListener('submit', async (e) => {
     if (!/^[0-9a-f-]{36}$/i.test(id)) { toast('O ID do aplicativo tem o formato 00000000-0000-0000-0000-000000000000'); return; }
     Nuvem.cfg = { ...(Nuvem.cfg || {}), clientId: id, caminho: String(fd.get('caminho') || 'financas-novo/financas.json').replace(/^\/+/, ''), autoridade: fd.get('autoridade') };
     await Nuvem.gravarCfg(); await guardarVersao('antes de conectar o OneDrive', true); await Nuvem.entrar(); return;
-  }
-  if (f.dataset.form === 'orcamento') {
-    const ym = A.ui.orcMes;
-    await alterar((E, t) => {
-      const out = [];
-      for (const [k, raw] of fd.entries()) {
-        const cat = k.slice(3); const v = lerNumero(raw); const o = E.orcamento.find((x) => x.mes === ym && x.categoria === cat);
-        if (!raw || Number.isNaN(v) || v <= 0) { if (o) excluirRegistro(E, 'orcamento', o.id, t); continue; }
-        if (o) { if (o.valor !== arred(v)) { o.valor = arred(v); out.push(o); } } else { const x = { id: `O-${ym}-${norm(cat).replace(/ /g, '-')}`, mes: ym, categoria: cat, valor: arred(v) }; E.orcamento.push(x); out.push(x); }
-      }
-      return out;
-    }, 'Orçamento salvo');
   }
 });
 // girou o tablet ou mudou a janela: redesenha só quando muda o número de colunas ou o tipo de tela

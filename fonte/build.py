@@ -62,7 +62,7 @@ def icones_financas():
 
 def notas(exemplo=False):
     css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler('notas/src/style.css')])
-    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/icones.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/inicio.js'))
+    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/icones.js', 'notas/src/corpo.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/caminho.js', 'notas/src/inicio.js'))
     assert js.count('/*__ICONES__*/') == 1; js = js.replace('/*__ICONES__*/', icones_financas())
     assert js.count('/*__CORE__*/') == 1; js = js.replace('/*__CORE__*/', ler('financas/src/core.js'))
     od = 'null' if exemplo else ler('financas/nuvem.json').strip()

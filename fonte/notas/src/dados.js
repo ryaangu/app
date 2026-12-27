@@ -5,8 +5,9 @@ const VERSAO = 3; // 2: currículo · 3: vision board (blocos) e ligações
 const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos'];
 /* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], ord}
    blocos (vision board) e o formato das ligações: ver visao.js
-   quadros: {nome, m (modelo), cols:[{id,nome,fim}], tags:[nome], ord}
-   habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord}
+   quadros: {nome, m (modelo), cols:[{id,nome,fim,foco (treino, ver corpo.js)}], tags:[nome], ord}
+   habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord,
+     freq: 'sem' | 'mes' = meta do período inteiro (vezes ou, com unidade, alvoP); sem freq = todo dia}
    checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
    exercicios: {q, c (divisão), nome, series, reps, carga, ord}
    curriculo: ver cv.js
@@ -99,8 +100,18 @@ function semanaDe(E, h, seg) {
   const v = Array.from({ length: 7 }, (_, i) => { const d = addDias(seg, i); return { d, v: valorDia(E, h, d) }; });
   return { dias: v, feitos: v.filter((x) => cumpriu(h, x.v)).length, soma: v.reduce((a, x) => a + x.v, 0) };
 }
+// hábito com meta por semana ou por mês: conta o período inteiro
+const iniPeriodo = (h, d) => (h.freq === 'mes' ? `${d.slice(0, 7)}-01` : h.freq === 'sem' ? inicioSemana(d) : d);
+const antesPeriodo = (h, ini) => (h.freq === 'mes' ? iniPeriodo(h, addDias(ini, -1)) : addDias(ini, -7));
+/** Quanto já foi no período do dia d: {v, alvo, ok, p}. */
+function progresso(E, h, d) {
+  if (!h.freq) { const v = valorDia(E, h, d); return { v, alvo: h.un ? h.meta : 1, ok: cumpriu(h, v), p: h.un && h.meta ? Math.min(1, v / h.meta) : v ? 1 : 0 }; }
+  const ini = iniPeriodo(h, d); const cs = E.checks.filter((c) => c.h === h.id && c.v && iniPeriodo(h, c.d) === ini); const v = h.un ? cs.reduce((a, c) => a + c.v, 0) : cs.length; const alvo = h.un ? h.alvoP || null : h.vezes || 1; return { v, alvo, ok: alvo ? v >= alvo : v > 0, p: alvo ? Math.min(1, v / alvo) : v ? 1 : 0 };
+}
+const NOME_PER = { sem: 'semana', mes: 'mês' };
 /** Semanas seguidas na meta (a semana atual só conta quando já bateu). */
 function semanasSeguidas(E, h, hoje = hojeISO()) {
+  if (h.freq) { let ini = iniPeriodo(h, hoje); let n = progresso(E, h, ini).ok ? 1 : 0; for (let i = 0; i < 260; i++) { ini = antesPeriodo(h, ini); if (!progresso(E, h, ini).ok) break; n++; } return n; }
   let seg = inicioSemana(hoje); let n = semanaDe(E, h, seg).feitos >= h.vezes ? 1 : 0;
   for (let i = 0; i < 260; i++) { seg = addDias(seg, -7); if (semanaDe(E, h, seg).feitos < h.vezes) break; n++; }
   return n;

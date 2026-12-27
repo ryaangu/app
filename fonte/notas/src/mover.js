@@ -19,10 +19,11 @@ const REGRAS = [
   (t, q) => { const el = q?.m === 'checkins' && t.closest('.cabh')?.closest('.semana'); return el && { el, zona: '.lista', item: '.semana', modo: 'grade', salvar: (z) => reordenar('habitos', idsDe(z, '.cabh', (x) => x.dataset.id), (h) => h.q === q.id) }; },
   (t, q) => { const el = q && t.closest('[data-a=exercicio]'); const x = el && A.E.exercicios.find((y) => y.id === el.dataset.id); return x && { el, zona: '.lista', item: '[data-a=exercicio]', modo: 'lista', salvar: (z) => reordenar('exercicios', idsDe(z, '[data-a=exercicio]', (y) => y.dataset.id), (y) => y.q === x.q && y.c === x.c) }; },
   (t, q) => { const el = q?.m === 'cv' && t.closest('.item')?.querySelector('[data-a=cv-abrir]')?.closest('.item'); const de = (n) => A.E.curriculo.find((y) => y.id === n.querySelector('[data-a=cv-abrir]')?.dataset.id); const r = el && de(el); return r && !['exp', 'form'].includes(r.s) && { el, zona: '.lista', item: '.item', serve: (n) => de(n)?.c === r.c, modo: 'lista', salvar: (z) => reordenar('curriculo', idsDe(z, '.item', (n) => (de(n)?.c === r.c ? de(n).id : null)), (y) => y.q === q.id && y.c === r.c) }; },
+  (t, q) => { const el = q?.m === 'treino' && t.closest('.chip[data-a=div]'); return el && { el, zona: '.chips', item: '.chip[data-a=div]', modo: 'grade', salvar: (z) => { const ids = idsDe(z, '.chip[data-a=div]', (x) => x.dataset.v); alterar((E) => { const x = quadroDe(E, q.id); x.cols = ids.map((id) => x.cols.find((c) => c.id === id)); }, 'Ordem mudada'); } }; },
   (t) => { const el = t.closest('#raiz .grade > .qd[data-v^="q-"]'); return el && { el, zona: '.grade', item: '.qd[data-v^="q-"]', modo: 'grade', salvar: (z) => reordenar('quadros', idsDe(z, '.qd[data-v^="q-"]', (x) => x.dataset.v.slice(2))) }; },
   (t) => { const el = t.closest('.lateral a[href^="#q-"]'); return el && { el, zona: 'nav', item: 'a[href^="#q-"]', modo: 'lista', salvar: (z) => reordenar('quadros', idsDe(z, 'a[href^="#q-"]', (x) => x.getAttribute('href').slice(3))) }; },
 ];
-const regraDe = (t) => { if (!t?.closest || pilha.length || t.closest('.cx, .ob, .alca, .add, .d7, .atalhos, .veu, input, textarea')) return null; const q = quadroAberto(); for (const f of REGRAS) { const r = f(t, q); if (r) return r; } return null; };
+const regraDe = (t) => { if (!t?.closest || pilha.length || A.sel || t.closest('.cx, .ob, .alca, .add, .d7, .atalhos, .veu, input, textarea')) return null; const q = quadroAberto(); for (const f of REGRAS) { const r = f(t, q); if (r) return r; } return null; };
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 /** Muda o DOM e desliza quem saiu do lugar. */
 function deslizar(sel, fn) {
@@ -82,7 +83,7 @@ const atalhos = (() => {
   const el = document.createElement('div'); el.className = 'atalhos'; el.hidden = true; let dono = null; document.body.appendChild(el);
   const sumir = () => { el.hidden = true; dono = null; };
   document.addEventListener('mouseover', (e) => {
-    if (!pc() || A.pegando || el.contains(e.target)) return; const x = e.target.closest?.('#raiz .cartao, #raiz .nota, #raiz .qd[data-v^="q-"]'); if (x === dono) return; if (!x || pilha.length) { sumir(); return; }
+    if (!pc() || A.pegando || A.sel || el.contains(e.target)) return; const x = e.target.closest?.('#raiz .cartao, #raiz .nota, #raiz .qd[data-v^="q-"]'); if (x === dono) return; if (!x || pilha.length) { sumir(); return; }
     const itens = itensMenu(x); const lixo = itens?.find((i) => i?.[3] === 'perigo'); if (!itens) { sumir(); return; } dono = x; const r = x.getBoundingClientRect(); el.innerHTML = `<button type="button" data-m aria-label="Mais opções">${ic('pontos')}</button>${lixo ? `<button type="button" data-x aria-label="${esc(lixo[0])}">${ic('lixo')}</button>` : ''}`; el.hidden = false; el.style.left = `${r.right - el.offsetWidth - 5}px`; el.style.top = `${r.top + 5}px`;
     el.querySelector('[data-m]').onclick = (ev) => { const b = ev.currentTarget.getBoundingClientRect(); sumir(); menuHub(itens, b.left, b.bottom + 4); }; if (lixo) el.querySelector('[data-x]').onclick = () => { sumir(); lixo[2](); };
   });

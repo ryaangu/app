@@ -9,12 +9,12 @@ const fotografar = (E) => { const m = new Map(); for (const c of COLECOES) for (
 let fila = Promise.resolve();
 const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)));
 /** Muda o estado com fn(E): marca sozinho o que mudou (upd), o que saiu (excluidos) e guarda como desfazer. */
-function alterar(fn, msg, { semDesenhar, semDesfazer, refez } = {}) {
+function alterar(fn, msg, { semDesenhar, semDesfazer, refez, ver } = {}) {
   const antes = fotografar(A.E); fn(A.E); const dif = marcar(antes);
   if (!dif.length) { if (!semDesenhar) render(); return; }
-  gravarLocal(); pendente();
+  if (!semDesfazer) Passos.anotar(dif, msg, refez); gravarLocal(); pendente();
   if (!semDesenhar) render();
-  if (msg) toast(msg, semDesfazer ? null : () => desfazer(dif, refez === false), refez === false ? 'Refazer' : 'Desfazer'); // refez: false = acabou de desfazer; true = acabou de refazer
+  if (msg) toast(msg, semDesfazer ? null : () => { const xs = refez === false ? Passos.desfeitos : Passos.feitos; if (xs.at(-1)?.dif === dif) Passos.ir(refez === false); else desfazer(dif, refez === false); }, refez === false ? 'Refazer' : 'Desfazer', ver); // refez: false = acabou de desfazer; true = acabou de refazer
 }
 function marcar(antes) {
   const t = agoraISO(); const dif = []; const vistos = new Set();
