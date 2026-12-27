@@ -1,16 +1,18 @@
 // =====================================================================================
 //  Notas: cartões que se repetem, regras dos quadros e capa
-//  Repetição: item.rep = {f: 'dia' | 'sem' | 'mes' | 'ano', dias: [0 a 6] (semana), dia (mês)}. Ao concluir, nasce o próximo com id "<raiz>~<data>": dois aparelhos criam o mesmo registro
+//  Repetição: item.rep = {f: 'dia' | 'sem' | 'mes' | 'ano', dias: [0 a 6] (semana), dia (mês), n: 2, 3 ou 6 (a cada n meses)}. Ao concluir, nasce o próximo com id "<raiz>~<data>": dois aparelhos criam o mesmo registro
 //  Regra: quadro.regras = [{id, q: quando ('lista' | 'entra' | 'dia'), c (coluna do "entra"), f: faz ('mover' | 'concluir' | 'hoje' | 'semdata' | 'tag' | 'desmarcar' | 'arquivar'), v}]
 //  Capa: item.capa = {foto} ou {cor}
 // =====================================================================================
 IC.guardar = '<rect x="3.500" y="4.500" width="17" height="4.500" rx="1.300"/><path d="M5 9v9.500A1.500 1.500 0 0 0 6.500 20h11a1.500 1.500 0 0 0 1.500-1.500V9M10 13h4"/>';
-const REPETE = { dia: 'Todo dia', sem: 'Toda semana', mes: 'Todo mês', ano: 'Todo ano' };
-const repDe = (f, d) => (f === 'sem' ? { f, dias: [diaSemana(d)] } : f === 'mes' ? { f, dia: +d.slice(8) } : { f });
+const REPETE = { dia: 'Todo dia', sem: 'Toda semana', mes: 'Todo mês', mes2: 'A cada 2 meses', mes3: 'A cada 3 meses', mes6: 'A cada 6 meses', ano: 'Todo ano' };
+/** A chave de REPETE desta repetição: 'mes6' é {f: 'mes', n: 6}. */
+const repK = (r) => (r ? `${r.f}${r.f === 'mes' && r.n > 1 ? r.n : ''}` : null);
+const repDe = (f, d) => (f === 'sem' ? { f, dias: [diaSemana(d)] } : f.startsWith('mes') ? { f: 'mes', dia: +d.slice(8), ...(f.length > 3 ? { n: +f.slice(3) } : {}) } : { f });
 /** Próxima data depois de d. */
 function depoisDe(rep, d) {
   if (rep.f === 'dia') return addDias(d, 1); if (rep.f === 'sem') { const ds = rep.dias?.length ? rep.dias : [diaSemana(d)]; let x = addDias(d, 1); while (!ds.includes(diaSemana(x))) x = addDias(x, 1); return x; }
-  const [y, m, dd] = d.split('-').map(Number); const t = y * 12 + m - 1 + (rep.f === 'ano' ? 12 : 1); const a = Math.floor(t / 12); const mm = (t % 12) + 1; return `${a}-${pad2(mm)}-${pad2(Math.min(rep.dia || dd, new Date(a, mm, 0).getDate()))}`;
+  const [y, m, dd] = d.split('-').map(Number); const t = y * 12 + m - 1 + (rep.f === 'ano' ? 12 : rep.n || 1); const a = Math.floor(t / 12); const mm = (t % 12) + 1; return `${a}-${pad2(mm)}-${pad2(Math.min(rep.dia || dd, new Date(a, mm, 0).getDate()))}`;
 }
 /** Data do próximo cartão: nunca no passado, mesmo que este tenha sido feito com atraso. */
 function proximaRep(t, hoje = hojeISO()) { const base = !t.d || t.d < hoje ? hoje : t.d; if (t.rep.f === 'dia' || t.rep.f === 'sem') return depoisDe(t.rep, base); let x = depoisDe(t.rep, t.d || hoje); while (x <= base) x = depoisDe(t.rep, x); return x; }
@@ -21,8 +23,8 @@ function repetirCartao(E, t, coluna) {
 }
 /** Reabriu: o próximo que tinha nascido sai, se ainda não foi feito. */
 function desrepetir(E, t) { if (!t.prox) return; E.itens = E.itens.filter((x) => x.id !== t.prox || x.ok); delete t.prox; }
-const txtRep = (r) => (r.f === 'sem' && r.dias?.length ? (r.dias.length === 7 ? 'todo dia' : `toda ${SEMANA_ORD.filter((d) => r.dias.includes(d)).map((d) => SEMANA[d]).join(', ')}`) : REPETE[r.f].toLowerCase());
-const campoRep = (ed) => (ed.d ? `${chipsDe('Repetir', [[null, 'Não'], ...Object.entries(REPETE)], ed.rep?.f || null, 'rep')}${ed.rep?.f === 'sem' ? botoesDias(ed.rep.dias || [], 'repdia') : ''}${ed.rep ? '<p class="dica">Ao concluir, o próximo aparece sozinho, com a lista desmarcada.</p>' : ''}` : '');
+const txtRep = (r) => (r.f === 'sem' && r.dias?.length ? (r.dias.length === 7 ? 'todo dia' : `toda ${SEMANA_ORD.filter((d) => r.dias.includes(d)).map((d) => SEMANA[d]).join(', ')}`) : (REPETE[repK(r)] || `a cada ${r.n} meses`).toLowerCase());
+const campoRep = (ed) => (ed.d ? `${chipsDe('Repetir', [[null, 'Não'], ...Object.entries(REPETE)], repK(ed.rep), 'rep')}${ed.rep?.f === 'sem' ? botoesDias(ed.rep.dias || [], 'repdia') : ''}${ed.rep ? '<p class="dica">Ao concluir, o próximo aparece sozinho, com a lista desmarcada.</p>' : ''}` : '');
 const mudarRep = (ed) => ({ rep: (v) => { ed.rep = v ? repDe(v, ed.d) : null; }, repdia: (v) => { const xs = trocarDia(ed.rep.dias || [], +v); if (xs.length) ed.rep.dias = xs; } });
 
 // ------------------------------------------------------------------ regras
