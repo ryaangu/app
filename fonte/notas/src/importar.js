@@ -47,7 +47,7 @@ function lerModelo(M) {
     bs.forEach((b, k) => {
       const n = s(b.nome, 240); const rot = `${onde}, bloco ${k + 1}`; const tp = { frase: 'frase', meta: 'meta', ligacao: 'lig', kpi: 'kpi', lista: 'lista', quadro: 'quadro', texto: 'txt' }[norm(s(b.tipo))]; if (!tp) { av(norm(s(b.tipo)) === 'foto' ? 'Fotos não vêm no arquivo: adicione depois, no quadro' : `${rot}: tipo "${s(b.tipo)}" não existe`); return; }
       const r = { id: uid('B'), q: id, t: tp, nome: n, cor: corDe(b.cor, Object.keys(CORES)[k % 6]), ord: k + 1 }; if (s(b.icone)) { const i = icone(b, ''); if (i.ic) r.ic = i.ic; } const t0 = s(b.tamanho) ? TAM_NOME[op(b.tamanho, TAM_NOME, rot, null)] : null; r.tam = t0 && tamanhosDe(r)[t0] ? t0 : { frase: '2x1', meta: '2x1', lig: '1x1', kpi: b.ligado || b.metrica ? '2x1' : '1x1', lista: '3x1', quadro: '6x1', txt: '6x1' }[tp]; if (t0 && r.tam !== t0) av(`${rot}: o tamanho "${s(b.tamanho)}" não serve para este tipo`);
-      if (s(b.estampa) && s(b.estampa) !== 'liso') r.est = op(b.estampa, ESTAMPAS, rot, null);
+      if (s(b.estampa) && s(b.estampa) !== 'liso') r.est = op(b.estampa, ESTAMPAS, rot, null); for (const [k, c0, T] of [['padrao', 'pad', PADROES], ['letra', 'let', LETRAS], ['layout', 'lay', LAYOUTS], ['efeito', 'ac', ACABAMENTOS]]) if (s(b[k]) && s(b[k]) !== 'padrao') { const v = op(b[k], T, rot, null); if (v) r[c0] = v; }
       if (tp === 'frase' && !n) return; if (tp === 'txt') { r.txt = s(b.texto, 5000); if (!n && !r.txt) return; }
       if (tp === 'lista') Object.assign(r, { fonte: fonte(b.fonte, rot), filtro: op(b.filtro, FILTROS, rot, 'abertos') });
       if (tp === 'quadro') { const x = ids.get(`quadro:${s(b.quadro).replace(/^quadro:/, '')}`); const alvo = qs.find((y) => y.id === x); if (!alvo || temBlocos({ m: alvo.m })) { av(`${rot}: precisa do id de um quadro do arquivo que não seja página`); return; } Object.assign(r, { ref: `q:${x}`, modo: s(b.modo) === 'lista' ? 'lista' : 'quadro' }); }
@@ -90,7 +90,7 @@ Bloco: {"tipo", "nome", "tamanho", "cor", "estampa", "icone", ...}
 - ligacao: "ligado": "quadro:a" ou "cartao:x".
 - ligado (meta e kpi): "habito:id:semana|mes|ano", "exercicio:id" (maior carga), ${Object.keys(FIN_REF).map((k) => `"financas:${k}"`).join(', ')}, "financas:categoria:Mercado".
 - tamanho: em frase, meta e ligacao: pequeno, largo, alto, grande. kpi: pequeno, largo (com gráfico). texto, lista e quadro: terco, metade, dois_tercos, inteira.
-- estampa (menos em lista e quadro): ${SUAVES.join(', ')} são suaves; ${FORTES.join(', ')} são cheias, com letra branca. Use com moderação e varie.
+- estampa (menos em lista e quadro): ${SUAVES.join(', ')} são suaves; ${FORTES.join(', ')} são cheias. Use com moderação e varie. Nos mesmos blocos, opcionais: "padrao" (desenho por cima do fundo): ${Object.keys(PADROES).join(', ')}; "letra": ${Object.keys(LETRAS).join(', ')}; "layout": ${Object.keys(LAYOUTS).join(', ')}; "efeito": ${Object.keys(ACABAMENTOS).join(', ')}. A cor do bloco também aceita #RRGGBB: com estampa solida, a letra se ajusta sozinha.
 
 cor: ${Object.keys(COR_NOME).join(', ')}.
 icone: ${ICONES.flatMap(([, xs]) => xs).join(', ')}.

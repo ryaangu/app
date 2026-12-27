@@ -66,4 +66,4 @@ function escolherCapa(atual) {
     el.querySelector('.fcorpo').addEventListener('click', async (e) => { const c = e.target.closest('[data-tinta]'); if (c) r = { cor: c.dataset.tinta }; else if (e.target.closest('[data-sem]')) r = null; else if (e.target.closest('[data-ft]')) { const xs = await Fotos.escolher(); if (!xs.length) return; const [id] = await Fotos.varias(xs); if (!id || !el.isConnected) return; r = { foto: id }; } else return; fecharCamada(); }); });
 }
 /** Fotos que alguém usa: blocos, capas, modelos e o que está no arquivo. */
-const fotosEmUso = (E) => new Set([...E.blocos.map((b) => b.foto), ...E.itens.map((t) => t.capa?.foto), ...[...E.modelos.flatMap((m) => m.junto), ...E.arquivo.flatMap((a) => a.junto)].map(([, r]) => r.foto || r.capa?.foto)].filter(Boolean));
+const fotosEmUso = (E) => new Set([...E.blocos.map((b) => b.foto), ...E.curriculo.map((r) => r.foto), ...E.itens.map((t) => t.capa?.foto), ...[...E.modelos.flatMap((m) => m.junto), ...E.arquivo.flatMap((a) => a.junto)].map(([, r]) => r.foto || r.capa?.foto)].filter(Boolean));
