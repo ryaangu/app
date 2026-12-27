@@ -64,18 +64,17 @@ const A = {
 // ------------------------------------------------------------------ gravação
 function recalcular() {
   A.hoje = hojeISO();
-  // "só o lançado": a mesma conta, sem previsões (média de diários e cartão, orçamento a gastar)
-  const semPrev = (E) => ({ ...E, config: { ...E.config, previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } });
-  let base = A.E;
-  // socorro automático: planejado sobre a mesma visão do saldo (com previsões, antecipa o aperto que elas trazem). É só um plano: o saldo mostra a conta real,
+  const v = { soReal: A.ui.soReal, semGuardar: A.ui.aGuardar === false }; let base = A.E;
+  // socorro automático: planejado sobre a mesma visão do saldo (as previsões e os valores a guardar também apertam). É só um plano: o saldo mostra a conta real,
   // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
-  A.socorroAuto = [];
-  if (A.E.config.socorro?.auto) {
-    A.socorroAuto = socorroAutomatico(calcular(A.ui.soReal ? semPrev(A.E) : A.E, A.hoje));
+  A.socorroAuto = []; A.socorroFalta = null;
+  if (A.E.config.socorro?.auto && A.E.config.socorro.ativo !== false) {
+    A.socorroAuto = socorroAutomatico(calcular(comVisao(A.E, v), A.hoje));
     for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
-    if (A.ui.verSocorro && A.socorroAuto.length) base = { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] };
+    const com = A.socorroAuto.length ? { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] } : A.E;
+    A.socorroFalta = faltaDoSocorro(calcular(comVisao(com, v), A.hoje)); if (A.ui.verSocorro) base = com;
   }
-  A.C = calcular(A.ui.soReal ? semPrev(base) : base, A.hoje);
+  A.C = calcular(comVisao(base, v), A.hoje);
 }
 /** Quanto de um item é previsão (compra prevista inteira, ou a parte prevista de uma fatura). */
 const partePrevista = (l) => (l.prevista || l._aConfirmar ? Number(l.valor) || 0 : Number(l.previsto) || 0);

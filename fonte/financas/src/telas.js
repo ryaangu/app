@@ -100,7 +100,7 @@ function telaSaldos() {
       <span class="x pos">${d.ent ? brl(d.ent) : ''}</span><span class="x">${d.sai ? brl(d.sai) : ''}</span>
       <span class="s${clsS(d.saldo)}"${dicaS(d.saldo)}>${brl(d.saldo)}</span></button>`;
   });
-  const urgente = (A.socorroAuto || []).some((l) => l.data <= hoje) || usoLimite(C, hoje, true, sel).uso > 0.004; // no celular, aviso que não é para hoje fica depois da lista
+  const urgente = (A.socorroAuto || []).some((l) => l.data <= hoje) || usoLimite(C, hoje, true, sel).uso > 0.004 || proj.some((d) => d.data <= addDias(hoje, 7) && d.saldo < -0.004); // no celular, aviso que não é para os próximos 7 dias fica depois da lista
   const [de, ate] = recorteDias(dias, ym);
   const lista = `${largo ? `<div class="dias-cab pcx"><span>dia</span>${COLS_PC.map((t) => `<span class="ct">${dotTipo(t)}<span class="ctx">${{ entrada: "entradas", saida: "saídas", diario: "diários", economia: "economias", cartao: "cartão", fatura: "faturas" }[t]}</span></span>`).join('')}<span>saldos</span></div>` : `<div class="dias-cab"><span>dia</span><button class="sel-tipo" data-a="col-tipo">${col !== 'todos' ? dotTipo(col) : ''}${COLS[col]} ${ic('baixo', 'mini')}</button><span class="x">entradas</span><span class="x">saídas</span><span>saldos</span></div>`}
     <div class="dias">${linhas.slice(de, ate).join('')}${ate - de < dias.length ? `<button class="item lc-mais" data-a="mes-todo">ver ${MESES_LONGOS[+ym.slice(5) - 1]} inteiro</button>` : ''}</div>`;
@@ -133,12 +133,15 @@ function avisosHtml(C) {
         if (pior.saldo >= -lim - 0.004) out.push(`<div class="aviso"><span class="ico">${ic('banco')}</span><span><b>Entra no limite da conta em ${ddmm(pj[i].data)}</b>: usa até ${brl(-pior.saldo)} de ${brl(lim)}${j < pj.length ? ` e volta ao positivo em ${ddmm(pj[j].data)}` : ''}.</span></div>`); } }
   }
   const so = A.E.config.socorro?.auto ? { precisa: false } : socorro(C); // automático ligado: o plano automático substitui a sugestão
-  const rd = so.precisa ? redistribuirEconomias(C) : null;
-  if (rd && rd.mudou && rd.menorDepois.saldo > rd.menorAntes.saldo + 0.01) out.push(`<button class="aviso av" data-a="redistribuir"><span class="ico">${ic('porco')}</span><span><b>Economias programadas</b> deixam o saldo negativo (pior: ${brl(rd.menorAntes.saldo)} em ${ddmm(rd.menorAntes.data)}). Redistribuindo pelas próximas entradas, o pior saldo fica em ${brl(rd.menorDepois.saldo)}.</span></button>`);
+  const auto = !!A.E.config.socorro?.auto; const falta = auto && A.socorroFalta;
+  // guardar e ficar negativo: antes de tirar dos porquinhos, o caminho é mudar a data do que vai ser guardado
+  const vermelho = A.ui.aGuardar !== false && temAGuardar(A.E, A.hoje) && saldoDiario(C, A.hoje, addMeses(A.hoje, 3)).some((d) => d.saldo < -0.004); const rd = so.precisa || vermelho ? redistribuirEconomias(C) : null;
+  if (rd && rd.mudou && rd.menorAntes.saldo < -0.004 && rd.menorDepois.saldo > rd.menorAntes.saldo + 0.01) out.push(`<button class="aviso av" data-a="redistribuir"><span class="ico">${ic('porco')}</span><span><b>O que você vai guardar</b> deixa o saldo negativo (pior: ${brl(rd.menorAntes.saldo)} em ${ddmm(rd.menorAntes.data)}). Toque para guardar nas próximas entradas: o pior saldo fica em ${brl(rd.menorDepois.saldo)}.</span></button>`);
+  if (falta && !(rd?.mudou && rd.menorDepois.saldo > -0.004)) out.push(`<button class="aviso neg" data-ir="#economias"><span class="ico">${ic('boia')}</span><span><b>O socorro automático não cobre tudo:</b> ${A.socorroAuto.length ? 'mesmo com o plano, ' : 'os porquinhos não têm saldo, e '}o saldo chega a ${brl(falta.pior.saldo)} em ${ddmm(falta.pior.data)}. Faltam ${brl(falta.falta)}.</span></button>`);
   if (so.precisa && so.coberto > 0) out.push(`<button class="aviso neg" data-ir="#economias"><span class="ico">${ic('boia')}</span><span><b>Socorro:</b> o saldo ${so.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmm(so.retirada)}. ${so.falta ? 'Os porquinhos cobrem parte' : 'Dá para cobrir'} com ${so.etapas.filter((e) => e.coberto > 0).map((e) => `${brl(e.coberto)} em ${ddmm(e.data)}`).join(' + ')}${so.devolucao ? ` e devolver em ${ddmm(so.devolucao)}` : ''}${so.falta ? `; ainda faltam ${brl(so.falta)}` : ''}.</span></button>`);
   else if (so.precisa) out.push(`<button class="aviso neg" data-ir="#horizonte"><span class="ico">${ic('alerta')}</span><span><b>O saldo ${so.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmm(so.retirada)}</b> (pior: ${brl(so.pior.saldo)} em ${ddmm(so.pior.data)}).</span></button>`);
   const rs = respiro(C);
-  if (rs.valor > 0) out.push(`<button class="aviso pos" data-a="guardar-respiro"><span class="ico">${ic('fluxo')}</span><span><b>Respiro:</b> dá para guardar ${brl(rs.valor)} ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses. Toque para guardar.</span></button>`);
+  if (rs.valor > 0) out.push(`<button class="aviso pos" data-a="guardar-respiro"><span class="ico">${ic('fluxo')}</span><span><b>Respiro:</b> dá para guardar ${brl(rs.valor)} ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses${A.ui.aGuardar === false && temAGuardar(A.E, A.hoje) ? ', sem contar o que já está agendado' : ''}. Toque para guardar.</span></button>`);
   return out.length ? `<div class="avisos">${out.join('')}</div>` : '';
 }
 

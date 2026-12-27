@@ -1658,7 +1658,7 @@ function calcular(E, hoje = hojeISO()) {
       case 'entrada': m('c:' + conta, v); break;
       case 'saida': case 'diario': m('c:' + conta, -v); break;
       case 'fatura': m('c:' + conta, -v); break;
-      case 'economia': if (l.conta_id !== '') m('c:' + conta, -v); m('p:' + l.porquinho_id, v); break;
+      case 'economia': if (E.config.sem_guardar && ehAGuardar(E, l)) break; if (l.conta_id !== '') m('c:' + conta, -v); m('p:' + l.porquinho_id, v); break;
       case 'resgate': m('p:' + l.porquinho_id, -v); m('c:' + conta, v); break;
       case 'rendimento': if (l.porquinho_id) m('p:' + l.porquinho_id, v); else m('c:' + conta, v); break;
       case 'transferencia': m('c:' + conta, -v); m('c:' + l.conta_destino_id, v); break;
@@ -1841,6 +1841,14 @@ function saldoDiario(C, ini, fim, idsContas) {
 }
 
 // ------------------------------------------------------------------ agendado nos porquinhos
+/** Valor a guardar: economia lançada e ainda não feita. A devolução de um socorro não conta: ela é parte do socorro. */
+const ehAGuardar = (E, l) => l.tipo === 'economia' && !l.pago && !l.cancelado && !l.auto && !(l.tags || []).includes('socorro') && !estaCongelado(E, l);
+/** Há algo a guardar nos próximos 12 meses? pid: só neste porquinho. */
+const temAGuardar = (E, hoje, pid) => { const ate = addMeses(hoje, 12); return E.lancamentos.some((l) => (!pid || l.porquinho_id === pid) && l.data <= ate && ehAGuardar(E, l)); };
+/** O mesmo estado visto de outro jeito: sem as estimativas e/ou sem os valores a guardar. É a linha de visão, igual no Finanças e no Notas. */
+function comVisao(E, { soReal, semGuardar } = {}) { return !soReal && !semGuardar ? E : { ...E, config: { ...E.config, ...(soReal ? { previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } : {}), ...(semGuardar ? { sem_guardar: true } : {}) } }; }
+/** O que continua faltando depois do plano automático: {data, pior} ou null. C já com o plano somado. */
+function faltaDoSocorro(C, meses = 3) { const cfg = C.E.config.socorro || {}; const folga = (Number(cfg.folga) || 0) - limiteContas(C.E); const ds = saldoDiario(C, C.hoje, addMeses(C.hoje, meses)).filter((d) => d.saldo < folga - 0.005); return ds.length ? { data: ds[0].data, pior: ds.reduce((m, d) => (d.saldo < m.saldo ? d : m)), falta: arred(folga - Math.min(...ds.map((d) => d.saldo))) } : null; }
 /** O que está lançado com data para entrar ou sair dos porquinhos, por mês: [{ym, v, ls: [{l, v}]}]. O atrasado conta hoje, como no saldo previsto. Fora: congelado, estimativa e o plano de socorro. */
 function agendadoPorquinhos(C, ids, meses = 12) {
   const alvos = new Set(ids.map((id) => 'p:' + id)); const ate = fimDoMes(somaMes(ymDe(C.hoje), meses)); const m = new Map();
@@ -2362,7 +2370,7 @@ function arquivoParaBaixar(E) {
   return new File([JSON.stringify(E)], nome, { type: 'application/json' });
 }
 
-  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, hojeISO, ymDe, fimDoMes, somaMes, norm };
+  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, temAGuardar, comVisao, hojeISO, ymDe, fimDoMes, somaMes, norm };
 };
 const Fin = {
   M: null, E: null, C: null, dia: null, estado: '', viu: 0,
@@ -2381,10 +2389,10 @@ const Fin = {
     this.estado = this.C ? 'ok' : 'vazio'; this.avisar();
   },
   calcular(E) { if (!E) return; const h = hojeISO(); this.M.materializar(E, h); this.E = E; this.dia = h;
-    // o mesmo que recalcular(), no app.js do Finanças: sem previsões e, só se ligado aqui, com o plano de socorro
-    const semPrev = (x) => ({ ...x, config: { ...x.config, previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } }); let base = E; this.plano = [];
-    if (E.config?.socorro?.auto) { this.plano = this.M.socorroAutomatico(this.M.calcular(Visao.soReal ? semPrev(E) : E, h)); for (const l of this.plano) { l._dia = l.data; l._pago = false; l._atrasado = false; } if (Visao.soc && this.plano.length) base = { ...E, lancamentos: [...E.lancamentos, ...this.plano] }; }
-    this.C = this.M.calcular(Visao.soReal ? semPrev(base) : base, h); },
+    // o mesmo que recalcular(), no app.js do Finanças: a linha de visão e, só se ligado aqui, o plano de socorro
+    const v = { soReal: Visao.soReal, semGuardar: !Visao.ag }; let base = E; this.plano = [];
+    if (E.config?.socorro?.auto && E.config.socorro.ativo !== false) { this.plano = this.M.socorroAutomatico(this.M.calcular(this.M.comVisao(E, v), h)); for (const l of this.plano) { l._dia = l.data; l._pago = false; l._atrasado = false; } if (Visao.soc && this.plano.length) base = { ...E, lancamentos: [...E.lancamentos, ...this.plano] }; }
+    this.C = this.M.calcular(this.M.comVisao(base, v), h); },
   avisar() { if (!pilha.length && !A.pegando) render(); else setTimeout(() => this.avisar(), 600); },
   pronto() { if (!this.estado || (this.dia && this.dia !== hojeISO() && this.estado === 'ok')) this.carregar(); return !!this.C; },
   /** Tudo o que dá para ligar: [{ref, nome, sub}] */
@@ -2398,9 +2406,9 @@ const Fin = {
   /** Meses com algo agendado nos porquinhos: ref f:guardado (todos) ou f:pq:<id>. */
   agendado(ref) { const ids = ref === 'f:guardado' ? this.E.porquinhos.filter((p) => !p.arquivado).map((p) => p.id) : ref?.startsWith('f:pq:') ? [ref.slice(5)] : []; return ids.length ? this.M.agendadoPorquinhos(this.C, ids) : []; },
   /** O que ainda vai ser guardado (ou tirado) num mês, com "valores a guardar" ligado. */
-  aGuardar(ym) { return (Visao.ag && this.agendado('f:guardado').find((g) => g.ym === ym)) || { v: 0, ls: [] }; },
+  aGuardar(ym) { return this.agendado('f:guardado').find((g) => g.ym === ym) || { v: 0, ls: [] }; },
   /** "mais R$ X em janeiro", com "valores a guardar" ligado. */
-  textoAgendado(ref) { const g = Visao.ag && this.agendado(ref)[0]; return g ? `${g.v < 0 ? 'menos' : 'mais'} ${valorCom(Math.abs(g.v), 'R$')} em ${MESES_LONGOS[+g.ym.slice(5) - 1]}` : ''; },
+  textoAgendado(ref) { const g = this.agendado(ref)[0]; return g ? `${g.v < 0 ? 'menos' : 'mais'} ${valorCom(Math.abs(g.v), 'R$')} em ${MESES_LONGOS[+g.ym.slice(5) - 1]}` : ''; },
   /** Dívida = só compra parcelada: as parcelas que ainda não foram pagas, por fatura. Fora: compra à vista, assinatura, previsão e cartão que outra pessoa paga. Fatura paga em parte: vale o que resta dela, até o valor das parcelas. */
   dividas() {
     const cent = (n) => Math.round(n * 100) / 100; const soma = (xs) => xs.reduce((a, l) => a + (Number(l.valor) || 0), 0); const h = hojeISO();
@@ -2435,7 +2443,7 @@ const Fin = {
 const Visao = {
   soc: false, refs: [], get soReal() { try { return localStorage.getItem('fin:soReal') === '1'; } catch { return false; } }, get ag() { try { return localStorage.getItem('fin:aGuardar') !== '0'; } catch { return true; } },
   itens(refs = this.refs) {
-    const frente = refs.some((r) => ['f:fim', 'f:livre'].includes(r)); const pq = !!Fin.C && refs.some((r) => !!r && (['f:guardado', 'f:guardou'].includes(r) || r.startsWith('f:pq:')) && Fin.agendado(r === 'f:guardou' ? 'f:guardado' : r).length > 0);
+    const frente = refs.some((r) => ['f:fim', 'f:livre'].includes(r)); const h = hojeISO(); const pq = !!Fin.E && refs.some((r) => !!r && (['f:fim', 'f:livre', 'f:guardado', 'f:guardou'].includes(r) ? Fin.M.temAGuardar(Fin.E, h) : r.startsWith('f:pq:') && Fin.M.temAGuardar(Fin.E, h, r.slice(5))));
     return [...(frente ? [['prev', 'com previsões', !this.soReal], ['real', 'só o lançado', this.soReal]] : []), ...(pq ? [['ag', 'com valores a guardar', this.ag]] : []), ...(frente && Fin.plano?.length ? [['soc', 'com o socorro', this.soc]] : [])];
   },
   nome(refs) { const xs = this.itens(refs); return xs.filter((x) => x[2]).map((x) => (x[0] === 'ag' && xs.length > 1 ? 'a guardar' : x[1])).join(' · ') || (xs.length ? 'sem valores a guardar' : ''); },
@@ -3705,7 +3713,7 @@ function origemDe(ref, ym, div = {}) {
   const m = Fin.medir(ref); if (!m) return null; const doMes = C.todos.filter((l) => !l.virtual && !l._deles && l.data.slice(0, 7) === ym); const lista = (ls, sinal = () => 1) => ls.map((l) => ({ l, v: sinal(l) * val(l) }));
   const contas = () => C.contas.map((c) => [c.nome, C.saldoConta(c.id, h, true), null]).filter((x) => Math.abs(x[1]) > 0.004); const pqs = () => E.porquinhos.filter((p) => !p.arquivado).map((p) => [p.nome, C.saldoPorquinho(p.id), `f:pq:${p.id}`]).filter((x) => Math.abs(x[1]) > 0.004);
   /** O agendado, mês a mês, com quanto fica depois de cada um. */
-  const agenda = () => { if (!Visao.ag) return []; let fica = m.v; return Fin.agendado(ref).slice(0, 6).map((g) => { fica += g.v; return { nome: `Agendado para ${nomeMes(g.ym)}`, sub: `fica com ${valorCom(fica, 'R$')}`, chave: `ag${g.ym}`, v: g.v, ls: g.ls, fechado: true, ic: { ic: 'cal', icor: '#2F9F94' } }; }); };
+  const agenda = () => { let fica = m.v; return Fin.agendado(ref).slice(0, 6).map((g) => { fica += g.v; return { nome: `Agendado para ${nomeMes(g.ym)}`, sub: `fica com ${valorCom(fica, 'R$')}`, chave: `ag${g.ym}`, v: g.v, ls: g.ls, fechado: true, ic: { ic: 'cal', icor: '#2F9F94' } }; }); };
   const recentes = (alvo) => { const ls = C.movs.filter((x) => alvo(x.alvo) && x.real && x.data <= h && Math.abs(x.efeito) > 0.004).map((x) => ({ l: x.l, v: x.efeito })).sort(desc); return ls.slice(0, 40); };
   if (POR_MES.includes(k)) {
     const nome = k === 'cat' ? id : { gastou: 'Gastos', entrou: 'Entradas', guardou: 'Guardado' }[k]; const ls = lista(k === 'entrou' ? doMes.filter((l) => l.tipo === 'entrada' && l._pago) : k === 'guardou' ? doMes.filter((l) => ['economia', 'resgate'].includes(l.tipo) && l._pago) : doMes.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo) && (k !== 'cat' || (l.categoria || 'Sem categoria') === id)), (l) => (l.tipo === 'resgate' ? -1 : 1)).sort(desc);

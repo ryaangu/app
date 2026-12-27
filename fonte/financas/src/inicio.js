@@ -6,16 +6,17 @@ Object.assign(IC, { olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5
 
 // ------------------------------------------------------------------ visão, ocultar valores e sincronização numa linha só
 const COM_VISAO = ['saldos', 'horizonte', 'totais', 'economias', 'cartoes', 'dfc'];
+const COM_GUARDAR = ['saldos', 'horizonte', 'economias']; // telas em que os valores a guardar mudam algum número
 const botaoOlho = () => `<button class="ib vs-olho" data-a="ocultar" aria-pressed="${Oculto.on}" aria-label="${Oculto.on ? 'Mostrar valores' : 'Ocultar valores'}">${ic(Oculto.on ? 'olhoN' : 'olho')}</button>`;
 function linhaVisao(r) {
   const conta = ['saldos', 'horizonte'].includes(r) && contasSel();
-  const rot = [A.ui.soReal ? 'só o lançado' : 'com previsões', ...(r === 'economias' && A.ui.aGuardar && temAGuardar() ? ['a guardar'] : []), ...(A.ui.verSocorro && A.socorroAuto.length ? ['com o socorro'] : []), ...(conta ? [conta.length === 1 ? nomeConta(conta[0]) : `${conta.length} contas`] : [])];
+  const rot = [A.ui.soReal ? 'só o lançado' : 'com previsões', ...(COM_GUARDAR.includes(r) && A.ui.aGuardar && temAGuardar(A.E, A.hoje) ? ['a guardar'] : []), ...(A.ui.verSocorro && A.socorroAuto.length ? ['com o socorro'] : []), ...(conta ? [conta.length === 1 ? nomeConta(conta[0]) : `${conta.length} contas`] : [])];
   return `<div class="visao"><button class="vs-bt${A.ui.soReal || rot.filter((x) => x !== 'a guardar').length > 1 ? ' on' : ''}" data-a="visao" aria-haspopup="dialog">${ic('ajustes')}<span>${esc(rot.join(' · '))}</span>${ic('baixo', 'mini')}</button><span class="esp"></span>${botaoOlho()}<button class="ib vs-sinc" data-a="sinc-estado" aria-label="Sincronização"><i class="pt"></i></button></div>`;
 }
 function abrirVisao(b) {
   const r = rota(); const op = (k, v, on, t, extra = '') => `<button type="button" class="pop-op${on ? ' on' : ''}" data-k="${k}" data-v="${esc(v)}"><span>${t}${extra}</span>${on ? ic('ok') : ''}</button>`;
   const contas = A.E.contas.filter((c) => c.ativo !== false); const sel = contasSel();
-  const el = abrirPop(b, `<div class="pop-lista"><small class="pop-t">mostrar</small>${op('prev', '', !A.ui.soReal, 'com previsões', '<em class="vs-leg">previsto</em>')}${op('prev', '1', A.ui.soReal, 'só o lançado')}${r === 'economias' && temAGuardar() ? `<hr>${op('ag', '', A.ui.aGuardar, 'com valores a guardar')}` : ''}${A.socorroAuto.length ? `<hr>${op('soc', '', A.ui.verSocorro, 'com o socorro')}` : ''}${['saldos', 'horizonte'].includes(r) && contas.length > 1 ? `<hr><small class="pop-t">contas</small>${op('conta', '*', !sel, 'todas as contas')}${contas.map((c) => op('conta', c.id, sel?.length === 1 && sel[0] === c.id, esc(c.nome))).join('')}` : ''}</div>`, 230);
+  const el = abrirPop(b, `<div class="pop-lista"><small class="pop-t">mostrar</small>${op('prev', '', !A.ui.soReal, 'com previsões', '<em class="vs-leg">previsto</em>')}${op('prev', '1', A.ui.soReal, 'só o lançado')}${COM_GUARDAR.includes(r) && temAGuardar(A.E, A.hoje) ? `<hr>${op('ag', '', A.ui.aGuardar, 'com valores a guardar')}` : ''}${A.socorroAuto.length ? `<hr>${op('soc', '', A.ui.verSocorro, 'com o socorro')}` : ''}${['saldos', 'horizonte'].includes(r) && contas.length > 1 ? `<hr><small class="pop-t">contas</small>${op('conta', '*', !sel, 'todas as contas')}${contas.map((c) => op('conta', c.id, sel?.length === 1 && sel[0] === c.id, esc(c.nome))).join('')}` : ''}</div>`, 230);
   el.classList.add('lc-pop');
   el.addEventListener('click', (e) => {
     const x = e.target.closest('[data-k]'); if (!x) return; const { k, v } = x.dataset; fecharPop();
@@ -38,7 +39,7 @@ function linhaProximo(l) {
     return `<button class="item px-i" ${fat ? `data-ver-fatura="${chave}"` : `data-editar="${esc(l.id)}"`}><span class="fq-dia"><b>${+l.data.slice(8)}</b><small>${MESES[+l.data.slice(5, 7) - 1]}</small></span><span class="tx"><b>${esc(nome)}</b><small><strong class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${brl(l.valor)}</strong> · ${quando}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}</small></span><span class="btn mini px-ok" role="button" tabindex="0" ${fat ? `data-pagar-fatura="${chave}"` : `data-a="px-ok" data-id="${esc(l.id)}"`} aria-label="${rot}: ${esc(nome)}">${fat ? '' : ic('ok')}${rot}</span></button>`;
 }
 function blocoProximos(sel) {
-  const L = proximos(sel); const soma = (s) => arred(L.filter((l) => !l._deles && TIPOS[l.tipo].sinal === s).reduce((a, l) => a + (Number(l.valor) || 0), 0)); const sai = soma(-1); const entra = soma(1);
+  const L = proximos(sel); const soma = (s) => arred(L.filter((l) => !l._deles && TIPOS[l.tipo].sinal === s && !(A.ui.aGuardar === false && ehAGuardar(A.E, l))).reduce((a, l) => a + (Number(l.valor) || 0), 0)); const sai = soma(-1); const entra = soma(1);
   if (!L.length) return `<div class="sec">próximos 7 dias</div><div class="px-vazio">${ic('ok')} Nada para pagar ou receber.</div>`;
   const lim = A.ui.pxTudo ? L.length : colunas() > 1 ? 5 : 3; const vis = L.slice(0, L.length === lim + 1 ? lim + 1 : lim);
   return `<div class="sec px-sec"><span>próximos 7 dias</span><span>${[sai ? `saem ${brl(sai)}` : '', entra ? `entram ${brl(entra)}` : ''].filter(Boolean).join(' · ')}</span></div><div class="lista px">${vis.map(linhaProximo).join('')}

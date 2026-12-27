@@ -304,7 +304,7 @@ function calcular(E, hoje = hojeISO()) {
       case 'entrada': m('c:' + conta, v); break;
       case 'saida': case 'diario': m('c:' + conta, -v); break;
       case 'fatura': m('c:' + conta, -v); break;
-      case 'economia': if (l.conta_id !== '') m('c:' + conta, -v); m('p:' + l.porquinho_id, v); break;
+      case 'economia': if (E.config.sem_guardar && ehAGuardar(E, l)) break; if (l.conta_id !== '') m('c:' + conta, -v); m('p:' + l.porquinho_id, v); break;
       case 'resgate': m('p:' + l.porquinho_id, -v); m('c:' + conta, v); break;
       case 'rendimento': if (l.porquinho_id) m('p:' + l.porquinho_id, v); else m('c:' + conta, v); break;
       case 'transferencia': m('c:' + conta, -v); m('c:' + l.conta_destino_id, v); break;
@@ -487,6 +487,14 @@ function saldoDiario(C, ini, fim, idsContas) {
 }
 
 // ------------------------------------------------------------------ agendado nos porquinhos
+/** Valor a guardar: economia lançada e ainda não feita. A devolução de um socorro não conta: ela é parte do socorro. */
+const ehAGuardar = (E, l) => l.tipo === 'economia' && !l.pago && !l.cancelado && !l.auto && !(l.tags || []).includes('socorro') && !estaCongelado(E, l);
+/** Há algo a guardar nos próximos 12 meses? pid: só neste porquinho. */
+const temAGuardar = (E, hoje, pid) => { const ate = addMeses(hoje, 12); return E.lancamentos.some((l) => (!pid || l.porquinho_id === pid) && l.data <= ate && ehAGuardar(E, l)); };
+/** O mesmo estado visto de outro jeito: sem as estimativas e/ou sem os valores a guardar. É a linha de visão, igual no Finanças e no Notas. */
+function comVisao(E, { soReal, semGuardar } = {}) { return !soReal && !semGuardar ? E : { ...E, config: { ...E.config, ...(soReal ? { previsao_diario: 'nenhuma', previsao_cartao: false, orcamento_na_projecao: false } : {}), ...(semGuardar ? { sem_guardar: true } : {}) } }; }
+/** O que continua faltando depois do plano automático: {data, pior} ou null. C já com o plano somado. */
+function faltaDoSocorro(C, meses = 3) { const cfg = C.E.config.socorro || {}; const folga = (Number(cfg.folga) || 0) - limiteContas(C.E); const ds = saldoDiario(C, C.hoje, addMeses(C.hoje, meses)).filter((d) => d.saldo < folga - 0.005); return ds.length ? { data: ds[0].data, pior: ds.reduce((m, d) => (d.saldo < m.saldo ? d : m)), falta: arred(folga - Math.min(...ds.map((d) => d.saldo))) } : null; }
 /** O que está lançado com data para entrar ou sair dos porquinhos, por mês: [{ym, v, ls: [{l, v}]}]. O atrasado conta hoje, como no saldo previsto. Fora: congelado, estimativa e o plano de socorro. */
 function agendadoPorquinhos(C, ids, meses = 12) {
   const alvos = new Set(ids.map((id) => 'p:' + id)); const ate = fimDoMes(somaMes(ymDe(C.hoje), meses)); const m = new Map();
