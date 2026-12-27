@@ -64,10 +64,11 @@ function toast(msg, desfazer, rotulo = 'Desfazer', ver = null) {
   acaoDesfazer = desfazer || null;
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
   t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? `<button data-a="desfazer">${rotulo}</button>` : ''}${ver ? '<button data-ver>Ver</button>' : ''}`; if (ver) t.querySelector('[data-ver]').onclick = () => { t.remove(); ver(); };
-  document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? (rotulo === 'Refazer' ? 8000 : 5000) : 2800);
+  t._em = Date.now(); document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? (rotulo === 'Refazer' ? 8000 : 5000) : 2800);
 }
 const pilha = []; let ignorarPop = 0; // janelas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { titulo, aoFechar, larga } = {}) {
+  document.querySelectorAll('.toast').forEach((t) => { if (Date.now() - t._em > 200) t.remove(); }); // aviso antigo não cobre a janela que abre; o que acabou de sair fala dela
   const el = document.createElement('div'); el.className = 'veu';
   el.innerHTML = `<div class="folha${larga ? ' larga' : ''}" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><div class="fcab"><h2>${esc(titulo)}</h2><button class="ib" data-a="fechar" aria-label="Fechar">${ic('fechar')}</button></div><div class="fcorpo">${html}</div></div>`;
   let noFundo = false; // só fecha se o clique começou e terminou no fundo

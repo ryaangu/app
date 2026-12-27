@@ -34,7 +34,7 @@ const Fotos = {
     if (this.trab || !Nuvem.ativo()) return; this.trab = true; let veio = false;
     try {
       const pasta = Nuvem.pasta(); let f = await Local.ler('fotosNuvem'); if (!f || f.pasta !== pasta) f = { pasta, ids: [] };
-      for (const id of new Set(A.E.blocos.map((b) => b.foto).filter(Boolean))) {
+      for (const id of fotosEmUso(A.E)) {
         const b = await Local.ler(`foto:${id}`);
         if (b instanceof Blob) { if (f.ids.includes(id)) continue; const r = await Nuvem.pedir(`${Nuvem.local(this.caminho(id))}:/content`, { method: 'PUT', body: b, headers: { 'Content-Type': 'image/jpeg' } }); if (r.ok) { f.ids.push(id); await Local.gravar('fotosNuvem', f); } continue; }
         const r = await Nuvem.pedir(Nuvem.local(this.caminho(id))); if (!r.ok) continue; const u = (await r.json())['@microsoft.graph.downloadUrl']; const c = u ? await fetch(u) : await Nuvem.pedir(`${Nuvem.local(this.caminho(id))}:/content`); if (!c.ok) continue;
@@ -73,7 +73,11 @@ function verRef(ref) {
 const txtRef = (r) => (r.v === undefined ? r.nome : `${r.nome}: ${valorCom(r.v, r.un)}`);
 function abrirRef(ref) {
   const [k, id] = ref.split(':'); const E = A.E;
-  if (k === 'q') { if (!quadroDe(E, id)) { toast('Esse quadro não existe mais'); return; } location.hash = `q-${id}`; } else if (k === 'i') { if (E.itens.some((x) => x.id === id)) AC.abrir({ id }); else toast('Esse cartão não existe mais'); } else if (k === 'h') { if (E.habitos.some((x) => x.id === id)) verHabito(id); } else if (k === 'x') { if (E.exercicios.some((x) => x.id === id)) verExercicio(id); } else if (k === 'f') { const t = Fin.C && Fin.medir(ref)?.tela; try { sessionStorage.setItem('hub:veio', JSON.stringify({ hash: location.hash || '#hoje', nome: quadroAberto()?.nome || 'Notas', y: scrollY })); } catch { /* */ } window.irModulo(new URL(`${HUB_RAIZ}financas/#${t || 'saldos'}`, location.href).href); }
+  if (k === 'q') { if (!quadroDe(E, id)) { toast('Esse quadro não existe mais'); return; } location.hash = `q-${id}`; } else if (k === 'i') { if (E.itens.some((x) => x.id === id)) AC.abrir({ id }); else toast('Esse cartão não existe mais'); } else if (k === 'h') { if (E.habitos.some((x) => x.id === id)) verHabito(id); } else if (k === 'x') { if (E.exercicios.some((x) => x.id === id)) verExercicio(id); } else if (k === 'f') irFinancas(Fin.C && Fin.medir(ref)?.tela);
+}
+/** Abre uma tela do Finanças, que ganha o botão de voltar para este ponto. */
+function irFinancas(t) {
+  try { sessionStorage.setItem('hub:veio', JSON.stringify({ hash: location.hash || '#hoje', nome: quadroAberto()?.nome || (rota() === 'calendario' ? 'Calendário' : 'Notas'), y: scrollY })); } catch { /* */ } window.irModulo(new URL(`${HUB_RAIZ}financas/#${t || 'saldos'}`, location.href).href);
 }
 /** Janela para escolher o que ligar. so: 'metricas' deixa só o que tem número. Devolve a ligação ou null. */
 function escolherRef({ so, fora = [] } = {}) {

@@ -2,9 +2,9 @@
 //  Notas: dados, modelos de quadro, junção entre aparelhos e contas (sem tela)
 // =====================================================================================
 const VERSAO = 3; // 2: currículo · 3: vision board (blocos) e ligações
-const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos', 'comentarios'];
+const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos', 'comentarios', 'modelos', 'arquivo'];
 const COM_COMENTARIO = ['itens', 'blocos', 'quadros', 'exercicios', 'habitos']; // quem pode receber comentário (ver comentarios.js)
-/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], ord}
+/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], rep e capa (ver repetir.js), ord}
    blocos (vision board) e o formato das ligações: ver visao.js
    quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco e dias (treino, ver corpo.js e agenda.js)}], tags:[nome], ord}
    habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), dias (dias certos), treino, qt (quadro de treino), ord, ver agenda.js
@@ -33,7 +33,7 @@ const HABITOS_PADRAO = [
   { nome: 'Estudos', ic: 'estudo', cor: 'economia', un: 'min', meta: 30, passo: 30, vezes: 5 },
   { nome: 'Leitura', ic: 'livro', cor: 'diario', un: 'pág.', meta: 10, passo: 10, vezes: 5 },
 ];
-const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], curriculo: [], blocos: [], comentarios: [], excluidos: {}, atualizado: null });
+const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], curriculo: [], blocos: [], comentarios: [], modelos: [], arquivo: [], excluidos: {}, atualizado: null });
 function normalizar(E) {
   const out = { ...vazio(), ...(E || {}), versao: VERSAO };
   for (const c of COLECOES) out[c] = Array.isArray(E?.[c]) ? E[c].filter((r) => r && r.id) : [];
@@ -68,7 +68,7 @@ function copiasDeConflito(local, outro, desde) {
   return out;
 }
 /** Quem foi excluído nesta mudança leva os seus comentários (e desfazer traz os dois de volta). havia: Map com os ids de antes. */
-function tirarOrfaos(E, havia) { if (!E.comentarios.length) return; const ha = new Set(COM_COMENTARIO.flatMap((c) => E[c].map((r) => r.id))); E.comentarios = E.comentarios.filter((c) => ha.has(c.de) || !havia.has(c.de)); }
+function tirarOrfaos(E, havia) { if (!E.comentarios.length) return; const ha = new Set([...COM_COMENTARIO.flatMap((c) => E[c].map((r) => r.id)), ...E.arquivo.flatMap((a) => a.junto.map(([, r]) => r.id))]); E.comentarios = E.comentarios.filter((c) => ha.has(c.de) || !havia.has(c.de)); }
 const assinatura = (E) => COLECOES.map((c) => E[c].map((r) => r.id + '|' + r.upd).sort().join(',')).join(';') + JSON.stringify(Object.entries(E.excluidos).sort());
 
 // ------------------------------------------------------------------ consultas
@@ -86,14 +86,16 @@ function trocarTag(E, de, para) { for (const x of [...E.itens, ...E.quadros]) if
 const ehTarefa = (E, t) => !!t.d || !!t.ok || !!MODELOS[quadroDe(E, t.q)?.m]?.tarefa || !!colFim(quadroDe(E, t.q));
 /** Concluir e a coluna final andam juntos. */
 function concluir(E, t, ok) {
-  const q = quadroDe(E, t.q); const f = colFim(q);
+  const q = quadroDe(E, t.q); const f = colFim(q); const era = !!t.ok; const de = t.c;
   t.ok = ok; t.feito = ok ? hojeISO() : null;
   if (f) { if (ok && t.c !== f.id) { t.c = f.id; t.ord = proxOrd(E.itens.filter((x) => x.q === t.q && x.c === f.id)); } else if (!ok && t.c === f.id) t.c = q.cols.find((c) => !c.fim)?.id || t.c; }
+  if (ok && !era) repetirCartao(E, t, de); else if (!ok && era) desrepetir(E, t);
 }
 function moverCartao(E, t, q, c) {
-  const antes = colFim(quadroDe(E, t.q))?.id === t.c && !!t.q; t.q = q || null; t.c = q ? c : null;
+  const antes = colFim(quadroDe(E, t.q))?.id === t.c && !!t.q; const era = !!t.ok; const de = t.c; t.q = q || null; t.c = q ? c : null;
   const f = colFim(quadroDe(E, q));
   if (f && c === f.id) { if (!t.ok) { t.ok = true; t.feito = hojeISO(); } } else if (f || antes) { t.ok = false; t.feito = null; }
+  if (t.ok && !era) repetirCartao(E, t, de); else if (!t.ok && era) desrepetir(E, t);
 }
 // check-ins
 const idCheck = (h, d) => `CK-${h}-${d}`;

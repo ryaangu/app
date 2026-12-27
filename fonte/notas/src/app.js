@@ -9,9 +9,9 @@ const fotografar = (E) => { const m = new Map(); for (const c of COLECOES) for (
 let fila = Promise.resolve();
 const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)));
 /** Muda o estado com fn(E): marca sozinho o que mudou (upd), o que saiu (excluidos) e guarda como desfazer. */
-function alterar(fn, msg, { semDesenhar, semDesfazer, refez, ver } = {}) {
+function alterar(fn, msg, { semDesenhar, semDesfazer, refez, ver, semRegras } = {}) {
   if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }
-  const antes = fotografar(A.E); fn(A.E); tirarOrfaos(A.E, antes); const dif = marcar(antes);
+  const antes = fotografar(A.E); fn(A.E); if (!semRegras && refez === undefined && aplicarRegras(A.E, antes) && msg) msg += ', e uma regra agiu'; tirarOrfaos(A.E, antes); const dif = marcar(antes);
   if (!dif.length) { if (!semDesenhar) render(); return; }
   if (!semDesfazer) Passos.anotar(dif, msg, refez); gravarLocal(); pendente();
   if (!semDesenhar) render();
