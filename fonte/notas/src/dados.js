@@ -2,7 +2,8 @@
 //  Notas: dados, modelos de quadro, junção entre aparelhos e contas (sem tela)
 // =====================================================================================
 const VERSAO = 3; // 2: currículo · 3: vision board (blocos) e ligações
-const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos'];
+const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos', 'comentarios'];
+const COM_COMENTARIO = ['itens', 'blocos', 'quadros', 'exercicios', 'habitos']; // quem pode receber comentário (ver comentarios.js)
 /* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], ord}
    blocos (vision board) e o formato das ligações: ver visao.js
    quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco e dias (treino, ver corpo.js e agenda.js)}], tags:[nome], ord}
@@ -32,7 +33,7 @@ const HABITOS_PADRAO = [
   { nome: 'Estudos', ic: 'estudo', cor: 'economia', un: 'min', meta: 30, passo: 30, vezes: 5 },
   { nome: 'Leitura', ic: 'livro', cor: 'diario', un: 'pág.', meta: 10, passo: 10, vezes: 5 },
 ];
-const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], curriculo: [], blocos: [], excluidos: {}, atualizado: null });
+const vazio = () => ({ app: 'notas', versao: VERSAO, itens: [], quadros: [], habitos: [], checks: [], exercicios: [], sessoes: [], curriculo: [], blocos: [], comentarios: [], excluidos: {}, atualizado: null });
 function normalizar(E) {
   const out = { ...vazio(), ...(E || {}), versao: VERSAO };
   for (const c of COLECOES) out[c] = Array.isArray(E?.[c]) ? E[c].filter((r) => r && r.id) : [];
@@ -66,6 +67,8 @@ function copiasDeConflito(local, outro, desde) {
   }
   return out;
 }
+/** Quem foi excluído nesta mudança leva os seus comentários (e desfazer traz os dois de volta). havia: Map com os ids de antes. */
+function tirarOrfaos(E, havia) { if (!E.comentarios.length) return; const ha = new Set(COM_COMENTARIO.flatMap((c) => E[c].map((r) => r.id))); E.comentarios = E.comentarios.filter((c) => ha.has(c.de) || !havia.has(c.de)); }
 const assinatura = (E) => COLECOES.map((c) => E[c].map((r) => r.id + '|' + r.upd).sort().join(',')).join(';') + JSON.stringify(Object.entries(E.excluidos).sort());
 
 // ------------------------------------------------------------------ consultas

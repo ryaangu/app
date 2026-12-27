@@ -10,7 +10,7 @@ let fila = Promise.resolve();
 const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)));
 /** Muda o estado com fn(E): marca sozinho o que mudou (upd), o que saiu (excluidos) e guarda como desfazer. */
 function alterar(fn, msg, { semDesenhar, semDesfazer, refez, ver } = {}) {
-  const antes = fotografar(A.E); fn(A.E); const dif = marcar(antes);
+  const antes = fotografar(A.E); fn(A.E); tirarOrfaos(A.E, antes); const dif = marcar(antes);
   if (!dif.length) { if (!semDesenhar) render(); return; }
   if (!semDesfazer) Passos.anotar(dif, msg, refez); gravarLocal(); pendente();
   if (!semDesenhar) render();

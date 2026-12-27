@@ -127,7 +127,7 @@ function blocoHtml(b, org) {
     if (m.falta) c = `<span class="bl-n">${ic(b.ic || m.r?.ic || 'liga')}<span>${esc(b.nome || m.r?.nome || 'Ligação')}</span></span><span class="bl-s">${m.r ? esc(m.r.sub) : 'O que estava ligado não existe mais. Toque para trocar.'}</span>`;
     else { cls = m.passou ? ' ruim' : m.chegou ? ' feita' : ''; c = `<span class="bl-n">${ic(b.ic || m.r?.ic || 'alvo')}<span>${esc(m.nome)}</span></span><span class="bl-v">${valorCom(m.v, m.un)}</span>${m.p === null ? `<span class="bl-s">${esc(m.r?.sub || '')}</span>` : `<span class="bl-s bl-de">${m.desce ? 'objetivo' : 'de'} ${valorCom(m.alvo, m.un)}<b>${Math.round(m.p * 100)}%</b></span>${barra(m.p)}<span class="bl-s bl-x">${m.chegou ? ic('ok') : ''}${m.txt}${m.prazo && !m.chegou ? ` · ${prazoTxt(m.prazo)}` : ''}</span>`}`; }
   } else { const r = verRef(b.ref); rot = r?.nome || 'Ligação'; c = r ? `<span class="bl-n">${ic(b.ic || r.ic)}<span>${b.ref[0] === 'i' ? 'Cartão' : 'Quadro'}</span></span><span class="bl-t${r.ok ? ' feito' : ''}">${esc(r.nome)}</span><span class="bl-s">${esc(r.sub)}</span>${r.p === undefined ? '' : barra(r.p)}` : `<span class="bl-n">${ic('liga')}<span>Ligação</span></span><span class="bl-s">O que estava ligado não existe mais. Toque para trocar.</span>`; }
-  const abre = `<button class="bl-c" data-a="${org ? 'bloco-editar' : 'bloco'}" data-id="${esc(b.id)}" aria-label="${esc(org ? `Editar: ${rot}` : rot)}">${img}<span class="bl-d">${c}</span></button>`;
+  const abre = `<button class="bl-c" data-a="${org ? 'bloco-editar' : 'bloco'}" data-id="${esc(b.id)}" aria-label="${esc(org ? `Editar: ${rot}` : rot)}">${img}<span class="bl-d">${c}</span>${org || !seloComent(b.id) ? '' : `<span class="bl-cm">${seloComent(b.id)}</span>`}</button>`;
   const id = esc(b.id); const usa = org || pc(); // no PC as ferramentas aparecem ao passar o mouse; no toque, em Organizar
   return `<div class="bl k-${b.t}${b.foto ? ' com-foto' : ''}${cls}" style="--c:${cor(b.cor)};--w:${w};--h:${h}" data-bloco="${id}">${abre}${usa ? `<span class="bl-o"><button class="ob" data-a="bloco-editar" data-id="${id}" aria-label="Editar: ${esc(rot)}">${ic('lapis')}</button><button class="ob" data-a="bloco-tirar" data-id="${id}" aria-label="Excluir: ${esc(rot)}">${ic('lixo')}</button></span>${org ? `<button class="ob pg" data-pega aria-label="Arrastar: ${esc(rot)}">${ic('pega')}</button>` : ''}<button class="alca" aria-label="Tamanho: ${nomeTam(tamStr(b))}. Puxe para mudar">${ic('canto')}</button>` : ''}</div>`;
 }
@@ -149,7 +149,7 @@ async function criarBloco(q, t) {
   const ref = await escolherRef(); if (!ref) return; if ('qi'.includes(ref[0])) addBlocos(q, [{ t: 'lig', ref }], 'Ligação adicionada'); else setTimeout(() => editarBloco({ q, t: 'meta', ref }), 60);
 }
 function editarBloco(b) {
-  const novo = !b.id; const n2 = (v) => (v === null || v === undefined ? '' : num(v).replace(/\./g, '')); const ed = { nome: '', cor: novo ? corNova(b.q) : 'pri', tam: b.t === 'meta' ? '2x1' : '1x1', ic: null, un: 'R$', ref: null, foto: null, prazo: null, teto: null, ...clone(b) }; ed.tam = tamStr(ed); for (const k of ['atual', 'de', 'alvo']) ed[k] = n2(b[k]);
+  const novo = !b.id; const C = novo ? null : comentarios(b.id); const n2 = (v) => (v === null || v === undefined ? '' : num(v).replace(/\./g, '')); const ed = { nome: '', cor: novo ? corNova(b.q) : 'pri', tam: b.t === 'meta' ? '2x1' : '1x1', ic: null, un: 'R$', ref: null, foto: null, prazo: null, teto: null, ...clone(b) }; ed.tam = tamStr(ed); for (const k of ['atual', 'de', 'alvo']) ed[k] = n2(b[k]);
   const TIT = { foto: 'Foto', frase: 'Frase', meta: 'Meta', lig: 'Ligação' }[b.t];
   const salvar = () => {
     f.ler(); const nome = ed.nome.trim(); if (b.t === 'frase' && !nome) { toast('Escreva a frase'); return; } if (b.t === 'meta' && !ed.ref && !nome) { toast('Dê um nome à meta'); return; } if (b.t === 'meta' && !ed.ref && lerNum(ed.alvo) === null) { toast('Diga o objetivo em número'); return; }
@@ -165,19 +165,19 @@ function editarBloco(b) {
       <div class="gr"><span class="rot">Prazo</span><div class="chips"><button type="button" class="chip${ed.prazo ? '' : ' on'}" data-f="prazo" data-v="">${!ed.prazo && r?.prazo ? 'Da origem' : 'Sem prazo'}</button><button type="button" class="chip${ed.prazo ? ' on' : ''}" data-f="dia">${ed.prazo ? `${ddmm(ed.prazo)}/${ed.prazo.slice(0, 4)}` : 'Escolher dia'}</button></div></div>`; };
   const f = formulario(novo ? `Nova ${TIT.toLowerCase()}` : TIT, ed, () => { setTimeout(() => Fotos.mostrar(f.corpo), 0); const r = b.t === 'lig' && verRef(ed.ref);
     return `${b.t === 'meta' ? meta() : b.t === 'lig' ? `<div class="gr"><span class="rot">Ligado a</span><div class="li-ed lg"><span class="lg-b">${ic(r?.ic || 'liga')}<span>${r ? esc(r.nome) : 'Não existe mais'}</span></span></div><button type="button" class="link" data-f="trocar">${ic('liga')} Trocar</button></div>` : b.t === 'frase' ? `<textarea class="inp" data-k="nome" rows="3" maxlength="240" placeholder="Escreva a frase" aria-label="Frase">${esc(ed.nome)}</textarea>` : campo('Legenda', 'nome', ed.nome, 'placeholder="Opcional" maxlength="80"')}
-      ${chipsDe('Tamanho', [...Object.entries(TAMANHOS), ...(TAMANHOS[ed.tam] ? [] : [[ed.tam, nomeTam(ed.tam)]])], ed.tam, 'tam')}${b.t === 'foto' ? '' : `${cores()}<div class="gr"><span class="rot">Ícone</span><div class="lk">${botaoIcone({ ic: ed.ic, icor: ed.cor })}</div></div>`}${fundo()}
-      <div class="pe"><button type="button" class="btn pri largo" data-f="ok">${novo ? 'Adicionar' : 'Salvar'}</button>${novo ? '' : `<button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir do quadro</button>`}</div>`; }, { salvar, mudar: {
+      ${chipsDe('Tamanho', [...Object.entries(TAMANHOS), ...(TAMANHOS[ed.tam] ? [] : [[ed.tam, nomeTam(ed.tam)]])], ed.tam, 'tam')}${b.t === 'foto' ? '' : `${cores()}<div class="gr"><span class="rot">Ícone</span><div class="lk">${botaoIcone({ ic: ed.ic, icor: ed.cor })}</div></div>`}${fundo()}${C ? C.html() : ''}
+      <div class="pe"><button type="button" class="btn pri largo" data-f="ok">${novo ? 'Adicionar' : 'Salvar'}</button>${novo ? '' : `<button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir do quadro</button>`}</div>`; }, { salvar, aoFechar: () => C?.guardar(), mudar: {
     ...mudarIcone(() => f, () => ed), ok: () => { salvar(); return false; }, excluir: () => { fecharCamada(); tirarBloco(b.id); return false; }, teto: (v) => { ed.teto = v === '1'; }, soltar: () => { const r = verRef(ed.ref); if (r?.v !== undefined) { ed.atual = n2(Math.round(Math.max(0, r.v) * 100) / 100); ed.un = r.un; if (!ed.nome.trim()) ed.nome = r.nome; } ed.ref = null; }, per: (v) => { ed.ref = `h:${ed.ref.split(':')[1]}:${v}`; },
     ligar: () => { escolherRef({ so: 'metricas' }).then((r) => { if (r) { f.ler(); ed.ref = r; ed.teto = null; f.desenhar(); } }); return false; }, trocar: () => { escolherRef().then((r) => { if (!r) return; if ('qi'.includes(r[0])) { ed.ref = r; f.desenhar(); } else toast('Para mostrar um valor, adicione uma Meta'); }); return false; },
     dia: (v, bt) => { abrirCalendario(bt, ed.prazo, (d) => { f.ler(); ed.prazo = d; f.desenhar(); }); return false; }, semFoto: () => { ed.foto = null; }, foto: () => { Fotos.escolher().then((xs) => (xs.length ? Fotos.varias(xs) : [])).then(([id]) => { if (id) { f.ler(); ed.foto = id; f.desenhar(); } }); return false; },
   } });
-  if (novo && !b.ref) focar(f.corpo, '[data-k=nome]');
+  C?.ligar(f.corpo); if (novo && !b.ref) focar(f.corpo, '[data-k=nome]');
 }
 const tirarBloco = (id) => alterar((E) => { E.blocos = E.blocos.filter((x) => x.id !== id); }, 'Tirado do quadro');
 const mudarTam = (id, tam) => alterar((E) => { const b = E.blocos.find((x) => x.id === id); const ks = Object.keys(TAMANHOS); b.tam = tam || ks[(ks.indexOf(tamStr(b)) + 1) % ks.length]; });
 function andarBloco(id, n) { alterar((E) => { const b = E.blocos.find((x) => x.id === id); const xs = blocosDe(E, b.q); const i = xs.indexOf(b); const j = i + n; if (j < 0 || j >= xs.length) return; xs.splice(i, 1); xs.splice(j, 0, b); xs.forEach((x, k) => { x.ord = k + 1; }); }, 'Mudou de lugar'); }
 function verFoto(b) {
-  const el = abrirCamada(`<div class="fv"><img data-foto="${esc(b.foto)}" alt="${esc(b.nome || 'Foto')}"><p>A foto aparece quando o aparelho em que ela foi incluída sincronizar.</p></div><div class="pe"><button class="btn largo" data-ed>${ic('lapis')} Editar</button></div>`, { titulo: b.nome || 'Foto', larga: true }); Fotos.mostrar(el);
+  const C = comentarios(b.id); const el = abrirCamada(`<div class="fv"><img data-foto="${esc(b.foto)}" alt="${esc(b.nome || 'Foto')}"><p>A foto aparece quando o aparelho em que ela foi incluída sincronizar.</p></div>${C.html()}<div class="pe"><button class="btn largo" data-ed>${ic('lapis')} Editar</button></div>`, { titulo: b.nome || 'Foto', larga: true, aoFechar: () => C.guardar() }); C.ligar(el.querySelector('.fcorpo')); Fotos.mostrar(el);
   el.querySelector('[data-ed]').onclick = () => { fecharCamada(); setTimeout(() => editarBloco(b), 60); };
 }
 const AC_VISAO = {
@@ -187,7 +187,7 @@ const AC_VISAO = {
 };
 function menuBloco(b) {
   const xs = blocosDe(A.E, b.q); const i = xs.findIndex((x) => x.id === b.id);
-  return [...(b.ref && verRef(b.ref) ? [['Abrir', IC.dir, () => abrirRef(b.ref)]] : []), ['Editar', IC.lapis, () => editarBloco(b)], null, ...Object.entries(TAMANHOS).filter(([k]) => k !== tamStr(b)).map(([k, n]) => [n, IC.tam, () => mudarTam(b.id, k)]), null,
+  return [...(b.ref && verRef(b.ref) ? [['Abrir', IC.dir, () => abrirRef(b.ref)]] : []), ['Editar', IC.lapis, () => editarBloco(b)], ['Comentar', IC.idioma, () => verComentarios(b.id)], null, ...Object.entries(TAMANHOS).filter(([k]) => k !== tamStr(b)).map(([k, n]) => [n, IC.tam, () => mudarTam(b.id, k)]), null,
     ...(i > 0 ? [['Mover para antes', IC.esq, () => andarBloco(b.id, -1)]] : []), ...(i < xs.length - 1 ? [['Mover para depois', IC.dir, () => andarBloco(b.id, 1)]] : []), null, ['Excluir do quadro', IC.lixo, () => tirarBloco(b.id), 'perigo']];
 }
 // colar uma imagem com o quadro aberto (PC)
