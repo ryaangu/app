@@ -2154,7 +2154,7 @@ function render() {
   const aba = q ? 'quadros' : r; const N = [['hoje', 'cal', 'hoje'], ['quadros', 'quadros', 'quadros'], null, ['notas', 'nota', 'notas'], ['buscar', 'busca', 'buscar']];
   document.getElementById('barra').innerHTML = N.map((n) => (n ? `<a href="#${n[0]}" class="${aba === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>` : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`)).join('');
   document.getElementById('lateral').innerHTML = `<button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
-    <nav>${[['hoje', 'cal', 'Hoje'], ['notas', 'nota', 'Notas soltas'], ['buscar', 'busca', 'Buscar']].map((n) => `<a href="#${n[0]}" class="${r === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>`).join('')}<hr>
+    <nav>${[['hoje', 'cal', 'Hoje'], ['quadros', 'quadros', 'Quadros'], ['notas', 'nota', 'Notas soltas'], ['buscar', 'busca', 'Buscar']].map((n) => `<a href="#${n[0]}" class="${r === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>`).join('')}<hr>
     ${A.E.quadros.slice().sort(porOrd).map((x) => `<a href="#q-${esc(x.id)}" class="${q === x ? 'ativo' : ''}">${ic(iconeQuadro(x))}<span>${esc(x.nome)}</span></a>`).join('')}
     <a href="#" data-a="novo-quadro">${ic('mais')}<span>Novo quadro</span></a></nav>`;
   desenharSinc(); Fotos.mostrar(raiz);
