@@ -3,6 +3,8 @@
   const I = { recortar: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5L20 17M8 16.5L20 7"/>', copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>', colar: '<path d="M9 4h6v3H9z"/><path d="M9 5H6v15h12V5h-3"/>', tudo: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/>', abrir: '<path d="M5 12h14M13 6l6 6-6 6"/>', aba: '<path d="M13 5h6v6M19 5l-8 8M10 6H5v13h13v-5"/>' };
   const seguro = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const avisar = (m) => { if (typeof toast === 'function') toast(m); };
+  /** Copia um texto. Devolve falso se o navegador não deixar. */
+  window.copiarTexto = async (t) => { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; a.setAttribute('inputmode', 'none'); a.style.cssText = 'position:fixed;opacity:0'; ([...document.querySelectorAll('.veu, .tela')].pop() || document.body).appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* sem cópia */ } a.remove(); return ok; } };
   let menu = null; let dono = null; let abertoEm = 0;
   const fechar = (devolver) => { if (!menu) return; menu.remove(); menu = null; if (devolver) dono?.focus?.(); };
   window.fecharMenu = () => fechar();

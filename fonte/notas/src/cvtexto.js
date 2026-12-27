@@ -32,9 +32,6 @@ function linkedinCv(E, q, v) {
   const hs = habilidadesCv(E, q, v); if (hs.length) S.push({ t: 'Competências', soltos: hs }); const is = de('idioma').map((r) => ({ t: r.nome, sub: r.nivel, campos: c(['Idioma', r.nome]) })); if (is.length) S.push({ t: 'Idiomas', itens: is }); return S;
 }
 const linkedinTxt = (S) => S.map((s) => [s.t.toUpperCase(), ...(s.soltos || s.itens.flatMap((i, k) => [...(k ? [''] : []), ...((ls) => { const sub = i.sub && `${s.t === 'Idiomas' ? 'Nível' : s.t === 'Licenças e certificados' ? 'Ano' : 'Período'}: ${i.sub}`; if (sub) ls.splice(i.campos.at(-1)?.[0] === 'Descrição' ? -1 : ls.length, 0, sub); return ls; })(i.campos.map(([r, t]) => (t.includes('\n') || r === 'Descrição' ? `${r}:\n${t}` : `${r}: ${t}`)))]))].join('\n')).join('\n\n');
-async function copiarTexto(t) {
-  try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; a.setAttribute('inputmode', 'none'); a.style.cssText = 'position:fixed;opacity:0'; (pilha.at(-1) || document.body).appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* sem cópia */ } a.remove(); return ok; }
-}
 function verTextoCv(q, v) {
   const E = A.E; const D = cvDados(E, q.id); const S = linkedinCv(E, q.id, v); const corrido = textoCv(E, q.id, v); if (!S.length && !corrido) { toast('O currículo ainda está vazio'); return; } let modo = 'lk'; const feitos = new Set(); let vals = [];
   const el = abrirCamada('<div class="cvt"></div>', { titulo: 'Currículo em texto', larga: true }); const c = el.querySelector('.cvt'); const nomeArq = () => `${modo === 'lk' ? 'LinkedIn' : 'Curriculo'} ${D.nome || ''}${cvVersoes(E, q.id).length > 1 ? ` ${v.nome}` : ''}`.normalize('NFD').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/ +/g, '_') + '.txt';
