@@ -7,6 +7,11 @@
 function reordenar(col, ids, grupo = () => true) {
   alterar((E) => { const g = new Set(ids); let i = 0; const nova = E[col].filter(grupo).sort(porOrd).map((x) => (g.has(x.id) ? ids[i++] : x.id)); nova.forEach((id, k) => { E[col].find((x) => x.id === id).ord = k + 1; }); }, 'Ordem mudada');
 }
+/** Ordem e pasta dos quadros que estão na tela: [[id, pasta]]. */
+function guardarPastas(xs) {
+  const ids = xs.map((x) => x[0]); const mudou = xs.find(([id, p]) => (quadroDe(A.E, id).pasta || '') !== p);
+  alterar((E) => { const g = new Set(ids); let i = 0; const nova = E.quadros.slice().sort(porOrd).map((q) => (g.has(q.id) ? ids[i++] : q.id)); nova.forEach((id, k) => { quadroDe(E, id).ord = k + 1; }); for (const [id, p] of xs) { const q = quadroDe(E, id); if (p) q.pasta = p; else delete q.pasta; } }, mudou ? (mudou[1] ? `Movido para ${mudou[1]}` : 'Tirado da pasta') : 'Ordem mudada');
+}
 const idsDe = (z, sel, f) => [...z.querySelectorAll(sel)].map(f).filter(Boolean);
 /** Cada regra: elemento tocado → {el, zona (onde pode cair), item (os vizinhos), modo: 'lista' | 'linha' | 'grade', salvar(zona)} ou nada. */
 const REGRAS = [
@@ -20,8 +25,9 @@ const REGRAS = [
   (t, q) => { const el = q && t.closest('[data-a=exercicio]'); const x = el && A.E.exercicios.find((y) => y.id === el.dataset.id); return x && { el, zona: '.lista', item: '[data-a=exercicio]', modo: 'lista', salvar: (z) => reordenar('exercicios', idsDe(z, '[data-a=exercicio]', (y) => y.dataset.id), (y) => y.q === x.q && y.c === x.c) }; },
   (t, q) => { const el = q?.m === 'cv' && t.closest('.item')?.querySelector('[data-a=cv-abrir]')?.closest('.item'); const de = (n) => A.E.curriculo.find((y) => y.id === n.querySelector('[data-a=cv-abrir]')?.dataset.id); const r = el && de(el); return r && !['exp', 'form'].includes(r.s) && { el, zona: '.lista', item: '.item', serve: (n) => de(n)?.c === r.c, modo: 'lista', salvar: (z) => reordenar('curriculo', idsDe(z, '.item', (n) => (de(n)?.c === r.c ? de(n).id : null)), (y) => y.q === q.id && y.c === r.c) }; },
   (t, q) => { const el = q?.m === 'treino' && t.closest('.chip[data-a=div]'); return el && { el, zona: '.chips', item: '.chip[data-a=div]', modo: 'grade', salvar: (z) => { const ids = idsDe(z, '.chip[data-a=div]', (x) => x.dataset.v); alterar((E) => { const x = quadroDe(E, q.id); x.cols = ids.map((id) => x.cols.find((c) => c.id === id)); }, 'Ordem mudada'); } }; },
-  (t) => { const el = t.closest('#raiz .grade > .qd[data-v^="q-"]'); return el && { el, zona: '.grade', item: '.qd[data-v^="q-"]', modo: 'grade', salvar: (z) => reordenar('quadros', idsDe(z, '.qd[data-v^="q-"]', (x) => x.dataset.v.slice(2))) }; },
-  (t) => { const el = t.closest('.lateral a[href^="#q-"]'); return el && { el, zona: 'nav', item: 'a[href^="#q-"]', modo: 'lista', salvar: (z) => reordenar('quadros', idsDe(z, 'a[href^="#q-"]', (x) => x.getAttribute('href').slice(3))) }; },
+  // quadro: na grade ou na lateral, também muda de pasta
+  (t) => { const el = t.closest('#raiz .grade > .qd[data-v^="q-"]'); return el && { el, zona: el.closest('.pst') ? '.pst' : '.grade', destino: '.grade', outra: !!el.closest('.pst'), item: '.qd[data-v^="q-"]', modo: 'grade', salvar: () => guardarPastas([...document.querySelectorAll('#raiz .qd[data-v^="q-"]')].map((x) => [x.dataset.v.slice(2), x.closest('[data-pasta]')?.dataset.pasta || ''])) }; },
+  (t) => { const el = t.closest('.lateral a[href^="#q-"]'); return el && { el, zona: 'nav', item: 'a[href^="#q-"]', modo: 'lista', salvar: (z) => { let p = ''; const xs = []; const tem = !!z.querySelector('.pst-l'); for (const n of z.children) { if (n.matches('.pst-l')) p = n.dataset.p; else if (n.matches('a[href^="#q-"]')) { const id = n.getAttribute('href').slice(3); xs.push([id, tem ? p : quadroDe(A.E, id).pasta || '']); } } guardarPastas(xs); } }; },
 ];
 const regraDe = (t) => { if (!t?.closest || pilha.length || A.sel || t.closest('.cx, .ob, .alca, .add, .d7, .atalhos, .veu, input, textarea')) return null; const q = quadroAberto(); for (const f of REGRAS) { const r = f(t, q); if (r) return r; } return null; };
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -41,8 +47,8 @@ function pegar(R, x, y) {
     const topo = 110; const pe = innerHeight - (pc() ? 50 : 120); const v = g.y < topo ? g.y - topo : g.y > pe ? g.y - pe : 0; if (v && R.modo !== 'linha') scrollBy(0, v / 7);
     if (rol) { const b = rol.getBoundingClientRect(); const m = Math.min(70, b.width * 0.16); const hx = g.x < b.left + m ? g.x - b.left - m : g.x > b.right - m ? g.x - b.right + m : 0; if (hx) rol.scrollLeft += hx / 5; }
     if (Date.now() - trocou > 190) {
-      const sob = document.elementsFromPoint(g.x, g.y); const z = sob.map((n) => n.closest(R.zona)).find((n) => n && (R.zona === '[data-col]' || n === g.zona)) || (R.modo === 'grade' ? null : g.zona);
-      if (z && R.modo === 'grade') { const n = sob.map((k) => k.closest(R.item)).find((k) => k && z.contains(k)); if (n && serve(n)) { const xs = [...z.querySelectorAll(R.item)]; if (xs.indexOf(n) > xs.indexOf(el)) por(z, n.nextElementSibling === el ? null : n.nextElementSibling, n); else por(z, n); } } else if (z) {
+      const sob = document.elementsFromPoint(g.x, g.y); const z = sob.map((n) => n.closest(R.zona)).find((n) => n && (R.zona === '[data-col]' || R.outra || n === g.zona)) || (R.modo === 'grade' ? null : g.zona);
+      if (z && R.outra && z !== g.zona && !sob.some((k) => k !== el && z.contains(k.closest(R.item)))) { z.classList.remove('fechada'); por(z.querySelector(R.destino), null, viz(z).at(-1)); g.zona = z; } else if (z && R.modo === 'grade') { const n = sob.map((k) => k.closest(R.item)).find((k) => k && z.contains(k)); if (n && serve(n)) { const xs = [...z.querySelectorAll(R.item)]; if (xs.includes(el) && xs.indexOf(n) > xs.indexOf(el)) por(z, n.nextElementSibling === el ? null : n.nextElementSibling, n); else por(z, n); } } else if (z) {
         const xs = viz(z); const prox = xs.find((n) => { const b = n.getBoundingClientRect(); return R.modo === 'linha' ? g.x < b.left + b.width / 2 : g.y < b.top + b.height / 2; }); const todos = [...z.querySelectorAll(R.item)].filter((n) => n === el || serve(n)); const i = todos.indexOf(el);
         if (i < 0 || todos[i + 1] !== prox) por(z, prox, xs.at(-1)); document.querySelectorAll('.col.alvo').forEach((c) => c !== z && c.classList.remove('alvo')); if (R.zona === '[data-col]') z.classList.add('alvo');
       }

@@ -5,7 +5,7 @@ const VERSAO = 3; // 2: currículo · 3: vision board (blocos) e ligações
 const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos'];
 /* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], ord}
    blocos (vision board) e o formato das ligações: ver visao.js
-   quadros: {nome, m (modelo), cols:[{id,nome,fim,foco (treino, ver corpo.js)}], tags:[nome], ord}
+   quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco (treino, ver corpo.js)}], tags:[nome], ord}
    habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord,
      freq: 'sem' | 'mes' = meta do período inteiro (vezes ou, com unidade, alvoP); sem freq = todo dia}
    checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}

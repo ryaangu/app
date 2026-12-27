@@ -1,0 +1,47 @@
+// =====================================================================================
+//  Notas: pastas de quadros. A pasta é só um nome no quadro (quadro.pasta), como uma tag: some quando fica vazia e não muda o formato do arquivo.
+//  O ícone vem do nome (mesmas regras das categorias); aberta ou fechada fica guardado em cada aparelho.
+// =====================================================================================
+const Pastas = {
+  nomes: (E) => [...new Set(E.quadros.slice().sort(porOrd).map((q) => q.pasta).filter(Boolean))],
+  fechadas: (() => { try { return new Set(JSON.parse(localStorage.getItem('notas:pastas') || '[]')); } catch { return new Set(); } })(),
+  abrir(n) { if (this.fechadas.has(n)) this.fechadas.delete(n); else this.fechadas.add(n); try { localStorage.setItem('notas:pastas', JSON.stringify([...this.fechadas])); } catch { /* */ } render(); },
+  /** [[nome ou '', quadros]]: as pastas na ordem do primeiro quadro delas; os sem pasta por último. */
+  grupos(qs) { const ns = this.nomes(A.E); return [...ns, ''].map((n) => [n, qs.filter((q) => (q.pasta || '') === n)]).filter(([, xs]) => xs.length); },
+  icone(n) { const s = sugerirIcone(n); return { ic: s && s.ic !== 'etiqueta' ? s.ic : 'pasta', icor: s?.icor || '#7D92B5' }; },
+  por(ids, n, msg) { const S = new Set(ids); alterar((E) => { for (const q of E.quadros) if (S.has(q.id)) { if (n) q.pasta = n; else delete q.pasta; } }, msg); },
+  /** O mesmo nome com outra caixa ou acento usa a pasta que já existe. */
+  certo(n) { const x = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 30); return x && (this.nomes(A.E).find((y) => norm(y) === norm(x)) || x); },
+};
+/** Tela Quadros: sem pastas, é a grade de sempre; com pastas, uma seção para cada. */
+function gradeQuadros(qs, tile) {
+  const gs = Pastas.grupos(qs); const novo = `<div class="grade"><button class="qd novo" data-a="novo-quadro">${ic('mais')} Novo quadro</button>${A.E.quadros.length > 1 ? `<button class="qd novo" data-a="pasta-nova">${ic('pasta')} Nova pasta</button>` : ''}</div>`;
+  if (!gs.some(([n]) => n)) return `<div class="grade" data-pasta="">${qs.map(tile).join('')}</div>${novo}`;
+  return gs.map(([n, xs]) => { const f = Pastas.fechadas.has(n || '-'); return `<section class="pst${f ? ' fechada' : ''}" data-zona><header><button class="pst-b" data-a="pasta" data-v="${esc(n || '-')}" aria-expanded="${!f}">${n ? azulejo(Pastas.icone(n)) : `<span class="cat-ic" style="--c:#8892A3">${ic('quadros')}</span>`}<b>${esc(n || 'Sem pasta')}</b><small>${xs.length}</small>${ic('baixo')}</button>${n ? `<button class="ib" data-a="pasta-editar" data-v="${esc(n)}" aria-label="Editar a pasta ${esc(n)}">${ic('pontos')}</button>` : ''}</header><div class="grade" data-pasta="${esc(n)}">${xs.map(tile).join('')}</div></section>`; }).join('') + novo;
+}
+/** Lateral do PC: as pastas recolhem do mesmo jeito. */
+function lateralQuadros(link) {
+  const gs = Pastas.grupos(A.E.quadros.slice().sort(porOrd)); if (!gs.some(([n]) => n)) return gs.flatMap(([, xs]) => xs.map(link)).join('');
+  return gs.map(([n, xs]) => { const f = Pastas.fechadas.has(n || '-'); return `<button class="pst-l${f ? ' fechada' : ''}" data-a="pasta" data-v="${esc(n || '-')}" data-p="${esc(n)}" aria-expanded="${!f}">${esc(n || 'Sem pasta')}${ic('baixo')}</button>${f ? '' : xs.map(link).join('')}`; }).join('');
+}
+/** Campo "Pasta" nos formulários de quadro. */
+const campoPasta = (ed) => { const ns = [...new Set([...Pastas.nomes(A.E), ed.pasta].filter(Boolean))]; return `<div class="gr" role="group" aria-label="Pasta"><span class="rot">Pasta</span><div class="chips">${['', ...ns].map((n) => `<button type="button" class="chip${(ed.pasta || '') === n ? ' on' : ''}" aria-pressed="${(ed.pasta || '') === n}" data-f="pasta" data-v="${esc(n)}">${esc(n || 'Nenhuma')}</button>`).join('')}${ed.novaPasta === undefined ? `<button type="button" class="chip" data-f="maisPasta">${ic('mais')} Nova pasta</button>` : `<input class="inp nova-tag" data-k="novaPasta" value="${esc(ed.novaPasta)}" placeholder="Nome da pasta" aria-label="Nome da pasta" maxlength="30" autocomplete="off">`}</div></div>`; };
+const juntarPasta = (ed) => { const n = Pastas.certo(ed.novaPasta); delete ed.novaPasta; if (n) ed.pasta = n; };
+const mudarPasta = (ed, f) => ({ pasta: (v) => { delete ed.novaPasta; ed.pasta = v || null; }, maisPasta: () => { ed.novaPasta = ''; setTimeout(() => f().corpo.querySelector('[data-k=novaPasta]')?.focus(), 0); } });
+/** Criar ou editar uma pasta: nome e quais quadros ficam nela. Uma pasta existe enquanto tiver algum quadro. */
+function editarPasta(nome) {
+  const dentro = (q) => !!nome && q.pasta === nome; const ed = { nome: nome || '', ids: A.E.quadros.filter(dentro).map((q) => q.id) };
+  const salvar = () => {
+    f.ler(); const n = nome && norm(nome) === norm(ed.nome) ? ed.nome.trim() : Pastas.certo(ed.nome); if (!n) { toast('Dê um nome à pasta'); return; } if (!ed.ids.length) { toast('Escolha pelo menos um quadro'); return; }
+    fecharCamada(); if (nome && n !== nome && Pastas.fechadas.delete(nome)) Pastas.fechadas.add(n); alterar((E) => { for (const q of E.quadros) { if (ed.ids.includes(q.id)) q.pasta = n; else if (dentro(q)) delete q.pasta; } }, nome ? 'Pasta atualizada' : 'Pasta criada');
+  };
+  const f = formulario(nome ? 'Editar pasta' : 'Nova pasta', ed, () => `${campo('Nome', 'nome', ed.nome, 'placeholder="Pessoal, trabalho, viagem" maxlength="30"')}<div class="gr"><span class="rot">Quadros</span><div class="lg-l">${A.E.quadros.slice().sort(porOrd).map((q) => { const on = ed.ids.includes(q.id); return `<button type="button" class="item sozinho" data-f="poe" data-v="${esc(q.id)}" aria-pressed="${on}"><span class="cx${on ? ' on' : ''}"><i>${ic('ok')}</i></span><span class="tx"><b>${esc(q.nome)}</b>${q.pasta && !dentro(q) ? `<small>em ${esc(q.pasta)}</small>` : ''}</span></button>`; }).join('')}</div></div>
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">${nome ? 'Salvar' : 'Criar pasta'}</button>${nome ? `<button type="button" class="link neg" data-f="desfaz">${ic('fechar')} Desfazer a pasta</button><p class="dica">Os quadros continuam, sem pasta.</p>` : ''}</div>`, { salvar, mudar: { ok: () => { salvar(); return false; }, poe: (id) => { ed.ids = ed.ids.includes(id) ? ed.ids.filter((x) => x !== id) : [...ed.ids, id]; }, desfaz: () => { fecharCamada(); Pastas.por(A.E.quadros.filter(dentro).map((q) => q.id), null, 'Pasta desfeita'); return false; } } });
+  if (!nome) focar(f.corpo, 'input');
+}
+/** Menu "Mover para a pasta" de um quadro. */
+function moverParaPasta(q) {
+  const ed = { pasta: q.pasta || null }; const f = formulario('Mover para a pasta', ed, () => `${campoPasta(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="ok">Mover</button></div>`, { salvar: () => vai(), mudar: { ...mudarPasta(ed, () => f), ok: () => { vai(); return false; } } });
+  const vai = () => { f.ler(); juntarPasta(ed); fecharCamada(); if ((ed.pasta || null) !== (q.pasta || null)) Pastas.por([q.id], ed.pasta, ed.pasta ? `Movido para ${ed.pasta}` : 'Tirado da pasta'); };
+}
+const AC_PASTA = { pasta: (d) => Pastas.abrir(d.v), 'pasta-nova': () => editarPasta(null), 'pasta-editar': (d) => editarPasta(d.v) };

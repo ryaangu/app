@@ -77,30 +77,30 @@ function novoQuadro() {
   el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { fecharCamada(); nomearQuadro(b.dataset.m); }; });
 }
 function nomearQuadro(m) {
-  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', tags: SEM_CARTAO.includes(m) ? [] : tagNova(), ic: null, icor: null };
-  const criar = () => { juntarTag(ed);
+  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', tags: SEM_CARTAO.includes(m) ? [] : tagNova(), ic: null, icor: null, pasta: null };
+  const criar = () => { juntarTag(ed); juntarPasta(ed);
     const id = uid('Q'); fecharCamada();
     alterar((E) => {
-      const i = ed.ic ? ed : m === 'visao' ? null : sugerirIcone(ed.nome); E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, ...(i ? { ic: i.ic, icor: i.icor } : {}), tags: ed.tags, ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
+      const i = ed.ic ? ed : m === 'visao' ? null : sugerirIcone(ed.nome); E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, ...(i ? { ic: i.ic, icor: i.icor } : {}), tags: ed.tags, ...(ed.pasta ? { pasta: ed.pasta } : {}), ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
       if (m === 'checkins') HABITOS_PADRAO.forEach((h, i) => E.habitos.push({ id: uid('H'), q: id, ord: i + 1, ...h }));
       if (m === 'cv') E.curriculo.push({ id: uid('V'), q: id, s: 'versao', c: 'versao', ord: 1, nome: 'Geral', titulo: '', resumo: '', fora: [] });
     }, 'Quadro criado', { semDesenhar: true });
     setTimeout(() => { location.hash = `q-${id}`; render(); }, 60);
   };
-  const f = formulario(M.nome, ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome do quadro', 'nome', ed.nome, `placeholder="${esc(M.nome)}"`)}</div>${campoTags(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="criar">Criar quadro</button></div>`, { mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, () => ed), criar: () => { criar(); return false; } }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else criar(); } });
+  const f = formulario(M.nome, ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome do quadro', 'nome', ed.nome, `placeholder="${esc(M.nome)}"`)}</div>${A.E.quadros.length ? campoPasta(ed) : ''}${campoTags(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="criar">Criar quadro</button></div>`, { mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, () => ed), ...mudarPasta(ed, () => f), criar: () => { criar(); return false; } }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else criar(); } });
   focar(f.corpo, 'input');
 }
 function ajustarQuadro(id) {
   const q = quadroDe(A.E, id); const M = MODELOS[q.m]; const ed = { ...clone(q), tags: [...(q.tags || [])] }; const livre = !M.mat && !['checkins', 'cv', 'visao'].includes(q.m); const rot = q.m === 'treino' ? 'Divisões' : M.mat ? 'Quadrantes' : 'Colunas';
   let fora = false; const era = JSON.stringify(ed); const salvar = () => fecharCamada();
-  const gravar = () => { juntarTag(ed); if (fora || JSON.stringify(ed) === era) return;
+  const gravar = () => { juntarTag(ed); juntarPasta(ed); if (fora || JSON.stringify(ed) === era) return;
     ed.cols = ed.cols.map((c) => ({ ...c, nome: c.nome.trim() })).filter((c) => c.nome); if (livre && !ed.cols.length) ed.cols = clone(q.cols);
     if (M.mat) ed.cols = q.cols.map((c, i) => ({ ...c, nome: ed.cols.find((x) => x.id === c.id)?.nome || q.cols[i].nome }));
-    alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, tags: ed.tags, cols: ed.cols }); guardarIcone(x, ed); if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
+    alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, tags: ed.tags, cols: ed.cols }); guardarIcone(x, ed); if (ed.pasta) x.pasta = ed.pasta; else delete x.pasta; if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
   };
-  const f = formulario('Ajustar quadro', ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome', 'nome', ed.nome)}</div>${campoTags(ed)}
+  const f = formulario('Ajustar quadro', ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome', 'nome', ed.nome)}</div>${campoPasta(ed)}${campoTags(ed)}
     ${ed.cols.length || livre ? `<div class="gr"><span class="rot">${rot}</span>${ed.cols.map((c, i) => `<div class="li-ed">${botaoIcone(c, String(i))}<input class="inp" data-k="cols.${i}.nome" value="${esc(c.nome)}" aria-label="Nome" autocomplete="off">${livre ? `${i ? `<button type="button" class="ib" data-f="sobe" data-v="${i}" aria-label="Mover para antes">${ic('cima')}</button>` : ''}<button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover">${ic('fechar')}</button>` : ''}</div>`).join('')}${livre ? `<button type="button" class="link" data-f="mais">${ic('mais')} Adicionar</button>` : ''}</div>` : ''}
-    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Pronto</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { aoFechar: gravar, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, (v) => (v === null || v === '' ? ed : ed.cols[+v])),
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Pronto</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { aoFechar: gravar, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, (v) => (v === null || v === '' ? ed : ed.cols[+v])), ...mudarPasta(ed, () => f),
     ok: () => { salvar(); return false; }, sobe: (i) => { i = +i; [ed.cols[i - 1], ed.cols[i]] = [ed.cols[i], ed.cols[i - 1]]; }, tira: (i) => { ed.cols.splice(+i, 1); },
     mais: () => { const c = { id: uid('c'), nome: '' }; const k = ed.cols.findIndex((x) => x.fim); if (k >= 0) ed.cols.splice(k, 0, c); else ed.cols.push(c); setTimeout(() => f.corpo.querySelector(`[data-k="cols.${ed.cols.indexOf(c)}.nome"]`).focus(), 0); },
     excluir: () => { perguntaQuadro(q).then((sim) => { if (!sim) return; fora = true; setTimeout(() => { fecharCamada(); setTimeout(() => { location.hash = 'quadros'; apagarQuadro(id); }, 60); }, 0); }); return false; },
@@ -214,7 +214,7 @@ function verOneDrive() {
 
 // ------------------------------------------------------------------ cliques
 const AC = {
-  ...AC_CV, ...AC_VISAO,
+  ...AC_CV, ...AC_VISAO, ...AC_PASTA,
   fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar, onedrive: verOneDrive,
   ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, 'icone-quadro': (d) => iconeDoQuadro(quadroDe(A.E, d.id)), ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
   adicionar: (d) => { const q = quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : null }); else if (q.m === 'visao') novoBloco(q.id); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },

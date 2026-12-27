@@ -382,6 +382,10 @@ input.calc-novo { background: var(--pri-suave) !important; border-radius: 6px; }
 /* vários cartões */
 .cartao.sel, .nota.sel, .item.sel { box-shadow: inset 0 0 0 2px var(--pri); background: var(--pri-suave); } .sel-barra { position: fixed; z-index: 32; left: 0; right: 0; bottom: 0; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 4px 10px calc(8px + env(safe-area-inset-bottom)); } .sel-t { display: flex; align-items: center; gap: 10px; padding-left: 8px; } .sel-t b { flex: 1; } .sel-a { display: grid; grid-template-columns: repeat(5, 1fr); } .sel-a button { border: 0; background: none; border-radius: 10px; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 600; } .sel-a button:hover { background: var(--sup2); } .sel-a button:disabled { opacity: .4; } .com-sel .app { padding-bottom: 150px; }
 @media (min-width: 1000px) and (pointer: fine) { .sel-barra { left: calc(50% + 124px); right: auto; transform: translateX(-50%); bottom: 20px; width: 520px; border: 1px solid var(--linha); border-radius: 16px; padding-bottom: 8px; } }
+/* pastas */
+.pst { margin-top: 6px; } .pst > header { display: flex; align-items: center; padding: 0 8px 0 12px; } .pst-b { flex: 1; min-width: 0; display: flex; align-items: center; gap: 11px; min-height: 52px; padding: 0 4px; border: 0; background: none; text-align: left; } .pst-b b { font: 650 16.500px var(--fonte-disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pst-b small { color: var(--txt2); font-size: 13px; font-weight: 600; } .pst-b > .ic, .pst-l .ic { width: 17px; height: 17px; color: var(--mut); transition: transform .16s; } .pst.fechada > .grade { display: none; } .pst.fechada .pst-b > .ic, .pst-l.fechada .ic { transform: rotate(-90deg); } .pst > .grade { padding-top: 2px; } .pst .cat-ic .ic { width: 18px; height: 18px; color: inherit; }
+.pst-l { display: flex; align-items: center; justify-content: space-between; min-height: 32px; margin-top: 6px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--txt2); font-size: 12.500px; font-weight: 650; text-align: left; } .pst-l:hover { background: var(--sup2); }
+@media (min-width: 1000px) and (pointer: fine) { .pst > header { padding: 4px 24px 0; } }
 
 </style>
 </head>
@@ -947,7 +951,7 @@ const VERSAO = 3; // 2: currículo · 3: vision board (blocos) e ligações
 const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos'];
 /* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], ord}
    blocos (vision board) e o formato das ligações: ver visao.js
-   quadros: {nome, m (modelo), cols:[{id,nome,fim,foco (treino, ver corpo.js)}], tags:[nome], ord}
+   quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco (treino, ver corpo.js)}], tags:[nome], ord}
    habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord,
      freq: 'sem' | 'mes' = meta do período inteiro (vezes ou, com unidade, alvoP); sem freq = todo dia}
    checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
@@ -2231,7 +2235,7 @@ function render() {
   document.getElementById('barra').innerHTML = N.map((n) => (n ? `<a href="#${n[0]}" class="${aba === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>` : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`)).join('');
   document.getElementById('lateral').innerHTML = `<button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
     <nav>${[['hoje', 'cal', 'Hoje'], ['quadros', 'quadros', 'Quadros'], ['notas', 'nota', 'Notas soltas'], ['buscar', 'busca', 'Buscar']].map((n) => `<a href="#${n[0]}" class="${r === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>`).join('')}<hr>
-    ${A.E.quadros.slice().sort(porOrd).map((x) => `<a href="#q-${esc(x.id)}" class="${q === x ? 'ativo' : ''}">${x.ic ? iconinho(x) : ic(iconeQuadro(x))}<span>${esc(x.nome)}</span></a>`).join('')}
+    ${lateralQuadros((x) => `<a href="#q-${esc(x.id)}" class="${q === x ? 'ativo' : ''}">${x.ic ? iconinho(x) : ic(iconeQuadro(x))}<span>${esc(x.nome)}</span></a>`)}
     <a href="#" data-a="novo-quadro">${ic('mais')}<span>Novo quadro</span></a></nav>`;
   desenharSinc(); Fotos.mostrar(raiz); Caminho.desenhar(); Varios.barra();
 }
@@ -2279,8 +2283,7 @@ function contagem(q) {
 const capa = (q) => { const f = q.m === 'visao' && blocosDe(A.E, q.id).find((b) => b.foto); return f ? `<span class="mini ft"><img data-foto="${esc(f.foto)}" alt=""></span>` : ''; };
 function telaQuadros() {
   const qs = quadrosVisiveis();
-  return topo('Quadros') + filtro() + `<div class="grade">${qs.map((q) => `<button class="qd" data-a="ir" data-v="q-${esc(q.id)}">${q.ic ? azulejo(q, 'g') : capa(q) || mini(q.m, q.cols.length)}<span><b>${esc(q.nome)}</b><small>${q.nome === MODELOS[q.m].nome ? '' : MODELOS[q.m].nome + ' · '}${contagem(q)}${(q.tags || []).map((t) => ` · ${esc(t)}`).join('')}</small></span></button>`).join('')}
-    <button class="qd novo" data-a="novo-quadro">${ic('mais')} Novo quadro</button></div>`;
+  return topo('Quadros') + filtro() + gradeQuadros(qs, (q) => `<button class="qd" data-a="ir" data-v="q-${esc(q.id)}">${q.ic ? azulejo(q, 'g') : capa(q) || mini(q.m, q.cols.length)}<span><b>${esc(q.nome)}</b><small>${q.nome === MODELOS[q.m].nome ? '' : MODELOS[q.m].nome + ' · '}${contagem(q)}${(q.tags || []).map((t) => ` · ${esc(t)}`).join('')}</small></span></button>`);
 }
 function telaQuadro(q) {
   const cab = `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button><button class="bt-ic" data-a="icone-quadro" data-id="${esc(q.id)}" aria-label="Trocar ícone">${azulejo({ ic: iconeQuadro(q), icor: q.icor || '#7D92B5' })}</button><h1>${esc(q.nome)}</h1>${q.m === 'visao' ? botoesVisao(q) : SEM_CARTAO.includes(q.m) || !A.E.itens.some((t) => t.q === q.id) ? '' : botaoVarios()}<button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button></header><div id="sinc" class="sinc"></div>`;
@@ -2332,7 +2335,7 @@ function telaNotas() {
 function resultados() {
   const b = norm(A.busca).trim(); if (!b) return '<p class="txt">Procura em cartões, notas, listas, quadros, hábitos, exercícios e currículo.</p>'; const tem = (...t) => t.some((x) => norm(x).includes(b)); const E = A.E;
   const it = E.itens.filter((t) => tem(t.nome, t.txt, ...tagsDe(E, t), ...(t.lista || []).map((l) => l.t))).sort((a, c) => (!!a.ok - !!c.ok) || ((a.upd || '') < (c.upd || '') ? 1 : -1));
-  const outros = [...E.quadros.filter((q) => tem(q.nome, ...(q.tags || []))).map((q) => ['ir', `q-${q.id}`, q.nome, MODELOS[q.m].nome, iconeQuadro(q)]), ...E.blocos.filter((b) => tem(b.nome) && quadroDe(E, b.q)).map((b) => ['ir', `q-${b.q}`, b.nome, quadroDe(E, b.q).nome, { foto: 'foto', frase: 'frase', meta: 'alvo' }[b.t] || 'liga']), ...E.habitos.filter((h) => tem(h.nome)).map((h) => ['habito', h.id, h.nome, 'Check-in', h.ic]), ...E.exercicios.filter((x) => tem(x.nome)).map((x) => ['exercicio', x.id, x.nome, 'Exercício', 'halter']), ...E.curriculo.filter((r) => !['dados', 'versao'].includes(r.s) && tem(...cvTexto(r))).map((r) => ['cv-abrir', r.id, cvTexto(r)[0], 'Currículo', 'curriculo'])];
+  const outros = [...E.quadros.filter((q) => tem(q.nome, q.pasta, ...(q.tags || []))).map((q) => ['ir', `q-${q.id}`, q.nome, MODELOS[q.m].nome, iconeQuadro(q)]), ...E.blocos.filter((b) => tem(b.nome) && quadroDe(E, b.q)).map((b) => ['ir', `q-${b.q}`, b.nome, quadroDe(E, b.q).nome, { foto: 'foto', frase: 'frase', meta: 'alvo' }[b.t] || 'liga']), ...E.habitos.filter((h) => tem(h.nome)).map((h) => ['habito', h.id, h.nome, 'Check-in', h.ic]), ...E.exercicios.filter((x) => tem(x.nome)).map((x) => ['exercicio', x.id, x.nome, 'Exercício', 'halter']), ...E.curriculo.filter((r) => !['dados', 'versao'].includes(r.s) && tem(...cvTexto(r))).map((r) => ['cv-abrir', r.id, cvTexto(r)[0], 'Currículo', 'curriculo'])];
   return emColunas(outros.length ? `<div class="lista">${outros.map((o) => `<button class="item sozinho" data-a="${o[0]}" data-id="${esc(o[1])}" data-v="${esc(o[1])}"><span class="bol">${ic(o[4])}</span><span class="tx"><b>${esc(o[2])}</b><small>${o[3]}</small></span></button>`).join('')}</div>` : '', bloco('Cartões e notas', it.slice(0, 80))) || '<p class="txt">Nada encontrado.</p>';
 }
 const telaBusca = () => topo('Buscar') + `<div class="campo-busca"><input id="busca" class="inp" aria-label="Buscar em tudo" placeholder="Buscar em tudo" value="${esc(A.busca)}" autocomplete="off"></div><div id="res">${resultados()}</div>`;
@@ -2640,6 +2643,54 @@ function menuDivisao(q, id) {
 }
 
 // =====================================================================================
+//  Notas: pastas de quadros. A pasta é só um nome no quadro (quadro.pasta), como uma tag: some quando fica vazia e não muda o formato do arquivo.
+//  O ícone vem do nome (mesmas regras das categorias); aberta ou fechada fica guardado em cada aparelho.
+// =====================================================================================
+const Pastas = {
+  nomes: (E) => [...new Set(E.quadros.slice().sort(porOrd).map((q) => q.pasta).filter(Boolean))],
+  fechadas: (() => { try { return new Set(JSON.parse(localStorage.getItem('notas:pastas') || '[]')); } catch { return new Set(); } })(),
+  abrir(n) { if (this.fechadas.has(n)) this.fechadas.delete(n); else this.fechadas.add(n); try { localStorage.setItem('notas:pastas', JSON.stringify([...this.fechadas])); } catch { /* */ } render(); },
+  /** [[nome ou '', quadros]]: as pastas na ordem do primeiro quadro delas; os sem pasta por último. */
+  grupos(qs) { const ns = this.nomes(A.E); return [...ns, ''].map((n) => [n, qs.filter((q) => (q.pasta || '') === n)]).filter(([, xs]) => xs.length); },
+  icone(n) { const s = sugerirIcone(n); return { ic: s && s.ic !== 'etiqueta' ? s.ic : 'pasta', icor: s?.icor || '#7D92B5' }; },
+  por(ids, n, msg) { const S = new Set(ids); alterar((E) => { for (const q of E.quadros) if (S.has(q.id)) { if (n) q.pasta = n; else delete q.pasta; } }, msg); },
+  /** O mesmo nome com outra caixa ou acento usa a pasta que já existe. */
+  certo(n) { const x = String(n || '').trim().replace(/\s+/g, ' ').slice(0, 30); return x && (this.nomes(A.E).find((y) => norm(y) === norm(x)) || x); },
+};
+/** Tela Quadros: sem pastas, é a grade de sempre; com pastas, uma seção para cada. */
+function gradeQuadros(qs, tile) {
+  const gs = Pastas.grupos(qs); const novo = `<div class="grade"><button class="qd novo" data-a="novo-quadro">${ic('mais')} Novo quadro</button>${A.E.quadros.length > 1 ? `<button class="qd novo" data-a="pasta-nova">${ic('pasta')} Nova pasta</button>` : ''}</div>`;
+  if (!gs.some(([n]) => n)) return `<div class="grade" data-pasta="">${qs.map(tile).join('')}</div>${novo}`;
+  return gs.map(([n, xs]) => { const f = Pastas.fechadas.has(n || '-'); return `<section class="pst${f ? ' fechada' : ''}" data-zona><header><button class="pst-b" data-a="pasta" data-v="${esc(n || '-')}" aria-expanded="${!f}">${n ? azulejo(Pastas.icone(n)) : `<span class="cat-ic" style="--c:#8892A3">${ic('quadros')}</span>`}<b>${esc(n || 'Sem pasta')}</b><small>${xs.length}</small>${ic('baixo')}</button>${n ? `<button class="ib" data-a="pasta-editar" data-v="${esc(n)}" aria-label="Editar a pasta ${esc(n)}">${ic('pontos')}</button>` : ''}</header><div class="grade" data-pasta="${esc(n)}">${xs.map(tile).join('')}</div></section>`; }).join('') + novo;
+}
+/** Lateral do PC: as pastas recolhem do mesmo jeito. */
+function lateralQuadros(link) {
+  const gs = Pastas.grupos(A.E.quadros.slice().sort(porOrd)); if (!gs.some(([n]) => n)) return gs.flatMap(([, xs]) => xs.map(link)).join('');
+  return gs.map(([n, xs]) => { const f = Pastas.fechadas.has(n || '-'); return `<button class="pst-l${f ? ' fechada' : ''}" data-a="pasta" data-v="${esc(n || '-')}" data-p="${esc(n)}" aria-expanded="${!f}">${esc(n || 'Sem pasta')}${ic('baixo')}</button>${f ? '' : xs.map(link).join('')}`; }).join('');
+}
+/** Campo "Pasta" nos formulários de quadro. */
+const campoPasta = (ed) => { const ns = [...new Set([...Pastas.nomes(A.E), ed.pasta].filter(Boolean))]; return `<div class="gr" role="group" aria-label="Pasta"><span class="rot">Pasta</span><div class="chips">${['', ...ns].map((n) => `<button type="button" class="chip${(ed.pasta || '') === n ? ' on' : ''}" aria-pressed="${(ed.pasta || '') === n}" data-f="pasta" data-v="${esc(n)}">${esc(n || 'Nenhuma')}</button>`).join('')}${ed.novaPasta === undefined ? `<button type="button" class="chip" data-f="maisPasta">${ic('mais')} Nova pasta</button>` : `<input class="inp nova-tag" data-k="novaPasta" value="${esc(ed.novaPasta)}" placeholder="Nome da pasta" aria-label="Nome da pasta" maxlength="30" autocomplete="off">`}</div></div>`; };
+const juntarPasta = (ed) => { const n = Pastas.certo(ed.novaPasta); delete ed.novaPasta; if (n) ed.pasta = n; };
+const mudarPasta = (ed, f) => ({ pasta: (v) => { delete ed.novaPasta; ed.pasta = v || null; }, maisPasta: () => { ed.novaPasta = ''; setTimeout(() => f().corpo.querySelector('[data-k=novaPasta]')?.focus(), 0); } });
+/** Criar ou editar uma pasta: nome e quais quadros ficam nela. Uma pasta existe enquanto tiver algum quadro. */
+function editarPasta(nome) {
+  const dentro = (q) => !!nome && q.pasta === nome; const ed = { nome: nome || '', ids: A.E.quadros.filter(dentro).map((q) => q.id) };
+  const salvar = () => {
+    f.ler(); const n = nome && norm(nome) === norm(ed.nome) ? ed.nome.trim() : Pastas.certo(ed.nome); if (!n) { toast('Dê um nome à pasta'); return; } if (!ed.ids.length) { toast('Escolha pelo menos um quadro'); return; }
+    fecharCamada(); if (nome && n !== nome && Pastas.fechadas.delete(nome)) Pastas.fechadas.add(n); alterar((E) => { for (const q of E.quadros) { if (ed.ids.includes(q.id)) q.pasta = n; else if (dentro(q)) delete q.pasta; } }, nome ? 'Pasta atualizada' : 'Pasta criada');
+  };
+  const f = formulario(nome ? 'Editar pasta' : 'Nova pasta', ed, () => `${campo('Nome', 'nome', ed.nome, 'placeholder="Pessoal, trabalho, viagem" maxlength="30"')}<div class="gr"><span class="rot">Quadros</span><div class="lg-l">${A.E.quadros.slice().sort(porOrd).map((q) => { const on = ed.ids.includes(q.id); return `<button type="button" class="item sozinho" data-f="poe" data-v="${esc(q.id)}" aria-pressed="${on}"><span class="cx${on ? ' on' : ''}"><i>${ic('ok')}</i></span><span class="tx"><b>${esc(q.nome)}</b>${q.pasta && !dentro(q) ? `<small>em ${esc(q.pasta)}</small>` : ''}</span></button>`; }).join('')}</div></div>
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">${nome ? 'Salvar' : 'Criar pasta'}</button>${nome ? `<button type="button" class="link neg" data-f="desfaz">${ic('fechar')} Desfazer a pasta</button><p class="dica">Os quadros continuam, sem pasta.</p>` : ''}</div>`, { salvar, mudar: { ok: () => { salvar(); return false; }, poe: (id) => { ed.ids = ed.ids.includes(id) ? ed.ids.filter((x) => x !== id) : [...ed.ids, id]; }, desfaz: () => { fecharCamada(); Pastas.por(A.E.quadros.filter(dentro).map((q) => q.id), null, 'Pasta desfeita'); return false; } } });
+  if (!nome) focar(f.corpo, 'input');
+}
+/** Menu "Mover para a pasta" de um quadro. */
+function moverParaPasta(q) {
+  const ed = { pasta: q.pasta || null }; const f = formulario('Mover para a pasta', ed, () => `${campoPasta(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="ok">Mover</button></div>`, { salvar: () => vai(), mudar: { ...mudarPasta(ed, () => f), ok: () => { vai(); return false; } } });
+  const vai = () => { f.ler(); juntarPasta(ed); fecharCamada(); if ((ed.pasta || null) !== (q.pasta || null)) Pastas.por([q.id], ed.pasta, ed.pasta ? `Movido para ${ed.pasta}` : 'Tirado da pasta'); };
+}
+const AC_PASTA = { pasta: (d) => Pastas.abrir(d.v), 'pasta-nova': () => editarPasta(null), 'pasta-editar': (d) => editarPasta(d.v) };
+
+// =====================================================================================
 //  Gerador de PDF do currículo: A4, uma coluna, Helvetica (fonte padrão do PDF), texto selecionável, sem biblioteca externa
 // =====================================================================================
 /** Larguras dos caracteres 32 a 255 (WinAnsi), em milésimos do tamanho da fonte. */
@@ -2850,12 +2901,12 @@ function exemplo() {
     ['Já leio bem', 'SW', 'c0'], ['Manhãs livres', 'SW', 'c0'], ['Vergonha de falar', 'SW', 'c1'], ['Paro depois de um mês', 'SW', 'c1'], ['Grupo de conversa no bairro', 'SW', 'c2'], ['Podcasts no trajeto', 'SW', 'c2'], ['Fim de ano corrido', 'SW', 'c3'],
     ['Revisar o checklist mensal', 'TB', 'c0', 0], ['Documentar uma rotina', 'TB', 'c1', 6], ['Marcar dentista', null, null, -2], ['Lista do mercado', null, null, null, '', [['Café', 0], ['Azeite', 0], ['Frutas', 1]]], ['Ideias de presente', null, null, null, 'Livro, vaso para a varanda, jogo de tabuleiro.'], ['Receita do pão', null, null, null, '500 g de farinha, 350 ml de água, 10 g de sal.']]
     .forEach((x, i) => add('itens', { id: `I${i}`, nome: x[0], q: x[1], c: x[2], d: x[3] == null ? null : addDias(h, x[3]), txt: x[4] || '', lista: (x[5] || []).map((l) => ({ t: l[0], ok: !!l[1] })), ord: i, ok: x[2] === 'c2' && x[1] === 'KB', feito: null, tags: x[0].startsWith('Marcar') ? ['Saúde'] : [] }));
-  const demo = !!window.HUB_DEMO; const icone = (id, ic, icor) => Object.assign([...E.quadros, ...E.itens].find((x) => x.id === id), { ic, icor }); const liga = (id, ...refs) => { E.itens.find((x) => x.id === id).liga = refs; }; const conta = (ref) => (demo ? [ref] : []);
+  const demo = !!window.HUB_DEMO; const pastas = () => { for (const [n, ids] of [['Sonhos e casa', ['VB', 'KB', 'SW', 'LV']], ['Rotina', ['CI', 'TR', 'RE']], ['Trabalho', ['TB', 'CV']]]) for (const id of ids) E.quadros.find((q) => q.id === id).pasta = n; }; const icone = (id, ic, icor) => Object.assign([...E.quadros, ...E.itens].find((x) => x.id === id), { ic, icor }); const liga = (id, ...refs) => { E.itens.find((x) => x.id === id).liga = refs; }; const conta = (ref) => (demo ? [ref] : []);
   add('quadros', { id: 'VB', nome: 'Meu 2027', m: 'visao', tags: [], ord: -2, cols: [], ic: 'alvo', icor: '#8A75CC' }); add('quadros', { id: 'CV', nome: 'Currículo', m: 'cv', tags: ['Trabalho'], ord: 6, cols: [], ic: 'curriculo', icor: '#5B8FC9' });
   add('quadros', { id: 'RE', nome: 'Como foi o mês', m: 'retro', tags: [], ord: 7, cols: cols('retro').map((c, k) => ({ ...c, ic: ['ok', 'alerta', 'lampada'][k] })), ic: 'historico', icor: '#3E9FA6' }); add('quadros', { id: 'LV', nome: 'Leituras', m: 'livre', tags: [], ord: 8, cols: [['Quero ler', 'lista'], ['Lendo', 'livro'], ['Lidos', 'ok']].map(([nome, ic], k) => ({ id: `c${k}`, nome, ic })), ic: 'livro', icor: '#C46A9A' });
   icone('KB', 'casa', '#7D92B5'); icone('SW', 'idioma', '#6C7FD0'); icone('TB', 'relatorio', '#5B8FC9'); icone('CI', 'ok', '#4FA37A'); icone('TR', 'halter', '#CC6A63');
   [['O café da manhã sem celular', 'RE', 'c0'], ['Guardar no dia do salário', 'RE', 'c0'], ['Pedir comida em dia de semana', 'RE', 'c1'], ['Dormir depois da meia-noite', 'RE', 'c1'], ['Planejar a semana no domingo', 'RE', 'c2'], ['Um romance por mês', 'LV', 'c0'], ['Livro de espanhol para viagem', 'LV', 'c0'], ['Contos curtos', 'LV', 'c1'], ['Guia de caminhadas', 'LV', 'c2']].forEach((x, k) => add('itens', { id: `J${k}`, nome: x[0], q: x[1], c: x[2], d: null, txt: '', lista: [], ord: k, ok: false, feito: null, tags: [] }));
-  add('itens', { id: 'GUIA', nome: 'Comece por aqui', q: null, c: null, d: h, ok: false, feito: null, tags: [], ord: 0, ic: 'boia', icor: '#D9864F', txt: 'Este é um usuário de exemplo: mexa à vontade. Nada aqui é seu, nem vai para o OneDrive. Ao entrar de novo, volta tudo ao começo.', lista: ['No quadro Meu 2027, toque em uma meta para ver de onde vem o valor', 'Arraste um bloco e puxe o canto dele para mudar o tamanho', 'No celular, pressione um cartão: solte para ver o menu ou mova o dedo para arrastar', 'Arraste um cartão de uma coluna para outra', 'Troque o ícone de um quadro tocando nele, no título', 'Marque um check-in em Hoje e veja a meta de leitura subir', 'Abra o Finanças e compare os valores'].map((x) => ({ t: x, ok: false })), liga: ['q:VB', 'q:KB', 'q:CI', ...conta('f:pq:P1')] });
+  add('itens', { id: 'GUIA', nome: 'Comece por aqui', q: null, c: null, d: h, ok: false, feito: null, tags: [], ord: 0, ic: 'boia', icor: '#D9864F', txt: 'Este é um usuário de exemplo: mexa à vontade. Nada aqui é seu, nem vai para o OneDrive. Ao entrar de novo, volta tudo ao começo.', lista: ['No quadro Meu 2027, toque em uma meta para ver de onde vem o valor', 'Arraste um bloco e puxe o canto dele para mudar o tamanho', 'No celular, pressione um cartão: solte para ver o menu ou mova o dedo para arrastar', 'Arraste um cartão de uma coluna para outra', 'Troque o ícone de um quadro tocando nele, no título', 'Em Quadros, arraste um quadro para outra pasta', 'Marque um check-in em Hoje e veja a meta de leitura subir', 'Abra o Finanças e compare os valores'].map((x) => ({ t: x, ok: false })), liga: ['q:VB', 'q:KB', 'q:CI', ...conta('f:pq:P1')] });
   liga('I0', ...conta('f:cat:Moradia'), 'q:VB'); liga('I5', 'q:CV'); liga('J1', ...conta('f:guardou')); liga('J2', ...conta('f:cat:Delivery e restaurantes')); liga('J5', 'h:H4:mes'); liga('J6', 'q:SW'); liga('I12', 'q:CV');
   const cv = (id, s, o, c = s) => add('curriculo', { id, q: 'CV', s, c, ord: E.curriculo.length + 1, ...o });
   cv('CV-CV', 'dados', { nome: 'Bia Exemplo', cidade: 'Campinas, SP', fone: '', email: 'bia@exemplo.com', linkedin: '', site: '' }); cv('V1', 'versao', { nome: 'Geral', titulo: 'Analista de operações', resumo: 'Organizo rotinas e transformo dados em decisões simples.', fora: [] }); cv('V2', 'versao', { nome: 'Dados', titulo: 'Analista de dados', resumo: 'Foco em automação e indicadores.', fora: ['Q3'] });
@@ -2864,7 +2915,7 @@ function exemplo() {
   cv('F1', 'form', { curso: 'Administração', inst: 'Universidade Exemplo', sit: 'Completo', ini: `${+h.slice(0, 4) - 8}-02`, fim: `${+h.slice(0, 4) - 4}-12` }); cv('U1', 'curso', { nome: 'Análise de dados', inst: 'Curso Exemplo', ano: String(+h.slice(0, 4) - 1) }); cv('A1', 'hab', { nome: 'Ferramentas', itens: 'Planilhas, SQL, Python' }); cv('L1', 'idioma', { nome: 'Inglês', nivel: 'Intermediário' }); cv('L2', 'idioma', { nome: 'Espanhol', nivel: 'Básico' });
   [{ t: 'foto', foto: 'FX1', tam: '2x2', nome: 'Ver as montanhas de perto' }, { t: 'meta', tam: '2x1', cor: 'economia', nome: 'Viagem ao Chile', ...(demo ? { ref: 'f:pq:P1', alvo: null } : { atual: 3200, alvo: 8000, un: 'R$', prazo: addDias(h, 210) }) }, { t: 'frase', tam: '2x1', cor: 'cartao', nome: 'Menos pressa, mais presença' }, { t: 'meta', tam: '1x1', cor: 'diario', ref: 'h:H4:ano', alvo: 3000, nome: 'Ler mais' }, { t: 'meta', tam: '1x1', cor: 'pri', ref: 'x:X0', alvo: 70 },
     ...(demo ? [{ t: 'meta', tam: '2x1', cor: 'saida', ref: 'f:cat:Delivery e restaurantes', nome: 'Menos delivery' }, { t: 'meta', tam: '1x1', cor: 'economia', ref: 'f:pq:P2', nome: 'Reserva' }] : []), { t: 'lig', tam: '1x1', cor: 'saida', ref: 'q:KB' }, { t: 'foto', foto: 'FX2', tam: '1x2', nome: 'Aprender a nadar no mar' }, { t: 'lig', tam: '2x1', cor: 'entrada', ref: 'i:GUIA' }, { t: 'lig', tam: '1x1', cor: 'pri', ref: 'q:SW' }, { t: 'lig', tam: '1x1', cor: 'diario', ref: 'q:CI' }, { t: 'meta', tam: '2x1', cor: 'entrada', nome: 'Correr 10 km sem parar', atual: 6.5, alvo: 10, un: 'km', foto: 'FX3', prazo: addDias(h, 120) }].forEach((b, k) => add('blocos', { id: `B${k}`, q: 'VB', ord: k + 1, ...b }));
-  return E;
+  if (demo) pastas(); return E;
 }
 /** Três paisagens desenhadas aqui mesmo, para o vision board de exemplo. */
 async function fotosExemplo() {
@@ -2957,30 +3008,30 @@ function novoQuadro() {
   el.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { fecharCamada(); nomearQuadro(b.dataset.m); }; });
 }
 function nomearQuadro(m) {
-  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', tags: SEM_CARTAO.includes(m) ? [] : tagNova(), ic: null, icor: null };
-  const criar = () => { juntarTag(ed);
+  const M = MODELOS[m]; const ed = { nome: SEM_CARTAO.includes(m) ? M.nome : '', tags: SEM_CARTAO.includes(m) ? [] : tagNova(), ic: null, icor: null, pasta: null };
+  const criar = () => { juntarTag(ed); juntarPasta(ed);
     const id = uid('Q'); fecharCamada();
     alterar((E) => {
-      const i = ed.ic ? ed : m === 'visao' ? null : sugerirIcone(ed.nome); E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, ...(i ? { ic: i.ic, icor: i.icor } : {}), tags: ed.tags, ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
+      const i = ed.ic ? ed : m === 'visao' ? null : sugerirIcone(ed.nome); E.quadros.push({ id, nome: ed.nome.trim() || M.nome, m, ...(i ? { ic: i.ic, icor: i.icor } : {}), tags: ed.tags, ...(ed.pasta ? { pasta: ed.pasta } : {}), ord: proxOrd(E.quadros), cols: M.cols.map((nome, i) => ({ id: `c${i}`, nome, ...(M.fim && i === M.cols.length - 1 ? { fim: true } : {}) })) });
       if (m === 'checkins') HABITOS_PADRAO.forEach((h, i) => E.habitos.push({ id: uid('H'), q: id, ord: i + 1, ...h }));
       if (m === 'cv') E.curriculo.push({ id: uid('V'), q: id, s: 'versao', c: 'versao', ord: 1, nome: 'Geral', titulo: '', resumo: '', fora: [] });
     }, 'Quadro criado', { semDesenhar: true });
     setTimeout(() => { location.hash = `q-${id}`; render(); }, 60);
   };
-  const f = formulario(M.nome, ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome do quadro', 'nome', ed.nome, `placeholder="${esc(M.nome)}"`)}</div>${campoTags(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="criar">Criar quadro</button></div>`, { mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, () => ed), criar: () => { criar(); return false; } }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else criar(); } });
+  const f = formulario(M.nome, ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome do quadro', 'nome', ed.nome, `placeholder="${esc(M.nome)}"`)}</div>${A.E.quadros.length ? campoPasta(ed) : ''}${campoTags(ed)}<div class="pe"><button type="button" class="btn pri largo" data-f="criar">Criar quadro</button></div>`, { mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, () => ed), ...mudarPasta(ed, () => f), criar: () => { criar(); return false; } }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else criar(); } });
   focar(f.corpo, 'input');
 }
 function ajustarQuadro(id) {
   const q = quadroDe(A.E, id); const M = MODELOS[q.m]; const ed = { ...clone(q), tags: [...(q.tags || [])] }; const livre = !M.mat && !['checkins', 'cv', 'visao'].includes(q.m); const rot = q.m === 'treino' ? 'Divisões' : M.mat ? 'Quadrantes' : 'Colunas';
   let fora = false; const era = JSON.stringify(ed); const salvar = () => fecharCamada();
-  const gravar = () => { juntarTag(ed); if (fora || JSON.stringify(ed) === era) return;
+  const gravar = () => { juntarTag(ed); juntarPasta(ed); if (fora || JSON.stringify(ed) === era) return;
     ed.cols = ed.cols.map((c) => ({ ...c, nome: c.nome.trim() })).filter((c) => c.nome); if (livre && !ed.cols.length) ed.cols = clone(q.cols);
     if (M.mat) ed.cols = q.cols.map((c, i) => ({ ...c, nome: ed.cols.find((x) => x.id === c.id)?.nome || q.cols[i].nome }));
-    alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, tags: ed.tags, cols: ed.cols }); guardarIcone(x, ed); if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
+    alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, tags: ed.tags, cols: ed.cols }); guardarIcone(x, ed); if (ed.pasta) x.pasta = ed.pasta; else delete x.pasta; if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
   };
-  const f = formulario('Ajustar quadro', ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome', 'nome', ed.nome)}</div>${campoTags(ed)}
+  const f = formulario('Ajustar quadro', ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome', 'nome', ed.nome)}</div>${campoPasta(ed)}${campoTags(ed)}
     ${ed.cols.length || livre ? `<div class="gr"><span class="rot">${rot}</span>${ed.cols.map((c, i) => `<div class="li-ed">${botaoIcone(c, String(i))}<input class="inp" data-k="cols.${i}.nome" value="${esc(c.nome)}" aria-label="Nome" autocomplete="off">${livre ? `${i ? `<button type="button" class="ib" data-f="sobe" data-v="${i}" aria-label="Mover para antes">${ic('cima')}</button>` : ''}<button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover">${ic('fechar')}</button>` : ''}</div>`).join('')}${livre ? `<button type="button" class="link" data-f="mais">${ic('mais')} Adicionar</button>` : ''}</div>` : ''}
-    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Pronto</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { aoFechar: gravar, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, (v) => (v === null || v === '' ? ed : ed.cols[+v])),
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Pronto</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir quadro</button></div>`, { aoFechar: gravar, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, (v) => (v === null || v === '' ? ed : ed.cols[+v])), ...mudarPasta(ed, () => f),
     ok: () => { salvar(); return false; }, sobe: (i) => { i = +i; [ed.cols[i - 1], ed.cols[i]] = [ed.cols[i], ed.cols[i - 1]]; }, tira: (i) => { ed.cols.splice(+i, 1); },
     mais: () => { const c = { id: uid('c'), nome: '' }; const k = ed.cols.findIndex((x) => x.fim); if (k >= 0) ed.cols.splice(k, 0, c); else ed.cols.push(c); setTimeout(() => f.corpo.querySelector(`[data-k="cols.${ed.cols.indexOf(c)}.nome"]`).focus(), 0); },
     excluir: () => { perguntaQuadro(q).then((sim) => { if (!sim) return; fora = true; setTimeout(() => { fecharCamada(); setTimeout(() => { location.hash = 'quadros'; apagarQuadro(id); }, 60); }, 0); }); return false; },
@@ -3094,7 +3145,7 @@ function verOneDrive() {
 
 // ------------------------------------------------------------------ cliques
 const AC = {
-  ...AC_CV, ...AC_VISAO,
+  ...AC_CV, ...AC_VISAO, ...AC_PASTA,
   fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); }, entrar: () => Nuvem.entrar(false), sincronizar, onedrive: verOneDrive,
   ir: (d) => { location.hash = d.v; }, 'novo-quadro': novoQuadro, 'icone-quadro': (d) => iconeDoQuadro(quadroDe(A.E, d.id)), ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
   adicionar: (d) => { const q = quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : null }); else if (q.m === 'visao') novoBloco(q.id); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
@@ -3127,7 +3178,7 @@ function menuHabito(h, d) {
   return [...(tr ? [[tr.s ? `Abrir ${tr.nome}` : `Ver ${tr.nome}`, IC.halter, () => (tr.s ? AC.sessao({ id: tr.s.id }) : verTreinoDoDia(h))]] : []), ...(!h.un || h.passo ? [[h.un ? `Somar ${num(h.passo)} ${h.un}` : v ? 'Desmarcar' : 'Marcar como feito', IC.ok, () => (h.un ? alterar((E) => gravarCheck(E, h, d, v + h.passo), `${h.nome}: ${num(v + h.passo)} ${h.un}`) : marcarCheck(h.id, d))]] : []), ...(h.un ? [['Informar quantidade', IC.lapis, () => valorCheck(h, d)]] : []),
     ...(h.un && v ? [['Zerar o dia', IC.fechar, () => alterar((E) => gravarCheck(E, h, d, 0), `${h.nome}: zerado`)]] : []), null, ['Ver histórico', IC.cal, () => verHabito(h.id)], ['Editar hábito', IC.ajustes, () => editarHabito(h)]];
 }
-const menuQuadro = (q) => [['Abrir', IC.dir, () => { location.hash = `q-${q.id}`; }], ['Trocar ícone', IC.grade4, () => iconeDoQuadro(q)], ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)], null, ['Excluir quadro', IC.lixo, () => perguntaQuadro(q).then((s) => { if (s) setTimeout(() => { if (quadroAberto()?.id === q.id) location.hash = 'quadros'; apagarQuadro(q.id); }, 60); }), 'perigo']];
+const menuQuadro = (q) => [['Abrir', IC.dir, () => { location.hash = `q-${q.id}`; }], ['Trocar ícone', IC.grade4, () => iconeDoQuadro(q)], ['Mover para a pasta', IC.pasta, () => moverParaPasta(q)], ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)], null, ['Excluir quadro', IC.lixo, () => perguntaQuadro(q).then((s) => { if (s) setTimeout(() => { if (quadroAberto()?.id === q.id) location.hash = 'quadros'; apagarQuadro(q.id); }, 60); }), 'perigo']];
 const iconeDoQuadro = (q) => escolherIcone(q, q.nome).then((r) => { if (r) alterar((E) => guardarIcone(quadroDe(E, q.id), r), r.ic ? 'Ícone trocado' : 'Sem ícone'); });
 function itensMenu(t) {
   const E = A.E; const no = (s) => t.closest(s); const por = (c, id) => E[c].find((x) => x.id === id); let el;
@@ -3139,6 +3190,7 @@ function itensMenu(t) {
   if ((el = no('[data-a=sessao]'))) { const d = el.dataset; return [['Abrir treino', IC.lapis, () => AC.sessao(d)], ['Excluir treino', IC.lixo, () => alterar((E2) => { E2.sessoes = E2.sessoes.filter((x) => x.id !== d.id); }, 'Treino excluído'), 'perigo']]; }
   if ((el = no('.item, .lista .conq')?.querySelector?.('[data-a=cv-abrir]')) || (el = no('[data-a=cv-abrir]'))) { const d = el.dataset; const r = por('curriculo', d.id); return [['Editar', IC.lapis, () => AC['cv-abrir'](d)], ...(r && !['exp', 'form'].includes(r.s) ? [['Subir na lista', IC.cima, () => subir('curriculo', r)]] : []), ...(r ? [null, ['Excluir', IC.lixo, () => alterar((E2) => { E2.curriculo = E2.curriculo.filter((x) => x.id !== r.id && !(r.s === 'exp' && x.exp === r.id)); }, r.s === 'exp' ? 'Experiência e conquistas excluídas' : 'Excluído do currículo'), 'perigo']] : [])]; }
   if ((el = no('.filtro'))) return [['Editar tags', IC.etiqueta, editarTags]];
+  if ((el = no('.pst > header, .pst-l'))) { const n = el.dataset.p ?? el.querySelector('[data-v]').dataset.v; const v = n || '-'; return [[Pastas.fechadas.has(v) ? 'Abrir' : 'Recolher', IC.baixo, () => Pastas.abrir(v)], ...(n && n !== '-' ? [['Editar pasta', IC.lapis, () => editarPasta(n)], ['Desfazer a pasta', IC.fechar, () => Pastas.por(E.quadros.filter((q) => q.pasta === n).map((q) => q.id), null, 'Pasta desfeita')]] : [['Nova pasta', IC.pasta, () => editarPasta(null)]])]; }
   if ((el = no('[data-v^="q-"], a[href^="#q-"]'))) { const q = quadroDe(E, (el.dataset.v || el.getAttribute('href').slice(1)).slice(2)); if (q) return menuQuadro(q); }
   const q = quadroAberto(); if (!q) return null;
   if ((el = no('[data-col]'))) { const c = el.dataset.col; const i = q.cols.findIndex((x) => x.id === c); const anda = (n) => alterar((E2) => { const x = quadroDe(E2, q.id); const [k] = x.cols.splice(i, 1); x.cols.splice(i + n, 0, k); }, 'Coluna movida'); const livre = !MODELOS[q.m].mat;
@@ -3172,6 +3224,11 @@ document.addEventListener('click', (e) => { if (Date.now() < livreEm) { e.stopPr
 function reordenar(col, ids, grupo = () => true) {
   alterar((E) => { const g = new Set(ids); let i = 0; const nova = E[col].filter(grupo).sort(porOrd).map((x) => (g.has(x.id) ? ids[i++] : x.id)); nova.forEach((id, k) => { E[col].find((x) => x.id === id).ord = k + 1; }); }, 'Ordem mudada');
 }
+/** Ordem e pasta dos quadros que estão na tela: [[id, pasta]]. */
+function guardarPastas(xs) {
+  const ids = xs.map((x) => x[0]); const mudou = xs.find(([id, p]) => (quadroDe(A.E, id).pasta || '') !== p);
+  alterar((E) => { const g = new Set(ids); let i = 0; const nova = E.quadros.slice().sort(porOrd).map((q) => (g.has(q.id) ? ids[i++] : q.id)); nova.forEach((id, k) => { quadroDe(E, id).ord = k + 1; }); for (const [id, p] of xs) { const q = quadroDe(E, id); if (p) q.pasta = p; else delete q.pasta; } }, mudou ? (mudou[1] ? `Movido para ${mudou[1]}` : 'Tirado da pasta') : 'Ordem mudada');
+}
 const idsDe = (z, sel, f) => [...z.querySelectorAll(sel)].map(f).filter(Boolean);
 /** Cada regra: elemento tocado → {el, zona (onde pode cair), item (os vizinhos), modo: 'lista' | 'linha' | 'grade', salvar(zona)} ou nada. */
 const REGRAS = [
@@ -3185,8 +3242,9 @@ const REGRAS = [
   (t, q) => { const el = q && t.closest('[data-a=exercicio]'); const x = el && A.E.exercicios.find((y) => y.id === el.dataset.id); return x && { el, zona: '.lista', item: '[data-a=exercicio]', modo: 'lista', salvar: (z) => reordenar('exercicios', idsDe(z, '[data-a=exercicio]', (y) => y.dataset.id), (y) => y.q === x.q && y.c === x.c) }; },
   (t, q) => { const el = q?.m === 'cv' && t.closest('.item')?.querySelector('[data-a=cv-abrir]')?.closest('.item'); const de = (n) => A.E.curriculo.find((y) => y.id === n.querySelector('[data-a=cv-abrir]')?.dataset.id); const r = el && de(el); return r && !['exp', 'form'].includes(r.s) && { el, zona: '.lista', item: '.item', serve: (n) => de(n)?.c === r.c, modo: 'lista', salvar: (z) => reordenar('curriculo', idsDe(z, '.item', (n) => (de(n)?.c === r.c ? de(n).id : null)), (y) => y.q === q.id && y.c === r.c) }; },
   (t, q) => { const el = q?.m === 'treino' && t.closest('.chip[data-a=div]'); return el && { el, zona: '.chips', item: '.chip[data-a=div]', modo: 'grade', salvar: (z) => { const ids = idsDe(z, '.chip[data-a=div]', (x) => x.dataset.v); alterar((E) => { const x = quadroDe(E, q.id); x.cols = ids.map((id) => x.cols.find((c) => c.id === id)); }, 'Ordem mudada'); } }; },
-  (t) => { const el = t.closest('#raiz .grade > .qd[data-v^="q-"]'); return el && { el, zona: '.grade', item: '.qd[data-v^="q-"]', modo: 'grade', salvar: (z) => reordenar('quadros', idsDe(z, '.qd[data-v^="q-"]', (x) => x.dataset.v.slice(2))) }; },
-  (t) => { const el = t.closest('.lateral a[href^="#q-"]'); return el && { el, zona: 'nav', item: 'a[href^="#q-"]', modo: 'lista', salvar: (z) => reordenar('quadros', idsDe(z, 'a[href^="#q-"]', (x) => x.getAttribute('href').slice(3))) }; },
+  // quadro: na grade ou na lateral, também muda de pasta
+  (t) => { const el = t.closest('#raiz .grade > .qd[data-v^="q-"]'); return el && { el, zona: el.closest('.pst') ? '.pst' : '.grade', destino: '.grade', outra: !!el.closest('.pst'), item: '.qd[data-v^="q-"]', modo: 'grade', salvar: () => guardarPastas([...document.querySelectorAll('#raiz .qd[data-v^="q-"]')].map((x) => [x.dataset.v.slice(2), x.closest('[data-pasta]')?.dataset.pasta || ''])) }; },
+  (t) => { const el = t.closest('.lateral a[href^="#q-"]'); return el && { el, zona: 'nav', item: 'a[href^="#q-"]', modo: 'lista', salvar: (z) => { let p = ''; const xs = []; const tem = !!z.querySelector('.pst-l'); for (const n of z.children) { if (n.matches('.pst-l')) p = n.dataset.p; else if (n.matches('a[href^="#q-"]')) { const id = n.getAttribute('href').slice(3); xs.push([id, tem ? p : quadroDe(A.E, id).pasta || '']); } } guardarPastas(xs); } }; },
 ];
 const regraDe = (t) => { if (!t?.closest || pilha.length || A.sel || t.closest('.cx, .ob, .alca, .add, .d7, .atalhos, .veu, input, textarea')) return null; const q = quadroAberto(); for (const f of REGRAS) { const r = f(t, q); if (r) return r; } return null; };
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
@@ -3206,8 +3264,8 @@ function pegar(R, x, y) {
     const topo = 110; const pe = innerHeight - (pc() ? 50 : 120); const v = g.y < topo ? g.y - topo : g.y > pe ? g.y - pe : 0; if (v && R.modo !== 'linha') scrollBy(0, v / 7);
     if (rol) { const b = rol.getBoundingClientRect(); const m = Math.min(70, b.width * 0.16); const hx = g.x < b.left + m ? g.x - b.left - m : g.x > b.right - m ? g.x - b.right + m : 0; if (hx) rol.scrollLeft += hx / 5; }
     if (Date.now() - trocou > 190) {
-      const sob = document.elementsFromPoint(g.x, g.y); const z = sob.map((n) => n.closest(R.zona)).find((n) => n && (R.zona === '[data-col]' || n === g.zona)) || (R.modo === 'grade' ? null : g.zona);
-      if (z && R.modo === 'grade') { const n = sob.map((k) => k.closest(R.item)).find((k) => k && z.contains(k)); if (n && serve(n)) { const xs = [...z.querySelectorAll(R.item)]; if (xs.indexOf(n) > xs.indexOf(el)) por(z, n.nextElementSibling === el ? null : n.nextElementSibling, n); else por(z, n); } } else if (z) {
+      const sob = document.elementsFromPoint(g.x, g.y); const z = sob.map((n) => n.closest(R.zona)).find((n) => n && (R.zona === '[data-col]' || R.outra || n === g.zona)) || (R.modo === 'grade' ? null : g.zona);
+      if (z && R.outra && z !== g.zona && !sob.some((k) => k !== el && z.contains(k.closest(R.item)))) { z.classList.remove('fechada'); por(z.querySelector(R.destino), null, viz(z).at(-1)); g.zona = z; } else if (z && R.modo === 'grade') { const n = sob.map((k) => k.closest(R.item)).find((k) => k && z.contains(k)); if (n && serve(n)) { const xs = [...z.querySelectorAll(R.item)]; if (xs.includes(el) && xs.indexOf(n) > xs.indexOf(el)) por(z, n.nextElementSibling === el ? null : n.nextElementSibling, n); else por(z, n); } } else if (z) {
         const xs = viz(z); const prox = xs.find((n) => { const b = n.getBoundingClientRect(); return R.modo === 'linha' ? g.x < b.left + b.width / 2 : g.y < b.top + b.height / 2; }); const todos = [...z.querySelectorAll(R.item)].filter((n) => n === el || serve(n)); const i = todos.indexOf(el);
         if (i < 0 || todos[i + 1] !== prox) por(z, prox, xs.at(-1)); document.querySelectorAll('.col.alvo').forEach((c) => c !== z && c.classList.remove('alvo')); if (R.zona === '[data-col]') z.classList.add('alvo');
       }
