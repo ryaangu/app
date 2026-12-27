@@ -25,6 +25,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Vision board (coleção `blocos`: foto, frase, meta, ligação) e ligações (`ref`: `q:` quadro, `i:` cartão, `h:` hábito e período, `x:` exercício, `f:` valor do Finanças). Cartão comum também liga (`liga: [ref]`). Tudo passa por `verRef`/`abrirRef`; tipo novo de ligação entra ali e em `escolherRef`.
 - Valores do Finanças no Notas são só leitura: `fin.js` roda o próprio `core.js` (posto pelo build) sobre o que está no aparelho e o `financas.json`. No `notas.json` fica só a ligação, nunca o valor. Dinheiro na tela sempre por `valorCom`, que respeita o olho do Finanças (`fin:oculto`).
 - Pastas de quadros (`pastas.js`): só o nome em `quadro.pasta`, sem registro próprio; pasta vazia deixa de existir. Aberta ou fechada é de cada aparelho (`notas:pastas`).
+- Dias (`agenda.js`): treino por dia da semana fica em `coluna.dias`; hábito com dias certos, em `habito.dias`; hábito de treino aponta o quadro em `qt` e herda os dias dele. Meta semanal sempre por `metaDias`, nunca `vezes` direto.
 - Hábito com meta do período tem `freq` (`sem` ou `mes`): conta sempre por `progresso(E, h, dia)`, nunca por `cumpriu` direto. O registro continua por dia (`checks`).
 - Treino: `focoDe` dá as partes do corpo (escolhidas em `foco` ou deduzidas dos nomes) e `corpo(foco)` desenha o boneco. Hábito com `treino` abre `verTreinoDoDia`.
 - Janela que edita algo que já existe grava ao fechar (cartão, quadro, treino); "Salvar" só onde fechar deve descartar.

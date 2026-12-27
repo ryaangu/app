@@ -64,7 +64,7 @@ function verRef(ref) {
   if (k === 'h') {
     const x = E.habitos.find((y) => y.id === id); if (!x) return null; const p = PERIODOS[per] ? per : x.freq || 'sem'; const ini = p === 'sem' ? inicioSemana(h) : p === 'mes' ? h.slice(0, 7) : h.slice(0, 4); const cs = E.checks.filter((c) => c.h === id && (p === 'sem' ? c.d >= ini && c.d <= addDias(ini, 6) : c.d.startsWith(ini)));
     const quando = { sem: 'nesta semana', mes: `em ${MESES_LONGOS[+h.slice(5, 7) - 1]}`, ano: `em ${h.slice(0, 4)}` }[p];
-    return { nome: x.nome, ic: x.ic, sub: quando, v: x.un ? cs.reduce((a, c) => a + c.v, 0) : cs.filter((c) => cumpriu(x, c.v)).length, un: x.un || 'dias', alvo: x.freq === p ? progresso(E, x, h).alvo : x.freq ? null : p === 'sem' ? (x.un && x.meta ? x.meta * x.vezes : x.un ? null : x.vezes) : null };
+    return { nome: x.nome, ic: x.ic, sub: quando, v: x.un ? cs.reduce((a, c) => a + c.v, 0) : cs.filter((c) => cumpriu(x, c.v)).length, un: x.un || 'dias', alvo: x.freq === p ? progresso(E, x, h).alvo : x.freq ? null : p === 'sem' ? (x.un && x.meta ? x.meta * metaDias(E, x) : x.un ? null : metaDias(E, x)) : null };
   }
   if (k === 'x') { const x = E.exercicios.find((y) => y.id === id); if (!x) return null; const hi = historico(E, id, x.q); return { nome: x.nome, ic: 'halter', sub: 'Maior carga', v: Math.max(0, ...hi.map((y) => y.m[1])), un: 'kg' }; }
   if (k === 'f') { if (!Fin.pronto()) return { espera: true, ic: 'cifrao', nome: 'Finanças', sub: Fin.estado === 'vazio' ? 'Abra o Finanças neste aparelho ou entre no OneDrive' : 'Carregando' }; const m = Fin.medir(ref); const i = id === 'cat' ? sugerirIcone(per)?.ic || 'etiqueta' : id === 'fat' ? 'cartao' : id === 'pq' || id.startsWith('guard') ? 'porco' : 'cifrao'; return m && { ...m, ic: i, un: 'R$' }; }

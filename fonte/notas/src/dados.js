@@ -5,8 +5,9 @@ const VERSAO = 3; // 2: currículo · 3: vision board (blocos) e ligações
 const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos'];
 /* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], ord}
    blocos (vision board) e o formato das ligações: ver visao.js
-   quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco (treino, ver corpo.js)}], tags:[nome], ord}
-   habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), treino, ord,
+   quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco e dias (treino, ver corpo.js e agenda.js)}], tags:[nome], ord}
+   habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), dias (dias certos), treino, qt (quadro de treino), ord, ver agenda.js
+    
      freq: 'sem' | 'mes' = meta do período inteiro (vezes ou, com unidade, alvoP); sem freq = todo dia}
    checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
    exercicios: {q, c (divisão), nome, series, reps, carga, ord}
@@ -112,14 +113,15 @@ const NOME_PER = { sem: 'semana', mes: 'mês' };
 /** Semanas seguidas na meta (a semana atual só conta quando já bateu). */
 function semanasSeguidas(E, h, hoje = hojeISO()) {
   if (h.freq) { let ini = iniPeriodo(h, hoje); let n = progresso(E, h, ini).ok ? 1 : 0; for (let i = 0; i < 260; i++) { ini = antesPeriodo(h, ini); if (!progresso(E, h, ini).ok) break; n++; } return n; }
-  let seg = inicioSemana(hoje); let n = semanaDe(E, h, seg).feitos >= h.vezes ? 1 : 0;
-  for (let i = 0; i < 260; i++) { seg = addDias(seg, -7); if (semanaDe(E, h, seg).feitos < h.vezes) break; n++; }
+  let seg = inicioSemana(hoje); const alvo = metaDias(E, h); let n = semanaDe(E, h, seg).feitos >= alvo ? 1 : 0;
+  for (let i = 0; i < 260; i++) { seg = addDias(seg, -7); if (semanaDe(E, h, seg).feitos < alvo) break; n++; }
   return n;
 }
 // treino
 const sessoesDe = (E, q) => E.sessoes.filter((s) => s.q === q).sort((a, b) => (a.d === b.d ? (a.id < b.id ? 1 : -1) : a.d < b.d ? 1 : -1));
-/** Próxima divisão: a seguinte à última treinada. */
+/** Próxima divisão: a do próximo dia marcado ou, sem dias, a seguinte à última treinada. */
 function proximaDivisao(E, q) {
+  if (temAgenda(q)) { const h = hojeISO(); return proximaMarcada(q, E.sessoes.some((s) => s.q === q.id && s.d === h) ? addDias(h, 1) : h).c.id; }
   const u = sessoesDe(E, q.id).find((s) => q.cols.some((c) => c.id === s.c)); if (!u) return q.cols[0]?.id;
   return q.cols[(q.cols.findIndex((c) => c.id === u.c) + 1) % q.cols.length].id;
 }
