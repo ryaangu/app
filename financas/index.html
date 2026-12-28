@@ -1389,8 +1389,8 @@ function normalizar(E) {
   for (const k of ['respiro', 'socorro']) out.config[k] = { ...b.config[k], ...(E?.config?.[k] || {}) };
   out.config.categorias = { ...b.config.categorias, ...(E?.config?.categorias || {}) };
   out.excluidos = E?.excluidos || {};
-  // guardar e resgatar são sempre Investimentos: o que separa um do outro é o porquinho (antes, a categoria podia vir do nome parecido com o de um gasto ou entrada)
-  for (const l of [...out.lancamentos, ...out.series]) if (['economia', 'resgate'].includes(l.tipo) && l.categoria !== 'Investimentos') { l.categoria = 'Investimentos'; l.subcategoria = null; }
+  // guardar, resgatar e rendimento são sempre Investimentos: o que separa um do outro é o porquinho (antes, a categoria podia vir do nome parecido com o de um gasto ou entrada)
+  for (const l of [...out.lancamentos, ...out.series]) if (['economia', 'resgate', 'rendimento'].includes(l.tipo) && l.categoria !== 'Investimentos') { l.categoria = 'Investimentos'; l.subcategoria = null; }
   out.porquinhos = out.porquinhos.filter((p) => !p.arquivado);
   for (const x of out.series) if (x.pausada) { x.congelada = true; delete x.pausada; } // "pausada" agora é "congelada" // não existe mais "arquivado": arquivado = excluído
   return out;
@@ -3899,7 +3899,7 @@ function formSerie(s) {
   });
   fm.onsubmit = async (e) => {
     e.preventDefault(); ler(); const nome = f.descricao.trim(); const dia = Math.round(Number(f.dia)); const t = f.tipo; if (!nome) { toast('Escreva a descrição'); return; } if (!(f.valor > 0)) { toast('Informe o valor'); return; } if (/^(mensal|anual)/.test(f.freq) && !(dia >= 1 && dia <= 31)) { toast('Dia entre 1 e 31'); return; } if (t === 'transferencia' && (!f.conta_destino_id || f.conta_destino_id === f.conta_id)) { toast('Escolha contas diferentes'); return; }
-    const [freq, m] = f.freq.split('-'); const v = { tipo: t, valor: arred(f.valor), descricao: nome, categoria: COM_CAT.includes(t) ? f.categoria || null : ['economia', 'resgate'].includes(t) ? 'Investimentos' : s.categoria || null, subcategoria: f.categoria === s.categoria ? s.subcategoria || null : null, conta_id: t === 'cartao' ? null : f.conta_id, conta_destino_id: t === 'transferencia' ? f.conta_destino_id : null, cartao_id: ['cartao', 'fatura'].includes(t) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate', 'rendimento'].includes(t) ? f.porquinho_id : null, freq, meses: Number(m) || 1, ...(/^(mensal|anual)/.test(freq) ? { dia, dia_util: f.dia_util } : {}), fim: f.fim || null, congelada: f.congelada, tags: f.tags };
+    const [freq, m] = f.freq.split('-'); const v = { tipo: t, valor: arred(f.valor), descricao: nome, categoria: COM_CAT.includes(t) ? f.categoria || null : ['economia', 'resgate', 'rendimento'].includes(t) ? 'Investimentos' : s.categoria || null, subcategoria: f.categoria === s.categoria ? s.subcategoria || null : null, conta_id: t === 'cartao' ? null : f.conta_id, conta_destino_id: t === 'transferencia' ? f.conta_destino_id : null, cartao_id: ['cartao', 'fatura'].includes(t) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate', 'rendimento'].includes(t) ? f.porquinho_id : null, freq, meses: Number(m) || 1, ...(/^(mensal|anual)/.test(freq) ? { dia, dia_util: f.dia_util } : {}), fim: f.fim || null, congelada: f.congelada, tags: f.tags };
     const antigos = mudouNome() && f.antigos; fecharCamada(); await alterar((E, tt) => mudarSerie(E, s.id, v, antigos, tt), 'Repetição atualizada');
   };
   desenhar();
@@ -5648,7 +5648,7 @@ function registroDe(f) {
   const r = { tipo: f.tipo, valor: arred(lerNumero(f.valor)), descricao: (f.descricao || '').trim() || TIPOS[f.tipo].nome, data: f.data,
     conta_id: f.conta_id ?? null, conta_destino_id: f.tipo === 'transferencia' ? f.conta_destino_id : null,
     cartao_id: ['cartao', 'fatura'].includes(f.tipo) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate'].includes(f.tipo) || (f.tipo === 'rendimento' && f.porquinho_id) ? f.porquinho_id : null,
-    fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: ['economia', 'resgate'].includes(f.tipo) ? 'Investimentos' : f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : f.tipo === 'rendimento' ? 'Investimentos' : null),
+    fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: ['economia', 'resgate', 'rendimento'].includes(f.tipo) ? 'Investimentos' : f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : null),
     subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pagador: f.tipo === 'entrada' && f.pagador ? f.pagador : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
   const pe = f.pago && f.tipo !== 'cartao' && f.tipo !== 'ajuste' ? (f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)) : null;
   r.pago_em = pe && pe !== f.data ? pe : undefined;
