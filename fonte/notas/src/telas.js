@@ -21,7 +21,7 @@ function render() {
     <nav>${[['hoje', 'sol', 'Hoje'], ['calendario', 'cal', 'Calendário'], ['ano', 'grade4', 'Ano'], ['quadros', 'quadros', 'Quadros'], ['notas', 'nota', 'Notas soltas'], ['buscar', 'busca', 'Buscar'], ...(A.E.arquivo.length ? [['arquivo', 'guardar', 'Arquivo']] : [])].map((n) => `<a href="#${n[0]}" class="${r === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>`).join('')}<hr>
     ${lateralQuadros((x) => `<a href="#q-${esc(x.id)}" class="${q === x ? 'ativo' : ''}">${x.ic ? iconinho(x) : ic(iconeQuadro(x))}<span>${esc(x.nome)}</span></a>`)}
     <a href="#" data-a="novo-quadro">${ic('mais')}<span>Novo quadro</span></a>${A.E.quadros.length > 1 ? `<a href="#" data-a="pasta-nova">${ic('pasta')}<span>Nova pasta</span></a>` : ''}</nav>`;
-  desenharSinc(); Fotos.mostrar(raiz); Caminho.desenhar(); Varios.barra(); Massa.marcar(); if (A.previa) IaChat.marcar(A.previa, (id) => `#raiz [data-cartao="${id}"], [data-bloco="${id}"], #raiz .item:has([data-id="${id}"]), #raiz .nota[data-id="${id}"], #raiz .qd[data-v="q-${id}"], #raiz .item[data-id="${id}"]`);
+  desenharSinc(); Fotos.mostrar(raiz); Caminho.desenhar(); Varios.barra(); Massa.marcar(); if (A.previa) MODULO_IA.marcarPrevia();
 }
 const iconeQuadro = (q) => q.ic || ({ checkins: 'ok', treino: 'halter', cv: 'curriculo', visao: 'visao', pagina: 'pagina' }[q.m] || 'quadros');
 const botaoVarios = () => `<button class="ib" data-a="varios" aria-pressed="${!!A.sel}" aria-label="Selecionar vários">${ic('varios')}</button>`;

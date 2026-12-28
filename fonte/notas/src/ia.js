@@ -117,7 +117,19 @@ ${q ? `Na tela agora: quadro "${q.nome}" (id ${q.id}).` : `Na tela agora: ${{ ho
     for (const i of itens) i.precisa = itens.filter((k) => k !== i && k.acao === 'criar' && i._precisa.includes(k.alvo)).map((k) => k.id); return { erros, itens };
   },
   aplicar: (itens, msg) => alterar((E) => { for (const i of itens) mudaIa(E, clone(i.op)); }, msg),
-  prever(itens) { if (emCurso) { toast('Sincronizando. Tente em um instante'); return false; } A.real = A.E; A.E = clone(A.E); const antes = fotografar(A.E); for (const i of itens) mudaIa(A.E, clone(i.op)); aplicarRegras(A.E, antes); A.previa = itens.map((i) => i.alvo); render(); return true; },
-  sairPrevia() { A.E = A.real; A.real = A.previa = null; if (rota() !== (location.hash.slice(1) || 'hoje')) location.hash = 'quadros'; render(); },
+  /** Prévia, uma por uma: abre a tela onde a mudança está e leva até ela. Troca o endereço sem criar passo no histórico: ao sair, volta para onde estava. */
+  irMudou(i) {
+    A.antesPrevia ||= { hash: location.hash, y: scrollY, i: window.navigation?.currentEntry?.index }; // aqui, e não em prever: as janelas já saíram do histórico
+    const x = pegaIa(A.E, i.op.tipo, i.alvo) || pegaIa(A.real, i.op.tipo, i.alvo); const dono = i.op.tipo === 'comentario' ? donoDe(A.E, x?.de)?.[1] : null; const q = i.op.tipo === 'quadro' ? i.alvo : i.op.tipo === 'conquista' ? A.E.quadros.find((y) => y.m === 'cv')?.id : dono ? (quadroDe(A.E, dono.id) ? dono.id : dono.q) : x?.q;
+    const h = q && quadroDe(A.E, q) ? `q-${q}` : i.op.tipo === 'quadro' ? 'quadros' : 'notas'; if (h === 'notas') A.tag = null; if (h !== rota()) history.replaceState(history.state, '', `#${h}`); render();
+    const el = document.querySelector('#raiz .ia-agora'); if (el) el.scrollIntoView({ block: 'center', inline: 'center' }); else scrollTo(0, 0);
+  },
+  /** Contorna o que mudou e destaca a mudança em vista. */
+  marcarPrevia() {
+    const sel = (id) => `#raiz [data-cartao="${id}"], #raiz [data-bloco="${id}"], #raiz .item:has([data-id="${id}"]), #raiz .nota[data-id="${id}"], #raiz .qd[data-v="q-${id}"], #raiz .semana:has(> [data-id="${id}"]), #raiz .exl [data-id="${id}"]`; IaChat.marcar(A.previa, sel); const i = IaChat.agora(); if (!i) return;
+    const alvo = i.op.tipo === 'comentario' ? pegaIa(A.E, 'comentario', i.alvo)?.de : i.alvo; const id = CSS.escape(alvo || ''); const xs = [...document.querySelectorAll(sel(id))]; if (!xs.length) xs.push(...[...document.querySelectorAll(`#raiz [data-id="${id}"]`)].slice(0, 1)); if (!xs.length && rota() === `q-${alvo}`) xs.push(...document.querySelectorAll('#raiz .topo h1')); xs[0]?.classList.add('ia-mudou', 'ia-agora');
+  },
+  prever(itens) { if (emCurso) { toast('Sincronizando. Tente em um instante'); return false; } A.real = A.E; A.E = clone(A.E); const antes = fotografar(A.E); for (const i of itens) mudaIa(A.E, clone(i.op)); aplicarRegras(A.E, antes); A.previa = itens.map((i) => i.alvo); A.antesPrevia = null; render(); return true; },
+  sairPrevia() { A.E = A.real; A.real = A.previa = null; const o = A.antesPrevia; if (o && o.i === window.navigation?.currentEntry?.index) { history.replaceState(history.state, '', o.hash || location.pathname); render(); scrollTo(0, o.y); return; } if (rota() !== (location.hash.slice(1) || 'hoje')) location.hash = 'quadros'; render(); },
 };
 const SELO_IA = ['criar', 'alterar', 'arquivar', 'excluir'];

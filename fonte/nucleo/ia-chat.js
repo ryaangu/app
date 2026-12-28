@@ -6,7 +6,7 @@
 //  A IA nunca grava: propor_alteracoes só monta a lista que o dono revisa
 // =====================================================================================
 const IaChat = (() => {
-  const D = { ia: '<path d="M11 4l1.700 5.300L18 11l-5.300 1.700L11 18l-1.700-5.300L4 11l5.300-1.700z"/><path d="M18.500 16.500v4M16.500 18.500h4"/>', envia: '<path d="M12 19V5M6 11l6-6 6 6"/>', para: '<rect x="7" y="7" width="10" height="10" rx="2"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', dir: '<path d="M9 6l6 6-6 6"/>', novo: '<path d="M4 8a8 8 0 1 1-.500 6M4 3.500V8h4.500"/>', pq: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.500 10.900c.6.5.9 1.100.9 1.800h5.200c0-.7.3-1.300.9-1.800A6 6 0 0 0 12 3z"/>', copia: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', fora: '<path d="M13 5h6v6M19 5l-8 8"/><path d="M17 14v4a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 5 18V9a1.500 1.500 0 0 1 1.500-1.500H10"/>', cola: '<path d="M9 5H7a1.500 1.500 0 0 0-1.500 1.500v12A1.500 1.500 0 0 0 7 20h10a1.500 1.500 0 0 0 1.500-1.500v-12A1.500 1.500 0 0 0 17 5h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>', baixa: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', olho: '<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>' };
+  const D = { ia: '<path d="M11 4l1.700 5.300L18 11l-5.300 1.700L11 18l-1.700-5.300L4 11l5.300-1.700z"/><path d="M18.500 16.500v4M16.500 18.500h4"/>', envia: '<path d="M12 19V5M6 11l6-6 6 6"/>', para: '<rect x="7" y="7" width="10" height="10" rx="2"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', esq: '<path d="M15 6l-6 6 6 6"/>', dir: '<path d="M9 6l6 6-6 6"/>', novo: '<path d="M4 8a8 8 0 1 1-.500 6M4 3.500V8h4.500"/>', pq: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.500 10.900c.6.5.9 1.100.9 1.800h5.200c0-.7.3-1.300.9-1.800A6 6 0 0 0 12 3z"/>', copia: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', fora: '<path d="M13 5h6v6M19 5l-8 8"/><path d="M17 14v4a1.500 1.500 0 0 1-1.500 1.500h-9A1.500 1.500 0 0 1 5 18V9a1.500 1.500 0 0 1 1.500-1.500H10"/>', cola: '<path d="M9 5H7a1.500 1.500 0 0 0-1.500 1.500v12A1.500 1.500 0 0 0 7 20h10a1.500 1.500 0 0 0 1.500-1.500v-12A1.500 1.500 0 0 0 17 5h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>', baixa: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', olho: '<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>' };
   const sv = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${D[k]}</svg>`; const espera = (t) => new Promise((ok) => setTimeout(ok, t)); const M = () => MODULO_IA;
   const S = { hist: [], msgs: [], recado: '', txt: '', ocupado: null, rotulo: '' }; const CH = () => `hub:ia:${M().id}${window.HUB_DEMO ? ':demo' : ''}`; let el = null; let corpo = null; let previa = null;
   const guardar = () => { try { sessionStorage.setItem(CH(), JSON.stringify({ hist: S.hist, msgs: S.msgs, recado: S.recado, modelo: S.modelo, pedido: S.pedido })); } catch { try { sessionStorage.removeItem(CH()); } catch { /* */ } } };
@@ -195,15 +195,29 @@ ${JSON.stringify(M().dados(escolha))}
   }
   async function prever(i, itens, on) {
     const vai = itens.filter((x) => on.has(x.id)); if (!M().prever(vai)) return; while (pilha.length) { fecharCamada(); await espera(40); } await espera(60);
-    const b = document.createElement('div'); b.className = 'ia-pv'; b.setAttribute('role', 'status'); b.innerHTML = `<span>${sv('olho')} Prévia de ${vai.length === 1 ? '1 alteração' : `${vai.length} alterações`}. Nada foi gravado.</span><button type="button" class="btn" data-v>Voltar</button><button type="button" class="btn pri" data-a2>Aplicar</button>`; document.body.appendChild(b); document.body.classList.add('com-previa'); previa = { b, i, itens, on };
-    b.querySelector('[data-v]').onclick = sairPrevia; b.querySelector('[data-a2]').onclick = async () => { solta(); await aplicar(i, itens, on); };
+    const b = document.createElement('div'); b.className = 'ia-pv'; b.setAttribute('role', 'status'); const passa = !!M().irMudou; document.body.appendChild(b); document.body.classList.add('com-previa');
+    // uma por uma, na ordem da revisão (agrupada por lugar)
+    const lugares = [...new Set(vai.map((x) => x.onde))]; const ordem = lugares.flatMap((g) => vai.filter((x) => x.onde === g)); previa = { b, i, itens, on, ordem, k: 0 };
+    const curto = (x) => x.campos.filter(([c0, a, d, tx]) => !tx && c0 !== 'Quadro' && (a || d)).map((c) => (x.acao === 'criar' ? `<span>${esc(c[0])} <b>${esc(c[2])}</b></span>` : '')).filter(Boolean).slice(0, 5).join('');
+    const pinta = () => {
+      const x = ordem[previa.k]; b.innerHTML = passa ? `<div class="ia-pn">${ordem.length > 1 ? `<button type="button" class="ib" data-p="-1" aria-label="Mudança anterior">${sv('esq')}</button><span>${previa.k + 1} de ${ordem.length}</span><button type="button" class="ib" data-p="1" aria-label="Próxima mudança">${sv('dir')}</button>` : ''}</div>
+        <div class="ia-px"><div class="ia-tt"><b>${esc(x.titulo)}</b><em class="${SELO[x.acao][1]}">${SELO[x.acao][0]}</em></div><small>Prévia · ${esc([x.tipo, x.onde !== x.titulo && x.onde].filter(Boolean).join(' em '))}</small>${x.acao === 'criar' ? `<div class="ia-pc">${curto(x)}</div>` : `<div class="ia-pd2">${x.campos.map(campoDif).join('')}</div>`}</div>
+        <div class="ia-pb"><button type="button" class="btn" data-v>Voltar</button><button type="button" class="btn pri" data-a2>Aplicar${ordem.length > 1 ? `<span class="so-pc"> as ${ordem.length}</span>` : ''}</button></div>` : `<span>${sv('olho')} Prévia de ${vai.length === 1 ? '1 alteração' : `${vai.length} alterações`}. Nada foi gravado.</span><button type="button" class="btn" data-v>Voltar</button><button type="button" class="btn pri" data-a2>Aplicar</button>`;
+      document.body.style.setProperty('--previa', `${b.offsetHeight + 24}px`);
+    };
+    previa.ir = (n) => { const foco = b.contains(document.activeElement) && document.activeElement.dataset.p; previa.k = (previa.k + n + ordem.length) % ordem.length; pinta(); if (foco) b.querySelector(`[data-p="${foco}"]`)?.focus({ preventScroll: true }); M().irMudou(ordem[previa.k]); };
+    pinta(); if (passa) M().irMudou(ordem[0]);
+    b.addEventListener('click', async (e) => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.p) previa.ir(+d.p); else if (d.v !== undefined) sairPrevia(); else if (d.a2 !== undefined) { solta(); await aplicar(i, itens, on); } });
   }
-  const solta = () => { previa.b.remove(); previa = null; document.body.classList.remove('com-previa'); M().sairPrevia(); };
+  document.addEventListener('keydown', (e) => { if (!previa || !M().irMudou || previa.ordem.length < 2 || e.ctrlKey || e.metaKey || e.altKey || !['ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.closest?.('input, textarea, [contenteditable=true], .veu')) return; e.preventDefault(); e.stopImmediatePropagation(); previa.ir(e.key === 'ArrowRight' ? 1 : -1); }, true);
+  const solta = () => { previa.b.remove(); previa = null; document.body.classList.remove('com-previa'); document.body.style.removeProperty('--previa'); M().sairPrevia(); };
   async function sairPrevia() { const { i, on } = previa; solta(); await espera(60); abrir(); await espera(20); revisar(i, on); }
   /** Depois de cada desenho da tela, na prévia: contorna o que mudou. sel(id) = seletor do elemento daquele registro. */
   const marcar = (ids, sel) => { for (const id of ids) document.querySelectorAll(sel(CSS.escape(id))).forEach((x) => x.classList.add('ia-mudou')); };
+  /** Prévia, uma por uma: o que está em vista agora. */
+  const agora = () => (previa?.ordem ? previa.ordem[previa.k] : null);
   async function iniciar() {
     await IA.carregar(); const b = document.querySelector('.hub-ia'); if (!b) return; const mostra = () => { b.hidden = false; }; b.innerHTML = sv('ia'); b.addEventListener('click', () => abrir()); mostra(); window.addEventListener('pageshow', async (e) => { if (e.persisted) { await IA.carregar(); mostra(); } });
   }
-  iniciar(); return { abrir, marcar, texto, acharJson, S };
+  iniciar(); return { abrir, marcar, agora, texto, acharJson, S };
 })();
