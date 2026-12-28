@@ -832,3 +832,5 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 /* antecipar parcelas: uma linha por compra, com o desconto do banco à mão */
 .at .at-cab { display: flex; justify-content: space-between; padding: 14px 20px 4px; font-size: 12.5px; color: var(--mut); } .at .at-r { padding: 14px 20px 4px; font-size: 15px; } .at .gr-nome small { display: block; } .at .at-p { color: var(--pos) !important; font-weight: 600; } .at .at-p:empty { display: none; }
 .at .at-d { display: flex; align-items: center; gap: 6px; flex: none; color: var(--mut); } .at .at-d i { font-style: normal; } .at .campo .at-d input.gr-v { width: 68px; } .at .gr-pq.at-on { background: color-mix(in srgb, var(--pos) 8%, transparent); } .at .at-e { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; } .at .at-e .veredito { margin: 0 16px; }
+/* repetições */
+.rp-i .tx b, .rp-i .tx small { white-space: normal; } .rp .campo.gr-nome small { display: block; } .rp button.campo { font: inherit; color: inherit; cursor: pointer; } .rp > .link { padding: 8px 20px; }

@@ -223,7 +223,7 @@ function registroDe(f) {
   const r = { tipo: f.tipo, valor: arred(lerNumero(f.valor)), descricao: (f.descricao || '').trim() || TIPOS[f.tipo].nome, data: f.data,
     conta_id: f.conta_id ?? null, conta_destino_id: f.tipo === 'transferencia' ? f.conta_destino_id : null,
     cartao_id: ['cartao', 'fatura'].includes(f.tipo) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate'].includes(f.tipo) || (f.tipo === 'rendimento' && f.porquinho_id) ? f.porquinho_id : null,
-    fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : ['economia', 'resgate', 'rendimento'].includes(f.tipo) ? 'Investimentos' : null),
+    fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: ['economia', 'resgate'].includes(f.tipo) ? 'Investimentos' : f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : f.tipo === 'rendimento' ? 'Investimentos' : null),
     subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pagador: f.tipo === 'entrada' && f.pagador ? f.pagador : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
   const pe = f.pago && f.tipo !== 'cartao' && f.tipo !== 'ajuste' ? (f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)) : null;
   r.pago_em = pe && pe !== f.data ? pe : undefined;
@@ -405,23 +405,6 @@ function formPorquinho(p = {}) {
       }, saldoEx > 0 ? `Porquinho criado com ${brl(saldoEx)}` : 'Porquinho salvo');
     },
     aoExcluir: p.id ? async () => { const n = A.E.lancamentos.filter((l) => l.porquinho_id === p.id).length; if (!(await confirmar(n ? `Excluir o porquinho? Os ${n} lançamento(s) dele continuam no histórico das contas, sem porquinho.` : 'Excluir o porquinho?', 'Excluir'))) return false; await alterar((E, t) => { excluirRegistro(E, 'porquinhos', p.id, t); }, 'Excluído'); return true; } : null });
-}
-function formSerie(s) {
-  formSimples(s.descricao, [{ k: 'descricao', r: 'Descrição', obrig: true }, { k: 'valor', r: 'Valor (R$)', tipo: 'num' },
-    { k: 'freq', r: 'Repete', tipo: 'select', opcoes: [['mensal', 'mensalmente'], ['semanal', 'semanalmente'], ['diaria', 'diariamente'], ['anual', 'anualmente']] },
-    { k: 'dia', r: 'Dia do mês', tipo: 'number', attrs: 'min="1" max="31"', padrao: +s.inicio.slice(8) }, { k: 'dia_util', r: 'Se cair no fim de semana, antecipar para sexta', tipo: 'check' },
-    { k: 'fim', r: 'Termina em (vazio = sem fim)', tipo: 'date' }, { k: 'congelada', r: 'Congelada (fica na lista, mas não conta no saldo)', tipo: 'check' }], s,
-  { extra: '<p>Alterar aqui muda os lançamentos ainda não pagos de hoje em diante.</p>',
-    aoSalvar: async (v) => {
-      await alterar((E, t) => {
-        const x = E.series.find((y) => y.id === s.id); Object.assign(x, v, { fim: v.fim || null }); x.v = (x.v || 0) + 1;
-        for (const l of [...E.lancamentos]) if (l.serie_id === x.id && l.data >= A.hoje && !l.pago) excluirRegistro(E, 'lancamentos', l.id, t);
-        x.gerado_ate = addDias(A.hoje, -1) < x.inicio ? addDias(x.inicio, -1) : addDias(A.hoje, -1);
-        return [x];
-      }, 'Repetição atualizada');
-    },
-    aoExcluir: async () => { if (!(await confirmar('Excluir a repetição? Os lançamentos já pagos ficam; os futuros não pagos saem.', 'Excluir'))) return false;
-      await alterar((E, t) => { for (const l of [...E.lancamentos]) if (l.serie_id === s.id && !l.pago && l.data >= A.hoje) excluirRegistro(E, 'lancamentos', l.id, t); excluirRegistro(E, 'series', s.id, t); }, 'Repetição excluída'); return true; } });
 }
 function acertarFatura(cid, ref) {
   const f = A.C.faturas.find((x) => x.cartao_id === cid && x.ref === ref); if (!f) return;
@@ -781,6 +764,7 @@ document.addEventListener('click', async (e) => {
     case 'lancar-diario': abrirForm({ tipo: 'diario' }); break;
     case 'nao-gastei': await alterar((E) => { const id = 'CK' + A.hoje; const r = { id, data: A.hoje }; E.checkins = (E.checkins || []).filter((c) => c.id !== id); E.checkins.push(r); delete E.excluidos[id]; return [r]; }, 'Diário de hoje marcado: sem gastos'); break;
     case 'guardar-respiro': guardarRespiro(); break;
+    case 'serie-cat': trocarCatSerie(ds.id); break;
     case 'antecipar': abrirAntecipar({ cid: ds.id }); break;
     case 'socorro': programarSocorro(); break;
     case 'novo-pq': formPorquinho(); break;

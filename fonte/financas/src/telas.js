@@ -272,20 +272,6 @@ function telaContas() {
     <div class="acoes"><button class="btn" data-a="novo-tipo" data-tipo="ajuste">${dotTipo('ajuste')} Ajustar saldo</button><button class="btn" data-a="novo-tipo" data-tipo="transferencia">${dotTipo('transferencia')} Transferir</button></div>`;
 }
 
-// ------------------------------------------------------------------ repetições
-function telaRepeticoes() {
-  const C = A.C; const hoje = A.hoje;
-  const prox = (s) => C.todos.filter((l) => l.serie_id === s.id && l.data >= hoje && !l._pago).sort((a, b) => a.data.localeCompare(b.data))[0];
-  const ss = [...A.E.series].sort((a, b) => (a.congelada ? 1 : 0) - (b.congelada ? 1 : 0) || a.tipo.localeCompare(b.tipo) || (b.valor - a.valor));
-  const mensal = ss.filter((s) => !s.congelada && (!s.fim || s.fim >= hoje) && ['saida', 'cartao'].includes(s.tipo)).reduce((a, s) => a + (s.freq === 'mensal' ? s.valor / (s.meses || 1) : s.freq === 'anual' ? s.valor / 12 : s.freq === 'semanal' ? s.valor * 4.33 : s.valor * 30), 0);
-  const fr = (s) => ({ mensal: (s.meses || 1) > 1 ? `a cada ${s.meses} meses` : `todo dia ${s.dia || +s.inicio.slice(8)}`, anual: 'anual', semanal: 'semanal', diaria: 'diária' }[s.freq] || s.freq);
-  return `${topoVoltar('repetições')}
-    <p class="txt" style="padding-top:10px">Lançamentos que se repetem. Os próximos ${A.E.config.horizonte_meses || 12} meses já aparecem nos saldos. Fixos de saída e cartão somam <b>${brl(mensal)}</b> por mês.</p>
-    <div class="lista larga">${ss.map((s) => { const p = prox(s); return `<button class="item${s.congelada ? ' congelado' : ''}" data-editar-serie="${esc(s.id)}">${bolinha(s.tipo)}<span class="tx"><b>${esc(s.descricao)}${s.congelada ? ` <span class="tag gelo">${ic('floco')}congelada</span>` : ''}${s.fim && s.fim < hoje ? ' <span class="tag">encerrada</span>' : ''}</b>
-      <small>${fr(s)}${s.dia_util ? ' (dia útil)' : ''} · ${esc(s.cartao_id ? nomeCartao(s.cartao_id) : nomeConta(s.conta_id))}${p ? ` · próxima ${ddmm(p.data)}` : ''}</small></span><span class="vl">${brl(s.valor)}</span></button>`; }).join('') || `<div class="vazio"><div class="ic">${ic('historico')}</div>Ao lançar algo, escolha "repete mensalmente" para ele aparecer aqui.</div>`}</div>
-    <div class="acoes"><button class="btn" data-a="programar-salario">Programar salário (dias ${A.E.config.dia_adiantamento} e ${A.E.config.dia_salario})</button></div>`;
-}
-
 // ------------------------------------------------------------------ categorias e tags
 function telaCategorias() {
   const div = divergencias(A.E);

@@ -848,6 +848,8 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 /* antecipar parcelas: uma linha por compra, com o desconto do banco à mão */
 .at .at-cab { display: flex; justify-content: space-between; padding: 14px 20px 4px; font-size: 12.5px; color: var(--mut); } .at .at-r { padding: 14px 20px 4px; font-size: 15px; } .at .gr-nome small { display: block; } .at .at-p { color: var(--pos) !important; font-weight: 600; } .at .at-p:empty { display: none; }
 .at .at-d { display: flex; align-items: center; gap: 6px; flex: none; color: var(--mut); } .at .at-d i { font-style: normal; } .at .campo .at-d input.gr-v { width: 68px; } .at .gr-pq.at-on { background: color-mix(in srgb, var(--pos) 8%, transparent); } .at .at-e { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; } .at .at-e .veredito { margin: 0 16px; }
+/* repetições */
+.rp-i .tx b, .rp-i .tx small { white-space: normal; } .rp .campo.gr-nome small { display: block; } .rp button.campo { font: inherit; color: inherit; cursor: pointer; } .rp > .link { padding: 8px 20px; }
 
 </style>
 <style>
@@ -1387,6 +1389,8 @@ function normalizar(E) {
   for (const k of ['respiro', 'socorro']) out.config[k] = { ...b.config[k], ...(E?.config?.[k] || {}) };
   out.config.categorias = { ...b.config.categorias, ...(E?.config?.categorias || {}) };
   out.excluidos = E?.excluidos || {};
+  // guardar e resgatar são sempre Investimentos: o que separa um do outro é o porquinho (antes, a categoria podia vir do nome parecido com o de um gasto ou entrada)
+  for (const l of [...out.lancamentos, ...out.series]) if (['economia', 'resgate'].includes(l.tipo) && l.categoria !== 'Investimentos') { l.categoria = 'Investimentos'; l.subcategoria = null; }
   out.porquinhos = out.porquinhos.filter((p) => !p.arquivado);
   for (const x of out.series) if (x.pausada) { x.congelada = true; delete x.pausada; } // "pausada" agora é "congelada" // não existe mais "arquivado": arquivado = excluído
   return out;
@@ -3309,20 +3313,6 @@ function telaContas() {
     <div class="acoes"><button class="btn" data-a="novo-tipo" data-tipo="ajuste">${dotTipo('ajuste')} Ajustar saldo</button><button class="btn" data-a="novo-tipo" data-tipo="transferencia">${dotTipo('transferencia')} Transferir</button></div>`;
 }
 
-// ------------------------------------------------------------------ repetições
-function telaRepeticoes() {
-  const C = A.C; const hoje = A.hoje;
-  const prox = (s) => C.todos.filter((l) => l.serie_id === s.id && l.data >= hoje && !l._pago).sort((a, b) => a.data.localeCompare(b.data))[0];
-  const ss = [...A.E.series].sort((a, b) => (a.congelada ? 1 : 0) - (b.congelada ? 1 : 0) || a.tipo.localeCompare(b.tipo) || (b.valor - a.valor));
-  const mensal = ss.filter((s) => !s.congelada && (!s.fim || s.fim >= hoje) && ['saida', 'cartao'].includes(s.tipo)).reduce((a, s) => a + (s.freq === 'mensal' ? s.valor / (s.meses || 1) : s.freq === 'anual' ? s.valor / 12 : s.freq === 'semanal' ? s.valor * 4.33 : s.valor * 30), 0);
-  const fr = (s) => ({ mensal: (s.meses || 1) > 1 ? `a cada ${s.meses} meses` : `todo dia ${s.dia || +s.inicio.slice(8)}`, anual: 'anual', semanal: 'semanal', diaria: 'diária' }[s.freq] || s.freq);
-  return `${topoVoltar('repetições')}
-    <p class="txt" style="padding-top:10px">Lançamentos que se repetem. Os próximos ${A.E.config.horizonte_meses || 12} meses já aparecem nos saldos. Fixos de saída e cartão somam <b>${brl(mensal)}</b> por mês.</p>
-    <div class="lista larga">${ss.map((s) => { const p = prox(s); return `<button class="item${s.congelada ? ' congelado' : ''}" data-editar-serie="${esc(s.id)}">${bolinha(s.tipo)}<span class="tx"><b>${esc(s.descricao)}${s.congelada ? ` <span class="tag gelo">${ic('floco')}congelada</span>` : ''}${s.fim && s.fim < hoje ? ' <span class="tag">encerrada</span>' : ''}</b>
-      <small>${fr(s)}${s.dia_util ? ' (dia útil)' : ''} · ${esc(s.cartao_id ? nomeCartao(s.cartao_id) : nomeConta(s.conta_id))}${p ? ` · próxima ${ddmm(p.data)}` : ''}</small></span><span class="vl">${brl(s.valor)}</span></button>`; }).join('') || `<div class="vazio"><div class="ic">${ic('historico')}</div>Ao lançar algo, escolha "repete mensalmente" para ele aparecer aqui.</div>`}</div>
-    <div class="acoes"><button class="btn" data-a="programar-salario">Programar salário (dias ${A.E.config.dia_adiantamento} e ${A.E.config.dia_salario})</button></div>`;
-}
-
 // ------------------------------------------------------------------ categorias e tags
 function telaCategorias() {
   const div = divergencias(A.E);
@@ -3841,6 +3831,79 @@ document.addEventListener('input', (e) => {
   clearTimeout(tmLanc); tmLanc = setTimeout(() => { atualizarLanc(); if (!busca) { const p = document.querySelector('.lc-pe .pri'); if (p) p.textContent = rotVer(); } }, 140);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && A.ui.sel && !pilha.length && !popAberto) sairSel(); else if (e.key === 'Enter' && e.target.matches?.('[data-lbusca]')) e.target.blur(); });
+
+// =====================================================================================
+//  Repetições: a lista por tipo (com a soma por mês e a categoria no ícone) e a janela que muda tudo de uma repetição
+//  Mudar nome, categoria ou tags acerta os lançamentos que já existem; mudar valor, lugar ou calendário refaz os que ainda não foram pagos, de hoje em diante
+// =====================================================================================
+const FREQS = [['mensal-1', 'todo mês'], ['mensal-2', 'a cada 2 meses'], ['mensal-3', 'a cada 3 meses'], ['mensal-6', 'a cada 6 meses'], ['anual-1', 'todo ano'], ['semanal-1', 'toda semana'], ['diaria-1', 'todo dia']];
+const freqK = (s) => `${s.freq}-${s.freq === 'mensal' ? s.meses || 1 : 1}`; const porMesSerie = (s) => (s.freq === 'mensal' ? s.valor / (s.meses || 1) : s.freq === 'anual' ? s.valor / 12 : s.freq === 'semanal' ? s.valor * 4.33 : s.valor * 30);
+const quandoSerie = (s) => { const dia = s.dia || +s.inicio.slice(8); return s.freq === 'mensal' ? `${(s.meses || 1) > 1 ? `a cada ${s.meses} meses, dia` : 'todo dia'} ${dia}` : s.freq === 'anual' ? `todo ano, ${dia}/${s.inicio.slice(5, 7)}` : s.freq === 'semanal' ? `toda ${SEMANA[diaSemana(s.inicio)]}` : 'todo dia'; };
+const ondeSerie = (s) => (s.tipo === 'cartao' ? nomeCartao(s.cartao_id) : ['economia', 'resgate'].includes(s.tipo) ? nomePq(s.porquinho_id) : nomeConta(s.conta_id));
+const encerrada = (s) => !!s.fim && s.fim < A.hoje;
+function telaRepeticoes() {
+  const prox = (s) => A.C.todos.filter((l) => l.serie_id === s.id && l.data >= A.hoje && !(l.tipo !== 'cartao' && l._pago)).sort((a, b) => a.data.localeCompare(b.data))[0];
+  const linha = (s) => { const p = prox(s); const temCat = COM_CAT.includes(s.tipo); const v = visualCat(s.categoria || SEM_CAT); const ico = temCat ? `<span class="cat-ic lc-cat${s.categoria ? '' : ' vazia'}" style="--c:${v.cor}" data-a="serie-cat" data-id="${esc(s.id)}" role="button" aria-label="Trocar categoria de ${esc(s.descricao)}" data-dica="trocar categoria">${ic(v.ic)}${dotTipo(s.tipo)}</span>` : bolinha(s.tipo);
+    return `<button class="item rp-i${s.congelada ? ' congelado' : ''}" data-editar-serie="${esc(s.id)}">${ico}<span class="tx"><b>${esc(s.descricao)}</b><small>${[temCat ? s.categoria || 'sem categoria' : '', ondeSerie(s)].filter(Boolean).map(esc).join(' · ')}</small><small>${quandoSerie(s)}${s.dia_util ? ' (dia útil)' : ''}${p && !encerrada(s) && !s.congelada ? ` · próxima ${ddmm(p.data)}` : ''}${s.fim && !encerrada(s) ? ` · até ${ddmmaa(s.fim)}` : ''}</small></span><span class="vl">${brl(s.valor)}</span></button>`; };
+  const vivas = A.E.series.filter((s) => !s.congelada && !encerrada(s)); const ord = (a, b) => (a.dia || +a.inicio.slice(8)) - (b.dia || +b.inicio.slice(8)) || b.valor - a.valor;
+  const grupo = (rot, ss, soma) => (ss.length ? `<div class="sec">${rot}${soma ? ` · ${brl(ss.reduce((a, s) => a + porMesSerie(s), 0))} por mês` : ''}</div><div class="lista larga">${[...ss].sort(ord).map(linha).join('')}</div>` : '');
+  const T = [['entrada', 'entradas'], ['saida', 'saídas'], ['diario', 'diários'], ...A.E.cartoes.map((c) => ['cartao', nomeCartao(c.id), c.id]), ['economia', 'economias'], ['resgate', 'resgates'], ['transferencia', 'transferências']]; const visto = new Set();
+  const gs = T.map(([t, r, cid]) => { const ss = vivas.filter((s) => s.tipo === t && (!cid || s.cartao_id === cid)); ss.forEach((s) => visto.add(s.id)); return grupo(esc(r), ss, true); }).join('') + grupo('outras', vivas.filter((s) => !visto.has(s.id)), true) + grupo('congeladas', A.E.series.filter((s) => s.congelada && !encerrada(s))) + grupo('encerradas', A.E.series.filter(encerrada));
+  const temSal = vivas.some((s) => s.tipo === 'entrada' && /salario/.test(norm(`${s.descricao} ${s.categoria || ''}`)));
+  return `${topoVoltar('repetições')}<p class="txt" style="padding-top:10px">Toque em uma para mudar tudo dela, ou só no ícone para trocar a categoria. Para criar outra, lance algo e escolha "repetir".</p>${gs || `<div class="vazio"><div class="ic">${ic('historico')}</div>Ao lançar algo, escolha "repetir" para ele aparecer aqui.</div>`}
+    ${temSal ? '' : `<div class="acoes"><button class="btn" data-a="programar-salario">Programar salário (dias ${A.E.config.dia_adiantamento} e ${A.E.config.dia_salario})</button></div>`}`;
+}
+/** Muda a repetição e os lançamentos dela. v: campos novos; antigos: nome, categoria e tags também no que já passou. */
+function mudarSerie(E, id, v, antigos, t) {
+  const x = E.series.find((y) => y.id === id); const era = { ...x, tags: [...(x.tags || [])] }; Object.assign(x, v); const out = [x];
+  const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null); const refaz = ['tipo', 'valor', 'conta_id', 'conta_destino_id', 'cartao_id', 'porquinho_id', 'freq', 'meses', 'dia', 'dia_util', 'fim', 'congelada'].some((k) => !igual(k === 'dia' ? era.dia || +era.inicio.slice(8) : k === 'meses' ? era.meses || 1 : ['dia_util', 'congelada'].includes(k) ? !!era[k] : era[k] || null, k === 'dia' ? x.dia || +x.inicio.slice(8) : k === 'meses' ? x.meses || 1 : ['dia_util', 'congelada'].includes(k) ? !!x[k] : x[k] || null));
+  const feito = (l) => l.pago || l.data < A.hoje || (l.tipo === 'cartao' && l.data === A.hoje);
+  for (const l of [...E.lancamentos]) {
+    if (l.serie_id !== id) continue; const passou = feito(l); if (!passou && refaz) { excluirRegistro(E, 'lancamentos', l.id, t); continue; } if (passou && !antigos) continue; let mudou = false;
+    if (!igual(era.descricao, x.descricao) && l.descricao === era.descricao) { l.descricao = x.descricao; mudou = true; } if (!igual(era.categoria, x.categoria) && COM_CAT.includes(l.tipo) && grupoCat(l.tipo) === grupoCat(x.tipo)) { l.categoria = x.categoria; l.subcategoria = null; mudou = true; } if (!igual(era.tags, x.tags || [])) { l.tags = [...new Set([...(l.tags || []).filter((k) => !era.tags.includes(k)), ...(x.tags || [])])]; mudou = true; } if (mudou) out.push(l);
+  }
+  if (refaz) { x.v = (x.v || 0) + 1; const h = A.hoje; const jaFoi = (g) => E.lancamentos.some((l) => l.serie_id === id && g(l.data)); const ate = x.freq === 'mensal' && jaFoi((d) => ymDe(d) === ymDe(h)) ? fimDoMes(ymDe(h)) : addDias(h, jaFoi((d) => d === h) ? 0 : -1); /* a deste mês já foi: trocar o dia não cria outra */ x.gerado_ate = ate < x.inicio ? addDias(x.inicio, -1) : ate; }
+  return out;
+}
+async function trocarCatSerie(id) {
+  const s = A.E.series.find((x) => x.id === id); if (!s) return; const r = await escolherCategoria({ tipo: s.tipo, categoria: s.categoria }); if (!r || r.categoria === s.categoria) return;
+  const n = A.E.lancamentos.filter((l) => l.serie_id === id && (l.pago || l.data < A.hoje) && l.categoria !== r.categoria).length; let antigos = false;
+  if (n) { const q = await escolher(`${s.descricao} em ${r.categoria}`, [{ valor: 'todos', rotulo: 'mudar em todos', dica: `inclui ${n} já lançado${n > 1 ? 's' : ''}` }, { valor: 'prox', rotulo: 'só daqui para a frente', dica: 'o que já passou fica como está' }], null); if (!q) return; antigos = q === 'todos'; }
+  await alterar((E, t) => mudarSerie(E, id, { categoria: r.categoria, subcategoria: null }, antigos, t), `${s.descricao} em ${r.categoria}`);
+}
+function formSerie(s) {
+  if (!s) return; const f = { tipo: s.tipo, valor: s.valor, descricao: s.descricao, categoria: s.categoria || null, conta_id: s.conta_id || A.C.principal, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || cartoesAtivos()[0]?.id || null, porquinho_id: s.porquinho_id || pqAtivos()[0]?.id || null, freq: freqK(s), dia: s.dia || +s.inicio.slice(8), dia_util: !!s.dia_util, fim: s.fim || '', congelada: !!s.congelada, tags: [...(s.tags || [])], antigos: true };
+  const passados = A.E.lancamentos.filter((l) => l.serie_id === s.id && (l.pago || l.data < A.hoje)); const el = abrirCamada('<form class="sim gr rp"></form>', { titulo: 'repetição', ajuda: 'Mudar o valor, o lugar ou o calendário refaz os lançamentos ainda não pagos, de hoje em diante. O que já foi pago nunca muda de valor.' }); const fm = el.querySelector('form');
+  const sel = (k, i, rot, ops) => `<label class="campo">${ic(i)}<span class="rot">${rot}</span><span class="esp"></span><select data-r="${k}">${ops.map(([v, r]) => `<option value="${esc(v)}"${String(v) === String(f[k]) ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`;
+  const bot = (a, i, rot, val) => `<button type="button" class="campo" data-rb="${a}">${ic(i)}<span class="rot">${rot}</span><span class="esp"></span><span class="val">${val}</span><span class="chev">${ic('dir', 'mini')}</span></button>`; const marca = (k, rot, dica) => `<label class="campo gr-nome"><input type="checkbox" data-r="${k}"${f[k] ? ' checked' : ''}><span><b>${rot}</b>${dica ? `<small>${dica}</small>` : ''}</span></label>`;
+  const contas = A.E.contas.filter((c) => c.ativo !== false || c.id === f.conta_id).map((c) => [c.id, c.nome]); const mudouNome = () => f.descricao.trim() !== s.descricao || (f.categoria || null) !== (s.categoria || null) || f.tags.join() !== (s.tags || []).join();
+  const antigosHtml = () => (passados.length && mudouNome() ? marca('antigos', `mudar também no${passados.length > 1 ? 's' : ''} ${passados.length} já lançado${passados.length > 1 ? 's' : ''}`, 'só nome, categoria e tags; o valor não muda') : '');
+  const desenhar = () => {
+    const t = f.tipo; const cat = COM_CAT.includes(t); const tipos = ['entrada', 'saida', 'diario', ...(cartoesAtivos().length ? ['cartao'] : []), ...(pqAtivos().length ? ['economia'] : [])]; if (!tipos.includes(t)) tipos.push(t); const v = visualCat(f.categoria || SEM_CAT);
+    fm.innerHTML = `<div class="valor"><span>R$</span><input data-r="valor" inputmode="decimal" value="${fmtNum.format(Number(f.valor) || 0)}" aria-label="Valor" autocomplete="off"></div>
+      <label class="campo">${ic('lapis')}<input data-r="descricao" value="${esc(f.descricao)}" placeholder="descrição" aria-label="Descrição" autocomplete="off"></label>
+      ${sel('tipo', 'lista', 'tipo', tipos.map((x) => [x, TIPOS[x].nome]))}${cat ? bot('cat', f.categoria ? v.ic : 'tag', 'categoria', f.categoria ? esc(f.categoria) : 'escolher') : ''}
+      ${t === 'cartao' ? sel('cartao_id', 'cartao', 'cartão', cartoesAtivos().map((c) => [c.id, c.nome])) : contas.length > 1 ? sel('conta_id', 'banco', t === 'transferencia' ? 'sai da conta' : 'conta', contas) : ''}${['economia', 'resgate'].includes(t) ? sel('porquinho_id', 'porco', 'porquinho', pqAtivos().map((p) => [p.id, p.nome])) : ''}${t === 'transferencia' ? sel('conta_destino_id', 'banco', 'para a conta', contas) : ''}
+      ${sel('freq', 'repete', 'repete', FREQS.some(([k]) => k === f.freq) ? FREQS : [...FREQS, [f.freq, quandoSerie(s)]])}${/^(mensal|anual)/.test(f.freq) ? `<label class="campo">${ic('cal')}<span class="rot">dia do mês</span><span class="esp"></span><input data-r="dia" type="number" min="1" max="31" value="${f.dia}" class="num-curto"></label>${marca('dia_util', 'antecipar para sexta', 'quando cair no fim de semana')}` : ''}
+      <label class="campo">${ic('cal')}<span class="rot">termina em</span><span class="esp"></span><input type="date" data-r="fim" value="${f.fim}"></label>${f.fim ? `<button type="button" class="link" data-rb="semfim">sem data para terminar</button>` : ''}${bot('tags', 'tag', 'tags', f.tags.length ? esc(f.tags.map((x) => `#${x}`).join(' ')) : 'nenhuma')}${marca('congelada', 'congelada', 'fica na lista, mas não conta no saldo')}<div class="rp-a">${antigosHtml()}</div>
+      <div class="form-pe"><button class="btn largo salvar">salvar</button><button type="button" class="link" data-rb="ver">ver os lançamentos</button><button type="button" class="link" data-rb="excluir" style="color:var(--neg)">excluir repetição</button></div>`;
+  };
+  const ler = () => fm.querySelectorAll('[data-r]').forEach((i) => { const k = i.dataset.r; f[k] = i.type === 'checkbox' ? i.checked : k === 'valor' ? (Number.isNaN(lerNumero(i.value)) ? 0 : lerNumero(i.value)) : i.value; });
+  fm.addEventListener('input', (e) => { if (e.target.dataset.r === 'descricao') { f.descricao = e.target.value; const a = fm.querySelector('.rp-a'); const h = antigosHtml(); if (!!a.innerHTML !== !!h) a.innerHTML = h; } });
+  fm.addEventListener('change', (e) => { const k = e.target.dataset.r; ler(); if (k === 'tipo') { const g = grupoCat(f.tipo); if (g !== grupoCat(s.tipo) && f.categoria === s.categoria) f.categoria = null; } if (['tipo', 'freq', 'fim'].includes(k)) desenhar(); });
+  fm.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-rb]'); if (!b) return; ler(); const a = b.dataset.rb;
+    if (a === 'cat') { const r = await escolherCategoria({ tipo: f.tipo, categoria: f.categoria }); if (r) { f.categoria = r.categoria; desenhar(); } } else if (a === 'tags') { const r = await escolherTags(f.tags); if (r) { f.tags = r; desenhar(); } } else if (a === 'semfim') { f.fim = ''; desenhar(); }
+    else if (a === 'ver') { fecharCamada(); irPara(`#lancamentos?q=${encodeURIComponent(s.descricao)}`); }
+    else if (a === 'excluir') { if (!(await confirmar('Excluir a repetição? Os lançamentos já pagos ficam; os futuros não pagos saem.', 'Excluir'))) return; fecharCamada(); await alterar((E, t) => { for (const l of [...E.lancamentos]) if (l.serie_id === s.id && !l.pago && l.data >= A.hoje) excluirRegistro(E, 'lancamentos', l.id, t); excluirRegistro(E, 'series', s.id, t); }, 'Repetição excluída'); }
+  });
+  fm.onsubmit = async (e) => {
+    e.preventDefault(); ler(); const nome = f.descricao.trim(); const dia = Math.round(Number(f.dia)); const t = f.tipo; if (!nome) { toast('Escreva a descrição'); return; } if (!(f.valor > 0)) { toast('Informe o valor'); return; } if (/^(mensal|anual)/.test(f.freq) && !(dia >= 1 && dia <= 31)) { toast('Dia entre 1 e 31'); return; } if (t === 'transferencia' && (!f.conta_destino_id || f.conta_destino_id === f.conta_id)) { toast('Escolha contas diferentes'); return; }
+    const [freq, m] = f.freq.split('-'); const v = { tipo: t, valor: arred(f.valor), descricao: nome, categoria: COM_CAT.includes(t) ? f.categoria || null : ['economia', 'resgate'].includes(t) ? 'Investimentos' : s.categoria || null, subcategoria: f.categoria === s.categoria ? s.subcategoria || null : null, conta_id: t === 'cartao' ? null : f.conta_id, conta_destino_id: t === 'transferencia' ? f.conta_destino_id : null, cartao_id: ['cartao', 'fatura'].includes(t) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate', 'rendimento'].includes(t) ? f.porquinho_id : null, freq, meses: Number(m) || 1, ...(/^(mensal|anual)/.test(freq) ? { dia, dia_util: f.dia_util } : {}), fim: f.fim || null, congelada: f.congelada, tags: f.tags };
+    const antigos = mudouNome() && f.antigos; fecharCamada(); await alterar((E, tt) => mudarSerie(E, s.id, v, antigos, tt), 'Repetição atualizada');
+  };
+  desenhar();
+}
 
 // =====================================================================================
 //  Cartões e faturas: deck de cartões, linha do tempo das faturas e a fatura escolhida na própria tela
@@ -5585,7 +5648,7 @@ function registroDe(f) {
   const r = { tipo: f.tipo, valor: arred(lerNumero(f.valor)), descricao: (f.descricao || '').trim() || TIPOS[f.tipo].nome, data: f.data,
     conta_id: f.conta_id ?? null, conta_destino_id: f.tipo === 'transferencia' ? f.conta_destino_id : null,
     cartao_id: ['cartao', 'fatura'].includes(f.tipo) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate'].includes(f.tipo) || (f.tipo === 'rendimento' && f.porquinho_id) ? f.porquinho_id : null,
-    fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : ['economia', 'resgate', 'rendimento'].includes(f.tipo) ? 'Investimentos' : null),
+    fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: ['economia', 'resgate'].includes(f.tipo) ? 'Investimentos' : f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : f.tipo === 'rendimento' ? 'Investimentos' : null),
     subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pagador: f.tipo === 'entrada' && f.pagador ? f.pagador : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
   const pe = f.pago && f.tipo !== 'cartao' && f.tipo !== 'ajuste' ? (f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)) : null;
   r.pago_em = pe && pe !== f.data ? pe : undefined;
@@ -5767,23 +5830,6 @@ function formPorquinho(p = {}) {
       }, saldoEx > 0 ? `Porquinho criado com ${brl(saldoEx)}` : 'Porquinho salvo');
     },
     aoExcluir: p.id ? async () => { const n = A.E.lancamentos.filter((l) => l.porquinho_id === p.id).length; if (!(await confirmar(n ? `Excluir o porquinho? Os ${n} lançamento(s) dele continuam no histórico das contas, sem porquinho.` : 'Excluir o porquinho?', 'Excluir'))) return false; await alterar((E, t) => { excluirRegistro(E, 'porquinhos', p.id, t); }, 'Excluído'); return true; } : null });
-}
-function formSerie(s) {
-  formSimples(s.descricao, [{ k: 'descricao', r: 'Descrição', obrig: true }, { k: 'valor', r: 'Valor (R$)', tipo: 'num' },
-    { k: 'freq', r: 'Repete', tipo: 'select', opcoes: [['mensal', 'mensalmente'], ['semanal', 'semanalmente'], ['diaria', 'diariamente'], ['anual', 'anualmente']] },
-    { k: 'dia', r: 'Dia do mês', tipo: 'number', attrs: 'min="1" max="31"', padrao: +s.inicio.slice(8) }, { k: 'dia_util', r: 'Se cair no fim de semana, antecipar para sexta', tipo: 'check' },
-    { k: 'fim', r: 'Termina em (vazio = sem fim)', tipo: 'date' }, { k: 'congelada', r: 'Congelada (fica na lista, mas não conta no saldo)', tipo: 'check' }], s,
-  { extra: '<p>Alterar aqui muda os lançamentos ainda não pagos de hoje em diante.</p>',
-    aoSalvar: async (v) => {
-      await alterar((E, t) => {
-        const x = E.series.find((y) => y.id === s.id); Object.assign(x, v, { fim: v.fim || null }); x.v = (x.v || 0) + 1;
-        for (const l of [...E.lancamentos]) if (l.serie_id === x.id && l.data >= A.hoje && !l.pago) excluirRegistro(E, 'lancamentos', l.id, t);
-        x.gerado_ate = addDias(A.hoje, -1) < x.inicio ? addDias(x.inicio, -1) : addDias(A.hoje, -1);
-        return [x];
-      }, 'Repetição atualizada');
-    },
-    aoExcluir: async () => { if (!(await confirmar('Excluir a repetição? Os lançamentos já pagos ficam; os futuros não pagos saem.', 'Excluir'))) return false;
-      await alterar((E, t) => { for (const l of [...E.lancamentos]) if (l.serie_id === s.id && !l.pago && l.data >= A.hoje) excluirRegistro(E, 'lancamentos', l.id, t); excluirRegistro(E, 'series', s.id, t); }, 'Repetição excluída'); return true; } });
 }
 function acertarFatura(cid, ref) {
   const f = A.C.faturas.find((x) => x.cartao_id === cid && x.ref === ref); if (!f) return;
@@ -6143,6 +6189,7 @@ document.addEventListener('click', async (e) => {
     case 'lancar-diario': abrirForm({ tipo: 'diario' }); break;
     case 'nao-gastei': await alterar((E) => { const id = 'CK' + A.hoje; const r = { id, data: A.hoje }; E.checkins = (E.checkins || []).filter((c) => c.id !== id); E.checkins.push(r); delete E.excluidos[id]; return [r]; }, 'Diário de hoje marcado: sem gastos'); break;
     case 'guardar-respiro': guardarRespiro(); break;
+    case 'serie-cat': trocarCatSerie(ds.id); break;
     case 'antecipar': abrirAntecipar({ cid: ds.id }); break;
     case 'socorro': programarSocorro(); break;
     case 'novo-pq': formPorquinho(); break;

@@ -100,6 +100,8 @@ function normalizar(E) {
   for (const k of ['respiro', 'socorro']) out.config[k] = { ...b.config[k], ...(E?.config?.[k] || {}) };
   out.config.categorias = { ...b.config.categorias, ...(E?.config?.categorias || {}) };
   out.excluidos = E?.excluidos || {};
+  // guardar e resgatar são sempre Investimentos: o que separa um do outro é o porquinho (antes, a categoria podia vir do nome parecido com o de um gasto ou entrada)
+  for (const l of [...out.lancamentos, ...out.series]) if (['economia', 'resgate'].includes(l.tipo) && l.categoria !== 'Investimentos') { l.categoria = 'Investimentos'; l.subcategoria = null; }
   out.porquinhos = out.porquinhos.filter((p) => !p.arquivado);
   for (const x of out.series) if (x.pausada) { x.congelada = true; delete x.pausada; } // "pausada" agora é "congelada" // não existe mais "arquivado": arquivado = excluído
   return out;
