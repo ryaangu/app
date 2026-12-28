@@ -67,6 +67,22 @@ Na tela agora: ${rota()}, mês ${A.ui.mes}.`; },
     return { erros, itens };
   },
   async aplicar(itens, msg) { await guardarVersao('antes da IA', true); await alterar((E, t) => itens.flatMap((i) => { const r = mudaFin(E, copiaE(i.op), t); return Array.isArray(r) ? r : []; }), msg); },
-  prever(itens) { if (A.sincEmCurso || A.sinc.estado === 'trab') { toast('Sincronizando. Tente em um instante'); return false; } A.real = A.E; A.E = normalizar(copiaE(A.E)); const t = agoraISO(); for (const i of itens) mudaFin(A.E, copiaE(i.op), t); A.previa = itens.map((i) => i.alvo); recalcular(); render(); return true; },
-  sairPrevia() { A.E = A.real; A.real = A.previa = null; recalcular(); render(); },
+  prever(itens) { if (A.sincEmCurso || A.sinc.estado === 'trab') { toast('Sincronizando. Tente em um instante'); return false; } A.real = A.E; A.E = normalizar(copiaE(A.E)); const t = agoraISO(); for (const i of itens) mudaFin(A.E, copiaE(i.op), t); A.previa = itens.map((i) => i.alvo); A.antesPrevia = null; recalcular(); render(); return true; },
+  sairPrevia() {
+    A.E = A.real; A.real = A.previa = null; const o = A.antesPrevia; A.antesPrevia = null; recalcular(); if (!o || o.n !== history.state?.n) { render(); return; }
+    history.replaceState(history.state, '', o.hash || location.pathname); for (const k of Object.keys(A.ui)) if (!(k in o.ui)) delete A.ui[k]; Object.assign(A.ui, o.ui); render(); scrollTo(0, o.y);
+  },
+  /** Prévia, uma por uma: abre a tela e o mês onde a mudança está e leva até ela. Troca o endereço sem criar passo no histórico: ao sair, volta para onde estava, com os mesmos filtros. */
+  irMudou(i) {
+    const { ui } = A; A.antesPrevia ||= { hash: location.hash, y: scrollY, n: history.state?.n, ui: JSON.parse(JSON.stringify({ ...ui, sel: undefined })) }; ui.sel = null; const t = i.op.tipo; const id = i.alvo; let h = { limite: 'orcamento', categoria: 'categorias', repeticao: 'repeticoes', porquinho: 'economias' }[t] || 'lancamentos';
+    if (t === 'lancamento') {
+      const novo = registroIa(A.E, t, id); const l = novo || registroIa(A.real, t, id); const g = LcVista.grupo === 'onde' ? ondeId(l) : COM_CAT.includes(l.tipo) ? catDe(l) : TIPOS[l.tipo].plural; ui.filtro = filtroNovo(ymDe(l.data), { limite: 9999, abertos: [g], [`l:${g}`]: 9999 });
+    } else if (t === 'limite') { ui.orcMes = id.slice(0, 7); ui.orcTudo = true; } else if (t === 'porquinho') { ui.pq = id; ui.pqRef = null; }
+    if (`#${h}` !== location.hash) history.replaceState(history.state, '', `#${h}`); render(); const el = document.querySelector('#raiz .ia-agora'); if (el) el.scrollIntoView({ block: 'center', inline: 'center' }); else scrollTo(0, 0);
+  },
+  /** Contorna o que mudou e destaca a mudança em vista. */
+  marcarPrevia() {
+    const acha = (id, op) => { const c = CSS.escape; if (/^\d{4}-\d{2}\|/.test(id)) return id.startsWith(A.ui.orcMes) && rota() === 'orcamento' ? `#raiz .or-i:has([data-gasto="${c(id.slice(8))}"])` : null; if (op?.tipo === 'categoria') return `#raiz [data-cat="${c(op.campos.nome.trim())}"]`; return `#raiz [data-editar="${c(id)}"], #raiz [data-editar-serie="${c(id)}"], #raiz .ct-c[data-v="${c(id)}"]`; };
+    for (const id of A.previa) { const s = acha(id); if (s) document.querySelectorAll(s).forEach((x) => x.classList.add('ia-mudou')); } const i = IaChat.agora(); if (!i) return; const s = acha(i.alvo, i.op); const el = (s && document.querySelector(s)) || (i.op.tipo === 'porquinho' && rota() === 'economias' && document.querySelector('#raiz .ct-det')); if (el) el.classList.add('ia-mudou', 'ia-agora');
+  },
 };
