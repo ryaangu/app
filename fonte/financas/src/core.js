@@ -29,6 +29,8 @@ const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const mesCurto = (ym) => `${MESES[+ym.slice(5, 7) - 1]}/${ym.slice(2, 4)}`;
 const mesLongo = (ym) => `${MESES_LONGOS[+ym.slice(5, 7) - 1]} de ${ym.slice(0, 4)}`;
 const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+/** Dia e mês; com o ano quando não é o atual: em listas que vão longe, "30/12" sozinho engana. */
+const ddmmA = (iso) => (iso.slice(0, 4) === hojeISO().slice(0, 4) ? ddmm(iso) : `${ddmm(iso)}/${iso.slice(2, 4)}`);
 const ddmmaa = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const arred = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const fmtNum = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -613,23 +615,23 @@ function faseFinanceira(C) {
  * Redistribui as economias programadas (ainda não feitas) para o saldo das contas não ficar abaixo do colchão:
  * tira todas da projeção, e recoloca uma a uma, na ordem, na primeira data (a original ou um dia de entrada depois dela)
  * em que cabem; se só cabe parte, guarda a parte e o resto vai para o próximo dia de entrada.
- * Caber = duas contas: com as previsões, nos meses do respiro a partir da data (a estimativa se acumula, e um ano dela reprovaria tudo);
- * só com o que está lançado, até o fim dos 12 meses.
+ * Caber = duas contas: com as previsões, só até os meses do respiro a partir de HOJE (a estimativa se acumula: guardar em dez do ano que vem não pode ser reprovado por um ano dela);
+ * só com o que está lançado, por 12 meses depois da data. A conta vai até o fim do último mês em que as repetições já existem: nenhuma economia fica fora dela.
  */
 function redistribuirEconomias(C, meses = 12) {
   const E = C.E.config.sem_guardar ? { ...C.E, config: { ...C.E.config, sem_guardar: false } } : C.E; const hoje = C.hoje;
   const colchao = Number(E.config.respiro?.colchao) || 0; const janela = Math.max(1, Math.min(12, Number(E.config.respiro?.meses) || 3));
-  const pend = E.lancamentos.filter((l) => l.tipo === 'economia' && !l.pago && !l.cancelado && !estaCongelado(E, l) && !l.virtual && (l.data >= hoje || l._atrasado || l.data < hoje))
+  const fim = fimDoMes(somaMes(ymDe(hoje), Math.max(meses, Number(E.config.horizonte_meses) || 12))); // o mesmo alcance de materializar()
+  const pend = E.lancamentos.filter((l) => l.tipo === 'economia' && l.data <= fim && !l.pago && !l.cancelado && !estaCongelado(E, l) && !l.virtual && (l.data >= hoje || l._atrasado || l.data < hoje))
     .filter((l) => l.data >= addDias(hoje, -62)).sort((a, b) => a.data.localeCompare(b.data) || (b.valor - a.valor));
   if (!pend.length) return { pend: [], movs: [], sobra: [], mudou: false };
-  const fim = addMeses(hoje, meses);
   const ids = new Set(pend.map((l) => l.id));
   const E0 = { ...E, lancamentos: E.lancamentos.filter((l) => !ids.has(l.id)) }; const C0 = calcular(E0, hoje);
   const serie = saldoDiario(C0, hoje, fim); const datas = serie.map((d) => d.data); const idx = new Map(datas.map((d, i) => [d, i]));
   const S = serie.map((d) => d.saldo); const R = saldoDiario(calcular(comVisao(E0, { soReal: true }), hoje), hoje, fim).map((d) => d.saldo); // S: como está na tela; R: só o lançado
-  const ateJ = (i) => { const lim = addMeses(datas[i], janela); let k = i; while (k + 1 < datas.length && datas[k + 1] <= lim) k++; return k; };
+  const ateData = (lim) => { let k = datas.length - 1; while (k > 0 && datas[k] > lim) k--; return k; }; const ultS = ateData(addMeses(hoje, janela));
   /** O pior dia a partir de i, pelas duas contas: {saldo, data, prev (veio da conta com previsões)} */
-  const pior = (i, X = S, Y = R) => { let m = { saldo: Infinity, data: datas[i], prev: false }; for (let k = i; k < Y.length; k++) if (Y[k] < m.saldo) m = { saldo: Y[k], data: datas[k], prev: false }; const j = ateJ(i); for (let k = i; k <= j; k++) if (X[k] < m.saldo - 0.004) m = { saldo: X[k], data: datas[k], prev: true }; return m; };
+  const pior = (i, X = S, Y = R) => { let m = { saldo: Infinity, data: datas[i], prev: false }; const ultR = ateData(addMeses(datas[i], meses)); for (let k = i; k <= ultR; k++) if (Y[k] < m.saldo) m = { saldo: Y[k], data: datas[k], prev: false }; for (let k = i; k <= ultS; k++) if (X[k] < m.saldo - 0.004) m = { saldo: X[k], data: datas[k], prev: true }; return m; };
   const antes = calcular(E, hoje); const menorAntes = pior(0, saldoDiario(antes, hoje, fim).map((d) => d.saldo), saldoDiario(calcular(comVisao(E, { soReal: true }), hoje), hoje, fim).map((d) => d.saldo));
   const tira = (i, v) => { for (let k = i; k < S.length; k++) { S[k] -= v; R[k] -= v; } };
   // dias com entrada (salário, 13º…) são os candidatos naturais para guardar

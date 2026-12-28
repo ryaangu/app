@@ -500,7 +500,7 @@ function linhaLanc(l, { mostrarData, doPq } = {}) {
   const status = l.auto ? `<span class="tag auto">${ic('porco')}automático</span>` : cong ? `<span class="tag gelo">${ic('floco')}congelado</span>` : l.virtual ? '<span class="tag">prevista</span>' : l._aConfirmar ? `<span class="tag prev conf" data-a="confirmar-um" data-id="${esc(l.id)}"><i>${ic('ampulheta')}a confirmar</i><i>${ic('ok')}confirmar</i></span>` : l._atrasado ? '<span class="tag neg">atrasado</span>' : (!l._pago && l.tipo !== 'cartao' ? `<span class="tag">a ${l.tipo === 'entrada' ? 'receber' : 'pagar'}</span>` : '');
   const valor = l.tipo === 'ajuste' ? `= ${brl(v)}` : `${sinal > 0 ? '+' : sinal < 0 ? '−' : ''}${brl(v).replace('−', '')}`;
   return `<button class="item${cong ? ' congelado' : !l._pago && l.tipo !== 'cartao' ? ' pend' : ''}" data-editar="${esc(l.id)}">${bolinha(l.tipo)}
-    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmm(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}</small></span>
+    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmmA(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}</small></span>
     <span class="vl ${cls}">${valor}<small>${status}</small></span></button>`;
 }
 

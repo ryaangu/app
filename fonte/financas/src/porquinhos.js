@@ -67,7 +67,7 @@ function blocosEconomias() {
   }
   const rdE = redistribuirEconomias(C);
   if (rdE.pend.length) { const naoCabe = somaV(rdE.sobra); const aperta = rdE.menorAntes.saldo < rdE.colchao - 0.004; // sem nada para mudar e com sobra: não dizer que cabe
-    bloco.push(`<div class="sec">economias programadas</div><p class="txt"><b>${brl(rdE.totalPend)}</b> em ${rdE.pend.length} economia(s) ainda por fazer.${aperta && (rdE.mudou || naoCabe > 0.004) ? ` Do jeito que estão, o saldo das contas chega a <b class="neg">${brl(rdE.menorAntes.saldo)}</b> em ${ddmm(rdE.menorAntes.data)}${rdE.menorAntes.prev ? ', com as previsões' : ''}.` : ' Cabem no saldo.'}</p>
+    bloco.push(`<div class="sec">economias programadas</div><p class="txt"><b>${brl(rdE.totalPend)}</b> em ${rdE.pend.length} economia(s) ainda por fazer.${aperta && (rdE.mudou || naoCabe > 0.004) ? ` Do jeito que estão, o saldo das contas chega a <b class="neg">${brl(rdE.menorAntes.saldo)}</b> em ${ddmmA(rdE.menorAntes.data)}${rdE.menorAntes.prev ? ', com as previsões' : ''}.` : ' Cabem no saldo.'}</p>
     ${aperta && (rdE.mudou || naoCabe > 0.004) ? `<button class="btn ${rdE.mudou ? 'pri ' : ''}largo" data-a="redistribuir">${ic('porco')} ${rdE.mudou ? 'Redistribuir sem ficar negativo' : 'Ver o que não cabe'}</button>` : ''}`); }
   if (so.precisa) {
     bloco.push(`<div class="sec">socorro dos porquinhos</div><p class="txt">O saldo das contas ${so.limite ? `passa do limite (${brl(so.folga)})` : `fica abaixo de ${brl(so.folga)}`} em <b>${ddmm(so.retirada)}</b> (pior: <b class="neg">${brl(so.pior.saldo)}</b> em ${ddmm(so.pior.data)}).
