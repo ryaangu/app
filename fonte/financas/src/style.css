@@ -829,3 +829,6 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 .gr .campo input.gr-v { flex: none; width: 112px; border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; text-align: right; background: var(--sup); color: var(--txt); font-weight: 650; font-variant-numeric: tabular-nums; }
 .gr .gr-fora .gr-nome span, .gr .gr-fora .gr-v { opacity: .45; } .gr .gr-aviso { padding: 12px 20px 0; color: var(--aviso, var(--txt2)); }
 .gr .gr-nome small i { font-style: normal; white-space: nowrap; margin-right: 6px; }
+/* antecipar parcelas: uma linha por compra, com o desconto do banco à mão */
+.at .at-cab { display: flex; justify-content: space-between; padding: 14px 20px 4px; font-size: 12.5px; color: var(--mut); } .at .at-r { padding: 14px 20px 4px; font-size: 15px; } .at .gr-nome small { display: block; } .at .at-p { color: var(--pos) !important; font-weight: 600; } .at .at-p:empty { display: none; }
+.at .at-d { display: flex; align-items: center; gap: 6px; flex: none; color: var(--mut); } .at .at-d i { font-style: normal; } .at .campo .at-d input.gr-v { width: 68px; } .at .gr-pq.at-on { background: color-mix(in srgb, var(--pos) 8%, transparent); } .at .at-e { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; } .at .at-e .veredito { margin: 0 16px; }

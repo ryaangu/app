@@ -781,6 +781,7 @@ document.addEventListener('click', async (e) => {
     case 'lancar-diario': abrirForm({ tipo: 'diario' }); break;
     case 'nao-gastei': await alterar((E) => { const id = 'CK' + A.hoje; const r = { id, data: A.hoje }; E.checkins = (E.checkins || []).filter((c) => c.id !== id); E.checkins.push(r); delete E.excluidos[id]; return [r]; }, 'Diário de hoje marcado: sem gastos'); break;
     case 'guardar-respiro': guardarRespiro(); break;
+    case 'antecipar': abrirAntecipar({ cid: ds.id }); break;
     case 'socorro': programarSocorro(); break;
     case 'novo-pq': formPorquinho(); break;
     case 'nova-conta': formConta(); break;
@@ -938,6 +939,7 @@ function interpretarTexto(txt) {
 function abrirAtalho() {
   const v = /^#ver=(.+)$/.exec(location.hash); // um lançamento, vindo do Notas
   if (v) { let id = ''; try { id = decodeURIComponent(v[1]); } catch { /* */ } const l = A.E.lancamentos.find((x) => x.id === id); history.replaceState(history.state, '', location.pathname + '#lancamentos'); render(); if (l) abrirForm(l, { editar: true }); else toast('Este lançamento não está neste aparelho'); return; }
+  if (location.hash === '#antecipar') { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:antecipar') || 'null'); sessionStorage.removeItem('hub:antecipar'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#cartoes'); render(); abrirAntecipar(p || {}); return; } // vindo das parcelas a pagar, no Notas
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
   history.replaceState(history.state, '', location.pathname + (m[1] === 'porquinho' ? '#economias' : '#saldos')); render();

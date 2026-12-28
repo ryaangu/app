@@ -560,6 +560,11 @@ textarea.inp { flex: none; }
 .kp-m { display: block; margin-top: 2px; } .bl-ag { margin-top: 2px; }
 
 .or-g.parte { border: 1px dashed var(--pos); } .or-c .tx .or-p { color: var(--pos); font-weight: 600; margin-top: 3px; } .or-ant { background: color-mix(in srgb, var(--pos) 9%, transparent); }
+.ax-pdf { width: 100%; height: 66dvh; border: 0; border-radius: 10px; background: var(--sup2); display: block; } .ax-l { color: var(--txt); margin: 8px 0 0; text-decoration: none; } .ax-l span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lg-b .tx small { display: block; color: var(--txt2); font-weight: 500; font-size: 12.5px; }
+/* comparar meses */
+.an-b { padding: 0 12px; } .ev-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; } .ev-c { border: 1px solid var(--linha); border-radius: 14px; padding: 13px 14px 11px; min-width: 0; } .ev-h { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; } .ev-h .ic { width: 20px; height: 20px; flex: none; color: color-mix(in srgb, var(--c) 80%, var(--txt)); } .ev-h b { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ev-h strong { font: 700 17px/1.2 var(--fonte-disp); text-align: right; white-space: nowrap; } .ev-h strong small { display: block; font: 500 12.5px var(--fonte); color: var(--txt2); }
+.ev-c .barras { gap: 5px; padding-bottom: 6px; } .ev-c .barras b { font-size: 11.5px; } .ev-c .curso i { opacity: .42; } .ev-c .curso b { color: var(--txt2); } .ev-c > p { margin: 0; font-size: 13.5px; color: var(--txt2); } .ev-c > p.pos { color: var(--pos); } .ev-c > p.neg { color: var(--neg); } .ev-f { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pri); margin-left: 4px; vertical-align: 1px; }
+@media (min-width: 1000px) and (pointer: fine) { .folha.ev-w { max-width: min(1120px, 94vw); } .folha.ax-f { max-width: min(1100px, 94vw); width: 94vw; } } .ev > .txt { padding: 10px 0 0; }
 
 </style>
 </head>
@@ -1324,7 +1329,7 @@ async function sincronizar() {
       let tag = eTag;
       if (!remoto || assinatura(remoto) !== enviado) { tag = await Nuvem.gravar(A.E, eTag); if (tag === 'conflito') continue; }
       if (assinatura(A.E) !== enviado) deNovo = true; else { A.sinc.pendente = false; Local.gravar('pendente', false); }
-      A.sinc.ultimo = agoraISO(); await Local.gravar('ultimaSinc', A.sinc.ultimo); A.sinc.estado = 'ok'; Fotos.sincronizar();
+      A.sinc.ultimo = agoraISO(); await Local.gravar('ultimaSinc', A.sinc.ultimo); A.sinc.estado = 'ok'; Fotos.sincronizar(); Anexos.sincronizar();
       if ((await Local.ler('ultimoBackup')) !== hojeISO()) Nuvem.backup(A.E).then((ok) => ok && Local.gravar('ultimoBackup', hojeISO())).catch(() => {});
       break;
     }
@@ -2397,7 +2402,7 @@ function arquivoParaBaixar(E) {
   return new File([JSON.stringify(E)], nome, { type: 'application/json' });
 }
 
-  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, temAGuardar, comVisao, hojeISO, ymDe, fimDoMes, somaMes, norm };
+  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, temAGuardar, comVisao, hojeISO, ymDe, fimDoMes, somaMes, norm, refDaCompra };
 };
 const Fin = {
   M: null, E: null, C: null, dia: null, estado: '', viu: 0,
@@ -2436,12 +2441,8 @@ const Fin = {
   aGuardar(ym) { return this.agendado('f:guardado').find((g) => g.ym === ym) || { v: 0, ls: [] }; },
   /** "mais R$ X em janeiro", com "valores a guardar" ligado. */
   textoAgendado(ref) { const g = this.agendado(ref)[0]; return g ? `${g.v < 0 ? 'menos' : 'mais'} ${valorCom(Math.abs(g.v), 'R$')} em ${MESES_LONGOS[+g.ym.slice(5) - 1]}` : ''; },
-  /** Dívida = só compra parcelada: as parcelas que ainda não foram pagas, por fatura. Fora: compra à vista, assinatura, previsão e cartão que outra pessoa paga. Fatura paga em parte: vale o que resta dela, até o valor das parcelas. */
-  dividas() {
-    const cent = (n) => Math.round(n * 100) / 100; const soma = (xs) => xs.reduce((a, l) => a + (Number(l.valor) || 0), 0); const h = hojeISO();
-    const fs = this.C.faturas.filter((f) => !f.deles).map((f) => { const ls = f.compras.filter((l) => !l.prevista && !l.virtual && (!l.serie_id || l.data <= h)); const ps = ls.filter((l) => !l.serie_id && (l.parcela || l.grupo)); return { f, ls: ps, v: cent(Math.max(0, Math.min(soma(ls) - f.pago, soma(ps)))) }; }).filter((x) => x.v > 0.004);
-    return { v: cent(fs.reduce((a, x) => a + x.v, 0)), ate: fs.reduce((a, x) => (!a || x.f.ref > a ? x.f.ref : a), null), fs };
-  },
+  /** As parcelas que faltam, por fatura (nucleo/parcelas.js). */
+  dividas() { return parcelasAPagar(this.C, hojeISO()); },
   /** {nome, sub, v, alvo, prazo, teto, tela} ou null, se não existe mais. */
   medir(ref) {
     const { C, E, M } = this; const [, k, ...r] = ref.split(':'); const id = r.join(':'); const h = hojeISO(); const ym = h.slice(0, 7); const mes = MESES_LONGOS[+ym.slice(5) - 1];
@@ -2514,7 +2515,7 @@ const filtro = () => { const ts = todasTags(A.E); if (!ts.length) return ''; con
 const caixa = (t) => { const tv = !t.ok && travas(A.E, t).length; return `<button class="cx${t.ok ? ' on' : ''}${tv ? ' tv' : ''}" data-a="concluir" data-id="${esc(t.id)}" aria-pressed="${!!t.ok}" aria-label="${t.ok ? 'Reabrir' : tv ? 'Espera outro cartão' : 'Concluir'}: ${esc(t.nome)}"><i>${ic(tv ? 'cadeado' : 'ok')}</i></button>`; };
 function detalhe(t, comQuadro) {
   const q = comQuadro && quadroDe(A.E, t.q); const l = t.lista || []; const atras = t.d && !t.ok && t.d < hojeISO();
-  return [t.d && `<span class="${atras ? 'neg' : ''}">${diaCurto(t.d)}</span>`, t.rep && !t.ok && `<span class="lgs">${ic('repete')} ${txtRep(t.rep)}</span>`, seloDep(t), q && esc(q.nome), ...(t.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, ...(t.liga || []).map(verRef).filter(Boolean).map((r) => `<span class="lgs">${ic('liga')} ${esc(r.espera ? r.nome : txtRef(r))}</span>`), seloComent(t.id), !l.length && t.txt && t.nome !== t.txt && esc(semMarcas(t.txt).slice(0, 90))].filter(Boolean).join(' · ');
+  return [t.d && `<span class="${atras ? 'neg' : ''}">${diaCurto(t.d)}</span>`, t.rep && !t.ok && `<span class="lgs">${ic('repete')} ${txtRep(t.rep)}</span>`, seloDep(t), q && esc(q.nome), ...(t.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, ...(t.liga || []).map(verRef).filter(Boolean).map((r) => `<span class="lgs">${ic('liga')} ${esc(r.espera ? r.nome : txtRef(r))}</span>`), seloAnexo(t), seloComent(t.id), !l.length && t.txt && t.nome !== t.txt && esc(semMarcas(t.txt).slice(0, 90))].filter(Boolean).join(' · ');
 }
 const linhaItem = (t) => { const d = detalhe(t, true); return `<div class="item${t.ok ? ' feito' : ''}${A.sel?.has(t.id) ? ' sel' : ''}">${ehTarefa(A.E, t) ? caixa(t) : `<span class="cx nt">${ic('nota')}</span>`}<button class="tx" data-a="abrir" data-id="${esc(t.id)}"><b>${iconinho(t)}${esc(t.nome)}</b>${d ? `<small>${d}</small>` : ''}</button></div>`; };
 const bloco = (nome, xs, cls = '') => (xs.length ? `<h2 class="sec ${cls}">${nome} · ${xs.length}</h2><div class="lista">${xs.map(linhaItem).join('')}</div>` : '');
@@ -2579,8 +2580,8 @@ function telaCheckins(q) {
 }
 /** Barras com o valor em cima (sem grade nem eixos). xs: [{r: rótulo, v: valor, t: texto}] */
 /** Com mês negativo: as barras dele descem a partir do zero. */
-const barrasZero = (xs, c) => { const H = 78; const alto = Math.max(...xs.map((x) => x.v), 0); const baixo = -Math.min(...xs.map((x) => x.v)); const u = H / (alto + baixo); const px = (v) => Math.max(4, Math.round(Math.abs(v) * u)); return `<div class="barras zero" style="--c:${c}">${xs.map((x) => `<div><span class="bz-a" style="height:${Math.round(alto * u) + (alto ? 20 : 0)}px">${x.v < 0 ? '' : `<b>${x.t}</b><i style="height:${x.v ? px(x.v) : 2}px"></i>`}</span><span class="bz-b" style="height:${Math.round(baixo * u) + 20}px">${x.v < 0 ? `<i style="height:${px(x.v)}px"></i><b>${x.t}</b>` : ''}</span><small>${x.r}</small></div>`).join('')}</div>`; };
-const barras = (xs, c) => { if (xs.some((x) => x.v < 0)) return barrasZero(xs, c); const m = Math.max(...xs.map((x) => x.v), 0) || 1; return `<div class="barras" style="--c:${c}">${xs.map((x) => `<div><b>${x.t}</b><i style="height:${Math.max(x.v ? 6 : 2, (x.v / m) * 96)}px"></i><small>${x.r}</small></div>`).join('')}</div>`; };
+const barrasZero = (xs, c) => { const H = 78; const alto = Math.max(...xs.map((x) => x.v), 0); const baixo = -Math.min(...xs.map((x) => x.v)); const u = H / (alto + baixo); const px = (v) => Math.max(4, Math.round(Math.abs(v) * u)); return `<div class="barras zero" style="--c:${c}">${xs.map((x) => `<div${x.cls ? ` class="${x.cls}"` : ''}><span class="bz-a" style="height:${Math.round(alto * u) + (alto ? 20 : 0)}px">${x.v < 0 ? '' : `<b>${x.t}</b><i style="height:${x.v ? px(x.v) : 2}px"></i>`}</span><span class="bz-b" style="height:${Math.round(baixo * u) + 20}px">${x.v < 0 ? `<i style="height:${px(x.v)}px"></i><b>${x.t}</b>` : ''}</span><small>${x.r}</small></div>`).join('')}</div>`; };
+const barras = (xs, c) => { if (xs.some((x) => x.v < 0)) return barrasZero(xs, c); const m = Math.max(...xs.map((x) => x.v), 0) || 1; return `<div class="barras" style="--c:${c}">${xs.map((x) => `<div${x.cls ? ` class="${x.cls}"` : ''}><b>${x.t}</b><i style="height:${Math.max(x.v ? 6 : 2, (x.v / m) * 96)}px"></i><small>${x.r}</small></div>`).join('')}</div>`; };
 
 const focoSessao = (E, q, s) => { const c = q.cols.find((x) => x.id === s.c); return c ? focoDe(E, q, c) : [...new Set(s.ex.map((x) => parteDe(x.nome)).filter((x) => PARTES[x]))]; };
 // ------------------------------------------------------------------ treino
@@ -2598,7 +2599,7 @@ function telaTreino(q) {
 // ------------------------------------------------------------------ notas e busca
 function telaNotas() {
   const xs = A.E.itens.filter((t) => !t.q && !t.ok && naTag(t)).sort((a, b) => ((a.upd || '') < (b.upd || '') ? 1 : -1));
-  return topo('Notas', xs.length ? botaoVarios() : '') + filtro() + (xs.length ? `<div class="grade notas">${xs.map((t) => { const l = t.lista || []; return `<button class="nota${A.sel?.has(t.id) ? ' sel' : ''}${t.capa ? ' cc' : ''}" data-a="abrir" data-id="${esc(t.id)}">${capaHtml(t)}<b>${iconinho(t)}${esc(t.nome)}</b>${t.txt && t.txt !== t.nome ? `<p>${mdCurto(t.txt)}</p>` : ''}${l.slice(0, 5).map((x) => `<span class="li${x.ok ? ' ok' : ''}">${esc(x.t)}</span>`).join('')}${l.length > 5 ? `<small>mais ${l.length - 5}</small>` : ''}${t.d || t.tags?.length || seloComent(t.id) ? `<small>${[t.d && diaCurto(t.d), seloComent(t.id), ...(t.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`)].filter(Boolean).join(' · ')}</small>` : ''}</button>`; }).join('')}</div>` : vazioHtml('Nenhuma nota solta.', '<button class="btn pri" data-a="adicionar">Escrever nota</button>')) + linkArquivo();
+  return topo('Notas', xs.length ? botaoVarios() : '') + filtro() + (xs.length ? `<div class="grade notas">${xs.map((t) => { const l = t.lista || []; return `<button class="nota${A.sel?.has(t.id) ? ' sel' : ''}${t.capa ? ' cc' : ''}" data-a="abrir" data-id="${esc(t.id)}">${capaHtml(t)}<b>${iconinho(t)}${esc(t.nome)}</b>${t.txt && t.txt !== t.nome ? `<p>${mdCurto(t.txt)}</p>` : ''}${l.slice(0, 5).map((x) => `<span class="li${x.ok ? ' ok' : ''}">${esc(x.t)}</span>`).join('')}${l.length > 5 ? `<small>mais ${l.length - 5}</small>` : ''}${t.d || t.tags?.length || t.anexos?.length || seloComent(t.id) ? `<small>${[t.d && diaCurto(t.d), seloAnexo(t), seloComent(t.id), ...(t.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`)].filter(Boolean).join(' · ')}</small>` : ''}</button>`; }).join('')}</div>` : vazioHtml('Nenhuma nota solta.', '<button class="btn pri" data-a="adicionar">Escrever nota</button>')) + linkArquivo();
 }
 function resultados() {
   const b = norm(A.busca).trim(); if (!b) return '<p class="txt">Procura em cartões, notas, listas, quadros, hábitos, exercícios, currículo e comentários.</p>'; const tem = (...t) => t.some((x) => norm(x).includes(b)); const E = A.E;
@@ -3082,6 +3083,73 @@ function escolherCapa(atual) {
 }
 /** Fotos que alguém usa: blocos, capas, modelos e o que está no arquivo. */
 const fotosEmUso = (E) => new Set([...E.blocos.map((b) => b.foto), ...E.curriculo.map((r) => r.foto), ...E.itens.map((t) => t.capa?.foto), ...[...E.modelos.flatMap((m) => m.junto), ...E.arquivo.flatMap((a) => a.junto)].map(([, r]) => r.foto || r.capa?.foto)].filter(Boolean));
+
+// =====================================================================================
+//  Notas: PDF nos cartões (item.anexos = [{id, nome, tam}]), links da anotação e o que chega pelo "compartilhar" do Android
+//  O arquivo fica fora do notas.json: neste aparelho (banco "notas", anexo:<id>) e em notas-anexos/ na pasta dos dados. Sobe sozinho; nos outros aparelhos só desce ao abrir. Nunca vai para a IA
+// =====================================================================================
+Object.assign(IC, { enviar: '<path d="M12 15V4M8 8l4-4 4 4M6 12H5v8h14v-8h-1"/>', clipe: '<path d="M20 11.500l-8.400 8.400a5 5 0 0 1-7.100-7.100l8.900-8.900a3.400 3.400 0 0 1 4.800 4.800l-8.800 8.800a1.700 1.700 0 0 1-2.400-2.400l8-8"/>' });
+const MAX_ANEXO = 20 * 1048576; const tamanhoTxt = (n) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${num(Math.round(n / 104857.6) / 10)} MB`);
+/** Anexos que alguém usa: cartões, modelos e o que está no arquivo. */
+const anexosEmUso = (E) => [...new Map([...E.itens, ...[...E.modelos.flatMap((m) => m.junto), ...E.arquivo.flatMap((a) => a.junto)].map(([, r]) => r)].flatMap((r) => r.anexos || []).map((x) => [x.id, x])).values()];
+const Anexos = {
+  trab: false,
+  caminho(id) { return `${Nuvem.pasta()}/notas-anexos/${id}.pdf`; },
+  /** Confere se é PDF de verdade (pelo começo do arquivo) e guarda. Devolve {id, nome, tam} ou o motivo de não dar. */
+  async guardar(arq) {
+    if (arq.size > MAX_ANEXO) return `${arq.name || 'O arquivo'} passa de 20 MB`; const ini = new TextDecoder('latin1').decode(await arq.slice(0, 1024).arrayBuffer()); if (!ini.includes('%PDF-')) return `${arq.name || 'O arquivo'} não é um PDF`;
+    const id = uid('A'); await Local.gravar(`anexo:${id}`, new Blob([await arq.arrayBuffer()], { type: 'application/pdf' })); return { id, nome: String(arq.name || 'Documento.pdf').slice(0, 120), tam: arq.size };
+  },
+  async varios(arqs) { const ok = []; const ruins = []; for (const a of arqs) { try { const r = await this.guardar(a); if (typeof r === 'string') ruins.push(r); else ok.push(r); } catch { ruins.push(`Não consegui guardar ${a.name || 'o arquivo'}`); } } if (ruins.length) toast(ruins.join('. ')); return ok; },
+  escolher() { return new Promise((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/pdf,.pdf'; i.multiple = true; i.onchange = () => ok([...i.files]); i.oncancel = () => ok([]); i.click(); }); },
+  /** O arquivo, daqui ou do OneDrive (e então fica guardado aqui também). null = não dá agora. */
+  async pegar(id) {
+    const b = await Local.ler(`anexo:${id}`); if (b instanceof Blob) return b; if (!Nuvem.ativo() || !navigator.onLine) return null;
+    const r = await Nuvem.pedir(Nuvem.local(this.caminho(id))); if (!r.ok) return null; const u = (await r.json())['@microsoft.graph.downloadUrl']; const c = u ? await fetch(u) : await Nuvem.pedir(`${Nuvem.local(this.caminho(id))}:/content`); if (!c.ok) return null;
+    const n = new Blob([await c.arrayBuffer()], { type: 'application/pdf' }); await Local.gravar(`anexo:${id}`, n); return n;
+  },
+  /** Sobe os que só existem aqui. Mudou a pasta dos dados: sobe todos os que este aparelho tem. */
+  async sincronizar() {
+    if (this.trab || !Nuvem.ativo()) return; this.trab = true;
+    try {
+      const pasta = Nuvem.pasta(); let f = await Local.ler('anexosNuvem'); if (!f || f.pasta !== pasta) f = { pasta, ids: [] };
+      for (const { id } of anexosEmUso(A.E)) { if (f.ids.includes(id)) continue; const b = await Local.ler(`anexo:${id}`); if (!(b instanceof Blob)) continue; const r = await Nuvem.pedir(`${Nuvem.local(this.caminho(id))}:/content`, { method: 'PUT', body: b, headers: { 'Content-Type': 'application/pdf' } }); if (r.ok) { f.ids.push(id); await Local.gravar('anexosNuvem', f); } }
+    } catch { /* tenta de novo na próxima sincronização */ }
+    this.trab = false;
+  },
+  /** PC: abre numa janela do app. Toque: o Android não mostra PDF dentro do app, então entrega o arquivo para o leitor do aparelho. */
+  async abrir(x) {
+    const espera = setTimeout(() => toast('Buscando no OneDrive'), 500); let b = null; try { b = await this.pegar(x.id); } catch { /* */ } clearTimeout(espera);
+    if (!b) { toast(navigator.onLine ? 'Este PDF ainda não chegou ao OneDrive. Abra o Notas no aparelho em que ele foi anexado' : 'Este PDF não está neste aparelho. Conecte-se para baixar'); return; }
+    const u = URL.createObjectURL(b); if (!pc()) { this.baixar(u, x.nome); setTimeout(() => URL.revokeObjectURL(u), 60000); toast('PDF baixado. Toque no aviso do aparelho para abrir'); return; }
+    const el = abrirCamada(`<iframe class="ax-pdf" src="${u}" title="${esc(x.nome)}"></iframe><div class="pe"><button type="button" class="btn largo" data-ax-baixa>${ic('baixar')} Baixar</button></div>`, { titulo: x.nome, larga: true, aoFechar: () => URL.revokeObjectURL(u) }); el.querySelector('.folha').classList.add('ax-f'); el.querySelector('[data-ax-baixa]').onclick = () => this.baixar(u, x.nome);
+  },
+  baixar(u, nome) { const a = document.createElement('a'); a.href = u; a.download = /\.pdf$/i.test(nome) ? nome : `${nome}.pdf`; document.body.appendChild(a); a.click(); a.remove(); },
+  async mandar(x) { const b = await this.pegar(x.id).catch(() => null); if (!b) { toast('Este PDF não está neste aparelho'); return; } try { await navigator.share({ files: [new File([b], /\.pdf$/i.test(x.nome) ? x.nome : `${x.nome}.pdf`, { type: 'application/pdf' })] }); } catch { /* desistiu */ } },
+};
+const seloAnexo = (t) => (t.anexos?.length ? `<span class="lgs" role="img" aria-label="${plural(t.anexos.length, 'PDF anexado', 'PDFs anexados')}">${ic('clipe')} ${t.anexos.length}</span>` : '');
+const linksDe = (txt) => [...new Set((txt || '').match(/https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)*]/g) || [])].slice(0, 4); const siteDe = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'link'; } };
+/** Na janela do cartão: os links da anotação (o texto é um campo de escrever, então o link abre por aqui) e os PDFs. */
+const podeMandar = () => !pc() && !!navigator.canShare;
+const campoAnexos = (ed) => `${linksDe(ed.txt).map((u) => `<a class="btn largo ax-l" href="${esc(u)}" target="_blank" rel="noopener">${ic('liga')} <span>Abrir ${esc(siteDe(u))}</span></a>`).join('')}${ed.anexos?.length ? `<div class="gr" role="group" aria-label="PDFs"><span class="rot">PDF</span>${ed.anexos.map((x, i) => `<div class="li-ed lg"><button type="button" class="lg-b" data-f="anexoAbre" data-v="${i}">${ic('clipe')}<span class="tx">${esc(x.nome)}<small>${tamanhoTxt(x.tam || 0)}</small></span></button>${podeMandar() ? `<button type="button" class="ib" data-f="anexoManda" data-v="${i}" aria-label="Compartilhar ${esc(x.nome)}">${ic('enviar')}</button>` : ''}<button type="button" class="ib" data-f="anexoTira" data-v="${i}" aria-label="Tirar ${esc(x.nome)}">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="anexa">${ic('mais')} Outro PDF</button></div>` : ''}`;
+const mudarAnexos = (ed, f, gravar) => ({
+  anexa: () => { Anexos.escolher().then((xs) => (xs.length ? Anexos.varios(xs) : [])).then((ok) => { if (!ok.length) return; f().ler(); ed.anexos = [...(ed.anexos || []), ...ok]; gravar(); if (f().el.isConnected) f().desenhar(); if (Nuvem.ativo()) Anexos.sincronizar(); }); return false; },
+  anexoAbre: (i) => { Anexos.abrir(ed.anexos[i]); return false; }, anexoManda: (i) => { Anexos.mandar(ed.anexos[i]); return false; }, anexoTira: (i) => { ed.anexos.splice(i, 1); },
+});
+
+// ------------------------------------------------------------------ compartilhar do Android: o sw.js guarda em "recebidos-notas" e abre #recebido
+/** Título e anotação a partir do que o outro app mandou: cada um manda de um jeito (o link vem no texto, no endereço ou nos dois). */
+function lerCompartilhado({ titulo = '', texto = '', url = '' }) {
+  const link = url || linksDe(texto)[0] || ''; const sobra = (link ? texto.split(link).join(' ') : texto).replace(/[ \t]+/g, ' ').trim(); let nome = titulo.trim(); let resto = sobra;
+  if (!nome) { const [l1, ...ls] = sobra.split('\n').map((l) => l.trim()).filter(Boolean); nome = (l1 || '').replace(/^["“]|["”]$/g, ''); if (nome.length > 90) nome = `${nome.slice(0, 87).replace(/\s+\S*$/, '')}…`; else resto = ls.join('\n'); }
+  if (norm(resto) === norm(nome)) resto = ''; return { nome: (nome || (link ? siteDe(link) : '')).slice(0, 200), txt: [resto, link].filter(Boolean).join('\n').slice(0, 20000) };
+}
+async function receberNoNotas() {
+  if (!('caches' in window)) return; const c = await caches.open('recebidos-notas'); const ks = await c.keys(); if (!ks.length) return; let t = {}; const pdfs = [];
+  for (const k of ks) { const r = await c.match(k); if ((r.headers.get('content-type') || '').includes('json')) t = await r.json().catch(() => ({})); else pdfs.push(new File([await r.blob()], decodeURIComponent(r.headers.get('x-nome') || 'Documento.pdf'), { type: 'application/pdf' })); await c.delete(k); }
+  const anexos = pdfs.length ? await Anexos.varios(pdfs) : []; const x = lerCompartilhado(t); if (!x.nome && anexos.length) x.nome = anexos[0].nome.replace(/\.pdf$/i, ''); if (!x.nome && !x.txt && !anexos.length) return;
+  abrirCartao({ ...x, anexos, jaGrava: true }); if (Nuvem.ativo()) Anexos.sincronizar();
+}
 
 // =====================================================================================
 //  Notas: arquivo (sai da tela, volta quando quiser) e modelos próprios de quadro e de cartão
@@ -3607,7 +3675,7 @@ function telaAno() {
   const meses = ms.map((m) => { const f = fechoDe(m.ym); const pe = `${m.alvos.map((b) => `<button class="an-a" data-a="ir" data-v="q-${esc(b.q)}">${ic('alvo')}<span>Prazo: ${esc(b.nome || (b.ref && verRef(b.ref)?.nome) || 'meta')}</span><small>${+b.prazo.slice(8)}</small></button>`).join('')}${f ? `<button class="an-a" data-a="abrir" data-id="${esc(f.id)}">${ic('ok')}<span>Mês fechado</span></button>` : m.ym === mesDoFecho() ? `<button class="an-a" data-a="fechar_mes" data-v="${m.ym}">${ic('lua')}<span>Fechar ${nomeMes(m.ym)}</span></button>` : ''}`;
     return quadro(m.ym, maiuscula(nomeMes(m.ym)), m.xs, m.n ? `<small${m.cheio ? ' class="cheio"' : ''}>${m.cheio ? 'mês cheio · ' : ''}${m.feitos} de ${m.n}</small>` : '', pe); });
   const barras = `<div class="an-g" role="group" aria-label="Cartões por mês">${ms.map((m) => `<button data-a="ano-mes" data-v="${m.ym}" class="${m.cheio ? 'cheio' : ''}${m.ym === h.slice(0, 7) ? ' agora' : ''}" aria-label="${nomeMes(m.ym)}: ${plural(m.n, 'cartão', 'cartões')}, ${m.feitos} de ${m.n} feitos"><b>${m.n || ''}</b><i style="height:${Math.round((m.n / max) * 100)}%"><u style="height:${m.n ? Math.round((m.feitos / m.n) * 100) : 0}%"></u></i><small>${nomeMes(m.ym).slice(0, 3)}</small></button>`).join('')}</div>`;
-  return `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button><h1>${y}</h1>${y === +h.slice(0, 4) ? '' : '<button class="btn" data-a="ano-hoje">Este ano</button>'}<button class="ib" data-a="ir" data-v="calendario" aria-label="Ver por dia">${ic('cal')}</button><button class="ib" data-a="ano" data-v="-1" aria-label="Ano anterior">${ic('esq')}</button><button class="ib" data-a="ano" data-v="1" aria-label="Próximo ano">${ic('dir')}</button></header><div id="sinc" class="sinc"></div>${filtro()}${avisoFecho()}${barras}<div class="an-ms">${meses.join('')}${semData.length ? quadro('sem', 'Sem data', semData.map((t) => ({ t, d: null, n: 1 })), `<small>${semData.length}</small>`) : ''}</div>`;
+  return `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button><h1>${y}</h1>${y === +h.slice(0, 4) ? '' : '<button class="btn" data-a="ano-hoje">Este ano</button>'}<button class="ib" data-a="ir" data-v="calendario" aria-label="Ver por dia">${ic('cal')}</button><button class="ib" data-a="ano" data-v="-1" aria-label="Ano anterior">${ic('esq')}</button><button class="ib" data-a="ano" data-v="1" aria-label="Próximo ano">${ic('dir')}</button></header><div id="sinc" class="sinc"></div>${filtro()}${avisoFecho()}${barras}<div class="an-b"><button class="btn" data-a="evolucao">${ic('kpi')} Comparar meses</button></div><div class="an-ms">${meses.join('')}${semData.length ? quadro('sem', 'Sem data', semData.map((t) => ({ t, d: null, n: 1 })), `<small>${semData.length}</small>`) : ''}</div>`;
 }
 /** Soltou em outro mês: mantém o dia (ou o último do mês). ym 'sem' tira a data. */
 function mudarDeMes(id, ym) {
@@ -3616,6 +3684,7 @@ function mudarDeMes(id, ym) {
 }
 const AC_ANO = {
   ano: (d) => { Ano.y += +d.v; Ano.abertos.clear(); render(); }, 'ano-hoje': () => { Ano.y = null; render(); }, 'ano-mais': (d) => { if (Ano.abertos.has(d.v)) Ano.abertos.delete(d.v); else Ano.abertos.add(d.v); render(); },
+  evolucao: () => verEvolucao(),
   'ano-mes': (d) => { const el = document.querySelector(`.an-m[data-mes="${d.v}"]`); if (!el) return; const topo = document.querySelector('.topo')?.getBoundingClientRect(); scrollTo({ top: el.getBoundingClientRect().top + scrollY - (topo && topo.top >= -1 ? topo.height : 0) - 60, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.classList.remove('foco'); void el.offsetWidth; el.classList.add('foco'); }, fechar_mes: (d) => verFecho(d.v || undefined),
 };
 
@@ -3677,7 +3746,7 @@ function verFecho(ym = mesDoFecho()) {
     const nota = texto(false); const copia = texto(true); const agenda = A.E.itens.find((t) => !t.ok && /^fechar o mes\b/.test(norm(t.nome)) && t.d && t.d <= addDias(fim, 10) && !travas(A.E, t).length);
     alterar((E) => { for (const t of E.itens) { if (t.tags?.includes(TAG_FOCO) && !ed.foco.has(t.id)) t.tags = t.tags.filter((x) => x !== TAG_FOCO); else if (ed.foco.has(t.id) && !t.tags?.includes(TAG_FOCO)) t.tags = [...(t.tags || []), TAG_FOCO]; } if (agenda) concluir(E, E.itens.find((t) => t.id === agenda.id), true); const id = `FM-${ym}`; const r = { nome: `Fechamento de ${nomeMes(ym)} de ${ym.slice(0, 4)}`, txt: nota }; const v = E.itens.find((t) => t.id === id); if (v) Object.assign(v, r); else E.itens.push({ id, ...r, lista: [], d: null, q: null, c: null, tags: [], ok: false, feito: null, ic: 'lua', ord: proxOrd(E.itens) }); }, `${maiuscula(nomeMes(ym))} fechado`);
     i = 0; ed.rev = ['', '', '']; el._aoFechar = () => { clearInterval(tm); A.redesenharJanela = null; try { localStorage.removeItem('notas:fecho'); } catch { /* */ } }; clearInterval(tm); A.redesenharJanela = null;
-    c.innerHTML = `<div class="fm-ok"><i>${ic('ok')}</i><h3>${maiuscula(nomeMes(ym))} fechado</h3><p class="txt">O resumo ficou em Notas soltas, sem os valores do Finanças.${agenda ? ` O cartão ${esc(agenda.nome)} também foi concluído.` : ''}</p></div><div class="pe fm-pe"><button type="button" class="btn" data-fm="copia">${ic('copiar')} Copiar resumo</button><button type="button" class="btn pri" data-a="fechar">Pronto</button></div>`; c.dataset.copia = copia; el.querySelector('.fcorpo').scrollTop = 0;
+    c.innerHTML = `<div class="fm-ok"><i>${ic('ok')}</i><h3>${maiuscula(nomeMes(ym))} fechado</h3><p class="txt">O resumo ficou em Notas soltas, sem os valores do Finanças.${agenda ? ` O cartão ${esc(agenda.nome)} também foi concluído.` : ''}</p></div><div class="pe fm-pe"><button type="button" class="btn" data-fm="copia">${ic('copiar')} Copiar resumo</button><button type="button" class="btn" data-fm="compara">${ic('kpi')} Comparar meses</button><button type="button" class="btn pri" data-a="fechar">Pronto</button></div>`; c.dataset.copia = copia; el.querySelector('.fcorpo').scrollTop = 0;
   };
   const ir = (j) => { gravar(); i = Math.max(0, Math.min(PASSOS.length - 1, j)); lembrar(); pinta(true); };
   const levar = (E, id) => { const x = E.itens.find((t) => t.id === id); const d = noMes(prox, +x.d.slice(8)); x.d = d < h ? h : d; };
@@ -3687,7 +3756,7 @@ function verFecho(ym = mesDoFecho()) {
   c.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-fm]'); if (!b) return; const { fm, id } = b.dataset; const t = id && A.E.itens.find((x) => x.id === id);
     if (fm === 'vai') { if (i === PASSOS.length - 1) { gravar(); fechar(); } else ir(i + 1); return; } if (fm === 'volta') { ir(i - 1); return; } if (fm === 'passo') { ir(+b.dataset.n); return; }
-    if (fm === 'copia') { toast(await copiarTexto(c.dataset.copia) ? 'Resumo copiado' : 'Não consegui copiar'); return; } if (fm === 'nova') { porNova(); return; }
+    if (fm === 'compara') { verEvolucao(); return; } if (fm === 'copia') { toast(await copiarTexto(c.dataset.copia) ? 'Resumo copiado' : 'Não consegui copiar'); return; } if (fm === 'nova') { porNova(); return; }
     if (fm === 'fin') { gravar(); lembrar(); try { sessionStorage.setItem('notas:fecho', ym); } catch { /* */ } irFinancas('fechamento'); return; }
     if (fm === 'abre') { AC.abrir({ id }); const topo = pilha.at(-1); if (topo && topo !== el) { const f0 = topo._aoFechar; topo._aoFechar = () => { f0?.(); setTimeout(() => { if (el.isConnected) pinta(); }, 0); }; } return; }
     if (fm === 'risco') { AC.adicionar({ q: b.dataset.q }); const topo = pilha.at(-1); if (topo && topo !== el) { const f0 = topo._aoFechar; topo._aoFechar = () => { f0?.(); setTimeout(() => { if (el.isConnected) pinta(); }, 120); }; } return; }
@@ -3721,27 +3790,91 @@ const buscarNoFin = (id) => escolherRef({ so: 'metricas', abre: 'f', criar: (tip
 const sugereFin = (b) => { const n = norm(b.nome); return /divida|fatura|parcela/.test(n) ? ['f:div', 'Usar as parcelas que faltam'] : /\bplr\b|bonus|13|decimo|restituicao|receber/.test(n) ? ['entrada', 'Lançar no Finanças como previsto'] : null; };
 
 // =====================================================================================
-//  Notas: de onde vem um valor do Finanças. Janela só de leitura com os lançamentos que formam o número (a soma da lista é o próprio valor)
-//  Tocar em um lançamento abre ele no Finanças (financas/#ver=<id>); nada daqui é gravado no notas.json
+//  Notas: comparar os meses (aberto pelo Ano e pelo fechamento; nada é gravado). Tudo é medido na hora, inclusive o dinheiro, que nunca vai para a nota do fechamento
+//  O mês de referência é o último completo; o mês em curso aparece mais claro e fica fora da comparação
 // =====================================================================================
-/** As dívidas por compra parcelada: quanto falta, quantas parcelas, quanto pesa por mês e quando acaba. Fatura paga em parte reparte o que sobrou entre as parcelas dela. */
-function comprasParceladas() {
-  const cent = (n) => Math.round(n * 100) / 100; const m = new Map(); const { C } = Fin;
-  for (const { f, ls, v } of Fin.dividas().fs) { const tot = ls.reduce((a, l) => a + (Number(l.valor) || 0), 0); for (const l of ls) { const n = String(l.parcela || '').split('/')[1] || ''; const ch = l.grupo || `${l.cartao_id}|${norm(l.descricao)}|${n}`; const x = m.get(ch) || { nome: l.descricao || 'Compra', cartao: C.cartoes[f.cartao_id]?.nome || 'Cartão', cat: l.categoria, de: +n || 0, ls: [], v: 0, mes: 0, ate: '' }; const y = tot ? (Number(l.valor) || 0) * (v / tot) : 0; x.ls.push({ l, v: cent(y), ref: f.ref }); x.v += y; if (f.ref >= x.ate) { x.ate = f.ref; x.mes = Number(l.valor) || 0; } m.set(ch, x); } }
-  return [...m.values()].map((x) => ({ ...x, v: cent(x.v), ls: x.ls.sort((a, b) => (a.l.data < b.l.data ? -1 : 1)) }));
+/** Um número por mês para cada medida: [{k, nome, un, cor, ic, bom: 1 (mais é melhor) | -1 | 0, vs: [valor ou null]}] e os meses, do mais antigo ao atual. */
+function dadosEvolucao(n = 6) {
+  const h = hojeISO(); const agora = h.slice(0, 7); const E = A.E; const F = Fin.pronto() ? Fin : null;
+  const iniN = [...E.checks.filter((c) => c.v).map((c) => c.d), ...E.sessoes.map((s) => s.d), ...E.itens.filter((t) => t.feito).map((t) => t.feito)].filter(Boolean).sort()[0] || h; const ini = iniN.slice(0, 7); const iniD = F ? F.C.todos.filter((l) => !l.virtual && !l.prevista && l._pago && ['entrada', 'saida', 'diario', 'cartao'].includes(l.tipo)).reduce((a, l) => (l.data < a ? l.data : a), h) : h; const iniF = iniD.slice(0, 7);
+  const de = [ini, iniF].sort()[0]; const ms = []; for (let i = n - 1; i >= 0; i--) { const m = somaMesN(agora, -i); if (m >= de) ms.push(m); }
+  const D = ms.map((m) => (m >= ini ? dadosMes(m) : null)); const DF = ms.map((m) => (F && m >= iniF ? finMes(m) : null)); const parcial = (d) => (+d.slice(8) > 5 ? d.slice(0, 7) : null); const fimDe = (m) => (m === agora ? h : noMes(m, 31));
+  const xs = [
+    { k: 'entrou', nome: 'Entrou', un: 'R$', cor: 'entrada', ic: 'cifrao', bom: 1, vs: DF.map((d) => (d ? d.entrou : null)) }, { k: 'gastou', nome: 'Gastou', un: 'R$', cor: 'saida', ic: 'cifrao', bom: -1, vs: DF.map((d) => (d ? d.gastou : null)) },
+    { k: 'guardou', nome: 'Guardou', un: 'R$', cor: 'economia', ic: 'porco', bom: 1, vs: DF.map((d) => (d ? d.guardou : null)) },
+    { k: 'saldo', nome: 'Saldo no fim do mês', un: 'R$', est: true, cor: 'pri', ic: 'cifrao', bom: 1, vs: ms.map((m, i) => (DF[i] ? F.C.contas.reduce((a, c) => a + F.C.saldoConta(c.id, fimDe(m), true), 0) : null)) }, { k: 'guardado', nome: 'Total guardado', un: 'R$', est: true, cor: 'economia', ic: 'porco', bom: 1, vs: ms.map((m, i) => (DF[i] ? F.E.porquinhos.filter((p) => !p.arquivado).reduce((a, p) => a + F.C.saldoPorquinho(p.id, fimDe(m)), 0) : null)) },
+    { k: 'feitos', nome: 'Cartões concluídos', un: '', cor: 'cartao', ic: 'ok', bom: 1, vs: D.map((d) => (d ? d.feitos.length : null)) }, { k: 'prazo', nome: 'Feitos no prazo', un: '%', cor: 'cartao', ic: 'cal', bom: 1, vs: D.map((d) => (d ? d.prazo : null)) }, { k: 'treinos', nome: 'Treinos', un: '', cor: 'saida', ic: 'halter', bom: 1, vs: D.map((d) => (d ? d.treinos : null)) },
+    ...E.habitos.filter((x) => quadroDe(E, x.q)).sort(porOrd).map((x) => ({ k: x.id, nome: x.nome, un: x.un || '', cor: x.cor, ic: x.ic, bom: x.menos ? -1 : 1, hab: true, vs: ms.map((m, i) => (D[i] ? E.checks.filter((c) => c.h === x.id && c.v && c.d.slice(0, 7) === m).reduce((a, c) => a + (x.un ? c.v : 1), 0) : null)) })),
+  ].filter((x) => x.vs.some((v) => v)).map((x) => { const p = x.vs.findIndex((v) => v); const d0 = x.hab ? E.checks.filter((c) => c.h === x.k && c.v).map((c) => c.d).sort()[0] : x.un === 'R$' ? iniD : iniN; return { ...x, vs: x.vs.map((v, i) => (i < p ? null : v)), fora: x.est ? null : parcial(d0) }; }); // antes do primeiro valor não havia o que medir; o mês em que o registro começou, se foi depois do dia 5, é incompleto (fora)
+  return { ms, agora, xs };
 }
-const ORDEM_DIV = { fim: ['Acaba antes', (a, b) => (a.ate < b.ate ? -1 : a.ate > b.ate ? 1 : a.v - b.v)], menor: ['Falta menos', (a, b) => a.v - b.v], maior: ['Falta mais', (a, b) => b.v - a.v], mes: ['Pesa mais no mês', (a, b) => b.mes - a.mes || a.v - b.v] };
+/** O último mês completo contra a média dos anteriores (saldo e guardado, contra o mês anterior). null = ainda não há dois meses completos. */
+function comparaMes(x, ms, agora) {
+  const ps = x.vs.map((v, i) => [ms[i], v]).filter(([m, v]) => m !== agora && m !== x.fora && v !== null); if (ps.length < 2) return null; const [m, v] = ps.at(-1); const ant = ps.slice(x.est ? -2 : 0, -1); const media = ant.reduce((a, [, y]) => a + y, 0) / ant.length; const d = v - media;
+  const pouco = Math.abs(d) < Math.max(x.un === 'R$' ? 1 : 0.5, Math.abs(media) * 0.03); return { m, v, media, d, n: ant.length, pouco, cls: pouco ? '' : d * x.bom > 0 ? 'pos' : 'neg', com: ant.length === 1 ? nomeMes(ant[0][0]) : `a média de ${ant.length} meses` };
+}
+function verEvolucao() {
+  let n = 6; const el = abrirCamada('<div class="sm ev"></div>', { titulo: 'Comparar meses', larga: true, aoFechar: () => clearInterval(tm) }); el.querySelector('.folha').classList.add('ev-w'); const c = el.querySelector('.ev'); let era = Fin.estado; const tm = setInterval(() => { if (Fin.estado !== era) { era = Fin.estado; pinta(); } }, 300);
+  const val = (v, un) => valorCom(un === 'R$' ? v : Math.round(v * 10) / 10, un);
+  const linha = (x, ms, agora) => { const k = comparaMes(x, ms, agora); const xs = x.vs.map((v, i) => ({ v: v === null ? 0 : v, t: v === null ? '' : vCurto(v, x.un === '%' ? '%' : x.un), r: `${nomeMes(ms[i]).slice(0, 3)}${fechoDe(ms[i]) ? '<em class="ev-f" role="img" aria-label="mês fechado"></em>' : ''}`, cls: ms[i] === agora || ms[i] === x.fora ? 'curso' : '', vz: v === null })).filter((y) => !y.vz); const u = x.vs.at(-1);
+    return `<section class="ev-c" style="--c:${cor(x.cor)}"><div class="ev-h">${ic(x.ic)}<b>${esc(x.nome)}</b><strong>${k ? val(k.v, x.un) : u === null ? '' : val(u, x.un)}<small>${k ? nomeMes(k.m) : `até ${ddmm(hojeISO())}`}</small></strong></div>${xs.length > 1 ? barras(xs, cor(x.cor)) : ''}<p class="${k?.cls || ''}">${!k ? 'A comparação começa com dois meses completos.' : k.pouco ? `Igual ${k.n === 1 ? `a ${k.com}` : `à ${k.com.slice(2)}`}.` : `${val(Math.abs(k.d), x.un)} ${k.d > 0 ? 'a mais' : 'a menos'} que ${k.com}.`}</p></section>`; };
+  const pinta = () => {
+    const { ms, agora, xs } = dadosEvolucao(n); const g = (t, ys) => (ys.length ? `<h3>${t}</h3><div class="ev-g">${ys.map((x) => linha(x, ms, agora)).join('')}</div>` : ''); const fechados = ms.filter((m) => fechoDe(m)).length; const espera = Fin.estado === 'trab' && !Fin.C;
+    c.innerHTML = `<div class="chips" role="group" aria-label="Período">${[3, 6, 12].map((k) => `<button type="button" class="chip${n === k ? ' on' : ''}" aria-pressed="${n === k}" data-n="${k}">${k} meses</button>`).join('')}</div><p class="txt">${nomeMes(agora)[0].toUpperCase() + nomeMes(agora).slice(1)} ainda está em curso. Mês incompleto aparece mais claro e não entra na comparação.${fechados ? ' O ponto marca os meses que você fechou.' : ''}</p>${espera ? '<p class="txt">Carregando o Finanças…</p>' : ''}${g('Dinheiro', xs.filter((x) => x.un === 'R$' && !x.hab))}${g('Tarefas e treinos', xs.filter((x) => x.un !== 'R$' && !x.hab))}${g('Hábitos', xs.filter((x) => x.hab))}${xs.length ? '' : '<p class="txt">Ainda não há nada para comparar.</p>'}`;
+  };
+  c.addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) { n = +b.dataset.n; pinta(); } }); pinta();
+}
+
+// =====================================================================================
+//  Parcelas dos cartões que ainda não foram pagas: por fatura, por compra, em que ordem quitar e o que um valor resolve.
+//  Só contas, sem tela e sem gravar. Usado pelo Notas (origem.js) e pelo Finanças (antecipar.js), para os dois darem o mesmo número. C é o resultado de calcular()
+// =====================================================================================
+const centavos = (n) => Math.round(n * 100) / 100;
+/** Dívida = só compra parcelada: as parcelas que ainda não foram pagas, por fatura. Fora: compra à vista, assinatura, previsão e cartão que outra pessoa paga. Fatura paga em parte: vale o que resta dela, até o valor das parcelas. */
+function parcelasAPagar(C, hoje) {
+  const soma = (xs) => xs.reduce((a, l) => a + (Number(l.valor) || 0), 0);
+  const fs = C.faturas.filter((f) => !f.deles).map((f) => { const ls = f.compras.filter((l) => !l.prevista && !l.virtual && (!l.serie_id || l.data <= hoje)); const ps = ls.filter((l) => !l.serie_id && (l.parcela || l.grupo)); return { f, ls: ps, v: centavos(Math.max(0, Math.min(soma(ls) - f.pago, soma(ps)))) }; }).filter((x) => x.v > 0.004);
+  return { v: centavos(fs.reduce((a, x) => a + x.v, 0)), ate: fs.reduce((a, x) => (!a || x.f.ref > a ? x.f.ref : a), null), fs };
+}
+/**
+ * As dívidas por compra: quanto falta, quantas parcelas, quanto pesa por mês e quando acaba. Fatura paga em parte reparte o que sobrou entre as parcelas dela.
+ * refAberta(cartao): a fatura que recebe o que for antecipado. Parcela depois dela é antecipável (fut) e tem o desconto que o banco dá naquela compra (E.config.descontos[ch], em %).
+ * Cada parcela: {l, v (cheio), p (quanto custa quitar agora), ref, fut}. so: 'fut' deixa só as antecipáveis.
+ */
+function comprasPorParcela(C, hoje, refAberta, { so, cid } = {}) {
+  const m = new Map(); const desc = C.E.config?.descontos || {};
+  for (const { f, ls, v } of parcelasAPagar(C, hoje).fs) {
+    if (cid && f.cartao_id !== cid) continue; const tot = ls.reduce((a, l) => a + (Number(l.valor) || 0), 0); const fut = f.ref > refAberta(C.cartoes[f.cartao_id]) && f.pago < 0.004; if (so === 'fut' && !fut) continue;
+    for (const l of ls) {
+      const n = String(l.parcela || '').split('/')[1] || ''; const ch = l.grupo || `${l.cartao_id}|${norm(l.descricao)}|${n}`; const x = m.get(ch) || { ch, nome: l.descricao || 'Compra', cid: f.cartao_id, cartao: C.cartoes[f.cartao_id]?.nome || 'Cartão', cat: l.categoria, de: +n || 0, pct: Math.max(0, Math.min(90, Number(desc[ch]) || 0)), ls: [], v: 0, p: 0, mes: 0, ate: '', refs: new Set() };
+      const y = tot ? (Number(l.valor) || 0) * (v / tot) : 0; const p = centavos(y * (fut ? 1 - x.pct / 100 : 1)); x.ls.push({ l, v: centavos(y), p, ref: f.ref, fut }); x.v += y; x.p += p; x.refs.add(f.ref); if (f.ref >= x.ate) { x.ate = f.ref; x.mes = Number(l.valor) || 0; } m.set(ch, x);
+    }
+  }
+  // junta: já foram todas para a mesma fatura (antecipadas): não pesa mais mês a mês
+  return [...m.values()].map((x) => { const junta = x.ls.length > 1 && x.refs.size === 1; return { ...x, v: centavos(x.v), p: centavos(x.p), junta, mes: junta ? 0 : x.mes, ls: x.ls.sort((a, b) => (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : a.l.data < b.l.data ? -1 : 1)) }; });
+}
+const ORDEM_DIV = { fim: ['Acaba antes', (a, b) => (a.ate < b.ate ? -1 : a.ate > b.ate ? 1 : a.v - b.v)], menor: ['Falta menos', (a, b) => a.v - b.v], maior: ['Falta mais', (a, b) => b.v - a.v], mes: ['Pesa mais no mês', (a, b) => b.mes - a.mes || a.v - b.v], desc: ['Maior desconto', (a, b) => b.pct - a.pct || a.v - b.v] };
+/** As ordens que fazem sentido agora: a do desconto só existe quando algum foi informado. */
+const ordensDiv = (xs) => Object.entries(ORDEM_DIV).filter(([k]) => k !== 'desc' || xs.some((x) => x.pct > 0));
 /**
  * O que um valor resolve, seguindo a ordem: primeiro quita as compras que cabem inteiras (pula a que não cabe e tenta a seguinte);
  * depois, com o que sobrou, antecipa parcelas inteiras das outras, da última para a primeira (encurta a compra; a parcela do mês continua).
- * partes: Map compra -> {n, v, ate}; ants: as linhas {l, v} antecipadas.
+ * Conta pelo preço com desconto (p). partes: Map compra -> {n, v, ate}; ants: as linhas antecipadas; eco: quanto o desconto economiza.
  */
 function quitarCom(xs, tenho) {
-  const cent = (n) => Math.round(n * 100) / 100; let resta = tenho; const cabe = new Set(); for (const x of xs) if (x.v <= resta + 0.004) { cabe.add(x); resta = cent(resta - x.v); }
+  let resta = tenho; let eco = 0; const cabe = new Set(); const paga = (y) => { resta = centavos(resta - y.p); eco += y.v - y.p; };
+  for (const x of xs) if (x.p <= resta + 0.004) { cabe.add(x); x.ls.forEach(paga); }
   const partes = new Map(); const ants = new Set();
-  for (const x of xs) { if (cabe.has(x)) continue; let n = 0; let v = 0; let i = x.ls.length - 1; for (; i > 0 && x.ls[i].v <= resta + 0.004; i--) { resta = cent(resta - x.ls[i].v); v += x.ls[i].v; n++; ants.add(x.ls[i]); } if (n) partes.set(x, { n, v: cent(v), ate: x.ls[i].ref }); }
-  const ys = [...cabe]; const ps = [...partes.values()]; return { cabe, n: ys.length, usa: ys.reduce((a, x) => a + x.v, 0), mes: ys.reduce((a, x) => a + x.mes, 0), resta, partes, ants, np: ps.reduce((a, p) => a + p.n, 0), usaP: cent(ps.reduce((a, p) => a + p.v, 0)) };
+  for (const x of xs) { if (cabe.has(x)) continue; let n = 0; let v = 0; let i = x.ls.length - 1; for (; i > 0 && x.ls[i].p <= resta + 0.004; i--) { paga(x.ls[i]); v += x.ls[i].p; n++; ants.add(x.ls[i]); } if (n) partes.set(x, { n, v: centavos(v), ate: x.ls[i].ref }); }
+  const ys = [...cabe]; const ps = [...partes.values()]; return { cabe, n: ys.length, usa: centavos(ys.reduce((a, x) => a + x.p, 0)), mes: centavos(ys.reduce((a, x) => a + x.mes, 0)), resta: Math.max(0, resta), partes, ants, np: ps.reduce((a, p) => a + p.n, 0), usaP: centavos(ps.reduce((a, p) => a + p.v, 0)), eco: centavos(eco) };
 }
+
+// =====================================================================================
+//  Notas: de onde vem um valor do Finanças. Janela só de leitura com os lançamentos que formam o número (a soma da lista é o próprio valor)
+//  Tocar em um lançamento abre ele no Finanças (financas/#ver=<id>); nada daqui é gravado no notas.json
+// =====================================================================================
+/** As compras parceladas em aberto. O desconto do banco só vale para o que ainda não caiu na fatura aberta. */
+const comprasParceladas = () => comprasPorParcela(Fin.C, hojeISO(), (c) => Fin.M.refDaCompra(c, hojeISO()));
 const fimCurto = (ym) => `${nomeMes(ym).slice(0, 3)}/${ym.slice(2, 4)}`;
 const POR_MES = ['gastou', 'entrou', 'guardou', 'cat'];
 /** {nome, total, un, pre, grupos: [{nome, sub, v, ls, fechado}], contas: [[nome, v, ref]], nota} dos lançamentos de uma ligação f:. ls: [{l, v}] */
@@ -3758,7 +3891,7 @@ function origemDe(ref, ym, div = {}) {
     if (k === 'gastou') { const cs = new Map(); for (const x of ls) { const c = x.l.categoria || 'Sem categoria'; if (!cs.has(c)) cs.set(c, []); cs.get(c).push(x); } return { nome, total, grupos: [...cs].map(([n, xs]) => ({ nome: n, v: soma(xs), ls: xs, fechado: true, ic: sugerirIcone(n) })).sort((a, b) => b.v - a.v) }; }
     return { nome, total, grupos: ls.length ? [{ ls }] : [] };
   }
-  if (k === 'div' && div.modo === 'compra') { const xs = comprasParceladas().sort(ORDEM_DIV[div.ordem][1]); const Q = div.tenho > 0 ? quitarCom(xs, div.tenho) : null; return { nome: m.nome, total: m.v, Q, grupos: xs.map((x) => { const p = Q?.partes.get(x); return { nome: x.nome, chave: x.ls[0].l.id, sub: `${x.ls.length === 1 ? 'última parcela' : `faltam ${x.ls.length}${x.de ? ` de ${x.de}` : ''}`}, ${valorCom(x.mes, 'R$')} por mês, até ${fimCurto(x.ate)} · ${x.cartao}`, parte: p && `Antecipa ${p.n === 1 ? 'a última parcela' : `as ${p.n} últimas parcelas`} por ${valorCom(p.v, 'R$')}: acaba em ${fimCurto(p.ate)}`, v: x.v, ls: x.ls, fechado: true, cabe: Q?.cabe.has(x), ic: x.cat ? sugerirIcone(x.cat) : { ic: 'cartao' } }; }) }; }
+  if (k === 'div' && div.modo === 'compra') { const xs = comprasParceladas(); const ordens = ordensDiv(xs); if (!ordens.some(([o]) => o === div.ordem)) div.ordem = 'fim'; xs.sort(ORDEM_DIV[div.ordem][1]); const Q = div.tenho > 0 ? quitarCom(xs, div.tenho) : null; return { nome: m.nome, total: m.v, Q, ordens, fut: xs.some((x) => x.ls.some((y) => y.fut)), grupos: xs.map((x) => { const p = Q?.partes.get(x); return { nome: x.nome, chave: x.ls[0].l.id, sub: `${x.ls.length === 1 ? 'última parcela' : `faltam ${x.ls.length}${x.de ? ` de ${x.de}` : ''}`}, ${x.junta ? `todas na fatura de ${fimCurto(x.ate)}` : `${valorCom(x.mes, 'R$')} por mês, até ${fimCurto(x.ate)}`} · ${x.cartao}${x.pct ? ` · desconto de ${num(x.pct)}%` : ''}`, parte: p && `Antecipa ${p.n === 1 ? 'a última parcela' : `as ${p.n} últimas parcelas`} por ${valorCom(p.v, 'R$')}: acaba em ${fimCurto(p.ate)}`, v: x.v, ls: x.ls, fechado: true, cabe: Q?.cabe.has(x), ic: x.cat ? sugerirIcone(x.cat) : { ic: 'cartao' } }; }) }; }
   if (k === 'div') { const gs = Fin.dividas().fs.map(({ f, ls: ps, v }) => { const ls = lista(ps).sort(desc); return { nome: `${maiuscula(nomeMes(f.ref))}${f.ref.slice(0, 4) === h.slice(0, 4) ? '' : ` de ${f.ref.slice(0, 4)}`}`, sub: `${C.cartoes[f.cartao_id]?.nome || 'Cartão'}, vence ${ddmm(f.vencimento)}${f.pago > 0.004 ? `, já pagou ${valorCom(f.pago, 'R$')}` : ''}`, v, ls, fechado: true, ic: { ic: 'cartao', icor: C.cartoes[f.cartao_id]?.cor }, ref: f.ref }; }).sort((a, b) => (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : b.v - a.v)); return { nome: m.nome, total: m.v, grupos: gs, nota: 'Só compras parceladas, na fatura em que cada parcela cai. Ficam de fora as compras à vista, as assinaturas e o cartão que outra pessoa paga.' }; }
   if (k === 'fat') { const f = C.faturas.find((x) => x.cartao_id === id && x.situacao === 'aberta'); const ls = f ? lista(f.compras.filter((l) => !l.prevista && !l._aConfirmar)).sort(desc) : []; return { nome: m.nome, total: m.v, grupos: ls.length ? [{ ls }] : [], nota: f ? `Vence em ${ddmm(f.vencimento)}.` : '' }; }
   if (k === 'lan') { const l = C.todos.find((x) => x.id === id); return { nome: m.nome, total: m.v, grupos: [{ ls: lista([l]) }] }; }
@@ -3770,13 +3903,13 @@ function origemDe(ref, ym, div = {}) {
   return null;
 }
 function verOrigem(ref) {
-  if (!Fin.pronto()) { irFinancas(); return; } const k = ref.split(':')[1]; const mes = POR_MES.includes(k); const h = hojeISO(); let ym = h.slice(0, 7); const tela = Fin.medir(ref)?.tela; if (!origemDe(ref, ym)) { irFinancas(tela); return; } const abertos = new Set(); let max = 60; const div = { modo: 'compra', ordem: (() => { try { const o = localStorage.getItem('notas:dividas'); return ORDEM_DIV[o] ? o : 'fim'; } catch { return 'fim'; } })(), tenho: 0, txt: '' }; const plr = k === 'div' ? Fin.aReceber().find((l) => /\bplr\b/i.test(l.descricao || '')) : null;
+  if (!Fin.pronto()) { irFinancas(); return; } const k = ref.split(':')[1]; const mes = POR_MES.includes(k); const h = hojeISO(); let ym = h.slice(0, 7); const tela = Fin.medir(ref)?.tela; if (!origemDe(ref, ym)) { irFinancas(tela); return; } const abertos = new Set(); let max = 60; const div = { modo: 'compra', ordem: (() => { try { const o = localStorage.getItem('notas:dividas'); return ORDEM_DIV[o] ? o : 'fim'; } catch { return 'fim'; } })(), tenho: 0, txt: '', dia: null }; const plr = k === 'div' ? Fin.aReceber().find((l) => /\bplr\b/i.test(l.descricao || '')) : null;
   const el = abrirCamada('<div class="or"></div>', { titulo: Fin.medir(ref).nome, larga: true }); const c = el.querySelector('.or'); const titulo = el.querySelector('.fcab h2');
   const linha = (y) => { const { l, v } = y; const ant = c._O?.Q?.ants.has(y); const s = l.categoria && sugerirIcone(l.categoria); const futuro = !l._pago; const onde = l.cartao_id ? Fin.C.cartoes[l.cartao_id]?.nome : Fin.C.contas.find((x) => x.id === l.conta_id)?.nome; const pq = l.porquinho_id && Fin.E.porquinhos.find((p) => p.id === l.porquinho_id)?.nome; const real = !l.virtual && !l.prevista; const sub = [`${ddmm(l.data)}${l.data.slice(0, 4) === h.slice(0, 4) ? '' : `/${l.data.slice(2, 4)}`}`, l.parcela && `parcela ${l.parcela}`, pq || l.categoria, onde, l.prevista ? 'previsão' : futuro && l.tipo !== 'cartao' ? (l._atrasado ? 'atrasado' : l.tipo === 'entrada' ? 'a receber' : 'a pagar') : '', ant && 'antecipar'].filter(Boolean).map(esc).join(' · ');
     return `<${real ? `button type="button" data-ver="${esc(l.id)}"` : 'div'} class="item sozinho${ant ? ' or-ant' : ''}"><span class="cat-ic" style="--c:${s?.icor || '#7D92B5'}">${ic({ economia: 'porco', resgate: 'porco', fatura: 'cartao', transferencia: 'transferir' }[l.tipo] || s?.ic || 'cifrao')}</span><span class="tx"><b>${esc(l.descricao || l.categoria || 'Sem descrição')}</b><small>${sub}</small></span><span class="vl">${valorCom(v, 'R$')}</span></${real ? 'button' : 'div'}>`; };
   const chaveG = (g) => g.chave || g.nome + (g.sub || ''); const chip = (at, v, on, r) => `<button type="button" class="chip${on ? ' on' : ''}" aria-pressed="${on}" data-${at}="${v}">${r}</button>`;
-  const quita = (Q) => (!Q ? 'Digite um valor para ver o que ele quita, nesta ordem.' : !Q.n && !Q.np ? 'Ainda não cobre nenhuma parcela.' : `${Q.n ? `Quita <b>${plural(Q.n, 'compra', 'compras')}</b> por <b>${valorCom(Q.usa, 'R$')}</b> e libera <b>${valorCom(Q.mes, 'R$')} por mês</b>.` : 'Não quita nenhuma inteira.'}${Q.np ? ` ${Q.n ? 'Com o que sobra, antecipa' : 'Antecipa'} <b>${plural(Q.np, 'parcela', 'parcelas')}</b> por <b>${valorCom(Q.usaP, 'R$')}</b>, das últimas para as primeiras.` : ''}${Q.resta > 0.004 ? ` Sobram ${valorCom(Q.resta, 'R$')}.` : ''}`);
-  const painelDiv = (O) => (k !== 'div' || !O.grupos.length ? '' : `<div class="chips" role="group" aria-label="Ver">${chip('modo', 'compra', div.modo === 'compra', 'Por compra')}${chip('modo', 'fatura', div.modo === 'fatura', 'Por fatura')}</div>${div.modo === 'compra' ? `<div class="gr" role="group" aria-label="Priorizar"><span class="rot">Priorizar</span><div class="chips">${Object.entries(ORDEM_DIV).map(([o, [n]]) => chip('ordem', o, div.ordem === o, n)).join('')}</div></div><div class="gr"><span class="rot">Tenho para quitar</span><div class="fm-a"><input class="inp" ${NUMERO} data-tenho value="${esc(div.txt)}" placeholder="R$" aria-label="Valor para quitar" autocomplete="off">${plr ? `<button type="button" class="btn" data-plr>Usar a PLR</button>` : ''}</div><p class="or-r" aria-live="polite">${quita(O.Q)}</p></div>` : ''}`);
+  const quita = (Q) => (!Q ? 'Digite um valor para ver o que ele quita, nesta ordem.' : !Q.n && !Q.np ? 'Ainda não cobre nenhuma parcela.' : `${Q.n ? `Quita <b>${plural(Q.n, 'compra', 'compras')}</b> por <b>${valorCom(Q.usa, 'R$')}</b> e libera <b>${valorCom(Q.mes, 'R$')} por mês</b>.` : 'Não quita nenhuma inteira.'}${Q.np ? ` ${Q.n ? 'Com o que sobra, antecipa' : 'Antecipa'} <b>${plural(Q.np, 'parcela', 'parcelas')}</b> por <b>${valorCom(Q.usaP, 'R$')}</b>, das últimas para as primeiras.` : ''}${Q.eco > 0.004 ? ` O desconto economiza ${valorCom(Q.eco, 'R$')}.` : ''}${Q.resta > 0.004 ? ` Sobram ${valorCom(Q.resta, 'R$')}.` : ''}`);
+  const painelDiv = (O) => (k !== 'div' || !O.grupos.length ? '' : `<div class="chips" role="group" aria-label="Ver">${chip('modo', 'compra', div.modo === 'compra', 'Por compra')}${chip('modo', 'fatura', div.modo === 'fatura', 'Por fatura')}</div>${div.modo === 'compra' ? `<div class="gr" role="group" aria-label="Priorizar"><span class="rot">Priorizar</span><div class="chips">${O.ordens.map(([o, [n]]) => chip('ordem', o, div.ordem === o, n)).join('')}</div></div><div class="gr"><span class="rot">Tenho para quitar</span><div class="fm-a"><input class="inp" ${NUMERO} data-tenho value="${esc(div.txt)}" placeholder="R$" aria-label="Valor para quitar" autocomplete="off">${plr ? `<button type="button" class="btn" data-plr>Usar a PLR</button>` : ''}</div><p class="or-r" aria-live="polite">${quita(O.Q)}</p>${O.fut ? `<button type="button" class="btn largo" data-levar>${ic('cifrao')} Antecipar no Finanças</button>` : ''}</div>` : ''}`);
   const pinta = (soLista) => {
     const O = origemDe(ref, ym, div); c._O = O; titulo.textContent = O.nome; let resta = max; let sobra = 0; const grupo = (g, i) => { const ab = !g.fechado || abertos.has(chaveG(g)); const ls = ab ? g.ls.slice(0, Math.max(0, resta)) : []; if (ab) { resta -= ls.length; sobra += g.ls.length - ls.length; } const corpo = ab && ls.length ? `<div class="lg-l">${ls.map(linha).join('')}</div>` : ''; if (!g.nome) return corpo;
       return g.fechado ? `<div class="or-g${g.cabe ? ' cabe' : g.parte ? ' parte' : ''}"><button type="button" class="or-c" data-gr="${i}" aria-expanded="${ab}"><span class="cat-ic" style="--c:${g.ic?.icor || '#7D92B5'}">${ic(g.cabe ? 'ok' : g.ic?.ic || 'etiqueta')}</span><span class="tx"><b>${esc(g.nome)}</b><small>${esc(g.sub || plural(g.ls.length, 'lançamento', 'lançamentos'))}</small>${g.parte ? `<small class="or-p">${esc(g.parte)}</small>` : ''}</span><span class="vl">${valorCom(g.v, 'R$')}</span>${ic('baixo')}</button>${corpo}</div>` : `<h3>${esc(g.nome)}${g.v === undefined ? '' : `<small>${g.sinal && g.v > 0 ? '+' : ''}${valorCom(g.v, 'R$')}</small>`}</h3>${corpo}`; };
@@ -3784,8 +3917,8 @@ function verOrigem(ref) {
     if (soLista) { c.querySelector('.or-l').innerHTML = gs; c.querySelector('.or-r').innerHTML = quita(O.Q); return; }
     c.innerHTML = `${mes ? `<div class="sm-t"><button type="button" class="ib" data-mes="-1" aria-label="Mês anterior">${ic('esq')}</button><b>${maiuscula(nomeMes(ym))}${ym.slice(0, 4) === h.slice(0, 4) ? '' : ` de ${ym.slice(0, 4)}`}</b><button type="button" class="ib" data-mes="1" aria-label="Próximo mês">${ic('dir')}</button></div>` : ''}<div class="kp-g or-t"><strong>${O.pre ? `<small class="kp-pre">${O.pre}</small>${valorCom(Math.abs(O.total), 'R$')}` : valorCom(O.total, 'R$')}</strong></div>${O.nota ? `<p class="dica">${esc(O.nota)}</p>` : ''}${O.contas?.length ? `<div class="or-s">${O.contas.map(([n, v, r]) => (r ? `<button type="button" class="sm-g" data-ref="${esc(r)}"><span>${esc(n)}</span><b>${valorCom(v, 'R$')}</b></button>` : `<div class="sm-g"><span>${esc(n)}</span><b>${valorCom(v, 'R$')}</b></div>`)).join('')}</div>` : ''}${Visao.itens([ref]).length ? `<div class="chips" role="group" aria-label="Mostrar">${Visao.itens([ref]).map(([v, n, on]) => chip('vis', v, on, n)).join('')}</div>` : ''}${painelDiv(O)}${gs ? `<div class="or-l">${gs}</div>` : (O.contas?.length ? '' : `<p class="txt">Nenhum lançamento${mes ? ' neste mês' : ''}.</p>`)}${sobra ? `<button type="button" class="btn largo mg" data-mais>Mostrar mais ${sobra}</button>` : ''}<div class="pe"><button type="button" class="btn largo" data-fin>${ic('cifrao')} Abrir no Finanças</button></div>`;
   };
-  c.addEventListener('input', (e) => { if (e.target.dataset.tenho === undefined) return; div.txt = e.target.value; div.tenho = lerNum(div.txt) || 0; pinta(true); });
-  c.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.mes) { ym = somaMesN(ym, +d.mes); abertos.clear(); max = 60; pinta(); } else if (d.gr !== undefined) { const g = c._O.grupos[+d.gr]; const ch = chaveG(g); if (abertos.has(ch)) abertos.delete(ch); else abertos.add(ch); pinta(k === 'div' && div.modo === 'compra'); } else if (d.vis) { Visao.mudar(d.vis); pinta(); } else if (d.modo) { div.modo = d.modo; abertos.clear(); pinta(); } else if (d.ordem) { div.ordem = d.ordem; try { localStorage.setItem('notas:dividas', d.ordem); } catch { /* */ } pinta(); } else if (d.plr !== undefined) { div.tenho = Number(plr.valor) || 0; div.txt = num(div.tenho); pinta(); } else if (d.mais !== undefined) { max += 100; pinta(); } else if (d.ref) verOrigem(d.ref); else if (d.ver) irFinancas(`ver=${encodeURIComponent(d.ver)}`); else if (d.fin !== undefined) irFinancas(tela); });
+  c.addEventListener('input', (e) => { if (e.target.dataset.tenho === undefined) return; div.txt = e.target.value; div.dia = null; div.tenho = lerNum(div.txt) || 0; pinta(true); });
+  c.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.mes) { ym = somaMesN(ym, +d.mes); abertos.clear(); max = 60; pinta(); } else if (d.gr !== undefined) { const g = c._O.grupos[+d.gr]; const ch = chaveG(g); if (abertos.has(ch)) abertos.delete(ch); else abertos.add(ch); pinta(k === 'div' && div.modo === 'compra'); } else if (d.vis) { Visao.mudar(d.vis); pinta(); } else if (d.modo) { div.modo = d.modo; abertos.clear(); pinta(); } else if (d.ordem) { div.ordem = d.ordem; try { localStorage.setItem('notas:dividas', d.ordem); } catch { /* */ } pinta(); } else if (d.levar !== undefined) { try { sessionStorage.setItem('hub:antecipar', JSON.stringify({ valor: div.tenho, dia: div.dia, ordem: div.ordem })); } catch { /* */ } irFinancas('antecipar'); } else if (d.plr !== undefined) { div.dia = plr.data; div.tenho = Number(plr.valor) || 0; div.txt = num(div.tenho); pinta(); } else if (d.mais !== undefined) { max += 100; pinta(); } else if (d.ref) verOrigem(d.ref); else if (d.ver) irFinancas(`ver=${encodeURIComponent(d.ver)}`); else if (d.fin !== undefined) irFinancas(tela); });
   pinta();
 }
 
@@ -4366,8 +4499,8 @@ const focar = (corpo, s) => setTimeout(() => corpo.querySelector(s)?.focus(), 80
 
 // ------------------------------------------------------------------ cartão / nota (grava sozinho enquanto escreve e ao fechar)
 function abrirCartao(t) {
-  const novo = !t.id; const ed = { nome: '', txt: '', lista: [], d: null, q: null, c: null, rep: null, capa: null, dep: [], tags: tagNova(), liga: [], ...clone(t) }; const inicial = novo ? null : JSON.stringify(A.E.itens.find((x) => x.id === t.id)); if (novo) ed.id = uid('N'); if (!ed.lista) ed.lista = []; if (!ed.liga) ed.liga = []; if (!ed.tags) ed.tags = [];
-  const C = novo ? null : comentarios(ed.id); let sumiu = false; let gravado = JSON.stringify(ed); let timer = null; let existe = !novo;
+  const novo = !t.id; const ed = { nome: '', txt: '', lista: [], d: null, q: null, c: null, rep: null, capa: null, dep: [], tags: tagNova(), liga: [], anexos: [], ...clone(t) }; const jaGrava = ed.jaGrava; delete ed.jaGrava; const inicial = novo ? null : JSON.stringify(A.E.itens.find((x) => x.id === t.id)); if (novo) ed.id = uid('N'); if (!ed.lista) ed.lista = []; if (!ed.liga) ed.liga = []; if (!ed.anexos) ed.anexos = []; if (!ed.tags) ed.tags = [];
+  const C = novo ? null : comentarios(ed.id); let sumiu = false; let gravado = jaGrava ? '' : JSON.stringify(ed); let timer = null; let existe = !novo;
   const gravar = (fim) => {
     if (sumiu) return; clearTimeout(timer);
     if (JSON.stringify(ed) === gravado) { if (fim) render(); return; }
@@ -4378,28 +4511,28 @@ function abrirCartao(t) {
     alterar((E) => {
       let x = E.itens.find((y) => y.id === ed.id);
       if (!x) { x = { id: ed.id, ok: false, feito: null, q: null, c: null, ord: 0 }; E.itens.push(x); }
-      Object.assign(x, { nome, txt, lista, d: ed.d || null, tags: [...ed.tags] }); if (ed.liga.length) x.liga = [...ed.liga]; else delete x.liga; guardarIcone(x, ed); if (ed.rep && ed.d) x.rep = clone(ed.rep); else delete x.rep; if (ed.capa) x.capa = { ...ed.capa }; else delete x.capa; if (ed.dep?.length) x.dep = [...ed.dep]; else delete x.dep;
+      Object.assign(x, { nome, txt, lista, d: ed.d || null, tags: [...ed.tags] }); if (ed.liga.length) x.liga = [...ed.liga]; else delete x.liga; if (ed.anexos.length) x.anexos = clone(ed.anexos); else delete x.anexos; guardarIcone(x, ed); if (ed.rep && ed.d) x.rep = clone(ed.rep); else delete x.rep; if (ed.capa) x.capa = { ...ed.capa }; else delete x.capa; if (ed.dep?.length) x.dep = [...ed.dep]; else delete x.dep;
       if (x.q !== ed.q || x.c !== ed.c || !existe) { x.ord = proxOrd(E.itens.filter((y) => y !== x && y.q === ed.q && y.c === ed.c)); moverCartao(E, x, ed.q, ed.c); }
     }, fim && novo ? (ed.q ? `Adicionado em ${quadroDe(A.E, ed.q)?.nome}` : 'Nota salva') : null, { semDesenhar: !fim, semRegras: true, ver: fim && novo ? () => AC.abrir({ id: ed.id }) : null });
     existe = true;
   };
   const f = formulario(novo ? 'Novo cartão' : 'Cartão', ed, () => {
     const h = hojeISO(); const am = addDias(h, 1); const q = quadroDe(A.E, ed.q); const qs = A.E.quadros.filter((x) => !SEM_CARTAO.includes(x.m)).sort(porOrd); const outra = ed.d && ed.d !== h && ed.d !== am;
-    const ms = novo ? modelosDe('cartao') : []; setTimeout(() => Fotos.mostrar(f.corpo), 0); return `${ms.length ? `<div class="chips" role="group" aria-label="Modelos">${ms.map((m) => `<button type="button" class="chip" data-f="modelo" data-v="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}<button type="button" class="ib" data-f="modelos" aria-label="Organizar modelos">${ic('pontos')}</button></div>` : ''}${ed.capa ? `<button type="button" class="cp-b" data-f="capa" aria-label="Trocar a capa">${capaHtml(ed)}</button>` : ''}<div class="com-ic">${botaoIcone(ed)}<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"></div>${campoRico('txt', ed.txt, 'Anotação')}
+    const ms = novo ? modelosDe('cartao') : []; setTimeout(() => Fotos.mostrar(f.corpo), 0); return `${ms.length ? `<div class="chips" role="group" aria-label="Modelos">${ms.map((m) => `<button type="button" class="chip" data-f="modelo" data-v="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}<button type="button" class="ib" data-f="modelos" aria-label="Organizar modelos">${ic('pontos')}</button></div>` : ''}${ed.capa ? `<button type="button" class="cp-b" data-f="capa" aria-label="Trocar a capa">${capaHtml(ed)}</button>` : ''}<div class="com-ic">${botaoIcone(ed)}<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"></div>${campoRico('txt', ed.txt, 'Anotação')}${campoAnexos(ed)}
       <div class="gr"><span class="rot">Lista</span>${ed.lista.map((x, i) => `<div class="li-ed"><button type="button" class="cx${x.ok ? ' on' : ''}" data-f="marca" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar item"><i>${ic('ok')}</i></button><input class="inp" data-k="lista.${i}.t" data-li="${i}" value="${esc(x.t)}" aria-label="Item da lista" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover item">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="item">${ic('mais')} Adicionar item</button></div>${C ? C.html() : ''}
       <div class="gr" role="group" aria-label="Data"><span class="rot">Data</span><div class="chips">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div></div>${campoRep(ed)}
       ${qs.length ? chipsDe('Quadro', [[null, 'Nenhum'], ...qs.map((x) => [x.id, x.nome])], ed.q, 'q') : ''}${q ? chipsDe(MODELOS[q.m].mat ? 'Quadrante' : 'Coluna', q.cols.map((c) => [c.id, c.nome]), colDe(q, ed), 'c') : ''}${campoDeps(ed)}${campoLigas(ed)}${campoTags(ed)}
-      <div class="pe"><button type="button" class="btn pri largo" data-a="fechar">${novo ? 'Salvar' : 'Pronto'}</button><div class="lk">${ed.capa ? '' : `<button type="button" class="link" data-f="capa">${ic('foto')} Capa</button>`}${novo ? '' : `<button type="button" class="link" data-f="virarModelo">${ic('nota')} Salvar como modelo</button><button type="button" class="link" data-f="arquivar">${ic('guardar')} Arquivar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir</button>`}</div></div>`;
+      <div class="pe"><button type="button" class="btn pri largo" data-a="fechar">${novo ? 'Salvar' : 'Pronto'}</button><div class="lk">${ed.capa ? '' : `<button type="button" class="link" data-f="capa">${ic('foto')} Capa</button>`}${ed.anexos.length ? '' : `<button type="button" class="link" data-f="anexa">${ic('clipe')} Anexar PDF</button>`}${novo ? '' : `<button type="button" class="link" data-f="virarModelo">${ic('nota')} Salvar como modelo</button><button type="button" class="link" data-f="arquivar">${ic('guardar')} Arquivar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir</button>`}</div></div>`;
   }, { aoFechar: () => { juntarTag(ed); if (!sumiu) C?.guardar(); gravar(true); if (!sumiu && quadroDe(A.E, ed.q)?.regras?.length) { const antes = fotografar(A.E); if (inicial) antes.set(ed.id, ['itens', inicial]); else antes.delete(ed.id); alterar((E) => { aplicarRegras(E, antes); }, 'Uma regra agiu neste cartão', { semRegras: true }); } }, mudar: { ...mudarTags(ed, () => f), ...mudarRep(ed), ...mudarDeps(ed, () => f), c: (v) => { const q = quadroDe(A.E, ed.q); if (colFim(q)?.id === v && !A.E.itens.find((x) => x.id === ed.id)?.ok && avisarTrava(ed)) return; ed.c = v; },
     capa: () => { escolherCapa(ed.capa).then((r) => { if (r === undefined) return; f.ler(); ed.capa = r; f.desenhar(); }); return false; }, modelos: () => { verModelos(); return false; }, modelo: (v) => { const m = A.E.modelos.find((x) => x.id === v)?.junto[0][1]; if (!m) return; const { nome, txt, lista, tags, ic: i, icor, capa, liga } = clone(m); Object.assign(ed, { nome, txt: txt || '', lista: lista || [], tags: [...new Set([...ed.tags, ...(tags || [])])], ic: i, icor, capa: capa || null, liga: liga || [], rep: m.rep && ed.d ? repDe(m.rep.f, ed.d) : null }); },
-    virarModelo: () => { f.ler(); gravar(); salvarModelo('cartao', ed.id); return false; }, arquivar: () => { f.ler(); gravar(); sumiu = true; fecharCamada(); guardarCartoes([ed.id]); return false; }, ...mudarLigas(ed, () => f), ...mudarIcone(() => f, () => ed),
+    virarModelo: () => { f.ler(); gravar(); salvarModelo('cartao', ed.id); return false; }, arquivar: () => { f.ler(); gravar(); sumiu = true; fecharCamada(); guardarCartoes([ed.id]); return false; }, ...mudarLigas(ed, () => f), ...mudarIcone(() => f, () => ed), ...mudarAnexos(ed, () => f, () => gravar()),
     marca: (i) => { ed.lista[i].ok = !ed.lista[i].ok; }, tira: (i) => { ed.lista.splice(i, 1); }, item: () => { ed.lista.push({ t: '', ok: false }); setTimeout(() => f.corpo.querySelector(`[data-li="${ed.lista.length - 1}"]`)?.focus(), 0); },
     d: (v) => { ed.d = v || null; if (!ed.d) ed.rep = null; else if (ed.rep) ed.rep = ed.rep.f === 'sem' ? ed.rep : repDe(repK(ed.rep), ed.d); }, dia: (v, b) => { abrirCalendario(b, ed.d, (d) => { f.ler(); ed.d = d; if (ed.rep && ed.rep.f !== 'sem') ed.rep = repDe(repK(ed.rep), d); f.desenhar(); }); return false; }, q: (v) => { ed.q = v; ed.c = v ? quadroDe(A.E, v).cols[0]?.id : null; },
     excluir: () => { sumiu = true; fecharCamada(); alterar((E) => { E.itens = E.itens.filter((x) => x.id !== ed.id); }, 'Cartão excluído'); return false; },
   }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else if (inp.dataset.li !== undefined) { const i = +inp.dataset.li; ed.lista.splice(i + 1, 0, { t: '', ok: false }); f.desenhar(); f.corpo.querySelector(`[data-li="${i + 1}"]`).focus(); } else fecharCamada(); } });
   f.corpo.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { f.ler(); gravar(); }, 800); });
   A.salvarAberto = () => { if (pilha.includes(f.el)) { f.ler(); gravar(); } }; C?.ligar(f.corpo);
-  if (novo) focar(f.corpo, '.tit');
+  if (jaGrava) gravar(); else if (novo) focar(f.corpo, '.tit');
 }
 
 // ------------------------------------------------------------------ quadros
@@ -5215,6 +5348,7 @@ async function iniciar() {
   try { const [hash, y] = JSON.parse(sessionStorage.getItem('hub:rola') || '[]'); sessionStorage.removeItem('hub:rola'); if (hash && hash === location.hash) scrollTo(0, y); } catch { /* */ } // voltou de uma ligação: mesmo ponto do quadro
   retomarFecho(); ligarDoFin();
   if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
+  if (location.hash === '#recebido') { history.replaceState(null, '', '#notas'); render(); receberNoNotas(); } // veio do "compartilhar" do Android
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !EH_PREVIA) navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
   else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }

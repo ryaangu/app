@@ -43,15 +43,20 @@
   }
  ],
  "share_target": {
-  "action": "./financas/receber",
+  "action": "./receber",
   "method": "POST",
   "enctype": "multipart/form-data",
   "params": {
+   "title": "titulo",
+   "text": "texto",
+   "url": "url",
    "files": [
     {
      "name": "arquivos",
      "accept": [
       "image/*",
+      "application/pdf",
+      ".pdf",
       "text/csv",
       "text/comma-separated-values",
       "application/x-ofx",

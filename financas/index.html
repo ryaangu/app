@@ -845,6 +845,9 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 .gr .campo input.gr-v { flex: none; width: 112px; border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; text-align: right; background: var(--sup); color: var(--txt); font-weight: 650; font-variant-numeric: tabular-nums; }
 .gr .gr-fora .gr-nome span, .gr .gr-fora .gr-v { opacity: .45; } .gr .gr-aviso { padding: 12px 20px 0; color: var(--aviso, var(--txt2)); }
 .gr .gr-nome small i { font-style: normal; white-space: nowrap; margin-right: 6px; }
+/* antecipar parcelas: uma linha por compra, com o desconto do banco à mão */
+.at .at-cab { display: flex; justify-content: space-between; padding: 14px 20px 4px; font-size: 12.5px; color: var(--mut); } .at .at-r { padding: 14px 20px 4px; font-size: 15px; } .at .gr-nome small { display: block; } .at .at-p { color: var(--pos) !important; font-weight: 600; } .at .at-p:empty { display: none; }
+.at .at-d { display: flex; align-items: center; gap: 6px; flex: none; color: var(--mut); } .at .at-d i { font-style: normal; } .at .campo .at-d input.gr-v { width: 68px; } .at .gr-pq.at-on { background: color-mix(in srgb, var(--pos) 8%, transparent); } .at .at-e { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; } .at .at-e .veredito { margin: 0 16px; }
 
 </style>
 <style>
@@ -3901,7 +3904,7 @@ function telaCartoes() {
   const rs = cards.map((c) => [c, resumo(c)]);
   const deck = cards.length > 1 ? `<div class="ct-deck" data-deck="ct"><button class="ct-c tudo${todos ? ' on' : ''}" data-ct="cartao" data-v="*" aria-pressed="${todos}">${ic('cartao')}<b>todos</b><strong>${brl(rs.reduce((a, [c, r]) => a + (c.pagador ? 0 : r.v), 0))}</strong><small>${((n) => `${n} ${n === 1 ? 'cartão' : 'cartões'}`)(cards.filter((c) => !c.pagador).length)}</small></button>${rs.map(([c, r]) => `<button class="ct-c${cid === c.id ? ' on' : ''}" style="--c:${corDoCartao(c.id)}" data-ct="cartao" data-v="${esc(c.id)}" aria-pressed="${cid === c.id}">${ic('cartao')}<b>${esc(nomeCurtoCartao(c.id))}</b><strong>${brl(r.v)}</strong><small class="${r.cls}">${r.t}</small></button>`).join('')}</div>` : '';
   if (!ms.length) return `${topo}<div id="sinc" class="sinc"></div>${deck}<div class="vazio"><div class="ic">${ic('cartao')}</div>Nenhuma compra neste cartão ainda.<br><br><button class="btn pri" data-a="gasto-cartao" data-id="${esc(todos ? cards[0].id : cid)}">${ic('mais')} Adicionar compra</button></div>`;
-  return `${topo}<div id="sinc" class="sinc"></div>${deck}${linhaTempo(ms, ref, corLinha)}${todos ? blocoFaturas(ref) || '<p class="txt">Nenhuma fatura neste mês.</p>' : detalheFatura(cid, ref)}`;
+  return `${topo}<div id="sinc" class="sinc"></div>${deck}${linhaTempo(ms, ref, corLinha)}${todos ? (blocoFaturas(ref) || '<p class="txt">Nenhuma fatura neste mês.</p>') + (temParcelas() ? `<div class="acoes"><button class="btn" data-a="antecipar">${ic('ordem')} antecipar parcelas</button></div>` : '') : detalheFatura(cid, ref)}`;
 }
 /** Cartão que outra pessoa paga: quanto ela já deixou e quanto falta para a próxima fatura. */
 function blocoColchao(cid) {
@@ -3917,7 +3920,7 @@ function detalheFatura(cid, ref) {
       <div class="ct-l">${f.previsto > 0.004 ? lin('com o previsto', brl(f.total)) : ''}${f.pago > 0.004 && f.devedor > 0.004 ? lin('já pago', brl(f.pago)) + lin('falta pagar', brl(f.devedor)) : ''}${f.situacao === 'aberta' ? lin('melhor dia de compra', diaMes(f.fechamento)) : lin('fechou em', diaMes(f.fechamento))}${lin('vencimento', `${diaMes(f.vencimento)}${f.situacao === 'paga' ? '' : ` · ${quandoVence(f).replace(/^vence /, '')}`}`, f.situacao === 'vencida' ? 'neg' : '')}</div>
       ${lim > 0 ? `<div class="cc-lim"><span class="trilho"><i style="width:${Math.min(100, Math.max(0, (usado / lim) * 100))}%"></i></span><div><span>usado ${brl(usado)}</span><span class="${disp < 0 ? 'neg' : ''}">disponível <b>${brl(disp)}</b></span></div></div>` : ''}
       <div class="ct-a">${f.devedor > 0.004 && f.real > 0.004 ? `<button class="btn ${precisaPagar(f) ? 'pri' : ''}" data-pagar-fatura="${chave}">${ic('ok')} ${precisaPagar(f) ? 'pagar' : 'antecipar'}</button>` : ''}<button class="btn${precisaPagar(f) ? '' : ' pri'}" data-a="gasto-cartao" data-id="${esc(cid)}" data-ref="${ref}">${ic('mais')} compra</button>
-        <button class="btn" data-acertar-fatura="${chave}">${ic('alvo')} acertar com o banco</button><button class="btn" data-a="importar" data-cartao="${esc(cid)}" data-ref="${ref}">${ic('foto')} importar</button><button class="btn" data-editar-cartao="${esc(cid)}">${ic('lapis')} cartão</button></div></section>`; const p = pecasFatura(f, cid, ref, A.ui.fatSo); const depois = p.confirmar + p.previsto; const n = colunas();
+        <button class="btn" data-acertar-fatura="${chave}">${ic('alvo')} acertar com o banco</button><button class="btn" data-a="importar" data-cartao="${esc(cid)}" data-ref="${ref}">${ic('foto')} importar</button>${temParcelas(cid) ? `<button class="btn" data-a="antecipar" data-id="${esc(cid)}">${ic('ordem')} antecipar parcelas</button>` : ''}<button class="btn" data-editar-cartao="${esc(cid)}">${ic('lapis')} cartão</button></div></section>`; const p = pecasFatura(f, cid, ref, A.ui.fatSo); const depois = p.confirmar + p.previsto; const n = colunas();
   if (n === 1) return det + p.compras + depois; if (pc()) return n === 3 && depois ? principalELado(p.compras, det, depois) : principalELado(p.compras, det + depois);
   return n === 3 && depois ? emColunas(det, p.compras, depois) : emColunas(det + depois, p.compras);
 }
@@ -4335,6 +4338,107 @@ document.addEventListener('click', (e) => {
   if (k === 'cat') p.cats[v] = muda(p.cats[v] || 0, p.base.cats.find((c) => c.cat === v).media); else if (k === 'pq') p.pq = muda(p.pq, Math.floor(p.base.pq)); else if (k === 'eco') p.eco = !p.eco; else if (k === 'mover') p.mover = troca(p.mover); else if (k === 'serie') p.series = troca(p.series); else if (k === 'limpar') Object.assign(p, planoVazio(p.base, p.dia)); else if (k === 'sugerir') { A.ui.plano = null; }
   const y = scrollY; render(); window.scrollTo(0, y);
 }, true);
+
+// =====================================================================================
+//  Parcelas dos cartões que ainda não foram pagas: por fatura, por compra, em que ordem quitar e o que um valor resolve.
+//  Só contas, sem tela e sem gravar. Usado pelo Notas (origem.js) e pelo Finanças (antecipar.js), para os dois darem o mesmo número. C é o resultado de calcular()
+// =====================================================================================
+const centavos = (n) => Math.round(n * 100) / 100;
+/** Dívida = só compra parcelada: as parcelas que ainda não foram pagas, por fatura. Fora: compra à vista, assinatura, previsão e cartão que outra pessoa paga. Fatura paga em parte: vale o que resta dela, até o valor das parcelas. */
+function parcelasAPagar(C, hoje) {
+  const soma = (xs) => xs.reduce((a, l) => a + (Number(l.valor) || 0), 0);
+  const fs = C.faturas.filter((f) => !f.deles).map((f) => { const ls = f.compras.filter((l) => !l.prevista && !l.virtual && (!l.serie_id || l.data <= hoje)); const ps = ls.filter((l) => !l.serie_id && (l.parcela || l.grupo)); return { f, ls: ps, v: centavos(Math.max(0, Math.min(soma(ls) - f.pago, soma(ps)))) }; }).filter((x) => x.v > 0.004);
+  return { v: centavos(fs.reduce((a, x) => a + x.v, 0)), ate: fs.reduce((a, x) => (!a || x.f.ref > a ? x.f.ref : a), null), fs };
+}
+/**
+ * As dívidas por compra: quanto falta, quantas parcelas, quanto pesa por mês e quando acaba. Fatura paga em parte reparte o que sobrou entre as parcelas dela.
+ * refAberta(cartao): a fatura que recebe o que for antecipado. Parcela depois dela é antecipável (fut) e tem o desconto que o banco dá naquela compra (E.config.descontos[ch], em %).
+ * Cada parcela: {l, v (cheio), p (quanto custa quitar agora), ref, fut}. so: 'fut' deixa só as antecipáveis.
+ */
+function comprasPorParcela(C, hoje, refAberta, { so, cid } = {}) {
+  const m = new Map(); const desc = C.E.config?.descontos || {};
+  for (const { f, ls, v } of parcelasAPagar(C, hoje).fs) {
+    if (cid && f.cartao_id !== cid) continue; const tot = ls.reduce((a, l) => a + (Number(l.valor) || 0), 0); const fut = f.ref > refAberta(C.cartoes[f.cartao_id]) && f.pago < 0.004; if (so === 'fut' && !fut) continue;
+    for (const l of ls) {
+      const n = String(l.parcela || '').split('/')[1] || ''; const ch = l.grupo || `${l.cartao_id}|${norm(l.descricao)}|${n}`; const x = m.get(ch) || { ch, nome: l.descricao || 'Compra', cid: f.cartao_id, cartao: C.cartoes[f.cartao_id]?.nome || 'Cartão', cat: l.categoria, de: +n || 0, pct: Math.max(0, Math.min(90, Number(desc[ch]) || 0)), ls: [], v: 0, p: 0, mes: 0, ate: '', refs: new Set() };
+      const y = tot ? (Number(l.valor) || 0) * (v / tot) : 0; const p = centavos(y * (fut ? 1 - x.pct / 100 : 1)); x.ls.push({ l, v: centavos(y), p, ref: f.ref, fut }); x.v += y; x.p += p; x.refs.add(f.ref); if (f.ref >= x.ate) { x.ate = f.ref; x.mes = Number(l.valor) || 0; } m.set(ch, x);
+    }
+  }
+  // junta: já foram todas para a mesma fatura (antecipadas): não pesa mais mês a mês
+  return [...m.values()].map((x) => { const junta = x.ls.length > 1 && x.refs.size === 1; return { ...x, v: centavos(x.v), p: centavos(x.p), junta, mes: junta ? 0 : x.mes, ls: x.ls.sort((a, b) => (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : a.l.data < b.l.data ? -1 : 1)) }; });
+}
+const ORDEM_DIV = { fim: ['Acaba antes', (a, b) => (a.ate < b.ate ? -1 : a.ate > b.ate ? 1 : a.v - b.v)], menor: ['Falta menos', (a, b) => a.v - b.v], maior: ['Falta mais', (a, b) => b.v - a.v], mes: ['Pesa mais no mês', (a, b) => b.mes - a.mes || a.v - b.v], desc: ['Maior desconto', (a, b) => b.pct - a.pct || a.v - b.v] };
+/** As ordens que fazem sentido agora: a do desconto só existe quando algum foi informado. */
+const ordensDiv = (xs) => Object.entries(ORDEM_DIV).filter(([k]) => k !== 'desc' || xs.some((x) => x.pct > 0));
+/**
+ * O que um valor resolve, seguindo a ordem: primeiro quita as compras que cabem inteiras (pula a que não cabe e tenta a seguinte);
+ * depois, com o que sobrou, antecipa parcelas inteiras das outras, da última para a primeira (encurta a compra; a parcela do mês continua).
+ * Conta pelo preço com desconto (p). partes: Map compra -> {n, v, ate}; ants: as linhas antecipadas; eco: quanto o desconto economiza.
+ */
+function quitarCom(xs, tenho) {
+  let resta = tenho; let eco = 0; const cabe = new Set(); const paga = (y) => { resta = centavos(resta - y.p); eco += y.v - y.p; };
+  for (const x of xs) if (x.p <= resta + 0.004) { cabe.add(x); x.ls.forEach(paga); }
+  const partes = new Map(); const ants = new Set();
+  for (const x of xs) { if (cabe.has(x)) continue; let n = 0; let v = 0; let i = x.ls.length - 1; for (; i > 0 && x.ls[i].p <= resta + 0.004; i--) { paga(x.ls[i]); v += x.ls[i].p; n++; ants.add(x.ls[i]); } if (n) partes.set(x, { n, v: centavos(v), ate: x.ls[i].ref }); }
+  const ys = [...cabe]; const ps = [...partes.values()]; return { cabe, n: ys.length, usa: centavos(ys.reduce((a, x) => a + x.p, 0)), mes: centavos(ys.reduce((a, x) => a + x.mes, 0)), resta: Math.max(0, resta), partes, ants, np: ps.reduce((a, p) => a + p.n, 0), usaP: centavos(ps.reduce((a, p) => a + p.v, 0)), eco: centavos(eco) };
+}
+
+// =====================================================================================
+//  Antecipar parcelas: com quanto você tem e quando, mostra o que dá para quitar, o efeito nas faturas, no saldo e no respiro, e só muda ao confirmar.
+//  No banco, a parcela antecipada entra na fatura aberta daquele dia; aqui é o mesmo: ela muda de fatura (l.fatura), com o desconto já no valor. As contas ficam em nucleo/parcelas.js
+//  Desconto do banco por compra, em %: E.config.descontos[chave da compra]
+// =====================================================================================
+const temParcelas = (cid) => comprasPorParcela(A.C, A.hoje, (c) => refDaCompra(c, A.hoje), { so: 'fut', cid }).length > 0;
+/** O estado como ficaria depois de antecipar. Usado na prévia (numa cópia) e ao aplicar. Devolve os registros tocados. */
+function mexerParcelas(E, ys, dia) {
+  const m = new Map(ys.map((y) => [y.l.id, y])); const out = [];
+  for (const l of E.lancamentos) { const y = m.get(l.id); const c = y && E.cartoes.find((k) => k.id === l.cartao_id); if (!c) continue; l.fatura = refDaCompra(c, dia); l.valor = y.p; l.tags = [...new Set([...(l.tags || []), 'antecipada'])]; out.push(l); }
+  return out;
+}
+/** p: {valor, dia, ordem, cid}. Vem do Notas (hub:antecipar) ou da tela de cartões. */
+function abrirAntecipar(p = {}) {
+  const s = { valor: Number(p.valor) || 0, dia: /^\d{4}-\d\d-\d\d$/.test(p.dia || '') && p.dia > A.hoje ? p.dia : A.hoje, ordem: ORDEM_DIV[p.ordem] ? p.ordem : 'fim', fora: new Set(), desc: { ...(A.E.config.descontos || {}) } };
+  const v = { soReal: A.ui.soReal, semGuardar: A.ui.aGuardar === false }; const C0 = calcular(comVisao(A.E, v), A.hoje); // sem o plano de socorro: compara só o efeito das parcelas
+  const xsDe = () => comprasPorParcela({ ...C0, E: { ...C0.E, config: { ...C0.E.config, descontos: s.desc } } }, A.hoje, (c) => refDaCompra(c, s.dia), { so: 'fut', cid: p.cid }).sort((ORDEM_DIV[s.ordem] || ORDEM_DIV.fim)[1]);
+  if (!xsDe().length) { toast('Nenhuma parcela para antecipar'); return; }
+  const el = abrirCamada(`<form class="sim gr at">
+    <div class="valor"><span>R$</span><input data-t="valor" inputmode="decimal" placeholder="0,00" value="${s.valor ? fmtNum.format(s.valor) : ''}" aria-label="Quanto você tem para antecipar" autocomplete="off"></div>
+    <label class="campo">${ic('cal')}<span class="rot">quando</span><span class="esp"></span><input type="date" data-t="dia" value="${s.dia}"></label>
+    <label class="campo">${ic('ordem')}<span class="rot">priorizar</span><span class="esp"></span><select data-t="ordem"></select></label>
+    <p class="txt at-r" aria-live="polite"></p><div class="at-cab"><span>compras</span><span>desconto do banco</span></div><div class="at-l"></div><div class="at-e"></div>
+    <p class="txt">O app só registra. A antecipação de verdade é feita no app do banco.</p><div class="form-pe"><button class="btn largo salvar" disabled>antecipar</button></div></form>`, { titulo: 'antecipar parcelas', ajuda: 'Cada parcela antecipada sai da fatura dela e entra na fatura que estiver aberta no dia escolhido, como no banco. Primeiro o app quita as compras que cabem inteiras; com o que sobra, antecipa as últimas parcelas das outras. As parcelas que já estão nessa fatura, ou antes, seguem normais. Se o banco der desconto, informe a porcentagem ao lado da compra: ela fica guardada. Nada muda até você tocar em antecipar.' });
+  const q = (k) => el.querySelector(`[data-t=${k}]`); const lista = el.querySelector('.at-l'); let ys = []; let tm = null;
+  const medir = (C) => { const d = saldoDiario(C, A.hoje, addMeses(A.hoje, 12)); return { menor: d.reduce((m, x) => (x.saldo < m.saldo ? x : m)), respiro: respiro(C).valor, serie: d }; }; const antes = medir(C0);
+  const ordens = (xs) => { const os = ordensDiv(xs); if (!os.some(([k]) => k === s.ordem)) s.ordem = 'fim'; q('ordem').innerHTML = os.map(([k, [n]]) => `<option value="${k}"${k === s.ordem ? ' selected' : ''}>${n.toLowerCase()}</option>`).join(''); };
+  /** Monta as linhas (ao abrir e quando muda a ordem ou o dia). Digitar só atualiza os textos, para o campo não perder o foco. */
+  const montar = () => { ordens(xsDe()); lista.innerHTML = xsDe().map((x) => `<div class="campo gr-pq" data-ch="${esc(x.ch)}"><label class="gr-nome"><input type="checkbox" data-t="usa"${s.fora.has(x.ch) ? '' : ' checked'}><span><b>${esc(x.nome)}</b><small class="at-s"></small><small class="at-p"></small></span></label><span class="at-d"><input class="gr-v" data-t="desc" inputmode="decimal" placeholder="0" value="${s.desc[x.ch] ? String(s.desc[x.ch]).replace('.', ',') : ''}" aria-label="Desconto do banco em ${esc(x.nome)}, em porcentagem" autocomplete="off"><i>%</i></span></div>`).join(''); contar(); };
+  const contar = () => {
+    const xs = xsDe(); const Q = quitarCom(xs.filter((x) => !s.fora.has(x.ch)), s.valor); ys = [...[...Q.cabe].flatMap((x) => x.ls), ...Q.ants];
+    for (const n of lista.children) { const x = xs.find((y) => y.ch === n.dataset.ch); if (!x) continue; const pt = Q.partes.get(x); const cb = Q.cabe.has(x); n.classList.toggle('gr-fora', s.fora.has(x.ch)); n.classList.toggle('at-on', cb || !!pt);
+      n.querySelector('.at-s').textContent = `${x.ls.length === 1 ? 'última parcela' : `${x.ls.length} parcelas`}, ${brl(x.mes || x.ls[0].v)} por mês, até ${mesCurto(x.ate)} · ${x.cartao}`; n.querySelector('.at-p').textContent = cb ? `Quita por ${brl(x.p)}${x.v - x.p > 0.004 ? `, economiza ${brl(x.v - x.p)}` : ''}` : pt ? `Antecipa ${pt.n === 1 ? 'a última' : `as ${pt.n} últimas`} por ${brl(pt.v)}: acaba em ${mesCurto(pt.ate)}` : ''; }
+    const alvos = [...new Set(ys.map((y) => y.l.cartao_id))].map((id) => { const c = A.E.cartoes.find((k) => k.id === id); const r = refDaCompra(c, s.dia); return `${nomeCurtoCartao(id)}, ${mesCurto(r)}, vence ${ddmm(datasDaFatura(c, r).vencimento)}`; });
+    el.querySelector('.at-r').innerHTML = !(s.valor > 0) ? 'Digite quanto você tem para ver o que dá para antecipar.' : !ys.length ? 'Ainda não cobre nenhuma parcela inteira.' : `${Q.n ? `Quita <b>${Q.n} compra${Q.n > 1 ? 's' : ''}</b> e libera <b>${brl(Q.mes)} por mês</b>. ` : ''}${Q.np ? `${Q.n ? 'Também antecipa' : 'Antecipa'} <b>${Q.np} parcela${Q.np > 1 ? 's' : ''}</b> de outras. ` : ''}Total: <b>${brl(Q.usa + Q.usaP)}</b>.${Q.eco > 0.004 ? ` Economiza <b class="pos">${brl(Q.eco)}</b>.` : ''}${Q.resta > 0.004 ? ` Sobram ${brl(Q.resta)}.` : ''}<br><small class="mut">Entra na fatura: ${esc(alvos.join('; '))}.</small>`;
+    const bt = el.querySelector('.salvar'); bt.disabled = !ys.length; bt.textContent = ys.length ? `antecipar ${ys.length} parcela${ys.length > 1 ? 's' : ''}` : 'antecipar'; el.querySelector('.at-e').innerHTML = ys.length ? efeito() : '';
+  };
+  const efeito = () => {
+    const E = JSON.parse(JSON.stringify(A.E)); mexerParcelas(E, ys, s.dia); const C = calcular(comVisao(E, v), A.hoje); const d = medir(C); const lim = limiteContas(A.E); const col = Number(A.E.config.respiro?.colchao) || 0;
+    const tot = (K) => { const m = new Map(); for (const f of K.faturas) if (!f.deles) m.set(f.ref, arred((m.get(f.ref) || 0) + f.total)); return m; }; const a = tot(C0); const b = tot(C); const mud = [...new Set([...a.keys(), ...b.keys()])].sort().map((r) => [r, a.get(r) || 0, b.get(r) || 0]).filter(([, x, y]) => Math.abs(x - y) > 0.004); const menos = mud.filter(([, x, y]) => y < x);
+    const lin = (n, sub, x, y, cls = '') => `<div class="item"><span class="tx"><b>${n}</b>${sub ? `<small>${sub}</small>` : ''}</span><span class="vl"><small class="mut">${brl(x)} →</small> <b class="${cls}">${brl(y)}</b></span></div>`;
+    const V = d.menor.saldo < -lim - 0.004 ? ['neg', 'alerta', antes.menor.saldo < -lim - 0.004 && d.menor.saldo >= antes.menor.saldo - 0.004 ? 'O saldo já ficava negativo' : 'Vai faltar dinheiro', `O saldo chega a ${brl(d.menor.saldo)} em ${ddmm(d.menor.data)}. Tente um valor menor ou outra data.`] : d.menor.saldo < -0.004 ? ['av', 'banco', 'Usa o limite da conta', `O saldo chega a ${brl(d.menor.saldo)} em ${ddmm(d.menor.data)}, dentro do limite de ${brl(lim)}.`] : d.menor.saldo < col - 0.004 ? ['av', 'alerta', 'Cabe, mas aperta', `O menor saldo fica em ${brl(d.menor.saldo)}, em ${ddmm(d.menor.data)}, abaixo do colchão de ${brl(col)}.`] : ['pos', 'ok', 'Cabe no seu saldo', `O menor saldo em 12 meses fica em ${brl(d.menor.saldo)}, em ${ddmm(d.menor.data)}.`];
+    return `<div class="veredito ${V[0]}"><span class="ico">${ic(V[1])}</span><span><b>${V[2]}</b>${V[3]}</span></div><div class="lista">${lin('menor saldo', 'próximos 12 meses', antes.menor.saldo, d.menor.saldo, d.menor.saldo < 0 ? 'neg' : '')}${lin('respiro', 'quanto daria para guardar', antes.respiro, d.respiro)}${mud.filter(([, x, y]) => y > x).map(([r, x, y]) => lin(`faturas de ${mesCurto(r)}`, 'recebe as parcelas', x, y)).join('')}${menos.slice(0, 4).map(([r, x, y]) => lin(`faturas de ${mesCurto(r)}`, '', x, y, 'pos')).join('')}</div>${menos.length > 4 ? `<p class="txt">E mais ${menos.length - 4} ${menos.length > 5 ? 'meses' : 'mês'} com fatura menor, até ${mesCurto(menos.at(-1)[0])}.</p>` : ''}${graficoPrevisto('antecipar', d.serie.filter((x) => x.data <= addMeses(A.hoje, 6)), { movimentos: false })}`;
+  };
+  const depois = () => { clearTimeout(tm); tm = setTimeout(() => { if (el.isConnected) contar(); }, 220); };
+  el.addEventListener('input', (e) => { const k = e.target.dataset.t; if (k === 'valor') { s.valor = lerNumero(e.target.value) || 0; depois(); } else if (k === 'desc') { const ch = e.target.closest('[data-ch]').dataset.ch; const n = Math.max(0, Math.min(90, lerNumero(e.target.value) || 0)); if (n) s.desc[ch] = n; else delete s.desc[ch]; depois(); } });
+  el.addEventListener('change', (e) => { const k = e.target.dataset.t; if (k === 'usa') { const ch = e.target.closest('[data-ch]').dataset.ch; if (e.target.checked) s.fora.delete(ch); else s.fora.add(ch); contar(); } else if (k === 'ordem') { s.ordem = e.target.value; montar(); } else if (k === 'dia') { s.dia = q('dia').value > A.hoje ? q('dia').value : A.hoje; montar(); } else if (k === 'desc') ordens(xsDe()); });
+  /** O desconto informado fica guardado mesmo sem antecipar: serve para o Notas ordenar pelo maior. */
+  const guardarDesc = (E) => { if (JSON.stringify(E.config.descontos || {}) === JSON.stringify(s.desc)) return []; E.config.descontos = { ...s.desc }; return [E.config]; };
+  let feito = false; el._aoFechar = () => { clearTimeout(tm); if (!feito && JSON.stringify(A.E.config.descontos || {}) !== JSON.stringify(s.desc)) setTimeout(() => alterar(guardarDesc, 'Descontos guardados'), 0); };
+  el.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault(); clearTimeout(tm); contar(); if (!ys.length) return; const vai = ys;
+    feito = true; fecharCamada(); await alterar((E) => [...mexerParcelas(E, vai, s.dia), ...guardarDesc(E)], `${vai.length} parcela${vai.length > 1 ? 's antecipadas' : ' antecipada'}`);
+  };
+  montar(); if (!s.valor) setTimeout(() => q('valor')?.focus(), 60);
+}
 
 // =====================================================================================
 //  Orçamento: quanto você quer gastar em cada categoria no mês. Limite se ajusta na própria linha; quem ainda não tem começa pelo costume.
@@ -6039,6 +6143,7 @@ document.addEventListener('click', async (e) => {
     case 'lancar-diario': abrirForm({ tipo: 'diario' }); break;
     case 'nao-gastei': await alterar((E) => { const id = 'CK' + A.hoje; const r = { id, data: A.hoje }; E.checkins = (E.checkins || []).filter((c) => c.id !== id); E.checkins.push(r); delete E.excluidos[id]; return [r]; }, 'Diário de hoje marcado: sem gastos'); break;
     case 'guardar-respiro': guardarRespiro(); break;
+    case 'antecipar': abrirAntecipar({ cid: ds.id }); break;
     case 'socorro': programarSocorro(); break;
     case 'novo-pq': formPorquinho(); break;
     case 'nova-conta': formConta(); break;
@@ -6196,6 +6301,7 @@ function interpretarTexto(txt) {
 function abrirAtalho() {
   const v = /^#ver=(.+)$/.exec(location.hash); // um lançamento, vindo do Notas
   if (v) { let id = ''; try { id = decodeURIComponent(v[1]); } catch { /* */ } const l = A.E.lancamentos.find((x) => x.id === id); history.replaceState(history.state, '', location.pathname + '#lancamentos'); render(); if (l) abrirForm(l, { editar: true }); else toast('Este lançamento não está neste aparelho'); return; }
+  if (location.hash === '#antecipar') { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:antecipar') || 'null'); sessionStorage.removeItem('hub:antecipar'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#cartoes'); render(); abrirAntecipar(p || {}); return; } // vindo das parcelas a pagar, no Notas
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
   history.replaceState(history.state, '', location.pathname + (m[1] === 'porquinho' ? '#economias' : '#saldos')); render();

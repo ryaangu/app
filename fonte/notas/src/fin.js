@@ -4,7 +4,7 @@
 // =====================================================================================
 const FinMotor = () => {
 /*__CORE__*/
-  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, temAGuardar, comVisao, hojeISO, ymDe, fimDoMes, somaMes, norm };
+  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, temAGuardar, comVisao, hojeISO, ymDe, fimDoMes, somaMes, norm, refDaCompra };
 };
 const Fin = {
   M: null, E: null, C: null, dia: null, estado: '', viu: 0,
@@ -43,12 +43,8 @@ const Fin = {
   aGuardar(ym) { return this.agendado('f:guardado').find((g) => g.ym === ym) || { v: 0, ls: [] }; },
   /** "mais R$ X em janeiro", com "valores a guardar" ligado. */
   textoAgendado(ref) { const g = this.agendado(ref)[0]; return g ? `${g.v < 0 ? 'menos' : 'mais'} ${valorCom(Math.abs(g.v), 'R$')} em ${MESES_LONGOS[+g.ym.slice(5) - 1]}` : ''; },
-  /** Dívida = só compra parcelada: as parcelas que ainda não foram pagas, por fatura. Fora: compra à vista, assinatura, previsão e cartão que outra pessoa paga. Fatura paga em parte: vale o que resta dela, até o valor das parcelas. */
-  dividas() {
-    const cent = (n) => Math.round(n * 100) / 100; const soma = (xs) => xs.reduce((a, l) => a + (Number(l.valor) || 0), 0); const h = hojeISO();
-    const fs = this.C.faturas.filter((f) => !f.deles).map((f) => { const ls = f.compras.filter((l) => !l.prevista && !l.virtual && (!l.serie_id || l.data <= h)); const ps = ls.filter((l) => !l.serie_id && (l.parcela || l.grupo)); return { f, ls: ps, v: cent(Math.max(0, Math.min(soma(ls) - f.pago, soma(ps)))) }; }).filter((x) => x.v > 0.004);
-    return { v: cent(fs.reduce((a, x) => a + x.v, 0)), ate: fs.reduce((a, x) => (!a || x.f.ref > a ? x.f.ref : a), null), fs };
-  },
+  /** As parcelas que faltam, por fatura (nucleo/parcelas.js). */
+  dividas() { return parcelasAPagar(this.C, hojeISO()); },
   /** {nome, sub, v, alvo, prazo, teto, tela} ou null, se não existe mais. */
   medir(ref) {
     const { C, E, M } = this; const [, k, ...r] = ref.split(':'); const id = r.join(':'); const h = hojeISO(); const ym = h.slice(0, 7); const mes = MESES_LONGOS[+ym.slice(5) - 1];
