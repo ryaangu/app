@@ -1975,49 +1975,56 @@ function faseFinanceira(C) {
  * Redistribui as economias programadas (ainda não feitas) para o saldo das contas não ficar abaixo do colchão:
  * tira todas da projeção, e recoloca uma a uma, na ordem, na primeira data (a original ou um dia de entrada depois dela)
  * em que cabem; se só cabe parte, guarda a parte e o resto vai para o próximo dia de entrada.
+ * Caber = duas contas: com as previsões, nos meses do respiro a partir da data (a estimativa se acumula, e um ano dela reprovaria tudo);
+ * só com o que está lançado, até o fim dos 12 meses.
  */
 function redistribuirEconomias(C, meses = 12) {
-  const E = C.E; const hoje = C.hoje;
-  const colchao = Number(E.config.respiro?.colchao) || 0;
+  const E = C.E.config.sem_guardar ? { ...C.E, config: { ...C.E.config, sem_guardar: false } } : C.E; const hoje = C.hoje;
+  const colchao = Number(E.config.respiro?.colchao) || 0; const janela = Math.max(1, Math.min(12, Number(E.config.respiro?.meses) || 3));
   const pend = E.lancamentos.filter((l) => l.tipo === 'economia' && !l.pago && !l.cancelado && !estaCongelado(E, l) && !l.virtual && (l.data >= hoje || l._atrasado || l.data < hoje))
     .filter((l) => l.data >= addDias(hoje, -62)).sort((a, b) => a.data.localeCompare(b.data) || (b.valor - a.valor));
   if (!pend.length) return { pend: [], movs: [], sobra: [], mudou: false };
   const fim = addMeses(hoje, meses);
   const ids = new Set(pend.map((l) => l.id));
-  const C0 = calcular({ ...E, lancamentos: E.lancamentos.filter((l) => !ids.has(l.id)) }, hoje);
-  const serie = saldoDiario(C0, hoje, fim);
-  const S = serie.map((d) => d.saldo); const datas = serie.map((d) => d.data);
-  const idx = new Map(datas.map((d, i) => [d, i]));
-  const antes = saldoDiario(C, hoje, fim); const menorAntes = antes.reduce((m, x) => (x.saldo < m.saldo ? x : m), antes[0]);
+  const E0 = { ...E, lancamentos: E.lancamentos.filter((l) => !ids.has(l.id)) }; const C0 = calcular(E0, hoje);
+  const serie = saldoDiario(C0, hoje, fim); const datas = serie.map((d) => d.data); const idx = new Map(datas.map((d, i) => [d, i]));
+  const S = serie.map((d) => d.saldo); const R = saldoDiario(calcular(comVisao(E0, { soReal: true }), hoje), hoje, fim).map((d) => d.saldo); // S: como está na tela; R: só o lançado
+  const ateJ = (i) => { const lim = addMeses(datas[i], janela); let k = i; while (k + 1 < datas.length && datas[k + 1] <= lim) k++; return k; };
+  /** O pior dia a partir de i, pelas duas contas: {saldo, data, prev (veio da conta com previsões)} */
+  const pior = (i, X = S, Y = R) => { let m = { saldo: Infinity, data: datas[i], prev: false }; for (let k = i; k < Y.length; k++) if (Y[k] < m.saldo) m = { saldo: Y[k], data: datas[k], prev: false }; const j = ateJ(i); for (let k = i; k <= j; k++) if (X[k] < m.saldo - 0.004) m = { saldo: X[k], data: datas[k], prev: true }; return m; };
+  const antes = calcular(E, hoje); const menorAntes = pior(0, saldoDiario(antes, hoje, fim).map((d) => d.saldo), saldoDiario(calcular(comVisao(E, { soReal: true }), hoje), hoje, fim).map((d) => d.saldo));
+  const tira = (i, v) => { for (let k = i; k < S.length; k++) { S[k] -= v; R[k] -= v; } };
   // dias com entrada (salário, 13º…) são os candidatos naturais para guardar
   const diasEntrada = new Set(C0.todos.filter((l) => ['entrada', 'rendimento'].includes(l.tipo) && !l.virtual && !l.prevista && l.data >= hoje && l.data <= fim).map((l) => l.data));
-  const minDaqui = (i) => { let m = Infinity; for (let k = i; k < S.length; k++) if (S[k] < m) m = S[k]; return m; };
   const movs = []; const sobra = [];
   for (const l of pend) {
     const ini = l.data < hoje ? hoje : l.data;
     const cands = datas.filter((d) => d >= ini && (d === ini || diasEntrada.has(d)));
     let resta = arred(Number(l.valor) || 0); const partes = [];
     // de preferência inteira: na primeira data em que cabe toda; só divide se não couber inteira em nenhuma
-    const inteira = cands.find((d) => minDaqui(idx.get(d)) - colchao >= resta - 0.004);
-    if (inteira) { const i = idx.get(inteira); partes.push({ data: inteira, valor: resta }); for (let k = i; k < S.length; k++) S[k] -= resta; resta = 0; }
+    const inteira = cands.find((d) => pior(idx.get(d)).saldo - colchao >= resta - 0.004);
+    if (inteira) { const i = idx.get(inteira); partes.push({ data: inteira, valor: resta }); tira(i, resta); resta = 0; }
     for (const d of resta >= 0.01 ? cands : []) {
-      const i = idx.get(d); const cap = Math.floor((minDaqui(i) - colchao) * 100) / 100;
+      const i = idx.get(d); const cap = Math.floor((pior(i).saldo - colchao) * 100) / 100;
       if (cap <= 0) continue;
       let pega = Math.min(resta, cap);
       if (pega < resta) pega = Math.floor(pega / 10) * 10; // partes redondas
       if (pega < Math.min(50, resta)) continue;
       pega = arred(pega);
       partes.push({ data: d, valor: pega });
-      for (let k = i; k < S.length; k++) S[k] -= pega;
+      tira(i, pega);
       resta = arred(resta - pega);
       if (resta < 0.01) break;
     }
+    const trava = resta >= 0.01 ? pior(idx.get(ini) ?? 0) : null; // o dia que não deixa: aparece na janela, para dar para entender
     if (resta >= 0.01) sobra.push({ l, valor: resta });
     const igual = partes.length === 1 && partes[0].data === l.data && resta < 0.01;
-    movs.push({ l, partes, resta, igual });
+    movs.push({ l, partes, resta, igual, trava });
   }
-  const depois = S.reduce((m, v, i) => (v < m.saldo ? { saldo: v, data: datas[i] } : m), { saldo: Infinity, data: hoje });
-  return { pend, movs, sobra, menorAntes, menorDepois: { saldo: arred(depois.saldo), data: depois.data }, colchao, mudou: movs.some((m) => !m.igual), totalPend: arred(pend.reduce((a, l) => a + l.valor, 0)) };
+  // o que não coube continua onde está (e a sobra de uma parte vai para o mês seguinte): também pesa no "depois"
+  for (const m of movs) if (m.resta >= 0.01) tira(idx.get(m.partes.length ? addMeses(m.partes.at(-1).data, 1) : m.l.data < hoje ? hoje : m.l.data) ?? S.length, m.resta);
+  const depois = pior(0);
+  return { pend, movs, sobra, menorAntes, menorDepois: { ...depois, saldo: arred(depois.saldo) }, colchao, janela, comPrev: C0.todos.some((l) => l.prevista), mudou: movs.some((m) => !m.igual && m.partes.length), totalPend: arred(pend.reduce((a, l) => a + l.valor, 0)) };
 }
 /** Quanto o porquinho rendeu até hoje: saldo atual − (o que foi guardado − o que foi resgatado). Inclui rendimentos e ajustes de saldo. */
 function rendeuPorquinho(C, id) {

@@ -834,3 +834,4 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 .at .at-d { display: flex; align-items: center; gap: 6px; flex: none; color: var(--mut); } .at .at-d i { font-style: normal; } .at .campo .at-d input.gr-v { width: 68px; } .at .gr-pq.at-on { background: color-mix(in srgb, var(--pos) 8%, transparent); } .at .at-e { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; } .at .at-e .veredito { margin: 0 16px; }
 /* repetições */
 .rp-i .tx b, .rp-i .tx small { white-space: normal; } .rp .campo.gr-nome small { display: block; } .rp button.campo { font: inherit; color: inherit; cursor: pointer; } .rp > .link { padding: 8px 20px; }
+.rd-item .tx b, .rd-item .tx small { white-space: normal; }

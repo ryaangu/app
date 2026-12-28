@@ -850,6 +850,7 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 .at .at-d { display: flex; align-items: center; gap: 6px; flex: none; color: var(--mut); } .at .at-d i { font-style: normal; } .at .campo .at-d input.gr-v { width: 68px; } .at .gr-pq.at-on { background: color-mix(in srgb, var(--pos) 8%, transparent); } .at .at-e { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; } .at .at-e .veredito { margin: 0 16px; }
 /* repetições */
 .rp-i .tx b, .rp-i .tx small { white-space: normal; } .rp .campo.gr-nome small { display: block; } .rp button.campo { font: inherit; color: inherit; cursor: pointer; } .rp > .link { padding: 8px 20px; }
+.rd-item .tx b, .rd-item .tx small { white-space: normal; }
 
 </style>
 <style>
@@ -1902,49 +1903,56 @@ function faseFinanceira(C) {
  * Redistribui as economias programadas (ainda não feitas) para o saldo das contas não ficar abaixo do colchão:
  * tira todas da projeção, e recoloca uma a uma, na ordem, na primeira data (a original ou um dia de entrada depois dela)
  * em que cabem; se só cabe parte, guarda a parte e o resto vai para o próximo dia de entrada.
+ * Caber = duas contas: com as previsões, nos meses do respiro a partir da data (a estimativa se acumula, e um ano dela reprovaria tudo);
+ * só com o que está lançado, até o fim dos 12 meses.
  */
 function redistribuirEconomias(C, meses = 12) {
-  const E = C.E; const hoje = C.hoje;
-  const colchao = Number(E.config.respiro?.colchao) || 0;
+  const E = C.E.config.sem_guardar ? { ...C.E, config: { ...C.E.config, sem_guardar: false } } : C.E; const hoje = C.hoje;
+  const colchao = Number(E.config.respiro?.colchao) || 0; const janela = Math.max(1, Math.min(12, Number(E.config.respiro?.meses) || 3));
   const pend = E.lancamentos.filter((l) => l.tipo === 'economia' && !l.pago && !l.cancelado && !estaCongelado(E, l) && !l.virtual && (l.data >= hoje || l._atrasado || l.data < hoje))
     .filter((l) => l.data >= addDias(hoje, -62)).sort((a, b) => a.data.localeCompare(b.data) || (b.valor - a.valor));
   if (!pend.length) return { pend: [], movs: [], sobra: [], mudou: false };
   const fim = addMeses(hoje, meses);
   const ids = new Set(pend.map((l) => l.id));
-  const C0 = calcular({ ...E, lancamentos: E.lancamentos.filter((l) => !ids.has(l.id)) }, hoje);
-  const serie = saldoDiario(C0, hoje, fim);
-  const S = serie.map((d) => d.saldo); const datas = serie.map((d) => d.data);
-  const idx = new Map(datas.map((d, i) => [d, i]));
-  const antes = saldoDiario(C, hoje, fim); const menorAntes = antes.reduce((m, x) => (x.saldo < m.saldo ? x : m), antes[0]);
+  const E0 = { ...E, lancamentos: E.lancamentos.filter((l) => !ids.has(l.id)) }; const C0 = calcular(E0, hoje);
+  const serie = saldoDiario(C0, hoje, fim); const datas = serie.map((d) => d.data); const idx = new Map(datas.map((d, i) => [d, i]));
+  const S = serie.map((d) => d.saldo); const R = saldoDiario(calcular(comVisao(E0, { soReal: true }), hoje), hoje, fim).map((d) => d.saldo); // S: como está na tela; R: só o lançado
+  const ateJ = (i) => { const lim = addMeses(datas[i], janela); let k = i; while (k + 1 < datas.length && datas[k + 1] <= lim) k++; return k; };
+  /** O pior dia a partir de i, pelas duas contas: {saldo, data, prev (veio da conta com previsões)} */
+  const pior = (i, X = S, Y = R) => { let m = { saldo: Infinity, data: datas[i], prev: false }; for (let k = i; k < Y.length; k++) if (Y[k] < m.saldo) m = { saldo: Y[k], data: datas[k], prev: false }; const j = ateJ(i); for (let k = i; k <= j; k++) if (X[k] < m.saldo - 0.004) m = { saldo: X[k], data: datas[k], prev: true }; return m; };
+  const antes = calcular(E, hoje); const menorAntes = pior(0, saldoDiario(antes, hoje, fim).map((d) => d.saldo), saldoDiario(calcular(comVisao(E, { soReal: true }), hoje), hoje, fim).map((d) => d.saldo));
+  const tira = (i, v) => { for (let k = i; k < S.length; k++) { S[k] -= v; R[k] -= v; } };
   // dias com entrada (salário, 13º…) são os candidatos naturais para guardar
   const diasEntrada = new Set(C0.todos.filter((l) => ['entrada', 'rendimento'].includes(l.tipo) && !l.virtual && !l.prevista && l.data >= hoje && l.data <= fim).map((l) => l.data));
-  const minDaqui = (i) => { let m = Infinity; for (let k = i; k < S.length; k++) if (S[k] < m) m = S[k]; return m; };
   const movs = []; const sobra = [];
   for (const l of pend) {
     const ini = l.data < hoje ? hoje : l.data;
     const cands = datas.filter((d) => d >= ini && (d === ini || diasEntrada.has(d)));
     let resta = arred(Number(l.valor) || 0); const partes = [];
     // de preferência inteira: na primeira data em que cabe toda; só divide se não couber inteira em nenhuma
-    const inteira = cands.find((d) => minDaqui(idx.get(d)) - colchao >= resta - 0.004);
-    if (inteira) { const i = idx.get(inteira); partes.push({ data: inteira, valor: resta }); for (let k = i; k < S.length; k++) S[k] -= resta; resta = 0; }
+    const inteira = cands.find((d) => pior(idx.get(d)).saldo - colchao >= resta - 0.004);
+    if (inteira) { const i = idx.get(inteira); partes.push({ data: inteira, valor: resta }); tira(i, resta); resta = 0; }
     for (const d of resta >= 0.01 ? cands : []) {
-      const i = idx.get(d); const cap = Math.floor((minDaqui(i) - colchao) * 100) / 100;
+      const i = idx.get(d); const cap = Math.floor((pior(i).saldo - colchao) * 100) / 100;
       if (cap <= 0) continue;
       let pega = Math.min(resta, cap);
       if (pega < resta) pega = Math.floor(pega / 10) * 10; // partes redondas
       if (pega < Math.min(50, resta)) continue;
       pega = arred(pega);
       partes.push({ data: d, valor: pega });
-      for (let k = i; k < S.length; k++) S[k] -= pega;
+      tira(i, pega);
       resta = arred(resta - pega);
       if (resta < 0.01) break;
     }
+    const trava = resta >= 0.01 ? pior(idx.get(ini) ?? 0) : null; // o dia que não deixa: aparece na janela, para dar para entender
     if (resta >= 0.01) sobra.push({ l, valor: resta });
     const igual = partes.length === 1 && partes[0].data === l.data && resta < 0.01;
-    movs.push({ l, partes, resta, igual });
+    movs.push({ l, partes, resta, igual, trava });
   }
-  const depois = S.reduce((m, v, i) => (v < m.saldo ? { saldo: v, data: datas[i] } : m), { saldo: Infinity, data: hoje });
-  return { pend, movs, sobra, menorAntes, menorDepois: { saldo: arred(depois.saldo), data: depois.data }, colchao, mudou: movs.some((m) => !m.igual), totalPend: arred(pend.reduce((a, l) => a + l.valor, 0)) };
+  // o que não coube continua onde está (e a sobra de uma parte vai para o mês seguinte): também pesa no "depois"
+  for (const m of movs) if (m.resta >= 0.01) tira(idx.get(m.partes.length ? addMeses(m.partes.at(-1).data, 1) : m.l.data < hoje ? hoje : m.l.data) ?? S.length, m.resta);
+  const depois = pior(0);
+  return { pend, movs, sobra, menorAntes, menorDepois: { ...depois, saldo: arred(depois.saldo) }, colchao, janela, comPrev: C0.todos.some((l) => l.prevista), mudou: movs.some((m) => !m.igual && m.partes.length), totalPend: arred(pend.reduce((a, l) => a + l.valor, 0)) };
 }
 /** Quanto o porquinho rendeu até hoje: saldo atual − (o que foi guardado − o que foi resgatado). Inclui rendimentos e ajustes de saldo. */
 function rendeuPorquinho(C, id) {
@@ -4094,8 +4102,9 @@ function blocosEconomias() {
     bloco.push(`<div class="sec">socorro automático</div>${ap.length ? `<div class="lista">${ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div><p class="txt">${A.ui.soReal ? 'Planejado só sobre o que está <b>lançado</b>, sem as previsões.' : 'Planejado sobre o saldo <b>com previsões</b>: antecipa também o que você costuma gastar.'} No dia, toque em "Fiz no banco" no aviso da tela de Saldos.</p>` : A.socorroFalta ? '' : `<p class="txt">Ligado: nenhum aperto ${A.ui.soReal ? 'no que está lançado' : 'no saldo com previsões'} nos próximos 3 meses.</p>`}${A.socorroFalta ? `<p class="txt">${ap.length ? 'Mesmo com o plano, o' : 'Os porquinhos não têm saldo para cobrir: o'} saldo chega a <b class="neg">${brl(A.socorroFalta.pior.saldo)}</b> em ${ddmm(A.socorroFalta.pior.data)}. Faltam <b class="neg">${brl(A.socorroFalta.falta)}</b>.</p>` : ''}`);
   }
   const rdE = redistribuirEconomias(C);
-  if (rdE.pend.length) bloco.push(`<div class="sec">economias programadas</div><p class="txt"><b>${brl(rdE.totalPend)}</b> em ${rdE.pend.length} economia(s) ainda por fazer.${rdE.mudou && rdE.menorAntes.saldo < rdE.colchao ? ` Do jeito que estão, o saldo das contas chega a <b class="neg">${brl(rdE.menorAntes.saldo)}</b> em ${ddmm(rdE.menorAntes.data)}.` : ' Cabem no saldo previsto.'}</p>
-    ${rdE.mudou && rdE.menorAntes.saldo < rdE.colchao ? `<button class="btn pri largo" data-a="redistribuir">${ic('porco')} Redistribuir sem ficar negativo</button>` : ''}`);
+  if (rdE.pend.length) { const naoCabe = somaV(rdE.sobra); const aperta = rdE.menorAntes.saldo < rdE.colchao - 0.004; // sem nada para mudar e com sobra: não dizer que cabe
+    bloco.push(`<div class="sec">economias programadas</div><p class="txt"><b>${brl(rdE.totalPend)}</b> em ${rdE.pend.length} economia(s) ainda por fazer.${aperta && (rdE.mudou || naoCabe > 0.004) ? ` Do jeito que estão, o saldo das contas chega a <b class="neg">${brl(rdE.menorAntes.saldo)}</b> em ${ddmm(rdE.menorAntes.data)}${rdE.menorAntes.prev ? ', com as previsões' : ''}.` : ' Cabem no saldo.'}</p>
+    ${aperta && (rdE.mudou || naoCabe > 0.004) ? `<button class="btn ${rdE.mudou ? 'pri ' : ''}largo" data-a="redistribuir">${ic('porco')} ${rdE.mudou ? 'Redistribuir sem ficar negativo' : 'Ver o que não cabe'}</button>` : ''}`); }
   if (so.precisa) {
     bloco.push(`<div class="sec">socorro dos porquinhos</div><p class="txt">O saldo das contas ${so.limite ? `passa do limite (${brl(so.folga)})` : `fica abaixo de ${brl(so.folga)}`} em <b>${ddmm(so.retirada)}</b> (pior: <b class="neg">${brl(so.pior.saldo)}</b> em ${ddmm(so.pior.data)}).
       ${so.coberto ? `Retirando dos porquinhos só quando e quanto falta — ${so.etapas.filter((e) => e.coberto > 0).map((e) => `<b>${brl(e.coberto)}</b> em ${ddmm(e.data)}`).join(' + ')}, proporcional ao saldo de cada um — ${so.falta ? 'o buraco diminui, mas não fecha' : 'o caixa não fica negativo'}${so.devolucao ? `; tudo volta em <b>${ddmm(so.devolucao)}</b>${so.devolver === 'fim_mes' ? ' (fim do mês)' : ''}` : '. <b>Não há data para devolver</b> nos próximos meses: vale rever entradas e saídas'}.` : 'Os porquinhos não têm saldo para ajudar.'}
@@ -5927,19 +5936,22 @@ function rendimentoPeloSaldo(pid) {
 }
 
 // ------------------------------------------------------------------ redistribuir economias programadas
-function abrirRedistribuir() {
-  const r = redistribuirEconomias(A.C);
+/** A conta segue a visão da tela, e dá para trocar aqui: com previsões ou só pelo lançado. */
+function abrirRedistribuir(soReal = !!A.ui.soReal) {
+  const r = redistribuirEconomias(calcular(comVisao(A.E, { soReal }), A.hoje));
   if (!r.pend.length) { toast('Nenhuma economia programada'); return; }
-  const mudam = r.movs.filter((m) => !m.igual);
+  const mudam = r.movs.filter((m) => !m.igual && m.partes.length);
   const pq = (id) => nomePq(id);
   const linhas = r.movs.map((m) => `<div class="item rd-item${m.igual ? ' rd-igual' : ''}"><span class="tx"><b>${esc(m.l.descricao)} <span class="mut" style="font-weight:500">· ${esc(pq(m.l.porquinho_id))}</span></b>
-      <small>${m.igual ? `fica em ${ddmm(m.l.data)}` : `${ddmm(m.l.data)} → ${m.partes.map((p) => `<b>${ddmm(p.data)}</b>${m.partes.length > 1 || m.resta ? ` (${brl(p.valor)})` : ''}`).join(' + ') || '—'}${m.resta >= 0.01 ? ` · <span class="neg">${brl(m.resta)} não cabe nos próximos 12 meses</span>` : ''}`}</small></span><span class="vl">${brl(m.l.valor)}</span></div>`).join('');
-  abrirCamada(`<p class="txt" style="padding-top:12px">Recoloca cada economia que ainda não foi feita na primeira data em que cabe sem o saldo das contas ficar abaixo de ${brl(r.colchao)}: a data original ou o próximo dia de entrada (salário, 13º). Se só cabe parte, guarda a parte e o resto vai para a entrada seguinte. A ordem e os porquinhos não mudam.</p>
+      <small>${m.igual ? `fica em ${ddmm(m.l.data)}` : `${m.partes.length ? `${ddmm(m.l.data)} → ` : `fica em ${ddmm(m.l.data)}`}${m.partes.map((p) => `<b>${ddmm(p.data)}</b>${m.partes.length > 1 || m.resta ? ` (${brl(p.valor)})` : ''}`).join(' + ')}${m.resta >= 0.01 ? ` · <span class="neg">${brl(m.resta)} não cabe: o saldo já fica em ${brl(m.trava.saldo)} em ${ddmmaa(m.trava.data)}${m.trava.prev ? ', com as previsões' : ''}</span>` : ''}`}</small></span><span class="vl">${brl(m.l.valor)}</span></div>`).join('');
+  abrirCamada(`<p class="txt" style="padding-top:12px">Recoloca cada economia que ainda não foi feita na primeira data em que cabe sem o saldo das contas ficar abaixo de ${brl(r.colchao)}: a data original ou o próximo dia de entrada (salário, 13º). Se só cabe parte, guarda a parte e o resto vai para a entrada seguinte. A ordem e os porquinhos não mudam.${r.comPrev ? ` As previsões contam por ${r.janela} ${r.janela > 1 ? 'meses' : 'mês'} depois de cada data; daí em diante, vale só o que está lançado.` : ''}</p>
+    <div class="chips" role="group" aria-label="Contar">${[[false, 'com previsões'], [true, 'só o lançado']].map(([v, n]) => `<button type="button" class="chip${v === soReal ? ' on' : ''}" data-rd-v="${v ? 1 : ''}" aria-pressed="${v === soReal}">${n}</button>`).join('')}</div>
     <div class="lista">
-      <div class="item"><span class="tx"><b>pior saldo nos próximos 12 meses</b><small>antes → depois</small></span><span class="vl"><span class="neg">${brl(r.menorAntes.saldo)}</span> → <b class="${r.menorDepois.saldo < 0 ? 'neg' : 'pos'}">${brl(r.menorDepois.saldo)}</b></span></div>
+      <div class="item"><span class="tx"><b>pior saldo</b><small>antes → depois</small></span><span class="vl"><span class="${r.menorAntes.saldo < 0 ? 'neg' : ''}">${brl(r.menorAntes.saldo)}</span> → <b class="${r.menorDepois.saldo < 0 ? 'neg' : 'pos'}">${brl(r.menorDepois.saldo)}</b></span></div>
     </div>
-    <div class="sec">${mudam.length} de ${r.movs.length} mudam de data</div><div class="lista">${linhas}</div>
+    <div class="sec">${mudam.length ? `${mudam.length} de ${r.movs.length} muda${mudam.length > 1 ? 'm' : ''} de data` : r.sobra.length ? 'nada muda de data' : 'todas cabem na data em que estão'}</div><div class="lista">${linhas}</div>
     <div class="form-pe"><button class="btn largo salvar" data-aplicar-rd${mudam.length ? '' : ' disabled'}>Aplicar</button></div>`, { titulo: 'redistribuir economias', ajuda: 'Nada muda até você tocar em Aplicar. Antes, o app guarda uma versão para dar para voltar.' });
+  document.querySelectorAll('[data-rd-v]').forEach((x) => { x.onclick = () => { if (!!x.dataset.rdV === soReal) return; fecharCamada(); setTimeout(() => abrirRedistribuir(!!x.dataset.rdV), 60); }; });
   document.querySelector('[data-aplicar-rd]').onclick = async () => {
     await guardarVersao('antes de redistribuir economias', true);
     await alterar((E) => {

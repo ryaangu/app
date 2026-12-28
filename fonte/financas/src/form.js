@@ -502,19 +502,22 @@ function rendimentoPeloSaldo(pid) {
 }
 
 // ------------------------------------------------------------------ redistribuir economias programadas
-function abrirRedistribuir() {
-  const r = redistribuirEconomias(A.C);
+/** A conta segue a visão da tela, e dá para trocar aqui: com previsões ou só pelo lançado. */
+function abrirRedistribuir(soReal = !!A.ui.soReal) {
+  const r = redistribuirEconomias(calcular(comVisao(A.E, { soReal }), A.hoje));
   if (!r.pend.length) { toast('Nenhuma economia programada'); return; }
-  const mudam = r.movs.filter((m) => !m.igual);
+  const mudam = r.movs.filter((m) => !m.igual && m.partes.length);
   const pq = (id) => nomePq(id);
   const linhas = r.movs.map((m) => `<div class="item rd-item${m.igual ? ' rd-igual' : ''}"><span class="tx"><b>${esc(m.l.descricao)} <span class="mut" style="font-weight:500">· ${esc(pq(m.l.porquinho_id))}</span></b>
-      <small>${m.igual ? `fica em ${ddmm(m.l.data)}` : `${ddmm(m.l.data)} → ${m.partes.map((p) => `<b>${ddmm(p.data)}</b>${m.partes.length > 1 || m.resta ? ` (${brl(p.valor)})` : ''}`).join(' + ') || '—'}${m.resta >= 0.01 ? ` · <span class="neg">${brl(m.resta)} não cabe nos próximos 12 meses</span>` : ''}`}</small></span><span class="vl">${brl(m.l.valor)}</span></div>`).join('');
-  abrirCamada(`<p class="txt" style="padding-top:12px">Recoloca cada economia que ainda não foi feita na primeira data em que cabe sem o saldo das contas ficar abaixo de ${brl(r.colchao)}: a data original ou o próximo dia de entrada (salário, 13º). Se só cabe parte, guarda a parte e o resto vai para a entrada seguinte. A ordem e os porquinhos não mudam.</p>
+      <small>${m.igual ? `fica em ${ddmm(m.l.data)}` : `${m.partes.length ? `${ddmm(m.l.data)} → ` : `fica em ${ddmm(m.l.data)}`}${m.partes.map((p) => `<b>${ddmm(p.data)}</b>${m.partes.length > 1 || m.resta ? ` (${brl(p.valor)})` : ''}`).join(' + ')}${m.resta >= 0.01 ? ` · <span class="neg">${brl(m.resta)} não cabe: o saldo já fica em ${brl(m.trava.saldo)} em ${ddmmaa(m.trava.data)}${m.trava.prev ? ', com as previsões' : ''}</span>` : ''}`}</small></span><span class="vl">${brl(m.l.valor)}</span></div>`).join('');
+  abrirCamada(`<p class="txt" style="padding-top:12px">Recoloca cada economia que ainda não foi feita na primeira data em que cabe sem o saldo das contas ficar abaixo de ${brl(r.colchao)}: a data original ou o próximo dia de entrada (salário, 13º). Se só cabe parte, guarda a parte e o resto vai para a entrada seguinte. A ordem e os porquinhos não mudam.${r.comPrev ? ` As previsões contam por ${r.janela} ${r.janela > 1 ? 'meses' : 'mês'} depois de cada data; daí em diante, vale só o que está lançado.` : ''}</p>
+    <div class="chips" role="group" aria-label="Contar">${[[false, 'com previsões'], [true, 'só o lançado']].map(([v, n]) => `<button type="button" class="chip${v === soReal ? ' on' : ''}" data-rd-v="${v ? 1 : ''}" aria-pressed="${v === soReal}">${n}</button>`).join('')}</div>
     <div class="lista">
-      <div class="item"><span class="tx"><b>pior saldo nos próximos 12 meses</b><small>antes → depois</small></span><span class="vl"><span class="neg">${brl(r.menorAntes.saldo)}</span> → <b class="${r.menorDepois.saldo < 0 ? 'neg' : 'pos'}">${brl(r.menorDepois.saldo)}</b></span></div>
+      <div class="item"><span class="tx"><b>pior saldo</b><small>antes → depois</small></span><span class="vl"><span class="${r.menorAntes.saldo < 0 ? 'neg' : ''}">${brl(r.menorAntes.saldo)}</span> → <b class="${r.menorDepois.saldo < 0 ? 'neg' : 'pos'}">${brl(r.menorDepois.saldo)}</b></span></div>
     </div>
-    <div class="sec">${mudam.length} de ${r.movs.length} mudam de data</div><div class="lista">${linhas}</div>
+    <div class="sec">${mudam.length ? `${mudam.length} de ${r.movs.length} muda${mudam.length > 1 ? 'm' : ''} de data` : r.sobra.length ? 'nada muda de data' : 'todas cabem na data em que estão'}</div><div class="lista">${linhas}</div>
     <div class="form-pe"><button class="btn largo salvar" data-aplicar-rd${mudam.length ? '' : ' disabled'}>Aplicar</button></div>`, { titulo: 'redistribuir economias', ajuda: 'Nada muda até você tocar em Aplicar. Antes, o app guarda uma versão para dar para voltar.' });
+  document.querySelectorAll('[data-rd-v]').forEach((x) => { x.onclick = () => { if (!!x.dataset.rdV === soReal) return; fecharCamada(); setTimeout(() => abrirRedistribuir(!!x.dataset.rdV), 60); }; });
   document.querySelector('[data-aplicar-rd]').onclick = async () => {
     await guardarVersao('antes de redistribuir economias', true);
     await alterar((E) => {
