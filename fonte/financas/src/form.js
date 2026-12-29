@@ -13,7 +13,7 @@ function fazerMais(k, preset = {}) { if (k === 'simular') abrirSimular(); else i
 function abrirAdicionar(preset = {}, escrever = false) {
   const fr = frequentes(4); frAtual = fr; const escond = Object.values(A.E.config.frequentes || {}).some((x) => x.o);
   const tile = (k, nome, icone, cor) => `<button type="button" class="ad-t" data-t="${k}"><span class="lq-ic" style="--c:${cor}">${ic(icone)}</span><b>${nome}</b></button>`;
-  const el = abrirCamada(`<div class="rapido"><input data-rapido placeholder="mercado 45,90 nubank" enterkeyhint="go" autocomplete="off" aria-label="Escreva o lançamento numa linha"><button class="btn pri" data-ok-rapido aria-label="Continuar">${ic('seta')}</button></div>
+  const el = abrirCamada(`<div class="rapido"><input data-rapido placeholder="mercado 45,90 nubank" enterkeyhint="go" autocomplete="off" aria-label="Escreva o lançamento numa linha">${Voz.tem ? `<button type="button" class="btn" data-voz aria-label="Falar" data-dica="falar">${ic('mic')}</button>` : ''}<button class="btn pri" data-ok-rapido aria-label="Continuar">${ic('seta')}</button></div>
     ${fr.length || escond ? `<div class="sec px-sec"><span>repetir</span><button type="button" class="link-p" data-freq>editar</button></div><div class="lc-ops">${fr.map((x, i) => `<button class="lc-chip" data-fr="${i}">${ic(visualCat(x.categoria || SEM_CAT).ic)}${esc(x.nome)}</button>`).join('')}</div>` : ''}
     <div class="ad-g">${Leque.TIPO.map(([k, nome, i]) => tile(k, nome, i, TIPOS[k].cor)).join('')}${tile('mais', 'mais', 'pontos', 'var(--t-neutro)')}</div>`,
   { titulo: 'adicionar', ajuda: 'Escreva numa linha, do seu jeito: "mercado 45,90 nubank", "luz 132 ontem", "tênis 300 12x". O app acha o valor, o dia, o cartão ou a conta e as parcelas; o resto vira a descrição, e a categoria vem de lançamentos parecidos. Entrada: dinheiro que entra na conta. Saída: gastos fixos e boletos. Diário: gastos do dia a dia. Cartão: compra no crédito, entra na fatura. Economia: guardar num porquinho.' });
@@ -22,11 +22,16 @@ function abrirAdicionar(preset = {}, escrever = false) {
   el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { if (b.dataset.t !== 'mais') { fecharCamada(); abrirForm({ tipo: b.dataset.t, ...preset }); return; }
     Leque.resto(b, [...MENOS_USADOS, ['simular', 'posso comprar?', 'sacola', '#D9864F'], ...DO_BANCO], (k) => { fecharCamada(); fazerMais(k, preset); }); }; });
   const ir = () => { const v = el.querySelector('[data-rapido]').value; if (!v.trim()) return;
-    if (/^\s*posso\b/i.test(v)) { const q = interpretarTexto(v.replace(/^\s*posso\s+(comprar\s+)?/i, '').replace(/\?/g, '')); fecharCamada(); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
-    const p = interpretarTexto(v); fecharCamada(); abrirForm({ ...preset, ...p }); };
+    fecharCamada(); linhaEscrita(v, preset); };
+  const vz = el.querySelector('[data-voz]'); if (vz) vz.onclick = () => { fecharCamada(); Voz.ouvir(preset); };
   el.querySelector('[data-ok-rapido]').onclick = ir;
   el.querySelector('[data-rapido]').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ir(); } });
   if (pc() || escrever) setTimeout(() => el.querySelector('[data-rapido]')?.focus(), 60);
+}
+/** Uma linha escrita ou falada vira o formulário preenchido ("posso ..." abre a simulação). */
+function linhaEscrita(v, preset = {}) {
+    if (/^\s*posso\b/i.test(v)) { const q = interpretarTexto(v.replace(/^\s*posso\s+(comprar\s+)?/i, '').replace(/\?/g, '')); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
+    abrirForm({ ...preset, ...interpretarTexto(v) });
 }
 
 // ------------------------------------------------------------------ formulário de lançamento
@@ -88,19 +93,21 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     return `${rep ? pilSel('repete', 'repete', 'repetição', Object.entries({ ...REPETE, nao: t === 'cartao' ? 'à vista' : REPETE.nao }), f.repete, { rotulo: f.repete === 'parcelado' ? `${f.parcelas}×` : undefined }) : ''}${podeRepetir() && !['nao', 'parcelado'].includes(f.repete) ? pilData('ate', f.ate ? `até ${ddmmaa(f.ate)}` : 'sem data para acabar', f.ate, 'Repete até') : ''}
       ${f.serie_id ? `<span class="pil fixa">${ic('repete')}<span>repetição</span></span>` : ''}${f.parcela ? `<span class="pil fixa">${ic('repete')}<span>parcela ${esc(f.parcela.replace('/', ' de '))}</span></span>` : ''}
       ${foiEm() ? pilData('pago_em', `${recebe() ? 'recebido' : 'pago'} ${/^\w+$/.test(quando(f.pago_em || A.hoje)) ? '' : 'em '}${quando(f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)).replace(/^\w+, /, '')}`, f.pago_em || (f.data <= A.hoje ? f.data : A.hoje), 'Pago em') : ''}
-      ${f.tags.length ? `<button type="button" class="pil" data-a="f-tags">${ic('tag')}<span>${f.tags.map((x) => '#' + esc(x)).join(' ')}</span></button>` : ''}${t === 'entrada' && f.pagador ? pilLiga('cartao', 'pagador', `colchão de ${nomePagador(f)}`, true, 'uso') : ''}${f.pontual ? pilLiga('fluxo', 'pontual', 'fora da média', true, 'uso') : ''}${f.congelado ? pilLiga('floco', 'congelado', 'congelado', true, 'uso') : ''}`;
+      ${f.tags.length ? `<button type="button" class="pil" data-a="f-tags">${ic('tag')}<span>${f.tags.map((x) => '#' + esc(x)).join(' ')}</span></button>` : ''}${t === 'entrada' && f.pagador ? pilLiga('cartao', 'pagador', `colchão de ${nomePagador(f)}`, true, 'uso') : ''}${f.pontual ? pilLiga('fluxo', 'pontual', 'fora da média', true, 'uso') : ''}${f.congelado ? pilLiga('floco', 'congelado', 'congelado', true, 'uso') : ''}${divide() && f.dividido?.length ? `<button type="button" class="pil" data-a="f-dividir">${ic('pessoas')}<span>${esc(textoDividido(f.dividido, lerNumero(f.valor) || 0))}</span></button>` : ''}${t === 'entrada' && f.reembolso ? pilLiga('pessoas', 'reembolso', `${esc(f.reembolso)} devolveu`, true, 'uso') : ''}`;
   }
+  const divide = () => ['saida', 'diario', 'cartao'].includes(f.tipo) && !f.pagador;
   /** Itens do "mais": [chave, nome, ícone, cor]. */
   function resto() {
     const t = f.tipo; const nat = natural();
     return [podeRepetir() && t !== 'cartao' && f.repete === 'nao' && ['repetir', 'repetir ou parcelar', 'repete', '#3E9FA6'], nat && !(f.fatura && f.fatura !== nat) && ['fatura', 'mudar a fatura', 'cartao', '#8A75CC'], f.pago && !['cartao', 'ajuste'].includes(t) && !foiEm() && ['outrodia', `${recebe() ? 'recebido' : 'pago'} em outro dia`, 'cal', '#6C7FD0'],
-      ...(t === 'entrada' && !f.pagador ? A.E.cartoes.filter((c) => c.pagador && c.ativo !== false).map((c) => [`pg:${c.id}`, `é o depósito de ${c.pagador}`, 'cartao', '#8A75CC']) : []), !f.tags.length && ['tags', 'tags', 'tag', '#C46A9A'], !f.obs && !f._obs && ['obs', 'observação', 'nota', '#7D92B5'], ['diario', 'cartao'].includes(t) && !f.serie_id && !f.parcela && f.repete !== 'parcelado' && !f.pontual && ['pontual', 'deixar fora da média', 'fluxo', '#D9864F'], !f.congelado && ['congelar', 'congelar (fora do saldo)', 'floco', '#4E86B8']].filter(Boolean);
+      ...(t === 'entrada' && !f.pagador ? A.E.cartoes.filter((c) => c.pagador && c.ativo !== false).map((c) => [`pg:${c.id}`, `é o depósito de ${c.pagador}`, 'cartao', '#8A75CC']) : []), divide() && !aoSalvar && !f.dividido?.length && ['dividir', 'dividir com alguém', 'pessoas', '#C46A9A'], ...(t === 'entrada' && !f.reembolso && !f.pagador ? quemDeve(A.E, A.hoje).filter((x) => x.falta > 0.004).slice(0, 4).map((x) => [`rb:${x.p}`, `é ${x.p} me pagando`, 'pessoas', '#C46A9A']) : []), !f.tags.length && ['tags', 'tags', 'tag', '#C46A9A'], !f.obs && !f._obs && ['obs', 'observação', 'nota', '#7D92B5'], ['diario', 'cartao'].includes(t) && !f.serie_id && !f.parcela && f.repete !== 'parcelado' && !f.pontual && ['pontual', 'deixar fora da média', 'fluxo', '#D9864F'], !f.congelado && ['congelar', 'congelar (fora do saldo)', 'floco', '#4E86B8']].filter(Boolean);
   }
   async function fazer(k) {
     if (k === 'repetir') { const v = await escolher('repetir', Object.entries(REPETE).filter(([x]) => x !== 'nao').map(([valor, rotulo]) => ({ valor, rotulo })), null); if (v) f.repete = v; }
     else if (k === 'fatura') { const nat = natural(); const v = await escolher('fatura', refsPerto(nat).map((r) => ({ valor: r, rotulo: mesNome(r), dica: `vence ${ddmmaa(datasDaFatura(A.E.cartoes.find((c) => c.id === f.cartao_id), r).vencimento)}` })), f.fatura || nat); if (v) f.fatura = v === nat ? null : v; }
     else if (k === 'outrodia') { f._outroDia = true; f.pago_em = f.pago_em || (f.data <= A.hoje ? f.data : A.hoje); }
     else if (k === 'tags') { const v = await escolherTags(f.tags); if (v) f.tags = v; }
+    else if (k === 'dividir') { const v = lerNumero(f.valor); if (!(v > 0)) { toast('Informe o valor primeiro'); return; } const r = await dividirCom(v, f.dividido); if (r) f.dividido = r.length ? r : null; } else if (k.startsWith('rb:')) f.reembolso = k.slice(3);
     else if (k.startsWith('pg:')) f.pagador = k.slice(3); else if (k === 'obs') f._obs = true; else if (k === 'pontual') f.pontual = true; else if (k === 'congelar') f.congelado = true;
     if (!el.isConnected) return; desenhar(); if (k === 'obs') el.querySelector('[data-f=obs]').focus(); if (k === 'outrodia') abrirCalendario(el.querySelector('[data-f=pago_em]'));
   }
@@ -127,7 +134,7 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     if (k === 'pago') f.pago = alvo.checked;
     else if (k === 'pontual') f.pontual = alvo.checked;
     else if (k === 'pagador') f.pagador = alvo.checked ? f.pagador : null;
-    else if (k === 'congelado') f.congelado = alvo.checked;
+    else if (k === 'congelado') f.congelado = alvo.checked; else if (k === 'reembolso') f.reembolso = alvo.checked ? f.reembolso : null;
     else if (k === 'parcelas') f.parcelas = Math.max(2, Math.min(72, Number(alvo.value) || 2));
     else if (k === 'alvoRend') { const v = alvo.value; if (v.startsWith('p:')) { f.porquinho_id = v.slice(2); f.conta_id = null; } else { f.porquinho_id = null; f.conta_id = v.slice(2); } }
     else f[k] = alvo.value;
@@ -153,6 +160,7 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     e.preventDefault();
     el.querySelectorAll('[data-f]').forEach((x) => { if (x.type !== 'checkbox') ler(x); });
     if (a === 'f-cancelar') fecharCamada();
+    else if (a === 'f-dividir') await fazer('dividir');
     else if (a === 'f-mais') Leque.resto(b, resto(), fazer);
     else if (a === 'f-como') {
       if (b.dataset.v === 'meu') { if (f._antes) { Object.assign(f, f._antes); f._antes = null; } }
@@ -224,7 +232,7 @@ function registroDe(f) {
     conta_id: f.conta_id ?? null, conta_destino_id: f.tipo === 'transferencia' ? f.conta_destino_id : null,
     cartao_id: ['cartao', 'fatura'].includes(f.tipo) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate'].includes(f.tipo) || (f.tipo === 'rendimento' && f.porquinho_id) ? f.porquinho_id : null,
     fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: ['economia', 'resgate', 'rendimento'].includes(f.tipo) ? 'Investimentos' : f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : null),
-    subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pagador: f.tipo === 'entrada' && f.pagador ? f.pagador : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
+    subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pagador: f.tipo === 'entrada' && f.pagador ? f.pagador : undefined, reembolso: f.tipo === 'entrada' && f.reembolso ? f.reembolso : undefined, dividido: ['saida', 'diario', 'cartao'].includes(f.tipo) ? acertaDivisao(f.dividido, arred(lerNumero(f.valor))) : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
   const pe = f.pago && f.tipo !== 'cartao' && f.tipo !== 'ajuste' ? (f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)) : null;
   r.pago_em = pe && pe !== f.data ? pe : undefined;
   if (f.tipo === 'cartao') r.conta_id = null;
@@ -257,11 +265,11 @@ async function salvarForm(f, original, editar) {
     if (f.repete === 'parcelado') {
       const pl = planoParcelas(f); if (!pl) { toast('Confira o valor e a 1ª parcela'); return; }
       const n = pl.vals.length; const grupo = uid('G'); const um = uid('L');
-      await alterar((E) => { const out = []; for (let i = 0; i < n; i++) { const x = { ...r, id: i ? uid('L') : um, grupo, parcela: `${i + 1}/${n}`, valor: pl.vals[i], data: addMeses(r.data, i), fatura: r.fatura ? somaMes(r.fatura, i) : null, pago: r.pago === undefined ? undefined : i === 0 ? r.pago : false, tags: [...r.tags] }; E.lancamentos.push(x); out.push(x); } return out; }, `${n} parcelas lançadas: ${pl.resumo}`, { ver: um });
+      await alterar((E) => { const out = []; for (let i = 0; i < n; i++) { const x = { ...r, id: i ? uid('L') : um, grupo, parcela: `${i + 1}/${n}`, valor: pl.vals[i], dividido: r.dividido && acertaDivisao(r.dividido.map((d) => ({ ...d, f: d.f || d.v / r.valor })), pl.vals[i]), data: addMeses(r.data, i), fatura: r.fatura ? somaMes(r.fatura, i) : null, pago: r.pago === undefined ? undefined : i === 0 ? r.pago : false, tags: [...r.tags] }; E.lancamentos.push(x); out.push(x); } return out; }, `${n} parcelas lançadas: ${pl.resumo}`, { ver: um });
     } else if (f.repete !== 'nao') {
       const sid = uid('S');
       await alterar((E, t) => {
-        const s = { id: sid, v: 0, tipo: r.tipo, valor: r.valor, descricao: r.descricao, categoria: r.categoria, subcategoria: r.subcategoria, tags: r.tags,
+        const s = { id: sid, v: 0, tipo: r.tipo, valor: r.valor, descricao: r.descricao, categoria: r.categoria, subcategoria: r.subcategoria, tags: r.tags, dividido: r.dividido,
           conta_id: r.conta_id, cartao_id: r.cartao_id, porquinho_id: r.porquinho_id, conta_destino_id: r.conta_destino_id,
           freq: f.repete, meses: 1, dia: +r.data.slice(8), dia_util: false, inicio: r.data, fim: f.ate || null, gerado_ate: null, upd: t };
         E.series.push(s); materializar(E, A.hoje);
@@ -279,7 +287,7 @@ async function salvarForm(f, original, editar) {
   }
   let escopo = 'este';
   if (original.serie_id && A.E.series.some((s) => s.id === original.serie_id)) {
-    const mudouModelo = ['valor', 'descricao', 'categoria', 'conta_id', 'cartao_id', 'porquinho_id', 'tipo'].some((k) => String(original[k] ?? '') !== String(r[k] ?? '')) || original.data !== r.data;
+    const mudouModelo = ['valor', 'descricao', 'categoria', 'conta_id', 'cartao_id', 'porquinho_id', 'tipo'].some((k) => String(original[k] ?? '') !== String(r[k] ?? '')) || original.data !== r.data || JSON.stringify(original.dividido || null) !== JSON.stringify(r.dividido || null);
     if (mudouModelo) {
       escopo = await escolher('aplicar a', [{ valor: 'este', rotulo: 'só este', dica: ddmmaa(original.data) }, { valor: 'proximos', rotulo: 'este e os próximos', dica: 'muda a repetição daqui para frente' }], null);
       if (!escopo) return;
@@ -291,7 +299,7 @@ async function salvarForm(f, original, editar) {
     const out = [x];
     if (escopo === 'proximos') {
       const s = E.series.find((y) => y.id === original.serie_id);
-      Object.assign(s, { tipo: r.tipo, valor: r.valor, descricao: r.descricao, categoria: r.categoria, subcategoria: r.subcategoria, tags: r.tags, conta_id: r.conta_id, cartao_id: r.cartao_id, porquinho_id: r.porquinho_id });
+      Object.assign(s, { tipo: r.tipo, valor: r.valor, descricao: r.descricao, categoria: r.categoria, subcategoria: r.subcategoria, tags: r.tags, dividido: r.dividido, conta_id: r.conta_id, cartao_id: r.cartao_id, porquinho_id: r.porquinho_id });
       if (original.data !== r.data && (s.freq === 'mensal' || s.freq === 'anual')) s.dia = +r.data.slice(8);
       s.v = (s.v || 0) + 1;
       const t = agoraISO();

@@ -28,7 +28,7 @@ function telaFechamento() {
 }
 /** Avisos de rotina em Saldos: fechamento (até o dia 10) e conferência (a cada 7 dias). */
 function avisosRotina() {
-  const out = []; const ant = somaMes(ymDe(A.hoje), -1); const cfg = A.E.config;
+  const out = [avisoReajuste(), avisoDevem()].filter(Boolean); const ant = somaMes(ymDe(A.hoje), -1); const cfg = A.E.config;
   if (+A.hoje.slice(8) <= 10 && temGasto(ant) && !(cfg.fechados || {})[ant]) out.push(`<button class="aviso" data-fe="abrir" data-v="${ant}"><span class="ico">${ic('cal')}</span><span><b>Fechamento de ${mesNome(ant)}</b><br>Veja como foi o mês e deixe os limites prontos.</span></button>`);
   const d = cfg.conferido ? -diasAte(cfg.conferido) : null; if (A.C.contas.length && (d === null || d >= 7)) out.push(`<button class="aviso" data-fe="conferir"><span class="ico">${ic('banco')}</span><span><b>Conferir com o banco</b><br>${d === null ? 'Confirme se os saldos do app são os de verdade.' : `A última vez foi há ${d} dias.`}</span></button>`);
   return out.length ? `<div class="avisos">${out.join('')}</div>` : '';

@@ -20,7 +20,7 @@ const rota = () => (location.hash.slice(1) || 'saldos').split('?')[0];
 function render() {
   const r = rota();
   const telas = { saldos: telaSaldos, horizonte: telaHorizonte, totais: telaTotais, economias: telaEconomias, menu: telaMenu, lancamentos: telaLancamentos,
-    cartoes: telaCartoes, contas: telaContas, repeticoes: telaRepeticoes, orcamento: telaOrcamento, categorias: telaCategorias, analise: telaAnalise,
+    cartoes: telaCartoes, contas: telaContas, devem: telaDevem, repeticoes: telaRepeticoes, orcamento: telaOrcamento, categorias: telaCategorias, analise: telaAnalise,
     sync: telaSync, dados: telaSync, previsoes: telaPrevisoes, config: telaConfig, dfc: telaDfc, plano: telaPlano, fechamento: telaFechamento };
   const fn = telas[r] || telaSaldos;
   const aba = ['horizonte'].includes(r) ? 'saldos' : ['saldos', 'totais', 'economias'].includes(r) ? r : 'menu';
@@ -29,7 +29,7 @@ function render() {
   document.getElementById('barra').innerHTML = ABAS.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}"${a.id === 'menu' ? ' data-menu aria-haspopup="dialog"' : ''}>${ic(a.ic)}<span>${a.nome}</span></a>`
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
   const L = [['saldos', 'saldos', 'Saldos'], ['horizonte', 'grade', 'Horizonte'], ['totais', 'totais', 'Totais'], ['economias', 'porco', 'Economias'], null,
-    ['lancamentos', 'lista', 'Lançamentos'], ['cartoes', 'cartao', 'Cartões e faturas'], ['contas', 'banco', 'Contas'],
+    ['lancamentos', 'lista', 'Lançamentos'], ['cartoes', 'cartao', 'Cartões e faturas'], ['contas', 'banco', 'Contas'], ['devem', 'pessoas', 'Quem me deve'],
     ['orcamento', 'alvo', 'Orçamento'], ['analise', 'lampada', 'Análise'], ['plano', 'boia', 'Plano'], null,
     ['sync', 'sync', 'Dados e sincronização'], ['config', 'config', 'Configurações']];
   const pai = { repeticoes: 'lancamentos', dfc: 'totais', categorias: 'analise', dados: 'sync', previsoes: 'config' }[r] || r;
@@ -238,6 +238,7 @@ function telaMenu() {
       ${it('lancamentos', 'lista', 'Lançamentos', 'buscar, filtrar, repetições')}
       ${it('cartoes', 'cartao', 'Cartões e faturas', 'fatura atual, próximas, pagar')}
       ${it('contas', 'banco', 'Contas', 'saldos e saldo inicial')}
+      ${it('devem', 'pessoas', 'Quem me deve', 'compras divididas')}
       ${it('orcamento', 'alvo', 'Orçamento', 'limite por categoria')}
       ${it('analise', 'lampada', 'Análise', 'o que merece atenção, categorias')}
       ${it('sync', 'sync', 'Dados e sincronização', 'OneDrive, Excel, backup')}
@@ -311,6 +312,7 @@ function telaAnalise() {
   if (div.length) achados.push(['info', 'Categorias para padronizar', `${div.length} descrição(ões) aparecem com categorias diferentes.`, '#categorias']);
   const rs = respiro(C);
   if (rs.valor > 0) achados.push(['pos', 'Respiro para guardar', `Dá para guardar ${brl(rs.valor)} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses.`, '#economias']);
+  const rj = reajustes(A.E, A.hoje); if (rj.length) achados.push(['av', 'Contas que subiram', `${rj.length === 1 ? 'Uma conta fixa ficou mais cara' : `${rj.length} aumentos em contas fixas`} nos últimos 12 meses: ${brl(rj.reduce((a, x) => a + x.ano, 0))} a mais por ano.`, 'reajustes']);
   if (!achados.length) achados.push(['pos', 'Tudo em ordem', 'Nada pedindo atenção agora.', '#saldos']);
   const cor = { neg: 'neg', av: 'av', pos: 'pos', info: '' };
   const fz = faseFinanceira(C);
@@ -323,7 +325,7 @@ function telaAnalise() {
   const faseHtml = `<div class="fases">${FASES.map(([n], i) => `<div class="fase${i === fz.n ? ' atual' : i < fz.n ? ' feita' : ''}"><i>${i < fz.n ? ic('ok') : i + 1}</i><span>${n}</span></div>`).join('')}</div>
     <p class="txt"><b>Você está em: ${FASES[fz.n][0]}.</b> ${passo}</p>`;
   return `${topoVoltar('análise', `<a class="btn mini" href="#categorias" style="margin-left:auto">${ic('tag')} categorias e tags</a>`)}
-    ${emColunas(`<div class="sec">sua fase</div>${faseHtml}`, `<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`)}`;
+    ${emColunas(`<div class="sec">sua fase</div>${faseHtml}`, `<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link === 'reajustes' ? `<button class="aviso ${cor[c]}" data-rj="abrir"><span><b>${ti}</b><br>${tx}</span></button>` : link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`)}`;
 }
 
 // ------------------------------------------------------------------ sincronizar

@@ -9,7 +9,7 @@ const POR_MES = ['gastou', 'entrou', 'guardou', 'cat'];
 /** {nome, total, un, pre, grupos: [{nome, sub, v, ls, fechado}], contas: [[nome, v, ref]], nota} dos lançamentos de uma ligação f:. ls: [{l, v}] */
 function origemDe(ref, ym, div = {}) {
   const { C, E, M } = Fin; const h = hojeISO(); const [, k, ...r] = ref.split(':'); const id = r.join(':'); const val = (l) => Number(l.valor) || 0; const desc = (a, b) => (a.l.data < b.l.data ? 1 : a.l.data > b.l.data ? -1 : 0); const asc = (a, b) => -desc(a, b); const soma = (xs) => Math.round(xs.reduce((a, x) => a + x.v, 0) * 100) / 100;
-  const m = Fin.medir(ref); if (!m) return null; const doMes = C.todos.filter((l) => !l.virtual && !l._deles && l.data.slice(0, 7) === ym); const lista = (ls, sinal = () => 1) => ls.map((l) => ({ l, v: sinal(l) * val(l) }));
+  const m = Fin.medir(ref); if (!m) return null; const doMes = M.lancsDoMes(C, ym); const lista = (ls, sinal = () => 1) => ls.map((l) => ({ l, v: sinal(l) * val(l) }));
   const contas = () => C.contas.map((c) => [c.nome, C.saldoConta(c.id, h, true), null]).filter((x) => Math.abs(x[1]) > 0.004); const pqs = () => E.porquinhos.filter((p) => !p.arquivado).map((p) => [p.nome, C.saldoPorquinho(p.id), `f:pq:${p.id}`]).filter((x) => Math.abs(x[1]) > 0.004);
   /** O agendado, mês a mês, com quanto fica depois de cada um. */
   const agenda = () => { let fica = m.v; return Fin.agendado(ref).slice(0, 6).map((g) => { fica += g.v; return { nome: `Agendado para ${nomeMes(g.ym)}`, sub: `fica com ${valorCom(fica, 'R$')}`, chave: `ag${g.ym}`, v: g.v, ls: g.ls, fechado: true, ic: { ic: 'cal', icor: '#2F9F94' } }; }); };

@@ -196,7 +196,7 @@ function materializar(E, hoje = hojeISO()) {
       E.lancamentos.push({ id, tipo: s.tipo, valor: s.valor, descricao: s.descricao, data: d, pago: false,
         conta_id: s.conta_id || null, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || null,
         porquinho_id: s.porquinho_id || null, categoria: s.categoria || null, subcategoria: s.subcategoria || null,
-        tags: s.tags || [], serie_id: s.id, upd: t });
+        tags: s.tags || [], ...(s.dividido?.length ? { dividido: acertaDivisao(s.dividido, s.valor) } : {}), serie_id: s.id, upd: t });
       ids.add(id); mudou = true;
     }
     if (novas.length || (s.gerado_ate || '') < ate) { if ((s.gerado_ate || '') < ate) { s.gerado_ate = ate; mudou = true; } }
@@ -241,7 +241,40 @@ function ehDeles(cartoes, l) {
   const c = cartoes[l.cartao_id]; if (!c || !c.pagador) return false;
   return l.tipo === 'cartao' ? faturaDeles(c, l.fatura || refDaCompra(c, l.data)) : l.tipo === 'fatura' && faturaDeles(c, l.fatura || ymDe(l.data));
 }
-const semDeles = (E, ls) => { const m = Object.fromEntries((E.cartoes || []).map((c) => [c.id, c])); return (E.cartoes || []).some((c) => c.pagador) ? ls.filter((l) => !ehDeles(m, l)) : ls; };
+/** Compra dividida com alguém: cada um com {p: nome, v: valor, f: fração, quando não foi digitado}. Mudou o valor da compra, quem tem fração acompanha. */
+const acertaDivisao = (ds, valor) => (ds?.length ? ds.map((d) => ({ ...d, v: d.f ? arred(valor * d.f) : Math.min(d.v, valor) })) : undefined);
+const parteOutros = (l) => (l.dividido?.length && ['saida', 'diario', 'cartao'].includes(l.tipo) ? Math.min(Number(l.valor) || 0, arred(l.dividido.reduce((a, d) => a + (Number(d.v) || 0), 0))) : 0);
+/** Para totais, médias e limites: a compra dividida entra só com a parte do dono. O saldo e a fatura usam sempre o valor cheio. */
+const minhaParte = (l) => { const o = l._cheio === undefined ? parteOutros(l) : 0; return o ? { ...l, valor: arred(l.valor - o), _cheio: l.valor } : l; };
+const soMinhas = (ls) => (ls.some((l) => l.dividido || l.reembolso) ? ls.filter((l) => !l.reembolso).map(minhaParte) : ls); // o que devolveram não é entrada nova
+/** Quem deve ao dono: [{p, falta, depois (parcelas à frente), itens: [{l, v, resta}], pagos: [l]}]. O recebido abate do mais antigo para o mais novo. */
+function quemDeve(E, hoje = hojeISO()) {
+  const m = new Map(); const de = (p) => { const k = norm(p); if (!m.has(k)) m.set(k, { p, falta: 0, depois: 0, itens: [], pagos: [] }); return m.get(k); };
+  for (const l of [...E.lancamentos].filter((x) => !x.cancelado && !estaCongelado(E, x)).sort((a, b) => (a.data < b.data ? -1 : 1))) {
+    if (parteOutros(l)) for (const d of l.dividido) { const x = de(d.p); if (l.data <= hoje) x.itens.push({ l, v: Number(d.v) || 0 }); else if (l.grupo) x.depois = arred(x.depois + (Number(d.v) || 0)); }
+    if (l.tipo === 'entrada' && l.reembolso && l.pago) de(l.reembolso).pagos.push(l);
+  }
+  for (const x of m.values()) { let r = arred(x.pagos.reduce((a, l) => a + (Number(l.valor) || 0), 0)); x.falta = arred(x.itens.reduce((a, i) => a + i.v, 0) - r); for (const i of x.itens) { const u = Math.min(r, i.v); i.resta = arred(i.v - u); r = arred(r - u); } }
+  return [...m.values()].sort((a, b) => b.falta - a.falta);
+}
+/**
+ * Contas fixas que ficaram mais caras: o mesmo nome, no mesmo lugar, uma vez por mês, com valor que se repetia (no anual, basta o ano anterior) e subiu.
+ * Conta que varia todo mês (luz, água) nunca repete o valor e por isso não entra. Devolve do mais novo ao mais antigo: {k, nome, de, para, d, pct, data, ano, serie, l}.
+ */
+function reajustes(E, hoje = hojeISO()) {
+  const g = new Map(); const igual = (a, b) => Math.abs(a - b) <= Math.max(0.05, b * 0.01); const out = [];
+  for (const l of E.lancamentos) { if (l.cancelado || l.parcela || l.grupo || !['saida', 'cartao'].includes(l.tipo) || l.data > hoje || (l.tipo === 'saida' && !l.pago) || !norm(l.descricao)) continue; const k = `${norm(l.descricao)}|${l.cartao_id || l.conta_id || ''}`; if (!g.has(k)) g.set(k, []); g.get(k).push(l); }
+  for (const [k, ls0] of g) {
+    const ls = semDeles(E, ls0).filter((l) => !estaCongelado(E, l)).sort((a, b) => (a.data < b.data ? -1 : 1)); if (ls.length < 2 || new Set(ls.map((l) => ymDe(l.data))).size < ls.length) continue; // duas no mesmo mês: é compra, não conta fixa
+    const serie = E.series.find((s) => s.id === ls.at(-1).serie_id && !s.congelada && (!s.fim || s.fim >= hoje)); const anual = serie?.freq === 'anual'; const v = ls.map((l) => Number(l._cheio ?? l.valor) || 0); const dias = (i) => Math.round((dataDe(ls[i].data) - dataDe(ls[i - 1].data)) / 864e5);
+    for (let i = 1; i < ls.length; i++) {
+      const d = arred(v[i] - v[i - 1]); if (d < 1 || d < v[i - 1] * 0.02 || d > v[i - 1]) continue; if (!anual && (i < 2 || !igual(v[i - 1], v[i - 2]) || dias(i) > 62 || dias(i - 1) > 62)) continue; if (v[i + 1] !== undefined && v[i + 1] < v[i] - 0.05) continue; // subiu só uma vez e voltou
+      out.push({ k, nome: ls[i].descricao, de: v[i - 1], para: v[i], d, pct: (d / v[i - 1]) * 100, data: ls[i].data, ano: arred(anual ? d : d * 12), serie: i === ls.length - 1 ? serie : null, l: ls[i] });
+    }
+  }
+  return out.filter((x) => x.data >= addDias(hoje, -365)).sort((a, b) => (a.data < b.data ? 1 : -1));
+}
+const semDeles = (E, ls) => { const m = Object.fromEntries((E.cartoes || []).map((c) => [c.id, c])); return soMinhas((E.cartoes || []).some((c) => c.pagador) ? ls.filter((l) => !ehDeles(m, l)) : ls); };
 function calcular(E, hoje = hojeISO()) {
   const contas = E.contas.filter((c) => c.ativo !== false);
   const principal = (contas.find((c) => c.principal) || contas[0] || {}).id || null;
@@ -507,7 +540,7 @@ function agendadoPorquinhos(C, ids, meses = 12) {
 }
 
 // ------------------------------------------------------------------ totais do mês
-function lancsDoMes(C, ym) { return C.todos.filter((l) => !l.virtual && !l._deles && ymDe(l.data) === ym); }
+function lancsDoMes(C, ym) { return soMinhas(C.todos.filter((l) => !l.virtual && !l._deles && ymDe(l.data) === ym)); }
 function totaisMes(C, ym) {
   const L = lancsDoMes(C, ym);
   const soma = (t) => arred(L.filter((l) => l.tipo === t).reduce((a, l) => a + (Number(l.valor) || 0), 0));

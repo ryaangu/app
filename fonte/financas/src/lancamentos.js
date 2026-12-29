@@ -69,7 +69,7 @@ function corpoLanc() {
   const ativos = [...(f.sit && !['atrasados', 'semcat'].includes(f.sit) ? [tira(`data-lc="sit" data-v="${f.sit}"`, SITS[f.sit][0])] : []), ...f.tipos.filter((t) => !TIPO_CURTO[t]).map((t) => tira(`data-lc="tipo" data-v="${t}"`, TIPOS[t].plural)),
     ...f.cats.map((c) => tira(`data-lc="cats" data-v="${esc(c)}"`, c)), ...f.onde.map((o) => tira(`data-lc="onde" data-v="${esc(o)}"`, ondeNome(o))), ...f.tags.map((t) => tira(`data-lc="tags" data-v="${esc(t)}"`, `#${t}`)),
     ...(mi !== null || ma !== null ? [tira('data-lc="sem-valor"', mi !== null && ma !== null ? `${brl(mi)} a ${brl(ma)}` : mi !== null ? `a partir de ${brl(mi)}` : `até ${brl(ma)}`)] : [])];
-  const meus = L.filter((l) => !l._deles); const Lm = meus.length ? meus : L; const entrou = somaV(Lm.filter((l) => l.tipo === 'entrada')); const gastou = somaV(Lm.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)));
+  const meus = soMinhas(L.filter((l) => !l._deles)); const Lm = meus.length ? meus : L; const entrou = somaV(Lm.filter((l) => l.tipo === 'entrada')); const gastou = somaV(Lm.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)));
   const n = nFiltros(f); const vis = L.slice(0, lim); const porData = ['recentes', 'antigos'].includes(LcVista.ordem);
   let lista;
   if (!L.length) lista = `<div class="vazio"><div class="ic">${ic('busca')}</div>Nada encontrado${f.mes ? ` em ${mesNome(f.mes)}` : ''}.<br><br>${n || f.busca ? '<button class="btn" data-lc="limpar">Limpar busca e filtros</button>' : '<button class="btn pri" data-a="adicionar">Adicionar lançamento</button>'}</div>`;
@@ -94,7 +94,7 @@ function corpoLanc() {
 }
 /** Ao lado da lista, em tela larga: gasto por categoria e por conta ou cartão do que está filtrado. Tocar filtra; tocar de novo tira. */
 function painelLanc(f) {
-  const base = filtrarLanc({ ...f, cats: [], onde: [] }).filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)); if (!base.length) return '';
+  const base = filtrarLanc({ ...f, cats: [], onde: [] }).filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)).map(minhaParte); if (!base.length) return '';
   const so = (k) => (f[k].length ? base.filter((l) => f[k].includes(k === 'cats' ? catDe(l) : ondeId(l))) : base);
   const linha = (k, v, on, cor, ico, nome, valor, p) => `<button class="item lc-pn${on ? ' on' : ''}" data-lc="${k}" data-v="${esc(v)}" aria-pressed="${on}" style="--c:${cor}"><span class="cat-ic">${ic(ico)}</span><span class="tx"><b>${esc(nome)}</b><span class="trilho"><i style="width:${Math.max(1, p * 100)}%"></i></span></span><span class="vl">${brl(valor)}<small>${pctTxt(p)}</small></span></button>`;
   const cats = agruparCats(so('onde')); const m = new Map(); for (const l of so('cats')) m.set(ondeId(l), (m.get(ondeId(l)) || 0) + (Number(l.valor) || 0)); const tot = [...m.values()].reduce((a, v) => a + v, 0) || 1;

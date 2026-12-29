@@ -4,7 +4,7 @@
 // =====================================================================================
 const FinMotor = () => {
 /*__CORE__*/
-  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, temAGuardar, comVisao, hojeISO, ymDe, fimDoMes, somaMes, norm, refDaCompra };
+  return { normalizar, juntar, materializar, calcular, totaisMes, porCategoria, saldoDiario, livrePorDia, socorroAutomatico, agendadoPorquinhos, temAGuardar, comVisao, hojeISO, ymDe, fimDoMes, somaMes, norm, refDaCompra, lancsDoMes, reajustes };
 };
 const Fin = {
   M: null, E: null, C: null, dia: null, estado: '', viu: 0,

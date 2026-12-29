@@ -852,6 +852,14 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 .rp-i .tx b, .rp-i .tx small { white-space: normal; } .rp .campo.gr-nome small { display: block; } .rp button.campo { font: inherit; color: inherit; cursor: pointer; } .rp > .link { padding: 8px 20px; }
 .rd-item .tx b, .rd-item .tx small { white-space: normal; }
 
+/* quem me deve, reajustes e voz */
+.dv { padding: 12px 16px 0; } .dv .chips { padding: 0 0 12px; } .dv .busca { padding: 0 0 14px; } .dv-r { padding: 4px 0 0; } .dv-v { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 0; } .dv-v span { font-weight: 600; overflow-wrap: anywhere; } .dv-v input { width: 132px; padding: 11px 13px; border: 1px solid var(--borda2); border-radius: 10px; background: var(--sup); color: var(--txt); font-size: 15px; text-align: right; }
+.dv-p { margin-top: 12px; } .dv-b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .dv-b .btn { flex: 1; white-space: nowrap; }
+.rj .lista { margin-top: 10px; } .rj-i + .rj-i { border-top: 1px solid var(--linha); } .rj-b { padding: 0 14px 12px 60px; }
+.vz { display: grid; justify-items: center; gap: 12px; padding: 26px 20px 10px; text-align: center; } .vz-m { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--pri-suave); color: var(--pri); animation: vz 1.6s ease-in-out infinite; } .vz-m .ic { width: 36px; height: 36px; } .vz.parou .vz-m { animation: none; background: var(--sup2); color: var(--txt2); } .vz-t { margin: 6px 0 0; min-height: 3em; font-size: 19px; font-weight: 600; } .vz small { color: var(--txt2); }
+@keyframes vz { 50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--pri) 12%, transparent); } } @media (prefers-reduced-motion: reduce) { .vz-m { animation: none; } }
+@media (max-width: 480px) { .lq-pe { gap: 6px !important; } .lq-pe button { padding-left: 9px !important; padding-right: 10px !important; gap: 5px !important; font-size: 13px !important; } .lq-pe .ic { width: 16px; height: 16px; } }
+
 </style>
 <style>
 /* Seletor de módulos: fica por fora de cada módulo. O botão mostra onde você está; o deck abre embaixo dele. */
@@ -919,6 +927,11 @@ html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 .com-volta-mod .app { padding-bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } .com-volta-mod .toast:not(.centro), body.com-volta-mod:not(:has(.veu, .tela)) .toast { bottom: calc(var(--barra) + 74px + env(safe-area-inset-bottom)); } body:has(.lc-barra) .volta-mod, body:has(input:focus) .volta-mod { display: none; } body:has(.mesn.larga) .volta-mod { max-width: calc(100vw - 226px); }
 @media (min-width: 1000px) and (pointer: fine) { .volta-mod { right: 24px; bottom: 22px; max-width: 320px; } .com-volta-mod .toast:not(.centro), body.com-volta-mod:not(:has(.veu, .tela)) .toast { bottom: 24px; } }
 label:has(input[type="checkbox"]), label:has(input[type="radio"]), summary { cursor: pointer; }
+
+/* bloqueio com a digital (trava.js) */
+html.travado body > *:not(.trava) { visibility: hidden !important; } .trava { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: var(--bg); color: var(--txt); text-align: center; }
+.trava svg { width: 52px; height: 52px; fill: none; stroke: var(--pri); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .trava h2 { margin: 4px 0 0; font: 650 20px var(--fonte, inherit); } .trava small { max-width: 320px; color: var(--txt2); font-size: 14px; line-height: 1.45; } .trava p { margin: 0; min-height: 20px; color: var(--neg); font-size: 14px; }
+.trava button { width: min(300px, 100%); min-height: 50px; border: 0; border-radius: 13px; background: var(--pri); color: var(--sobre-pri, #fff); font: 600 16px var(--fonte, inherit); cursor: pointer; } .trava button.ruim { background: var(--neg); } .trava button.vz { min-height: 44px; background: none; color: var(--txt2); font-size: 14px; }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -1000,6 +1013,32 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
     const nav = document.querySelector('.hub'); if (!nav) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'hub-demo'; b.innerHTML = '<b>Exemplo</b><span>Sair</span>'; b.setAttribute('aria-label', 'Sair do usuário de exemplo'); nav.appendChild(b);
     b.addEventListener('click', () => window.Demo.sair(new URL(nav.querySelector('.hub-deck a').getAttribute('href') || './', location.href.split(/[?#]/)[0]).href));
   });
+})();
+// Bloqueio com a digital (ou o PIN do aparelho), por aparelho: localStorage hub:trava = {id, min}. Cobre a tela ao abrir e depois de `min` minutos fora do app.
+// É uma porta, não um cofre: os dados do aparelho não são criptografados. Sem conseguir abrir, a saída é apagar os dados daqui e entrar de novo na conta.
+(() => {
+  const K = 'hub:trava'; const V = 'hub:aberto'; const ler = () => { try { return JSON.parse(localStorage.getItem(K) || 'null'); } catch { return null; } }; const doc = document.documentElement; const ses = { ler: () => { try { return +sessionStorage.getItem(V) || 0; } catch { return 0; } }, pos: (v) => { try { sessionStorage.setItem(V, String(v)); } catch { /* */ } } };
+  const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))); const de64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); const acaso = () => crypto.getRandomValues(new Uint8Array(32)); let el = null; let pedindo = false;
+  const pedir = async (id) => { const r = await navigator.credentials.get({ publicKey: { challenge: acaso(), rpId: location.hostname, timeout: 60000, userVerification: 'required', allowCredentials: [{ type: 'public-key', id: de64(id), transports: ['internal'] }] } }); return !!r && !!(new Uint8Array(r.response.authenticatorData)[32] & 4); }; // o bit 4 diz que a pessoa foi verificada, não só que tocou
+  function abrir() { ses.pos(Date.now()); doc.classList.remove('travado'); el?.remove(); el = null; }
+  async function tentar(sozinho) { const t = ler(); if (!t) { abrir(); return; } if (pedindo) return; pedindo = true; const p = el?.querySelector('p'); if (p) p.textContent = ''; try { if (await pedir(t.id)) { abrir(); return; } } catch { if (p && !sozinho) p.textContent = 'Não abriu. Tente de novo.'; } finally { pedindo = false; } }
+  async function apagar() { for (const n of ['financas', 'notas']) await new Promise((ok) => { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => ok(); }); localStorage.removeItem(K); location.replace(new URL(document.querySelector('.hub .hub-deck a')?.getAttribute('href') || './', location.href.split(/[?#]/)[0]).href); }
+  function cobrir() {
+    if (el) return; el = document.createElement('div'); el.className = 'trava'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Hub bloqueado');
+    const tela = (sair) => { el.innerHTML = sair ? '<h2>Apagar os dados deste aparelho?</h2><small>Você entra de novo na conta e tudo volta do OneDrive. O que ainda não tinha sincronizado se perde.</small><p role="status"></p><button type="button" class="ruim" data-t="apagar">Apagar e entrar de novo</button><button type="button" class="vz" data-t="volta">Cancelar</button>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2.500"/></svg><h2>Hub bloqueado</h2><p role="status"></p><button type="button" data-t="abrir">Desbloquear</button><button type="button" class="vz" data-t="sair">Não consigo abrir</button>'; el.querySelector('button').focus({ preventScroll: true }); };
+    el.addEventListener('click', (e) => { const k = e.target.closest('button')?.dataset.t; e.stopPropagation(); if (k === 'abrir') tentar(); else if (k === 'sair') tela(true); else if (k === 'volta') tela(); else if (k === 'apagar') apagar(); }); document.body.appendChild(el); tela(); if (!document.hidden) tentar(true);
+  }
+  const travar = () => { doc.classList.add('travado'); if (document.body) cobrir(); else document.addEventListener('DOMContentLoaded', cobrir); };
+  if (ler() && !window.HUB_DEMO && Date.now() - ses.ler() > Math.max(ler().min * 60000, 10000)) travar(); // 10 s: trocar de módulo recarrega a página e não é sair do app
+  // enquanto está aberto, a hora do último uso anda; fora do app ela para, e a volta confere quanto tempo passou
+  setInterval(() => { if (!document.hidden && !el) ses.pos(Date.now()); }, 15000); window.addEventListener('pagehide', () => { if (!el) ses.pos(Date.now()); });
+  document.addEventListener('visibilitychange', () => { const t = ler(); if (!t || window.HUB_DEMO) return; if (document.hidden) { if (!el) ses.pos(Date.now()); } else if (el) tentar(true); else if (Date.now() - ses.ler() > t.min * 60000) travar(); });
+  for (const t of ['keydown', 'contextmenu', 'pointerdown']) window.addEventListener(t, (e) => { if (el && !el.contains(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  window.Trava = {
+    ler, async pode() { try { return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; } },
+    async ligar(min) { const c = await navigator.credentials.create({ publicKey: { challenge: acaso(), rp: { name: 'Hub', id: location.hostname }, user: { id: acaso(), name: 'Hub', displayName: 'Hub' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], timeout: 60000, attestation: 'none', authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' } } }); if (!c) throw new Error('sem credencial'); ses.pos(Date.now()); localStorage.setItem(K, JSON.stringify({ id: b64(c.rawId), min })); },
+    tempo(min) { const t = ler(); if (t) localStorage.setItem(K, JSON.stringify({ ...t, min })); }, async desligar() { const t = ler(); if (t && !(await pedir(t.id))) return false; localStorage.removeItem(K); return true; },
+  };
 })();
 // Configurações globais do hub: valem em todos os módulos. Fica no <head> para o tema entrar antes de a tela aparecer.
 // Guardadas em localStorage (hub:ajustes) e no OneDrive (hub-config.json, na pasta dos dados); vence a mudança mais nova.
@@ -1491,7 +1530,7 @@ function materializar(E, hoje = hojeISO()) {
       E.lancamentos.push({ id, tipo: s.tipo, valor: s.valor, descricao: s.descricao, data: d, pago: false,
         conta_id: s.conta_id || null, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || null,
         porquinho_id: s.porquinho_id || null, categoria: s.categoria || null, subcategoria: s.subcategoria || null,
-        tags: s.tags || [], serie_id: s.id, upd: t });
+        tags: s.tags || [], ...(s.dividido?.length ? { dividido: acertaDivisao(s.dividido, s.valor) } : {}), serie_id: s.id, upd: t });
       ids.add(id); mudou = true;
     }
     if (novas.length || (s.gerado_ate || '') < ate) { if ((s.gerado_ate || '') < ate) { s.gerado_ate = ate; mudou = true; } }
@@ -1536,7 +1575,40 @@ function ehDeles(cartoes, l) {
   const c = cartoes[l.cartao_id]; if (!c || !c.pagador) return false;
   return l.tipo === 'cartao' ? faturaDeles(c, l.fatura || refDaCompra(c, l.data)) : l.tipo === 'fatura' && faturaDeles(c, l.fatura || ymDe(l.data));
 }
-const semDeles = (E, ls) => { const m = Object.fromEntries((E.cartoes || []).map((c) => [c.id, c])); return (E.cartoes || []).some((c) => c.pagador) ? ls.filter((l) => !ehDeles(m, l)) : ls; };
+/** Compra dividida com alguém: cada um com {p: nome, v: valor, f: fração, quando não foi digitado}. Mudou o valor da compra, quem tem fração acompanha. */
+const acertaDivisao = (ds, valor) => (ds?.length ? ds.map((d) => ({ ...d, v: d.f ? arred(valor * d.f) : Math.min(d.v, valor) })) : undefined);
+const parteOutros = (l) => (l.dividido?.length && ['saida', 'diario', 'cartao'].includes(l.tipo) ? Math.min(Number(l.valor) || 0, arred(l.dividido.reduce((a, d) => a + (Number(d.v) || 0), 0))) : 0);
+/** Para totais, médias e limites: a compra dividida entra só com a parte do dono. O saldo e a fatura usam sempre o valor cheio. */
+const minhaParte = (l) => { const o = l._cheio === undefined ? parteOutros(l) : 0; return o ? { ...l, valor: arred(l.valor - o), _cheio: l.valor } : l; };
+const soMinhas = (ls) => (ls.some((l) => l.dividido || l.reembolso) ? ls.filter((l) => !l.reembolso).map(minhaParte) : ls); // o que devolveram não é entrada nova
+/** Quem deve ao dono: [{p, falta, depois (parcelas à frente), itens: [{l, v, resta}], pagos: [l]}]. O recebido abate do mais antigo para o mais novo. */
+function quemDeve(E, hoje = hojeISO()) {
+  const m = new Map(); const de = (p) => { const k = norm(p); if (!m.has(k)) m.set(k, { p, falta: 0, depois: 0, itens: [], pagos: [] }); return m.get(k); };
+  for (const l of [...E.lancamentos].filter((x) => !x.cancelado && !estaCongelado(E, x)).sort((a, b) => (a.data < b.data ? -1 : 1))) {
+    if (parteOutros(l)) for (const d of l.dividido) { const x = de(d.p); if (l.data <= hoje) x.itens.push({ l, v: Number(d.v) || 0 }); else if (l.grupo) x.depois = arred(x.depois + (Number(d.v) || 0)); }
+    if (l.tipo === 'entrada' && l.reembolso && l.pago) de(l.reembolso).pagos.push(l);
+  }
+  for (const x of m.values()) { let r = arred(x.pagos.reduce((a, l) => a + (Number(l.valor) || 0), 0)); x.falta = arred(x.itens.reduce((a, i) => a + i.v, 0) - r); for (const i of x.itens) { const u = Math.min(r, i.v); i.resta = arred(i.v - u); r = arred(r - u); } }
+  return [...m.values()].sort((a, b) => b.falta - a.falta);
+}
+/**
+ * Contas fixas que ficaram mais caras: o mesmo nome, no mesmo lugar, uma vez por mês, com valor que se repetia (no anual, basta o ano anterior) e subiu.
+ * Conta que varia todo mês (luz, água) nunca repete o valor e por isso não entra. Devolve do mais novo ao mais antigo: {k, nome, de, para, d, pct, data, ano, serie, l}.
+ */
+function reajustes(E, hoje = hojeISO()) {
+  const g = new Map(); const igual = (a, b) => Math.abs(a - b) <= Math.max(0.05, b * 0.01); const out = [];
+  for (const l of E.lancamentos) { if (l.cancelado || l.parcela || l.grupo || !['saida', 'cartao'].includes(l.tipo) || l.data > hoje || (l.tipo === 'saida' && !l.pago) || !norm(l.descricao)) continue; const k = `${norm(l.descricao)}|${l.cartao_id || l.conta_id || ''}`; if (!g.has(k)) g.set(k, []); g.get(k).push(l); }
+  for (const [k, ls0] of g) {
+    const ls = semDeles(E, ls0).filter((l) => !estaCongelado(E, l)).sort((a, b) => (a.data < b.data ? -1 : 1)); if (ls.length < 2 || new Set(ls.map((l) => ymDe(l.data))).size < ls.length) continue; // duas no mesmo mês: é compra, não conta fixa
+    const serie = E.series.find((s) => s.id === ls.at(-1).serie_id && !s.congelada && (!s.fim || s.fim >= hoje)); const anual = serie?.freq === 'anual'; const v = ls.map((l) => Number(l._cheio ?? l.valor) || 0); const dias = (i) => Math.round((dataDe(ls[i].data) - dataDe(ls[i - 1].data)) / 864e5);
+    for (let i = 1; i < ls.length; i++) {
+      const d = arred(v[i] - v[i - 1]); if (d < 1 || d < v[i - 1] * 0.02 || d > v[i - 1]) continue; if (!anual && (i < 2 || !igual(v[i - 1], v[i - 2]) || dias(i) > 62 || dias(i - 1) > 62)) continue; if (v[i + 1] !== undefined && v[i + 1] < v[i] - 0.05) continue; // subiu só uma vez e voltou
+      out.push({ k, nome: ls[i].descricao, de: v[i - 1], para: v[i], d, pct: (d / v[i - 1]) * 100, data: ls[i].data, ano: arred(anual ? d : d * 12), serie: i === ls.length - 1 ? serie : null, l: ls[i] });
+    }
+  }
+  return out.filter((x) => x.data >= addDias(hoje, -365)).sort((a, b) => (a.data < b.data ? 1 : -1));
+}
+const semDeles = (E, ls) => { const m = Object.fromEntries((E.cartoes || []).map((c) => [c.id, c])); return soMinhas((E.cartoes || []).some((c) => c.pagador) ? ls.filter((l) => !ehDeles(m, l)) : ls); };
 function calcular(E, hoje = hojeISO()) {
   const contas = E.contas.filter((c) => c.ativo !== false);
   const principal = (contas.find((c) => c.principal) || contas[0] || {}).id || null;
@@ -1802,7 +1874,7 @@ function agendadoPorquinhos(C, ids, meses = 12) {
 }
 
 // ------------------------------------------------------------------ totais do mês
-function lancsDoMes(C, ym) { return C.todos.filter((l) => !l.virtual && !l._deles && ymDe(l.data) === ym); }
+function lancsDoMes(C, ym) { return soMinhas(C.todos.filter((l) => !l.virtual && !l._deles && ymDe(l.data) === ym)); }
 function totaisMes(C, ym) {
   const L = lancsDoMes(C, ym);
   const soma = (t) => arred(L.filter((l) => l.tipo === t).reduce((a, l) => a + (Number(l.valor) || 0), 0));
@@ -2547,6 +2619,7 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
   conta: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>', cat: '<circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>', ok: '<path d="M5 12l5 5 9-10"/>',
   nota: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>', busca: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', baixo: '<path d="M6 9l6 6 6-6"/>', floco: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6l2.5-1.5M9.5 19.5 12 18l2.5 1.5"/>', sacola: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', chama: '<path d="M12 3c.5 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"/>', ajuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01"/>',
 };
+Object.assign(IC, { mic: '<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v2.500"/>' });
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const ICO_TIPO = { entrada: 'entrada', saida: 'saida', transferencia: 'transferir' };
 const marcaTipo = (tipo) => (ICO_TIPO[tipo] ? ic(ICO_TIPO[tipo], 'branco') : (TIPOS[tipo]?.letra || '·'));
@@ -2998,7 +3071,7 @@ function linhaLanc(l, { mostrarData, doPq } = {}) {
   const status = l.auto ? `<span class="tag auto">${ic('porco')}automático</span>` : cong ? `<span class="tag gelo">${ic('floco')}congelado</span>` : l.virtual ? '<span class="tag">prevista</span>' : l._aConfirmar ? `<span class="tag prev conf" data-a="confirmar-um" data-id="${esc(l.id)}"><i>${ic('ampulheta')}a confirmar</i><i>${ic('ok')}confirmar</i></span>` : l._atrasado ? '<span class="tag neg">atrasado</span>' : (!l._pago && l.tipo !== 'cartao' ? `<span class="tag">a ${l.tipo === 'entrada' ? 'receber' : 'pagar'}</span>` : '');
   const valor = l.tipo === 'ajuste' ? `= ${brl(v)}` : `${sinal > 0 ? '+' : sinal < 0 ? '−' : ''}${brl(v).replace('−', '')}`;
   return `<button class="item${cong ? ' congelado' : !l._pago && l.tipo !== 'cartao' ? ' pend' : ''}" data-editar="${esc(l.id)}">${bolinha(l.tipo)}
-    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmmA(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}</small></span>
+    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmmA(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}${parteOutros(l) ? ` · sua parte ${brl(l.valor - parteOutros(l))}` : ''}</small></span>
     <span class="vl ${cls}">${valor}<small>${status}</small></span></button>`;
 }
 
@@ -3076,7 +3149,7 @@ const rota = () => (location.hash.slice(1) || 'saldos').split('?')[0];
 function render() {
   const r = rota();
   const telas = { saldos: telaSaldos, horizonte: telaHorizonte, totais: telaTotais, economias: telaEconomias, menu: telaMenu, lancamentos: telaLancamentos,
-    cartoes: telaCartoes, contas: telaContas, repeticoes: telaRepeticoes, orcamento: telaOrcamento, categorias: telaCategorias, analise: telaAnalise,
+    cartoes: telaCartoes, contas: telaContas, devem: telaDevem, repeticoes: telaRepeticoes, orcamento: telaOrcamento, categorias: telaCategorias, analise: telaAnalise,
     sync: telaSync, dados: telaSync, previsoes: telaPrevisoes, config: telaConfig, dfc: telaDfc, plano: telaPlano, fechamento: telaFechamento };
   const fn = telas[r] || telaSaldos;
   const aba = ['horizonte'].includes(r) ? 'saldos' : ['saldos', 'totais', 'economias'].includes(r) ? r : 'menu';
@@ -3085,7 +3158,7 @@ function render() {
   document.getElementById('barra').innerHTML = ABAS.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}"${a.id === 'menu' ? ' data-menu aria-haspopup="dialog"' : ''}>${ic(a.ic)}<span>${a.nome}</span></a>`
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
   const L = [['saldos', 'saldos', 'Saldos'], ['horizonte', 'grade', 'Horizonte'], ['totais', 'totais', 'Totais'], ['economias', 'porco', 'Economias'], null,
-    ['lancamentos', 'lista', 'Lançamentos'], ['cartoes', 'cartao', 'Cartões e faturas'], ['contas', 'banco', 'Contas'],
+    ['lancamentos', 'lista', 'Lançamentos'], ['cartoes', 'cartao', 'Cartões e faturas'], ['contas', 'banco', 'Contas'], ['devem', 'pessoas', 'Quem me deve'],
     ['orcamento', 'alvo', 'Orçamento'], ['analise', 'lampada', 'Análise'], ['plano', 'boia', 'Plano'], null,
     ['sync', 'sync', 'Dados e sincronização'], ['config', 'config', 'Configurações']];
   const pai = { repeticoes: 'lancamentos', dfc: 'totais', categorias: 'analise', dados: 'sync', previsoes: 'config' }[r] || r;
@@ -3294,6 +3367,7 @@ function telaMenu() {
       ${it('lancamentos', 'lista', 'Lançamentos', 'buscar, filtrar, repetições')}
       ${it('cartoes', 'cartao', 'Cartões e faturas', 'fatura atual, próximas, pagar')}
       ${it('contas', 'banco', 'Contas', 'saldos e saldo inicial')}
+      ${it('devem', 'pessoas', 'Quem me deve', 'compras divididas')}
       ${it('orcamento', 'alvo', 'Orçamento', 'limite por categoria')}
       ${it('analise', 'lampada', 'Análise', 'o que merece atenção, categorias')}
       ${it('sync', 'sync', 'Dados e sincronização', 'OneDrive, Excel, backup')}
@@ -3367,6 +3441,7 @@ function telaAnalise() {
   if (div.length) achados.push(['info', 'Categorias para padronizar', `${div.length} descrição(ões) aparecem com categorias diferentes.`, '#categorias']);
   const rs = respiro(C);
   if (rs.valor > 0) achados.push(['pos', 'Respiro para guardar', `Dá para guardar ${brl(rs.valor)} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses.`, '#economias']);
+  const rj = reajustes(A.E, A.hoje); if (rj.length) achados.push(['av', 'Contas que subiram', `${rj.length === 1 ? 'Uma conta fixa ficou mais cara' : `${rj.length} aumentos em contas fixas`} nos últimos 12 meses: ${brl(rj.reduce((a, x) => a + x.ano, 0))} a mais por ano.`, 'reajustes']);
   if (!achados.length) achados.push(['pos', 'Tudo em ordem', 'Nada pedindo atenção agora.', '#saldos']);
   const cor = { neg: 'neg', av: 'av', pos: 'pos', info: '' };
   const fz = faseFinanceira(C);
@@ -3379,7 +3454,7 @@ function telaAnalise() {
   const faseHtml = `<div class="fases">${FASES.map(([n], i) => `<div class="fase${i === fz.n ? ' atual' : i < fz.n ? ' feita' : ''}"><i>${i < fz.n ? ic('ok') : i + 1}</i><span>${n}</span></div>`).join('')}</div>
     <p class="txt"><b>Você está em: ${FASES[fz.n][0]}.</b> ${passo}</p>`;
   return `${topoVoltar('análise', `<a class="btn mini" href="#categorias" style="margin-left:auto">${ic('tag')} categorias e tags</a>`)}
-    ${emColunas(`<div class="sec">sua fase</div>${faseHtml}`, `<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`)}`;
+    ${emColunas(`<div class="sec">sua fase</div>${faseHtml}`, `<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link === 'reajustes' ? `<button class="aviso ${cor[c]}" data-rj="abrir"><span><b>${ti}</b><br>${tx}</span></button>` : link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`)}`;
 }
 
 // ------------------------------------------------------------------ sincronizar
@@ -3705,7 +3780,7 @@ function corpoLanc() {
   const ativos = [...(f.sit && !['atrasados', 'semcat'].includes(f.sit) ? [tira(`data-lc="sit" data-v="${f.sit}"`, SITS[f.sit][0])] : []), ...f.tipos.filter((t) => !TIPO_CURTO[t]).map((t) => tira(`data-lc="tipo" data-v="${t}"`, TIPOS[t].plural)),
     ...f.cats.map((c) => tira(`data-lc="cats" data-v="${esc(c)}"`, c)), ...f.onde.map((o) => tira(`data-lc="onde" data-v="${esc(o)}"`, ondeNome(o))), ...f.tags.map((t) => tira(`data-lc="tags" data-v="${esc(t)}"`, `#${t}`)),
     ...(mi !== null || ma !== null ? [tira('data-lc="sem-valor"', mi !== null && ma !== null ? `${brl(mi)} a ${brl(ma)}` : mi !== null ? `a partir de ${brl(mi)}` : `até ${brl(ma)}`)] : [])];
-  const meus = L.filter((l) => !l._deles); const Lm = meus.length ? meus : L; const entrou = somaV(Lm.filter((l) => l.tipo === 'entrada')); const gastou = somaV(Lm.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)));
+  const meus = soMinhas(L.filter((l) => !l._deles)); const Lm = meus.length ? meus : L; const entrou = somaV(Lm.filter((l) => l.tipo === 'entrada')); const gastou = somaV(Lm.filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)));
   const n = nFiltros(f); const vis = L.slice(0, lim); const porData = ['recentes', 'antigos'].includes(LcVista.ordem);
   let lista;
   if (!L.length) lista = `<div class="vazio"><div class="ic">${ic('busca')}</div>Nada encontrado${f.mes ? ` em ${mesNome(f.mes)}` : ''}.<br><br>${n || f.busca ? '<button class="btn" data-lc="limpar">Limpar busca e filtros</button>' : '<button class="btn pri" data-a="adicionar">Adicionar lançamento</button>'}</div>`;
@@ -3730,7 +3805,7 @@ function corpoLanc() {
 }
 /** Ao lado da lista, em tela larga: gasto por categoria e por conta ou cartão do que está filtrado. Tocar filtra; tocar de novo tira. */
 function painelLanc(f) {
-  const base = filtrarLanc({ ...f, cats: [], onde: [] }).filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)); if (!base.length) return '';
+  const base = filtrarLanc({ ...f, cats: [], onde: [] }).filter((l) => ['saida', 'diario', 'cartao'].includes(l.tipo)).map(minhaParte); if (!base.length) return '';
   const so = (k) => (f[k].length ? base.filter((l) => f[k].includes(k === 'cats' ? catDe(l) : ondeId(l))) : base);
   const linha = (k, v, on, cor, ico, nome, valor, p) => `<button class="item lc-pn${on ? ' on' : ''}" data-lc="${k}" data-v="${esc(v)}" aria-pressed="${on}" style="--c:${cor}"><span class="cat-ic">${ic(ico)}</span><span class="tx"><b>${esc(nome)}</b><span class="trilho"><i style="width:${Math.max(1, p * 100)}%"></i></span></span><span class="vl">${brl(valor)}<small>${pctTxt(p)}</small></span></button>`;
   const cats = agruparCats(so('onde')); const m = new Map(); for (const l of so('cats')) m.set(ondeId(l), (m.get(ondeId(l)) || 0) + (Number(l.valor) || 0)); const tot = [...m.values()].reduce((a, v) => a + v, 0) || 1;
@@ -3919,6 +3994,89 @@ function formSerie(s) {
   };
   desenhar();
 }
+
+// =====================================================================================
+//  Quem me deve: a compra dividida (l.dividido) e o que devolveram (entrada com l.reembolso = nome). As contas ficam em quemDeve, no core.js
+//  A parte do outro sai dos gastos do dono; o saldo e a fatura continuam com o valor cheio, porque é ele que paga. O que devolvem entra no saldo, nunca nas entradas do mês
+// =====================================================================================
+Object.assign(IC, { pessoas: '<circle cx="9" cy="8" r="3.2"/><path d="M3.500 19c.4-3.400 2.500-5.200 5.500-5.200s5.100 1.800 5.500 5.200"/><path d="M15.500 5.200a3.200 3.200 0 0 1 0 5.700M17.500 14.300c1.900.7 2.900 2.300 3.100 4.700"/>' });
+const nomesDevem = () => { const n = new Map(); for (const x of quemDeve(A.E, A.hoje)) n.set(norm(x.p), x.p); for (const s of A.E.series) for (const d of s.dividido || []) if (!n.has(norm(d.p))) n.set(norm(d.p), d.p); return [...n.values()]; };
+const textoDividido = (ds, valor) => { const v = arred(acertaDivisao(ds, valor).reduce((a, d) => a + d.v, 0)); return `${ds.length > 1 ? `${ds.length} pessoas devem` : `${ds[0].p} deve`} ${brl(v)}`; };
+/** Com quem e quanto. Devolve a divisão, [] para tirar ou null (fechou sem mudar). */
+function dividirCom(valor, atual = []) {
+  return new Promise((ok) => {
+    const S = new Map(atual.map((d) => [d.p, d.f ? '' : fmtNum.format(d.v)])); const fr = atual[0]?.f; let modo = !atual.length || (fr && Math.abs(fr * (atual.length + 1) - 1) < 0.01) ? 'igual' : fr ? 'deles' : 'valor'; const nomes = [...new Set([...S.keys(), ...nomesDevem()])];
+    const el = abrirCamada('', { titulo: 'dividir com', aoFechar: () => ok(null) }); const c = el.querySelector('.fcorpo');
+    const conta = () => { const n = S.size; if (!n) return []; const f = modo === 'igual' ? 1 / (n + 1) : 1 / n; return [...S].map(([p, tx]) => (modo === 'valor' ? { p, v: arred(lerNumero(tx) || 0) } : { p, v: arred(valor * f), f })); };
+    const resumo = () => { const ds = conta(); const o = arred(ds.reduce((a, d) => a + d.v, 0)); return !ds.length ? 'Escolha ou escreva quem vai dividir.' : o > valor + 0.02 ? `A soma passa de ${brl(valor)}.` : `${ds.length === 1 ? `${esc(ds[0].p)} deve` : 'Cada um deve o seu:'} <b>${ds.length === 1 || modo !== 'valor' ? brl(ds[0].v) : brl(o)}</b>. Sua parte: <b>${brl(Math.max(0, arred(valor - o)))}</b>.`; };
+    const chip = (at, v, on, r) => `<button type="button" class="chip${on ? ' on' : ''}" aria-pressed="${on}" data-${at}="${esc(v)}">${r}</button>`;
+    const pinta = () => { c.innerHTML = `<div class="dv">${nomes.length ? `<div class="chips">${nomes.map((n) => chip('p', n, S.has(n), esc(n))).join('')}</div>` : ''}<div class="busca" style="position:static"><input placeholder="nome" data-nova enterkeyhint="done" autocomplete="off" aria-label="Outra pessoa" maxlength="30"><button type="button" class="btn mini" data-add>pôr</button></div>
+      ${S.size ? `<div class="chips" role="group" aria-label="Como dividir">${chip('m', 'igual', modo === 'igual', 'partes iguais comigo')}${chip('m', 'deles', modo === 'deles', S.size > 1 ? 'é tudo deles' : 'é tudo da pessoa')}${chip('m', 'valor', modo === 'valor', 'eu digito')}</div>${modo === 'valor' ? [...S].map(([p, tx], i) => `<label class="dv-v"><span>${esc(p)}</span><input inputmode="decimal" data-v="${i}" value="${esc(tx)}" placeholder="0,00" aria-label="Quanto ${esc(p)} deve"></label>`).join('') : ''}` : ''}<p class="txt dv-r" aria-live="polite">${resumo()}</p></div><div class="form-pe"><button type="button" class="btn pri largo" data-ok>pronto</button>${atual.length ? '<div class="f-pe2"><button type="button" class="link-p" data-tirar>não dividir mais</button></div>' : ''}</div>`; };
+    const por = () => { const v = c.querySelector('[data-nova]').value.trim(); if (!v) return false; const n = nomes.find((x) => norm(x) === norm(v)) || v; if (!nomes.includes(n)) nomes.unshift(n); S.set(n, ''); pinta(); return true; };
+    const fim = (v) => { el._aoFechar = null; fecharCamada(); ok(v); }; pinta();
+    c.addEventListener('input', (e) => { if (e.target.dataset.v !== undefined) { S.set([...S.keys()][+e.target.dataset.v], e.target.value); c.querySelector('.dv-r').innerHTML = resumo(); } });
+    c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-nova]')) { e.preventDefault(); por(); } });
+    c.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if (d.p !== undefined) { if (S.has(d.p)) S.delete(d.p); else S.set(d.p, ''); pinta(); } else if (d.m) { modo = d.m; pinta(); } else if (d.add !== undefined) por(); else if (d.tirar !== undefined) fim([]);
+      else if (d.ok !== undefined) { por(); const ds = conta(); if (!ds.length) { toast('Escolha com quem dividir'); return; } if (ds.some((x) => !(x.v > 0))) { toast('Falta o valor de alguém'); return; } if (ds.reduce((a, x) => a + x.v, 0) > valor + 0.02) { toast('A soma passa do valor da compra'); return; } fim(ds); } });
+  });
+}
+function telaDevem() {
+  const xs = quemDeve(A.E, A.hoje).filter((x) => x.itens.length || x.pagos.length || x.depois); const tot = arred(xs.reduce((a, x) => a + Math.max(0, x.falta), 0)); const topo = topoVoltar('quem me deve');
+  if (!xs.length) return `${topo}<div class="vazio"><div class="ic">${ic('pessoas')}</div>Ninguém te deve nada.<br><br>Para dividir uma compra, abra o lançamento, toque em "mais" e em "dividir com alguém".</div>`;
+  const quadro = (x) => { const ab = x.itens.filter((i) => i.resta > 0.004).reverse(); const feito = x.falta <= 0.004; const linha = (i) => `<button class="item" data-editar="${esc(i.l.id)}"><span class="cat-ic" style="--c:${visualCat(catDe(i.l)).cor}">${ic(visualCat(catDe(i.l)).ic)}</span><span class="tx"><b>${esc(i.l.descricao)}</b><small>${ddmmA(i.l.data)}${i.l.parcela ? ` · parcela ${esc(i.l.parcela)}` : ''} · de ${brl(i.l.valor)}</small></span><span class="vl">${brl(i.resta)}</span></button>`; const pg = [...x.pagos].sort((a, b) => (a.data < b.data ? 1 : -1)).slice(0, 3);
+    return `<section class="ct-det dv-p" style="--c:#C46A9A"><div class="ct-h"><span>${esc(x.p)}</span><strong>${brl(Math.abs(x.falta))}</strong></div><p class="fe-s">${feito ? (x.falta < -0.004 ? 'pagou a mais: fica para a próxima' : 'está em dia') : 'falta receber'}${x.depois ? ` · mais ${brl(x.depois)} nas próximas parcelas` : ''}</p>${feito ? '' : `<div class="dv-b"><button class="btn pri" data-dv="recebi" data-v="${esc(x.p)}">${ic('entrada')} Recebi</button><button class="btn" data-dv="cobrar" data-v="${esc(x.p)}">${ic('copiar')} Copiar a conta</button></div>`}</section>${ab.length ? `<div class="lista">${ab.map(linha).join('')}</div>` : ''}${pg.length ? `<div class="sec">já devolveu</div><div class="lista">${pg.map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : ''}`; };
+  const col = xs.map(quadro); const n = colunas(); const cs = Array.from({ length: n }, (_, k) => col.filter((_, i) => i % n === k).join('')); return `${topo}${xs.length > 1 ? `<p class="txt" style="padding-top:12px">No total, faltam <b>${brl(tot)}</b>.</p>` : ''}${emColunas(...cs)}`;
+}
+/** Em Saldos, só quando a dívida passa de 15 dias. */
+function avisoDevem() { const lim = addDias(A.hoje, -15); const xs = quemDeve(A.E, A.hoje).filter((x) => x.falta > 0.004 && x.itens.some((i) => i.resta > 0.004 && i.l.data <= lim)); if (!xs.length) return ''; const v = arred(xs.reduce((a, x) => a + x.falta, 0)); return `<button class="aviso" data-ir="#devem"><span class="ico">${ic('pessoas')}</span><span><b>${xs.length === 1 ? `${esc(xs[0].p)} te deve ${brl(v)}` : `${xs.length} pessoas te devem ${brl(v)}`}</b><br>Há mais de 15 dias.</span></button>`; }
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-dv]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const x = quemDeve(A.E, A.hoje).find((y) => y.p === b.dataset.v); if (!x) return;
+  if (b.dataset.dv === 'recebi') abrirForm({ tipo: 'entrada', valor: x.falta, descricao: `${x.p} devolveu`, reembolso: x.p, pago: true });
+  else { const ab = x.itens.filter((i) => i.resta > 0.004); const r = (v) => `R$ ${fmtNum.format(v)}`; const tx = `${ab.map((i) => `${ddmm(i.l.data)} ${i.l.descricao}: ${r(i.resta)}`).join('\n')}\nTotal: ${r(x.falta)}`; try { await navigator.clipboard.writeText(tx); toast('Conta copiada'); } catch { toast('Não consegui copiar'); } }
+}, true);
+
+// ------------------------------------------------------------------ contas fixas que subiram (reajustes, no core.js)
+/** Os de até 45 dias que o dono ainda não marcou como vistos (config.reajustes: {chave: valor visto}). */
+const reajustesNovos = () => { const vis = A.E.config.reajustes || {}; const lim = addDias(A.hoje, -45); return reajustes(A.E, A.hoje).filter((x) => x.data >= lim && !(Math.abs((vis[x.k] || 0) - x.para) < 0.01)); };
+function avisoReajuste() { const xs = reajustesNovos(); if (!xs.length) return ''; const ano = arred(xs.reduce((a, x) => a + x.ano, 0)); return `<button class="aviso av" data-rj="abrir"><span class="ico">${ic('fluxo')}</span><span><b>${xs.length === 1 ? `${esc(xs[0].nome)} ficou mais caro` : `${xs.length} contas ficaram mais caras`}</b><br>${xs.length === 1 ? `De ${brl(xs[0].de)} para ${brl(xs[0].para)}: ` : ''}${brl(ano)} a mais por ano.</span></button>`; }
+function verReajustes() {
+  const falta = (x) => x.serie && x.serie.valor < x.para - 0.004;
+  abrirViva(() => { const xs = reajustes(A.E, A.hoje); const ano = arred(xs.reduce((a, x) => a + x.ano, 0)); return `<div class="rj">${xs.length ? `<p class="txt">Nos últimos 12 meses, os aumentos somam <b>${brl(ano)} por ano</b>.</p><div class="lista">${xs.map((x) => `<div class="rj-i"><button class="item" data-editar="${esc(x.l.id)}"><span class="cat-ic" style="--c:${visualCat(catDe(x.l)).cor}">${ic(visualCat(catDe(x.l)).ic)}</span><span class="tx"><b>${esc(x.nome)}</b><small>${brl(x.de)} → ${brl(x.para)}, desde ${ddmmA(x.data)}</small></span><span class="vl fe-mais">+${Math.round(x.pct)}%<small>${brl(x.ano)} por ano</small></span></button>${falta(x) ? `<div class="rj-b"><button class="btn mini" data-rj="serie" data-v="${esc(x.serie.id)}" data-n="${x.para}">usar ${brl(x.para)} nos próximos meses</button></div>` : ''}</div>`).join('')}</div>` : '<div class="vazio">Nenhuma conta fixa subiu nos últimos 12 meses.</div>'}<p class="txt mut">Vale para o que se repete com o mesmo valor, como assinaturas e mensalidades. Conta que varia todo mês, como luz, fica de fora.</p></div>${reajustesNovos().length ? '<div class="form-pe"><button class="btn pri largo" data-rj="visto">Entendi</button></div>' : ''}`; }, { titulo: 'reajustes' });
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest?.('[data-rj]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.rj;
+  if (k === 'abrir') verReajustes(); else if (k === 'serie') { const s = A.E.series.find((x) => x.id === b.dataset.v); await alterar((E, t) => { const out = mudarSerie(E, s.id, { valor: +b.dataset.n }, false, t); materializar(E, A.hoje); return out; }, `${s.descricao}: ${brl(+b.dataset.n)} daqui para a frente`); }
+  else if (k === 'visto') { const xs = reajustesNovos(); await alterar((E) => { E.config.reajustes = { ...(E.config.reajustes || {}), ...Object.fromEntries(xs.map((x) => [x.k, x.para])) }; return [E.config]; }); fecharCamada(); }
+}, true);
+
+// =====================================================================================
+//  Lançar por voz: o que foi dito vira a mesma linha de "escrever" (interpretarTexto) e abre o formulário preenchido; nada é gravado sem o dono confirmar
+//  O reconhecimento é o do navegador. No Chrome, o áudio costuma ir para a Google; quando o aparelho tem o português baixado, fica nele. O aviso aparece na primeira vez
+// =====================================================================================
+const Voz = (() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const N = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900 };
+  /** Fala vira escrita: "oitenta e cinco reais e cinquenta centavos em três vezes" → "85,50 3x". Nome com número por extenso ("Mercado Dois Irmãos") só muda se vier antes de reais, centavos, vezes ou mil. */
+  function escrita(t) {
+    const ps = String(t || '').replace(/([.!?])(\s|$)/g, ' ').trim().split(/\s+/); const out = []; const num = (w) => (/^\d+$/.test(w) ? +w : N[norm(w)]);
+    for (let i = 0; i < ps.length;) {
+      let j = i; let soma = 0; let mil = 0; let deu = false; while (j < ps.length) { const w = norm(ps[j]); if (w === 'mil') { mil = (soma || 1) * 1000; soma = 0; deu = true; j++; } else if (num(ps[j]) !== undefined && !/^\d+$/.test(ps[j])) { soma += num(ps[j]); deu = true; j++; } else if (deu && w === 'e' && j + 1 < ps.length && (N[norm(ps[j + 1])] !== undefined)) j++; else break; }
+      if (deu && (/^(real|reais|centavos?|vezes|x|conto|contos)$/.test(norm(ps[j] || '')) || mil || j === ps.length)) { out.push(String(mil + soma)); i = j; } else { out.push(ps[i]); i++; }
+    }
+    return out.join(' ').replace(/(\d+)\s*(?:reais|real|contos?)\s+e\s+(\d{1,2})(?:\s*centavos?)?\b/i, (_, r, c) => `${r},${String(c).padStart(2, '0')}`).replace(/\b(\d{1,2})\s*centavos?\b/i, (_, c) => `0,${String(c).padStart(2, '0')}`).replace(/\b(?:em\s+)?(\d{1,2})\s*vezes(\s+de\b)?/i, (_, n, de) => `${n}x${de || ''}`).replace(/\b(parcelado|dividido)\b/gi, '').replace(/\bcom\s+(?=(o\s+)?cart[ãa]o)/gi, '').replace(/\s+/g, ' ').trim();
+  }
+  let rec = null;
+  async function ouvir(preset = {}) {
+    if (!SR) { toast('Este navegador não reconhece voz'); return; } const local = await noAparelho(); let ok = false; try { ok = localStorage.getItem('fin:voz') === '1'; } catch { /* */ }
+    if (!ok && !local) { const v = await escolher('lançar por voz', [{ valor: 'sim', rotulo: 'pode ouvir', dica: 'o áudio é entendido pelo serviço de voz do navegador (no Chrome, da Google)' }, { valor: 'nao', rotulo: 'prefiro escrever' }], null); if (v === 'nao') abrirAdicionar(preset, true); if (v !== 'sim') return; try { localStorage.setItem('fin:voz', '1'); } catch { /* */ } }
+    let dito = ''; let erro = ''; let usou = false; const el = abrirCamada(`<div class="vz"><span class="vz-m">${ic('mic')}</span><p class="vz-t" aria-live="polite">Pode falar</p><small>"mercado 85 reais no cartão", "luz 132 ontem"</small></div><div class="form-pe"><button type="button" class="btn pri largo" data-pronto>pronto</button></div>`, { titulo: 'ouvindo', aoFechar: () => { try { rec?.abort(); } catch { /* */ } rec = null; } });
+    const fim = () => { if (usou || !el.isConnected) return; if (!dito.trim()) { el.querySelector('.vz').classList.add('parou'); el.querySelector('.vz-t').textContent = erro || 'Não ouvi nada'; const b = el.querySelector('[data-pronto]'); b.textContent = 'tentar de novo'; b.dataset.pronto = 'de'; return; } usou = true; el._aoFechar = null; try { rec?.abort(); } catch { /* */ } rec = null; fecharCamada(); usar(dito, preset); };
+    const comecar = () => { erro = ''; dito = ''; rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false; if (local) try { rec.processLocally = true; } catch { /* */ } rec.onresult = (e) => { dito = [...e.results].map((r) => r[0].transcript).join(' '); el.querySelector('.vz-t').textContent = dito; }; rec.onerror = (e) => { erro = { 'not-allowed': 'O microfone está bloqueado para o app', 'service-not-allowed': 'O microfone está bloqueado para o app', network: 'Sem internet para entender a voz', 'audio-capture': 'Não achei um microfone' }[e.error] || ''; }; rec.onend = fim; el.querySelector('.vz').classList.remove('parou'); try { rec.start(); } catch { erro = 'Não consegui ligar o microfone'; fim(); } };
+    el.querySelector('[data-pronto]').onclick = (e) => { if (e.target.dataset.pronto === 'de') { e.target.dataset.pronto = ''; e.target.textContent = 'pronto'; el.querySelector('.vz-t').textContent = 'Pode falar'; comecar(); } else fim(); }; comecar();
+  }
+  async function noAparelho() { try { return SR?.available ? (await SR.available({ langs: ['pt-BR'], processLocally: true })) === 'available' : false; } catch { return false; } }
+  function usar(t, preset) { linhaEscrita(escrita(t), preset); }
+  return { tem: !!SR, ouvir, escrita };
+})();
 
 // =====================================================================================
 //  Cartões e faturas: deck de cartões, linha do tempo das faturas e a fatura escolhida na própria tela
@@ -4255,7 +4413,7 @@ function detalhePv(id) {
 // =====================================================================================
 const Volta = (() => {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  const LUGAR = { saldos: ['saldos', 'saldos', '#5B8FC9'], horizonte: ['horizonte', 'grade', '#6C7FD0'], totais: ['totais', 'totais', '#D9864F'], economias: ['economias', 'porco', '#2F9F94'], lancamentos: ['lançamentos', 'lista', '#5B8FC9'], cartoes: ['cartões', 'cartao', '#8A75CC'], contas: ['contas', 'banco', '#4E86B8'], repeticoes: ['repetições', 'repete', '#3E9FA6'], orcamento: ['orçamento', 'alvo', '#D9864F'], analise: ['análise', 'lampada', '#B0903A'], categorias: ['categorias', 'tag', '#C46A9A'], sync: ['dados', 'sync', '#4FA37A'], config: ['configurações', 'config', '#7D92B5'], previsoes: ['previsões', 'fluxo', '#7D92B5'], dfc: ['mês a mês', 'grade', '#7D92B5'], menu: ['menu', 'menu', '#7D92B5'], plano: ['plano', 'boia', '#CC6A63'], fechamento: ['fechamento', 'cal', '#6C7FD0'] };
+  const LUGAR = { saldos: ['saldos', 'saldos', '#5B8FC9'], horizonte: ['horizonte', 'grade', '#6C7FD0'], totais: ['totais', 'totais', '#D9864F'], economias: ['economias', 'porco', '#2F9F94'], lancamentos: ['lançamentos', 'lista', '#5B8FC9'], cartoes: ['cartões', 'cartao', '#8A75CC'], contas: ['contas', 'banco', '#4E86B8'], devem: ['quem me deve', 'pessoas', '#C46A9A'], repeticoes: ['repetições', 'repete', '#3E9FA6'], orcamento: ['orçamento', 'alvo', '#D9864F'], analise: ['análise', 'lampada', '#B0903A'], categorias: ['categorias', 'tag', '#C46A9A'], sync: ['dados', 'sync', '#4FA37A'], config: ['configurações', 'config', '#7D92B5'], previsoes: ['previsões', 'fluxo', '#7D92B5'], dfc: ['mês a mês', 'grade', '#7D92B5'], menu: ['menu', 'menu', '#7D92B5'], plano: ['plano', 'boia', '#CC6A63'], fechamento: ['fechamento', 'cal', '#6C7FD0'] };
   const lugar = (hash) => LUGAR[(hash.slice(1) || 'saldos').split('?')[0]] || LUGAR.saldos;
   const FICA = ['soReal', 'verSocorro', 'aGuardar', 'contas', 'colTipo', 'sel', 'rolarHoje']; // escolhas gerais: não voltam ao que eram
   const pos = new Map(); let atual = history.state?.n || 0; let hash = location.hash; let trilha = []; let raiz = false; let y = 0; let alvo = null;
@@ -4583,7 +4741,7 @@ function telaFechamento() {
 }
 /** Avisos de rotina em Saldos: fechamento (até o dia 10) e conferência (a cada 7 dias). */
 function avisosRotina() {
-  const out = []; const ant = somaMes(ymDe(A.hoje), -1); const cfg = A.E.config;
+  const out = [avisoReajuste(), avisoDevem()].filter(Boolean); const ant = somaMes(ymDe(A.hoje), -1); const cfg = A.E.config;
   if (+A.hoje.slice(8) <= 10 && temGasto(ant) && !(cfg.fechados || {})[ant]) out.push(`<button class="aviso" data-fe="abrir" data-v="${ant}"><span class="ico">${ic('cal')}</span><span><b>Fechamento de ${mesNome(ant)}</b><br>Veja como foi o mês e deixe os limites prontos.</span></button>`);
   const d = cfg.conferido ? -diasAte(cfg.conferido) : null; if (A.C.contas.length && (d === null || d >= 7)) out.push(`<button class="aviso" data-fe="conferir"><span class="ico">${ic('banco')}</span><span><b>Conferir com o banco</b><br>${d === null ? 'Confirme se os saldos do app são os de verdade.' : `A última vez foi há ${d} dias.`}</span></button>`);
   return out.length ? `<div class="avisos">${out.join('')}</div>` : '';
@@ -5357,7 +5515,7 @@ async function receberCompartilhados() {
 // =====================================================================================
 const Leque = (() => {
   const TIPO = [['entrada', 'entrada', 'entrada'], ['saida', 'saída', 'saida'], ['diario', 'diário', 'cesta'], ['cartao', 'cartão', 'cartao'], ['economia', 'economia', 'porco']]; // tipo, rótulo, ícone
-  const FAZ = { freq: () => organizarFrequentes(), simular: () => abrirSimular(), print: () => pedirPrints(), mais: () => resto(document.querySelector('.barra .mais'), [['escrever', 'escrever numa linha', 'lapis', '#6C7FD0'], ...MENOS_USADOS, DO_BANCO[1]], (k) => fazerMais(k)) };
+  const FAZ = { freq: () => organizarFrequentes(), simular: () => abrirSimular(), print: () => pedirPrints(), voz: () => Voz.ouvir(), mais: () => resto(document.querySelector('.barra .mais'), [['escrever', 'escrever numa linha', 'lapis', '#6C7FD0'], ...MENOS_USADOS, DO_BANCO[1]], (k) => fazerMais(k)) };
   const azulejo = (cor, icone) => `<span class="lq-ic" style="--c:${cor}">${ic(icone)}</span>`;
   let freq = []; // os gastos que mais se repetem, já preenchidos (falta o valor)
   const chipFr = (x, i) => `<button type="button" data-k="f:${i}" style="--c:${visualCat(x.categoria || SEM_CAT).cor}">${ic(visualCat(x.categoria || SEM_CAT).ic)}<span>${esc(x.nome)}</span></button>`;
@@ -5370,7 +5528,7 @@ const Leque = (() => {
     freq = innerHeight > 600 ? frequentes(4) : [];
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px`;
     el.innerHTML = TIPO.map(([k, n, i], j) => { const a = (162 - j * 36) * Math.PI / 180; return `<button type="button" class="lq" data-k="${k}" style="--x:${(rx * Math.cos(a)).toFixed(1)}px;--y:${(-ry * Math.sin(a) - 18).toFixed(1)}px;--g:${(j - 2) * 14}deg;--d:${j * 22}ms">${azulejo(TIPOS[k].cor, i)}<b>${n}</b></button>`; }).join('')
-      + (freq.length ? `<div class="lq-fr" style="bottom:${(innerHeight - cy + ry + 134).toFixed(0)}px"><div class="lq-frt"><small>repetir</small><button type="button" data-k="freq">${ic('lapis')} editar</button></div>${freq.map(chipFr).join('')}</div>` : '') + `<div class="lq-pe" style="bottom:${(innerHeight - cy + ry + 78).toFixed(0)}px"><button type="button" data-k="simular">${ic('sacola')} posso comprar?</button><button type="button" data-k="print">${ic('foto')} print</button><button type="button" data-k="mais">${ic('menu')} mais</button></div><button type="button" class="lq-x" data-k="x" aria-label="Fechar">${ic('mais')}</button>`;
+      + (freq.length ? `<div class="lq-fr" style="bottom:${(innerHeight - cy + ry + 134).toFixed(0)}px"><div class="lq-frt"><small>repetir</small><button type="button" data-k="freq">${ic('lapis')} editar</button></div>${freq.map(chipFr).join('')}</div>` : '') + `<div class="lq-pe" style="bottom:${(innerHeight - cy + ry + 78).toFixed(0)}px"><button type="button" data-k="simular">${ic('sacola')} posso comprar?</button><button type="button" data-k="print">${ic('foto')} print</button>${Voz.tem ? `<button type="button" data-k="voz">${ic('mic')} falar</button>` : ''}<button type="button" data-k="mais">${ic('menu')} mais</button></div><button type="button" class="lq-x" data-k="x" aria-label="Fechar">${ic('mais')}</button>`;
     armar();
   }
   function armar() {
@@ -5381,7 +5539,7 @@ const Leque = (() => {
     if (!history.state?.camada) marcarCamada(); navigator.vibrate?.(8);
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
-  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['plano', 'plano', 'boia', '#CC6A63'], ['fechamento', 'fechamento do mês', 'cal', '#6C7FD0'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
+  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['devem', 'quem me deve', 'pessoas', '#C46A9A'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['plano', 'plano', 'boia', '#CC6A63'], ['fechamento', 'fechamento do mês', 'cal', '#6C7FD0'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
   let faz = null; // o que fazer com a escolha, quando o deck não é de telas
   function abrirMenu(b, telas = TELAS.map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu', aoEscolher = null) {
     const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
@@ -5454,7 +5612,7 @@ function fazerMais(k, preset = {}) { if (k === 'simular') abrirSimular(); else i
 function abrirAdicionar(preset = {}, escrever = false) {
   const fr = frequentes(4); frAtual = fr; const escond = Object.values(A.E.config.frequentes || {}).some((x) => x.o);
   const tile = (k, nome, icone, cor) => `<button type="button" class="ad-t" data-t="${k}"><span class="lq-ic" style="--c:${cor}">${ic(icone)}</span><b>${nome}</b></button>`;
-  const el = abrirCamada(`<div class="rapido"><input data-rapido placeholder="mercado 45,90 nubank" enterkeyhint="go" autocomplete="off" aria-label="Escreva o lançamento numa linha"><button class="btn pri" data-ok-rapido aria-label="Continuar">${ic('seta')}</button></div>
+  const el = abrirCamada(`<div class="rapido"><input data-rapido placeholder="mercado 45,90 nubank" enterkeyhint="go" autocomplete="off" aria-label="Escreva o lançamento numa linha">${Voz.tem ? `<button type="button" class="btn" data-voz aria-label="Falar" data-dica="falar">${ic('mic')}</button>` : ''}<button class="btn pri" data-ok-rapido aria-label="Continuar">${ic('seta')}</button></div>
     ${fr.length || escond ? `<div class="sec px-sec"><span>repetir</span><button type="button" class="link-p" data-freq>editar</button></div><div class="lc-ops">${fr.map((x, i) => `<button class="lc-chip" data-fr="${i}">${ic(visualCat(x.categoria || SEM_CAT).ic)}${esc(x.nome)}</button>`).join('')}</div>` : ''}
     <div class="ad-g">${Leque.TIPO.map(([k, nome, i]) => tile(k, nome, i, TIPOS[k].cor)).join('')}${tile('mais', 'mais', 'pontos', 'var(--t-neutro)')}</div>`,
   { titulo: 'adicionar', ajuda: 'Escreva numa linha, do seu jeito: "mercado 45,90 nubank", "luz 132 ontem", "tênis 300 12x". O app acha o valor, o dia, o cartão ou a conta e as parcelas; o resto vira a descrição, e a categoria vem de lançamentos parecidos. Entrada: dinheiro que entra na conta. Saída: gastos fixos e boletos. Diário: gastos do dia a dia. Cartão: compra no crédito, entra na fatura. Economia: guardar num porquinho.' });
@@ -5463,11 +5621,16 @@ function abrirAdicionar(preset = {}, escrever = false) {
   el.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => { if (b.dataset.t !== 'mais') { fecharCamada(); abrirForm({ tipo: b.dataset.t, ...preset }); return; }
     Leque.resto(b, [...MENOS_USADOS, ['simular', 'posso comprar?', 'sacola', '#D9864F'], ...DO_BANCO], (k) => { fecharCamada(); fazerMais(k, preset); }); }; });
   const ir = () => { const v = el.querySelector('[data-rapido]').value; if (!v.trim()) return;
-    if (/^\s*posso\b/i.test(v)) { const q = interpretarTexto(v.replace(/^\s*posso\s+(comprar\s+)?/i, '').replace(/\?/g, '')); fecharCamada(); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
-    const p = interpretarTexto(v); fecharCamada(); abrirForm({ ...preset, ...p }); };
+    fecharCamada(); linhaEscrita(v, preset); };
+  const vz = el.querySelector('[data-voz]'); if (vz) vz.onclick = () => { fecharCamada(); Voz.ouvir(preset); };
   el.querySelector('[data-ok-rapido]').onclick = ir;
   el.querySelector('[data-rapido]').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ir(); } });
   if (pc() || escrever) setTimeout(() => el.querySelector('[data-rapido]')?.focus(), 60);
+}
+/** Uma linha escrita ou falada vira o formulário preenchido ("posso ..." abre a simulação). */
+function linhaEscrita(v, preset = {}) {
+    if (/^\s*posso\b/i.test(v)) { const q = interpretarTexto(v.replace(/^\s*posso\s+(comprar\s+)?/i, '').replace(/\?/g, '')); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
+    abrirForm({ ...preset, ...interpretarTexto(v) });
 }
 
 // ------------------------------------------------------------------ formulário de lançamento
@@ -5529,19 +5692,21 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     return `${rep ? pilSel('repete', 'repete', 'repetição', Object.entries({ ...REPETE, nao: t === 'cartao' ? 'à vista' : REPETE.nao }), f.repete, { rotulo: f.repete === 'parcelado' ? `${f.parcelas}×` : undefined }) : ''}${podeRepetir() && !['nao', 'parcelado'].includes(f.repete) ? pilData('ate', f.ate ? `até ${ddmmaa(f.ate)}` : 'sem data para acabar', f.ate, 'Repete até') : ''}
       ${f.serie_id ? `<span class="pil fixa">${ic('repete')}<span>repetição</span></span>` : ''}${f.parcela ? `<span class="pil fixa">${ic('repete')}<span>parcela ${esc(f.parcela.replace('/', ' de '))}</span></span>` : ''}
       ${foiEm() ? pilData('pago_em', `${recebe() ? 'recebido' : 'pago'} ${/^\w+$/.test(quando(f.pago_em || A.hoje)) ? '' : 'em '}${quando(f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)).replace(/^\w+, /, '')}`, f.pago_em || (f.data <= A.hoje ? f.data : A.hoje), 'Pago em') : ''}
-      ${f.tags.length ? `<button type="button" class="pil" data-a="f-tags">${ic('tag')}<span>${f.tags.map((x) => '#' + esc(x)).join(' ')}</span></button>` : ''}${t === 'entrada' && f.pagador ? pilLiga('cartao', 'pagador', `colchão de ${nomePagador(f)}`, true, 'uso') : ''}${f.pontual ? pilLiga('fluxo', 'pontual', 'fora da média', true, 'uso') : ''}${f.congelado ? pilLiga('floco', 'congelado', 'congelado', true, 'uso') : ''}`;
+      ${f.tags.length ? `<button type="button" class="pil" data-a="f-tags">${ic('tag')}<span>${f.tags.map((x) => '#' + esc(x)).join(' ')}</span></button>` : ''}${t === 'entrada' && f.pagador ? pilLiga('cartao', 'pagador', `colchão de ${nomePagador(f)}`, true, 'uso') : ''}${f.pontual ? pilLiga('fluxo', 'pontual', 'fora da média', true, 'uso') : ''}${f.congelado ? pilLiga('floco', 'congelado', 'congelado', true, 'uso') : ''}${divide() && f.dividido?.length ? `<button type="button" class="pil" data-a="f-dividir">${ic('pessoas')}<span>${esc(textoDividido(f.dividido, lerNumero(f.valor) || 0))}</span></button>` : ''}${t === 'entrada' && f.reembolso ? pilLiga('pessoas', 'reembolso', `${esc(f.reembolso)} devolveu`, true, 'uso') : ''}`;
   }
+  const divide = () => ['saida', 'diario', 'cartao'].includes(f.tipo) && !f.pagador;
   /** Itens do "mais": [chave, nome, ícone, cor]. */
   function resto() {
     const t = f.tipo; const nat = natural();
     return [podeRepetir() && t !== 'cartao' && f.repete === 'nao' && ['repetir', 'repetir ou parcelar', 'repete', '#3E9FA6'], nat && !(f.fatura && f.fatura !== nat) && ['fatura', 'mudar a fatura', 'cartao', '#8A75CC'], f.pago && !['cartao', 'ajuste'].includes(t) && !foiEm() && ['outrodia', `${recebe() ? 'recebido' : 'pago'} em outro dia`, 'cal', '#6C7FD0'],
-      ...(t === 'entrada' && !f.pagador ? A.E.cartoes.filter((c) => c.pagador && c.ativo !== false).map((c) => [`pg:${c.id}`, `é o depósito de ${c.pagador}`, 'cartao', '#8A75CC']) : []), !f.tags.length && ['tags', 'tags', 'tag', '#C46A9A'], !f.obs && !f._obs && ['obs', 'observação', 'nota', '#7D92B5'], ['diario', 'cartao'].includes(t) && !f.serie_id && !f.parcela && f.repete !== 'parcelado' && !f.pontual && ['pontual', 'deixar fora da média', 'fluxo', '#D9864F'], !f.congelado && ['congelar', 'congelar (fora do saldo)', 'floco', '#4E86B8']].filter(Boolean);
+      ...(t === 'entrada' && !f.pagador ? A.E.cartoes.filter((c) => c.pagador && c.ativo !== false).map((c) => [`pg:${c.id}`, `é o depósito de ${c.pagador}`, 'cartao', '#8A75CC']) : []), divide() && !aoSalvar && !f.dividido?.length && ['dividir', 'dividir com alguém', 'pessoas', '#C46A9A'], ...(t === 'entrada' && !f.reembolso && !f.pagador ? quemDeve(A.E, A.hoje).filter((x) => x.falta > 0.004).slice(0, 4).map((x) => [`rb:${x.p}`, `é ${x.p} me pagando`, 'pessoas', '#C46A9A']) : []), !f.tags.length && ['tags', 'tags', 'tag', '#C46A9A'], !f.obs && !f._obs && ['obs', 'observação', 'nota', '#7D92B5'], ['diario', 'cartao'].includes(t) && !f.serie_id && !f.parcela && f.repete !== 'parcelado' && !f.pontual && ['pontual', 'deixar fora da média', 'fluxo', '#D9864F'], !f.congelado && ['congelar', 'congelar (fora do saldo)', 'floco', '#4E86B8']].filter(Boolean);
   }
   async function fazer(k) {
     if (k === 'repetir') { const v = await escolher('repetir', Object.entries(REPETE).filter(([x]) => x !== 'nao').map(([valor, rotulo]) => ({ valor, rotulo })), null); if (v) f.repete = v; }
     else if (k === 'fatura') { const nat = natural(); const v = await escolher('fatura', refsPerto(nat).map((r) => ({ valor: r, rotulo: mesNome(r), dica: `vence ${ddmmaa(datasDaFatura(A.E.cartoes.find((c) => c.id === f.cartao_id), r).vencimento)}` })), f.fatura || nat); if (v) f.fatura = v === nat ? null : v; }
     else if (k === 'outrodia') { f._outroDia = true; f.pago_em = f.pago_em || (f.data <= A.hoje ? f.data : A.hoje); }
     else if (k === 'tags') { const v = await escolherTags(f.tags); if (v) f.tags = v; }
+    else if (k === 'dividir') { const v = lerNumero(f.valor); if (!(v > 0)) { toast('Informe o valor primeiro'); return; } const r = await dividirCom(v, f.dividido); if (r) f.dividido = r.length ? r : null; } else if (k.startsWith('rb:')) f.reembolso = k.slice(3);
     else if (k.startsWith('pg:')) f.pagador = k.slice(3); else if (k === 'obs') f._obs = true; else if (k === 'pontual') f.pontual = true; else if (k === 'congelar') f.congelado = true;
     if (!el.isConnected) return; desenhar(); if (k === 'obs') el.querySelector('[data-f=obs]').focus(); if (k === 'outrodia') abrirCalendario(el.querySelector('[data-f=pago_em]'));
   }
@@ -5568,7 +5733,7 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     if (k === 'pago') f.pago = alvo.checked;
     else if (k === 'pontual') f.pontual = alvo.checked;
     else if (k === 'pagador') f.pagador = alvo.checked ? f.pagador : null;
-    else if (k === 'congelado') f.congelado = alvo.checked;
+    else if (k === 'congelado') f.congelado = alvo.checked; else if (k === 'reembolso') f.reembolso = alvo.checked ? f.reembolso : null;
     else if (k === 'parcelas') f.parcelas = Math.max(2, Math.min(72, Number(alvo.value) || 2));
     else if (k === 'alvoRend') { const v = alvo.value; if (v.startsWith('p:')) { f.porquinho_id = v.slice(2); f.conta_id = null; } else { f.porquinho_id = null; f.conta_id = v.slice(2); } }
     else f[k] = alvo.value;
@@ -5594,6 +5759,7 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
     e.preventDefault();
     el.querySelectorAll('[data-f]').forEach((x) => { if (x.type !== 'checkbox') ler(x); });
     if (a === 'f-cancelar') fecharCamada();
+    else if (a === 'f-dividir') await fazer('dividir');
     else if (a === 'f-mais') Leque.resto(b, resto(), fazer);
     else if (a === 'f-como') {
       if (b.dataset.v === 'meu') { if (f._antes) { Object.assign(f, f._antes); f._antes = null; } }
@@ -5665,7 +5831,7 @@ function registroDe(f) {
     conta_id: f.conta_id ?? null, conta_destino_id: f.tipo === 'transferencia' ? f.conta_destino_id : null,
     cartao_id: ['cartao', 'fatura'].includes(f.tipo) ? f.cartao_id : null, porquinho_id: ['economia', 'resgate'].includes(f.tipo) || (f.tipo === 'rendimento' && f.porquinho_id) ? f.porquinho_id : null,
     fatura: f.tipo === 'fatura' ? f.fatura : (f.tipo === 'cartao' ? f.fatura || null : null), categoria: ['economia', 'resgate', 'rendimento'].includes(f.tipo) ? 'Investimentos' : f.categoria || (f.tipo === 'fatura' ? 'Cartão de crédito' : null),
-    subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pagador: f.tipo === 'entrada' && f.pagador ? f.pagador : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
+    subcategoria: f.subcategoria || null, tags: f.tags || [], obs: (f.obs || '').trim() || null, pontual: f.pontual && ['diario', 'cartao'].includes(f.tipo) ? true : undefined, congelado: f.congelado ? true : undefined, pagador: f.tipo === 'entrada' && f.pagador ? f.pagador : undefined, reembolso: f.tipo === 'entrada' && f.reembolso ? f.reembolso : undefined, dividido: ['saida', 'diario', 'cartao'].includes(f.tipo) ? acertaDivisao(f.dividido, arred(lerNumero(f.valor))) : undefined, pago: f.tipo === 'cartao' ? undefined : !!f.pago };
   const pe = f.pago && f.tipo !== 'cartao' && f.tipo !== 'ajuste' ? (f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)) : null;
   r.pago_em = pe && pe !== f.data ? pe : undefined;
   if (f.tipo === 'cartao') r.conta_id = null;
@@ -5698,11 +5864,11 @@ async function salvarForm(f, original, editar) {
     if (f.repete === 'parcelado') {
       const pl = planoParcelas(f); if (!pl) { toast('Confira o valor e a 1ª parcela'); return; }
       const n = pl.vals.length; const grupo = uid('G'); const um = uid('L');
-      await alterar((E) => { const out = []; for (let i = 0; i < n; i++) { const x = { ...r, id: i ? uid('L') : um, grupo, parcela: `${i + 1}/${n}`, valor: pl.vals[i], data: addMeses(r.data, i), fatura: r.fatura ? somaMes(r.fatura, i) : null, pago: r.pago === undefined ? undefined : i === 0 ? r.pago : false, tags: [...r.tags] }; E.lancamentos.push(x); out.push(x); } return out; }, `${n} parcelas lançadas: ${pl.resumo}`, { ver: um });
+      await alterar((E) => { const out = []; for (let i = 0; i < n; i++) { const x = { ...r, id: i ? uid('L') : um, grupo, parcela: `${i + 1}/${n}`, valor: pl.vals[i], dividido: r.dividido && acertaDivisao(r.dividido.map((d) => ({ ...d, f: d.f || d.v / r.valor })), pl.vals[i]), data: addMeses(r.data, i), fatura: r.fatura ? somaMes(r.fatura, i) : null, pago: r.pago === undefined ? undefined : i === 0 ? r.pago : false, tags: [...r.tags] }; E.lancamentos.push(x); out.push(x); } return out; }, `${n} parcelas lançadas: ${pl.resumo}`, { ver: um });
     } else if (f.repete !== 'nao') {
       const sid = uid('S');
       await alterar((E, t) => {
-        const s = { id: sid, v: 0, tipo: r.tipo, valor: r.valor, descricao: r.descricao, categoria: r.categoria, subcategoria: r.subcategoria, tags: r.tags,
+        const s = { id: sid, v: 0, tipo: r.tipo, valor: r.valor, descricao: r.descricao, categoria: r.categoria, subcategoria: r.subcategoria, tags: r.tags, dividido: r.dividido,
           conta_id: r.conta_id, cartao_id: r.cartao_id, porquinho_id: r.porquinho_id, conta_destino_id: r.conta_destino_id,
           freq: f.repete, meses: 1, dia: +r.data.slice(8), dia_util: false, inicio: r.data, fim: f.ate || null, gerado_ate: null, upd: t };
         E.series.push(s); materializar(E, A.hoje);
@@ -5720,7 +5886,7 @@ async function salvarForm(f, original, editar) {
   }
   let escopo = 'este';
   if (original.serie_id && A.E.series.some((s) => s.id === original.serie_id)) {
-    const mudouModelo = ['valor', 'descricao', 'categoria', 'conta_id', 'cartao_id', 'porquinho_id', 'tipo'].some((k) => String(original[k] ?? '') !== String(r[k] ?? '')) || original.data !== r.data;
+    const mudouModelo = ['valor', 'descricao', 'categoria', 'conta_id', 'cartao_id', 'porquinho_id', 'tipo'].some((k) => String(original[k] ?? '') !== String(r[k] ?? '')) || original.data !== r.data || JSON.stringify(original.dividido || null) !== JSON.stringify(r.dividido || null);
     if (mudouModelo) {
       escopo = await escolher('aplicar a', [{ valor: 'este', rotulo: 'só este', dica: ddmmaa(original.data) }, { valor: 'proximos', rotulo: 'este e os próximos', dica: 'muda a repetição daqui para frente' }], null);
       if (!escopo) return;
@@ -5732,7 +5898,7 @@ async function salvarForm(f, original, editar) {
     const out = [x];
     if (escopo === 'proximos') {
       const s = E.series.find((y) => y.id === original.serie_id);
-      Object.assign(s, { tipo: r.tipo, valor: r.valor, descricao: r.descricao, categoria: r.categoria, subcategoria: r.subcategoria, tags: r.tags, conta_id: r.conta_id, cartao_id: r.cartao_id, porquinho_id: r.porquinho_id });
+      Object.assign(s, { tipo: r.tipo, valor: r.valor, descricao: r.descricao, categoria: r.categoria, subcategoria: r.subcategoria, tags: r.tags, dividido: r.dividido, conta_id: r.conta_id, cartao_id: r.cartao_id, porquinho_id: r.porquinho_id });
       if (original.data !== r.data && (s.freq === 'mensal' || s.freq === 'anual')) s.dia = +r.data.slice(8);
       s.v = (s.v || 0) + 1;
       const t = agoraISO();
