@@ -27,7 +27,7 @@ async def uma(p,b,c,pg,nome,cf):
     # dados iguais
     await N.evaluate("()=>alterar(E=>{E.itens[0].nome='Trocado aqui'})"); await W(900); cf('Início acompanha',await H.evaluate("()=>A.E.itens.some(x=>x.nome=='Trocado aqui')"))
     # dividir
-    await pg.click('#abas-f [data-k="div"]'); await W(200); await pg.locator('.mhub button').filter(has_text='Com ').nth(1).click(); await W(900); cf('dividida',await J("()=>document.querySelectorAll('.mod-t.on').length")==2); await pg.screenshot(path=f'/tmp/hub-fotos/c3{nome}.png')
+    await abrir_dividir(pg,nome); await W(200); await pg.locator('.mhub button').filter(has_text='Com ').nth(1).click(); await W(900); cf('dividida',await J("()=>document.querySelectorAll('.mod-t.on').length")==2); await pg.screenshot(path=f'/tmp/hub-fotos/c3{nome}.png')
     v=await J("()=>Casca.lista.div"); await A(0).click(); await W(300); 
     d=await J("()=>{const r=document.getElementById('divisor').getBoundingClientRect();return r.width?[r.x+r.width/2,r.y+r.height/2,r.width]:null}"); print('   par',v,d)
     if d is None: await pg.locator('.aba.par .aba-b').first.click(); await W(300); d=await J("()=>{const r=document.getElementById('divisor').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,r.width]}")

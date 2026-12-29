@@ -33,3 +33,8 @@ async def exemplo(pg):
     """Na moldura: entra no usuário de exemplo e devolve quadro(trecho do endereço)."""
     await pg.goto(O); await pg.wait_for_timeout(900); await pg.frames[1].click('.ver-demo'); await pg.wait_for_timeout(3000)
     return lambda s: [f for f in pg.frames if s in f.url and f != pg.main_frame][-1]
+async def abrir_dividir(pg, nome):
+    """O menu de dividir: no PC, botão na faixa; no toque, dentro do "+"."""
+    if nome == 'pc': await pg.click('#abas-f [data-k="div"]')
+    else: await pg.locator('.aba-n').click(); await pg.wait_for_timeout(200); await pg.locator('.mhub button', has_text='Dividir a tela').click()
+    await pg.wait_for_timeout(250)
