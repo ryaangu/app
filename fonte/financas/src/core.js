@@ -181,6 +181,17 @@ function ocorrencias(s, ate) {
   }
   return out;
 }
+const doSerie = (s, id, d, t) => ({ id, tipo: s.tipo, valor: s.valor, descricao: s.descricao, data: d, pago: false, conta_id: s.conta_id || null, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || null, porquinho_id: s.porquinho_id || null, categoria: s.categoria || null, subcategoria: s.subcategoria || null, tags: s.tags || [], ...(s.dividido?.length ? { dividido: acertaDivisao(s.dividido, s.valor) } : {}), serie_id: s.id, upd: t });
+/**
+ * Repetição ativa sem nenhum lançamento daqui para a frente: refaz com versão nova. Acontecia ao mudar, desfazer e mudar de novo: a versão repetia, os ids estavam em excluidos e nada nascia.
+ * Só quando faltam todos (dois ou mais): excluir um mês, encerrar ou congelar continua valendo.
+ */
+function refazerSumida(E, s, hoje, ate, ids, t) {
+  if (E.lancamentos.some((l) => l.serie_id === s.id && l.data > hoje)) return false;
+  const doMes = s.freq === 'mensal' && E.lancamentos.some((l) => l.serie_id === s.id && l.data.slice(0, 7) === hoje.slice(0, 7)); const datas = ocorrencias({ ...s, gerado_ate: doMes ? fimDoMes(ymDe(hoje)) : hoje }, ate); if (datas.length < 2) return false;
+  let v = s.v || 0; while (v < 1000 && datas.some((d) => E.excluidos[`${s.id}.${v}@${d}`] || ids.has(`${s.id}.${v}@${d}`))) v++;
+  s.v = v; s.upd = t; for (const d of datas) { const id = `${s.id}.${v}@${d}`; E.lancamentos.push(doSerie(s, id, d, t)); ids.add(id); } return true;
+}
 /** Cria as ocorrências que faltam até o horizonte. IDs determinísticos: dois aparelhos geram o mesmo registro. */
 function materializar(E, hoje = hojeISO()) {
   const ate = fimDoMes(somaMes(ymDe(hoje), E.config.horizonte_meses || 12));
@@ -193,13 +204,11 @@ function materializar(E, hoje = hojeISO()) {
     for (const d of novas) {
       const id = `${s.id}.${s.v || 0}@${d}`;
       if (ids.has(id) || E.excluidos[id]) continue;
-      E.lancamentos.push({ id, tipo: s.tipo, valor: s.valor, descricao: s.descricao, data: d, pago: false,
-        conta_id: s.conta_id || null, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || null,
-        porquinho_id: s.porquinho_id || null, categoria: s.categoria || null, subcategoria: s.subcategoria || null,
-        tags: s.tags || [], ...(s.dividido?.length ? { dividido: acertaDivisao(s.dividido, s.valor) } : {}), serie_id: s.id, upd: t });
+      E.lancamentos.push(doSerie(s, id, d, t));
       ids.add(id); mudou = true;
     }
     if (novas.length || (s.gerado_ate || '') < ate) { if ((s.gerado_ate || '') < ate) { s.gerado_ate = ate; mudou = true; } }
+    if (refazerSumida(E, s, hoje, ate, ids, t)) mudou = true;
   }
   return mudou;
 }
