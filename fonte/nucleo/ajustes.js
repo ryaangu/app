@@ -4,7 +4,17 @@
 (() => {
   const CHAVE = window.HUB_DEMO ? 'hub:ajustes-demo' : 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', abas: 'alto', iaModelo: '', iaChave: '', cats: {}, inicio: {}, menu: {}, prazos: {}, papeis: {}, em: {}, upd: '' }; const CAMPOS = Object.keys(PADRAO).filter((k) => !['em', 'upd'].includes(k));
   const VALE = { tema: ['auto', 'claro', 'escuro'], cor: __CORES__, abrir: ['', __MODULOS__], abas: ['alto', 'lado'] };
-  const limpo = (x) => { const o = { ...PADRAO }; for (const k in VALE) if (VALE[k].includes(x?.[k])) o[k] = x[k]; if (/^gemini-[\w.-]{1,60}$/.test(x?.iaModelo)) o.iaModelo = x.iaModelo; if (/^[\w.-]{20,200}$/.test(x?.iaChave) && !window.HUB_DEMO) o.iaChave = x.iaChave; for (const k in limpoObj) o[k] = x?.[k] && typeof x[k] === 'object' && !Array.isArray(x[k]) ? limpoObj[k](x[k]) : {}; o.em = {}; for (const k of CAMPOS) if (typeof x?.em?.[k] === 'string') o.em[k] = x.em[k]; if (typeof x?.upd === 'string') o.upd = x.upd; return o; };
+  // cor livre: o dono escolhe a cor e o app acerta o tom, até o texto passar de 4,5:1 (medida de legibilidade) no claro e no escuro
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const deRgb = (c) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`; const lumi = (h) => { const [r, g, b] = rgb(h).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contraste = (a, b) => { const [x, y] = [lumi(a), lumi(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }; const mistura = (a, b, p) => { const x = rgb(a); const y = rgb(b); return deRgb(x.map((v, i) => v * p + y[i] * (1 - p))); };
+  const hsl = (h) => { const [r, g, b] = rgb(h).map((v) => v / 255); const M = Math.max(r, g, b); const m = Math.min(r, g, b); const l = (M + m) / 2; const d = M - m; if (!d) return [0, 0, l]; const t = M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [t * 60, d / (1 - Math.abs(2 * l - 1)), l]; };
+  const hex = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s; const k = ((h % 360) + 360) % 360 / 60; const x = c * (1 - Math.abs(k % 2 - 1)); const m = l - c / 2; const [r, g, b] = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(k) % 6]; return deRgb([r, g, b].map((v) => (v + m) * 255)); };
+  const ate = (cor, passo, ok) => { let [h, s, l] = hsl(cor); let c = cor; for (let i = 0; i < 100 && !ok(c); i++) { l = Math.max(0, Math.min(1, l + passo)); c = hex(h, s, l); } return c; };
+  /** Destaque: [no claro, no escuro]. */
+  const tons = (cor) => [ate(cor, -0.01, (c) => contraste(c, '#EEF1F6') >= 4.5 && contraste(c, mistura(c, '#FFFFFF', 0.12)) >= 4.5), ate(cor, 0.01, (c) => contraste(c, mistura(c, '#161D26', 0.18)) >= 4.7 && contraste(c, '#1C2430') >= 4.7)];
+  /** Cartão: a cor vira fundo misturado ao da tela; o tom deixa o texto legível nos dois temas. */
+  const tomCartao = (cor) => ate(ate(cor, -0.01, (c) => contraste('#E5EAF1', mistura(c, '#161D26', 0.42)) >= 4.6 && contraste('#FFFFFF', mistura(c, '#FFFFFF', 0.26)) >= 1.2), 0.01, (c) => contraste('#18202C', mistura(c, '#FFFFFF', 0.42)) >= 4.6 && contraste('#161D26', mistura(c, '#161D26', 0.26)) >= 1.2 && lumi(c) > lumi('#161D26')); // e sem sumir no fundo da tela
+  const limpo = (x) => { const o = { ...PADRAO }; for (const k in VALE) if (VALE[k].includes(x?.[k])) o[k] = x[k]; if (/^#[0-9a-f]{6}$/i.test(x?.cor)) o.cor = x.cor; if (/^gemini-[\w.-]{1,60}$/.test(x?.iaModelo)) o.iaModelo = x.iaModelo; if (/^[\w.-]{20,200}$/.test(x?.iaChave) && !window.HUB_DEMO) o.iaChave = x.iaChave; for (const k in limpoObj) o[k] = x?.[k] && typeof x[k] === 'object' && !Array.isArray(x[k]) ? limpoObj[k](x[k]) : {}; o.em = {}; for (const k of CAMPOS) if (typeof x?.em?.[k] === 'string') o.em[k] = x.em[k]; if (typeof x?.upd === 'string') o.upd = x.upd; return o; };
   const hora = (x, k) => x.em[k] || (['iaChave', 'cats', 'inicio', 'menu', 'prazos', 'papeis'].includes(k) ? '' : x.upd); const juntar = (a, b) => { const o = { ...a, em: { ...a.em }, upd: a.upd > b.upd ? a.upd : b.upd }; for (const k of CAMPOS) if (hora(b, k) > hora(a, k)) { o[k] = b[k]; o.em[k] = hora(b, k); } return o; };
   const igual = (a, b) => CAMPOS.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k])) && JSON.stringify(a.em) === JSON.stringify(b.em);
   // o que o dono personalizou; vazio = automático. cats: {categoria: {ic, cor}}; inicio: {atalhos, ordem, fora}; menu: {modulo: {barra, ordem, ver: {tela: true ou false}}}; prazos: {chave: dias}; papeis: {riscos: [quadros], revisao: quadro}
@@ -17,7 +27,7 @@
   const ler = () => atual || (atual = limpo(cru()));
   const guardar = (x) => { atual = limpo(x); try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* sem armazenamento */ } aplicar(); };
   function aplicar() {
-    const a = ler(); const d = document.documentElement.dataset; if (a.tema === 'auto') delete d.tema; else d.tema = a.tema; if (a.cor === 'azul') delete d.cor; else d.cor = a.cor;
+    const a = ler(); const d = document.documentElement.dataset; if (a.tema === 'auto') delete d.tema; else d.tema = a.tema; if (a.cor === 'azul') delete d.cor; else d.cor = a.cor[0] === '#' ? 'livre' : a.cor; const st = document.documentElement.style; if (a.cor[0] === '#') { const [c, e] = tons(a.cor); st.setProperty('--livre-c', c); st.setProperty('--livre-e', e); }
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = (a.tema === 'auto' ? m.media.includes('dark') : a.tema === 'escuro') ? '#161D26' : '#FFFFFF'; }); // barra do celular
   }
   const banco = (k) => new Promise((ok, erro) => { const r = indexedDB.open('financas', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => erro(r.error); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => { r.result.close(); ok(q.result); }; q.onerror = () => erro(q.error); }; });
@@ -42,7 +52,7 @@
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   /** Lista na ordem do dono; o que ele ainda não ordenou fica depois do vizinho de sempre. */
   const ordenar = (xs, ordem, id = (x) => x) => { if (!ordem?.length) return xs; const r = xs.filter((x) => ordem.includes(id(x))).sort((a, b) => ordem.indexOf(id(a)) - ordem.indexOf(id(b))); xs.forEach((x, i) => { if (r.includes(x)) return; const antes = i ? r.indexOf(xs[i - 1]) : -1; r.splice(antes + 1, 0, x); }); return r; };
-  window.Ajustes = { ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
+  window.Ajustes = { hsl, hex, tons, tomCartao, contraste, mistura, ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
     /** Grava só uma parte (cats, prazos…); valor nulo volta ao automático. */
     parte(k, p) { const o = { ...ler()[k] }; for (const [a, v] of Object.entries(p)) { const c = k === 'cats' ? semAcento(a) : a; if (v === null || v === undefined) delete o[c]; else o[c] = v; } mudar({ [k]: o }); window.dispatchEvent(new Event('hub:ajustes')); } };
   aplicar();

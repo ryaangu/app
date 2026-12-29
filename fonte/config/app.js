@@ -3,12 +3,15 @@
 // =====================================================================================
 const C = { perfil: null, procurando: false };
 const opcoes = (rot, k, ops, semTitulo) => { const v = Ajustes.ler()[k]; return `<div class="linha" role="group" aria-label="${rot}">${semTitulo ? '' : `<span class="rot">${rot}</span>`}<div class="chips">${ops.map(([x, r, antes = '']) => `<button class="chip${v === x ? ' on' : ''}" aria-pressed="${v === x}" data-a="mudar" data-k="${k}" data-v="${x}">${antes}${r}</button>`).join('')}</div></div>`; };
+/** A última opção de destaque abre a paleta: qualquer cor, com o tom acertado para cada tema. */
+const corLivre = () => { const c = Ajustes.ler().cor; const minha = c[0] === '#'; return [minha ? c : 'livre', minha ? `Sua cor` : 'Outra cor', minha ? `<i class="cor" style="--amostra:${c}"></i>` : '<i class="cor cor-todas"></i>']; };
+const amostraCor = (h) => { const [c, e] = Ajustes.tons(h); const lado = (n, cor, sup, txt, sobre) => `<div class="cr-t" style="background:${sup};color:${txt}"><small>${n}</small><b style="background:${cor};color:${sobre}">Botão</b><em style="color:${cor}">Texto em destaque</em></div>`; return lado('No claro', c, '#FFFFFF', '#18202C', '#FFFFFF') + lado('No escuro', e, '#161D26', '#E5EAF1', '#0E131A'); };
 const ir = (href, icone, t, sub) => `<a class="item sozinho" href="${href}">${icone}<span class="tx"><b>${t}</b><small>${esc(sub)}</small></span>${ic('dir')}</a>`;
 function render() {
   const on = Nuvem.ativo(); const p = C.perfil; const pasta = Nuvem.cfg ? Nuvem.pasta() : '';
   const tela = `<h2 class="sec">Aparência</h2><div class="lista">
       ${opcoes('Tema', 'tema', [['auto', 'Automático', ic('tela')], ['claro', 'Claro', ic('sol')], ['escuro', 'Escuro', ic('lua')]])}
-      ${opcoes('Cor de destaque', 'cor', CORES_HUB.map(([k, n]) => [k, n, `<i class="cor" data-amostra="${k}"></i>`]))}</div>
+      ${opcoes('Cor de destaque', 'cor', [...CORES_HUB.map(([k, n]) => [k, n, `<i class="cor" data-amostra="${k}"></i>`]), corLivre()])}</div>
     ${window.NA_CASCA && parent.innerWidth >= 1000 && matchMedia('(pointer: fine)').matches ? `<h2 class="sec">Abas no PC</h2><div class="lista">${opcoes('Abas no PC', 'abas', [['alto', 'No alto'], ['lado', 'Na lateral']], true)}</div>` : ''}
     <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>${secaoGosto()}`;
   const conta = `<h2 class="sec">Conta e dados</h2><div class="lista">
@@ -54,7 +57,7 @@ const AC = {
   ia: telaIa, backups: () => telaBackups(),
   gosto: (d) => ({ inicio: telaInicio, menus: () => telaMenus(d.v), prazos: telaPrazos })[d.k](),
   demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), demoSair: () => Demo.sair(Nuvem.raiz()),
-  mudar: (d) => { Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
+  mudar: async (d) => { if (d.k === 'cor' && (d.v === 'livre' || d.v[0] === '#')) { const v = await escolherCorLivre({ titulo: 'Cor de destaque', cor: d.v[0] === '#' ? d.v : '#C2557A', amostra: amostraCor }); if (v) { Ajustes.mudar({ cor: v }); render(); } return; } Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, pasta: () => escolherPasta({ pronto: () => { render(); Ajustes.sincronizar(true); } }), fechar: () => fecharCamada(),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) AC[b.dataset.a]?.(b.dataset); });

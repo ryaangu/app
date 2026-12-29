@@ -15,3 +15,5 @@
 .gs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .gs .rot { margin-bottom: 8px; } .gs .dica { margin: 8px 0 0; padding: 0; } .gs-i { gap: 8px; padding-left: 4px !important; } .gs-i.fora .tx { opacity: .5; } .gs-s { display: flex; flex: none; } .gs-s .ib { width: 38px; } .gs button.lig { border: 0; cursor: pointer; } .gs-i .mut { flex: none; }
 .gs-b { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; } .gs-b .btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .gs-b .ic { width: 16px; height: 16px; color: var(--mut); } .gs-m { width: 100%; border: 1px solid var(--linha); border-radius: 12px; background: var(--sup); }
 .gs-p .tx b { white-space: normal; } .gs-n { display: flex; align-items: center; flex: none; } .gs-n b { min-width: 46px; text-align: center; font: 650 17px var(--fonte-disp); } .gs-n small { display: block; font: 500 11.5px var(--fonte); color: var(--txt2); }
+
+.cor-todas { background: conic-gradient(#d95050, #d9d950, #50d950, #50d9d9, #5050d9, #d950d9, #d95050); }

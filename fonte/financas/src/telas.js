@@ -248,8 +248,9 @@ function telaMenu() {
 
 // ------------------------------------------------------------------ cartões e faturas
 const CORES_CARTAO = [['#7A5CD6', 'roxo'], ['#D9822B', 'laranja'], ['#2E8FCC', 'azul'], ['#2A9D78', 'verde'], ['#D64F6F', 'rosa'], ['#5B6B8C', 'grafite']];
+const ehDaPaleta = (h) => CORES_CARTAO.some(([x]) => x.toLowerCase() === String(h || '').toLowerCase());
 function corCartao(c, i = 0) {
-  if (c.cor && CORES_CARTAO.some(([h]) => h.toLowerCase() === String(c.cor).toLowerCase())) return c.cor; // cores antigas (muito vivas) dão lugar à paleta do app
+  if (c.cor && (c.cor_livre || ehDaPaleta(c.cor))) return c.cor; // cores antigas (muito vivas, sem cor_livre) dão lugar à paleta do app; a que o dono escolheu na paleta livre vale
   const n = norm(c.nome || '');
   if (n.includes('nubank') || n.includes(' nu')) return '#7A5CD6';
   if (n.includes('itau')) return '#D9822B';
