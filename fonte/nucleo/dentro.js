@@ -32,6 +32,7 @@
   const contar = () => { const ia = document.querySelector('.hub-ia'); eu.estado(location.href, titulo(), !!ia && !ia.hidden); }; let tm; const logo = () => { clearTimeout(tm); tm = setTimeout(contar, 50); };
   window.addEventListener('hashchange', logo); window.addEventListener('focus', () => C.foco(window)); window.addEventListener('pointerdown', () => C.foco(window), true);
   document.addEventListener('DOMContentLoaded', () => {
+    const alto = () => eu.alto(!!document.querySelector('body > :is(.veu, .tela, .teclado, .leque)')); new MutationObserver(alto).observe(document.body, { childList: true });
     const raiz = document.querySelector('#raiz, #cfg'); new MutationObserver(logo).observe(raiz, { childList: true }); const ia = document.querySelector('.hub-ia'); if (ia) new MutationObserver(logo).observe(ia, { attributes: true, attributeFilter: ['hidden'] }); logo();
     if (eu.y) { let n = 0; const p = setInterval(() => { scrollTo(0, eu.y); if (Math.abs(scrollY - eu.y) < 3 || ++n > 25) clearInterval(p); }, 60); }
     // o menu do botão direito (ou de segurar) de qualquer link ganha outra aba e outra janela; o botão do meio abre em outra aba

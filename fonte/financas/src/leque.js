@@ -13,29 +13,32 @@ const Leque = (() => {
 
   // ---------------------------------------------------------------- celular
   let el = null; let gesto = null; let engole = 0;
+  let refaz = null; // a altura mudou com ele aberto (tela dividida): monta de novo no mesmo lugar da pilha
+  const vivo = (b, sel) => (b.isConnected ? b : document.querySelector(sel) || b);
+  window.addEventListener('resize', () => { if (el && refaz) refaz(); });
   function abrir(mais) {
-    const r = mais.getBoundingClientRect(); if (r.top < 270) { abrirMenu(mais, [...TIPO.map(([k, n, i]) => [k, n, i, TIPOS[k].cor]), ['simular', 'posso comprar?', 'sacola', '#7D92B5'], ['print', 'print do banco', 'foto', '#7D92B5'], ...(Voz.tem ? [['voz', 'falar', 'mic', '#7D92B5']] : []), ['mais', 'mais', 'menu', '#7D92B5']], 'Adicionar'); return; } // tela dividida: o arco não cabe
+    mais = vivo(mais, '.barra .mais'); const r = mais.getBoundingClientRect(); if (r.top < 270) { abrirMenu(mais, [...TIPO.map(([k, n, i]) => [k, n, i, TIPOS[k].cor]), ['simular', 'posso comprar?', 'sacola', '#7D92B5'], ['print', 'print do banco', 'foto', '#7D92B5'], ...(Voz.tem ? [['voz', 'falar', 'mic', '#7D92B5']] : []), ['mais', 'mais', 'menu', '#7D92B5']], 'Adicionar'); return; } // tela dividida: o arco não cabe
     const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const rx = Math.min(142, innerWidth / 2 - 40); const ry = 152;
     freq = innerHeight > 600 ? frequentes(4) : [];
-    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px`;
+    const era = el; el ||= document.createElement('div'); el.className = `leque${era ? ' parado' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px;z-index:${el.style.zIndex || 60}`;
     el.innerHTML = TIPO.map(([k, n, i], j) => { const a = (162 - j * 36) * Math.PI / 180; return `<button type="button" class="lq" data-k="${k}" style="--x:${(rx * Math.cos(a)).toFixed(1)}px;--y:${(-ry * Math.sin(a) - 18).toFixed(1)}px;--g:${(j - 2) * 14}deg;--d:${j * 22}ms">${azulejo(TIPOS[k].cor, i)}<b>${n}</b></button>`; }).join('')
       + (freq.length ? `<div class="lq-fr" style="bottom:${(innerHeight - cy + ry + 134).toFixed(0)}px"><div class="lq-frt"><small>repetir</small><button type="button" data-k="freq">${ic('lapis')} editar</button></div>${freq.map(chipFr).join('')}</div>` : '') + `<div class="lq-pe" style="bottom:${(innerHeight - cy + ry + 78).toFixed(0)}px"><button type="button" data-k="simular">${ic('sacola')} posso comprar?</button><button type="button" data-k="print">${ic('foto')} print</button>${Voz.tem ? `<button type="button" data-k="voz">${ic('mic')} falar</button>` : ''}<button type="button" data-k="mais">${ic('menu')} mais</button></div><button type="button" class="lq-x" data-k="x" aria-label="Fechar">${ic('mais')}</button>`;
-    armar();
+    if (!era) armar(); faz = null; refaz = () => abrir(mais);
   }
   function armar() {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
     for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => { if (!e.target.closest?.('.rola')) e.preventDefault(); }, { passive: false });
     el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
-    el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
+    el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; refaz = null; };
     if (!history.state?.camada) marcarCamada(); navigator.vibrate?.(8);
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
   let faz = null; // o que fazer com a escolha, quando o deck não é de telas
   function abrirMenu(b, telas = deckFin().map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu', aoEscolher = null) {
-    const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
-    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
+    if (rotulo === 'Menu') b = vivo(b, '.barra [data-menu]'); const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
+    const era = el; el ||= document.createElement('div'); el.className = `leque${era ? ' parado' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
     el.innerHTML = `<div class="lq-telas">${telas.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div>${aoEscolher ? '' : `<button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`}`;
-    armar(); faz = aoEscolher;
+    if (!era) armar(); faz = aoEscolher; refaz = rotulo === 'Adicionar' ? () => abrir(b) : () => abrirMenu(b, telas, rotulo, aoEscolher);
     // sobe do botão ou, se faltar espaço em cima, desce; de lado, encosta onde couber
     const d = el.querySelector('.lq-telas'); const w = d.offsetWidth; const h = d.offsetHeight; const embaixo = innerHeight - r.bottom; let desce = r.top - 16 < h && embaixo > r.top;
     // não coube (tela dividida ou deitada): linhas mais baixas; se ainda faltar, a lista rola

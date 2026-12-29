@@ -874,6 +874,8 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 
 .fs-cor > span { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 600; color: var(--txt2); } .fs-cor > div { display: flex; flex-wrap: wrap; gap: 4px; } .fs-cor button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--txt); font: 600 12px var(--fonte); cursor: pointer; } .fs-cor button::before { content: ''; position: absolute; z-index: 0; inset: 7px; border-radius: 9px; background: var(--k, var(--sup2)); } .fs-cor button:is([data-corf=""], .outra)::before { box-shadow: inset 0 0 0 1px var(--borda2); } .fs-cor button[data-corf=""] { width: 56px; } .fs-cor .ic { position: relative; width: 17px; height: 17px; } .fs-cor .on { box-shadow: inset 0 0 0 2px var(--txt2); }
 
+.leque.parado, .leque.parado * { animation: none !important; }
+
 </style>
 <style>
 /* Seletor de módulos: fica por fora de cada módulo. O botão mostra onde você está; o deck abre embaixo dele. */
@@ -961,6 +963,10 @@ html.travado body > *:not(.trava) { visibility: hidden !important; } .trava { po
 .cr { display: grid; gap: 16px; padding: 14px 16px 16px; } .fcorpo:has(> .cr) { padding: 0; } .cr label { display: block; font-size: 13px; font-weight: 600; color: var(--txt2); } .cr .inp { display: block; width: 100%; box-sizing: border-box; min-height: 46px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--borda2); border-radius: 10px; background: var(--sup); color: var(--txt); font: 500 16px var(--fonte); text-transform: uppercase; }
 .cr-r { position: relative; display: block; height: 30px; margin: 9px 13px 0; border-radius: 15px; box-shadow: 0 0 0 13px transparent; cursor: pointer; touch-action: none; } .cr-r::before { content: ''; position: absolute; inset: -8px -13px; } .cr-r.mat { background: linear-gradient(90deg, #d95050, #d9d950 16.6%, #50d950 33.3%, #50d9d9 50%, #5050d9 66.6%, #d950d9 83.3%, #d95050); } .cr-r i { position: absolute; top: -3px; width: 36px; height: 36px; margin-left: -18px; box-sizing: border-box; border: 4px solid #fff; border-radius: 50%; box-shadow: 0 1px 5px rgba(0, 0, 0, .45); pointer-events: none; }
 .cr-a { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cr-t { display: grid; gap: 9px; padding: 14px; border: 1px solid var(--linha); border-radius: 14px; } .cr-t small { font-size: 12.5px; } .cr-t b { padding: 9px 12px; border-radius: 10px; font-size: 14px; text-align: center; } .cr-t em { font-style: normal; font-weight: 600; font-size: 14px; } .cr-t.k { align-content: end; min-height: 104px; } .cr-t.k strong { font: 680 19px var(--fonte-disp); }
+
+@media (pointer: coarse) { .na-casca { scrollbar-width: none; } .na-casca::-webkit-scrollbar { display: none; } } /* a barra de rolagem do quadro não aparece no toque */
+
+@media (max-height: 230px) { :is(.mesn, .volta, .volta-mod) { display: none !important; } } /* faixa bem pequena da tela dividida: só o conteúdo e a barra */
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -1078,6 +1084,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
   const contar = () => { const ia = document.querySelector('.hub-ia'); eu.estado(location.href, titulo(), !!ia && !ia.hidden); }; let tm; const logo = () => { clearTimeout(tm); tm = setTimeout(contar, 50); };
   window.addEventListener('hashchange', logo); window.addEventListener('focus', () => C.foco(window)); window.addEventListener('pointerdown', () => C.foco(window), true);
   document.addEventListener('DOMContentLoaded', () => {
+    const alto = () => eu.alto(!!document.querySelector('body > :is(.veu, .tela, .teclado, .leque)')); new MutationObserver(alto).observe(document.body, { childList: true });
     const raiz = document.querySelector('#raiz, #cfg'); new MutationObserver(logo).observe(raiz, { childList: true }); const ia = document.querySelector('.hub-ia'); if (ia) new MutationObserver(logo).observe(ia, { attributes: true, attributeFilter: ['hidden'] }); logo();
     if (eu.y) { let n = 0; const p = setInterval(() => { scrollTo(0, eu.y); if (Math.abs(scrollY - eu.y) < 3 || ++n > 25) clearInterval(p); }, 60); }
     // o menu do botão direito (ou de segurar) de qualquer link ganha outra aba e outra janela; o botão do meio abre em outra aba
@@ -5674,29 +5681,32 @@ const Leque = (() => {
 
   // ---------------------------------------------------------------- celular
   let el = null; let gesto = null; let engole = 0;
+  let refaz = null; // a altura mudou com ele aberto (tela dividida): monta de novo no mesmo lugar da pilha
+  const vivo = (b, sel) => (b.isConnected ? b : document.querySelector(sel) || b);
+  window.addEventListener('resize', () => { if (el && refaz) refaz(); });
   function abrir(mais) {
-    const r = mais.getBoundingClientRect(); if (r.top < 270) { abrirMenu(mais, [...TIPO.map(([k, n, i]) => [k, n, i, TIPOS[k].cor]), ['simular', 'posso comprar?', 'sacola', '#7D92B5'], ['print', 'print do banco', 'foto', '#7D92B5'], ...(Voz.tem ? [['voz', 'falar', 'mic', '#7D92B5']] : []), ['mais', 'mais', 'menu', '#7D92B5']], 'Adicionar'); return; } // tela dividida: o arco não cabe
+    mais = vivo(mais, '.barra .mais'); const r = mais.getBoundingClientRect(); if (r.top < 270) { abrirMenu(mais, [...TIPO.map(([k, n, i]) => [k, n, i, TIPOS[k].cor]), ['simular', 'posso comprar?', 'sacola', '#7D92B5'], ['print', 'print do banco', 'foto', '#7D92B5'], ...(Voz.tem ? [['voz', 'falar', 'mic', '#7D92B5']] : []), ['mais', 'mais', 'menu', '#7D92B5']], 'Adicionar'); return; } // tela dividida: o arco não cabe
     const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const rx = Math.min(142, innerWidth / 2 - 40); const ry = 152;
     freq = innerHeight > 600 ? frequentes(4) : [];
-    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px`;
+    const era = el; el ||= document.createElement('div'); el.className = `leque${era ? ' parado' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px;z-index:${el.style.zIndex || 60}`;
     el.innerHTML = TIPO.map(([k, n, i], j) => { const a = (162 - j * 36) * Math.PI / 180; return `<button type="button" class="lq" data-k="${k}" style="--x:${(rx * Math.cos(a)).toFixed(1)}px;--y:${(-ry * Math.sin(a) - 18).toFixed(1)}px;--g:${(j - 2) * 14}deg;--d:${j * 22}ms">${azulejo(TIPOS[k].cor, i)}<b>${n}</b></button>`; }).join('')
       + (freq.length ? `<div class="lq-fr" style="bottom:${(innerHeight - cy + ry + 134).toFixed(0)}px"><div class="lq-frt"><small>repetir</small><button type="button" data-k="freq">${ic('lapis')} editar</button></div>${freq.map(chipFr).join('')}</div>` : '') + `<div class="lq-pe" style="bottom:${(innerHeight - cy + ry + 78).toFixed(0)}px"><button type="button" data-k="simular">${ic('sacola')} posso comprar?</button><button type="button" data-k="print">${ic('foto')} print</button>${Voz.tem ? `<button type="button" data-k="voz">${ic('mic')} falar</button>` : ''}<button type="button" data-k="mais">${ic('menu')} mais</button></div><button type="button" class="lq-x" data-k="x" aria-label="Fechar">${ic('mais')}</button>`;
-    armar();
+    if (!era) armar(); faz = null; refaz = () => abrir(mais);
   }
   function armar() {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
     for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => { if (!e.target.closest?.('.rola')) e.preventDefault(); }, { passive: false });
     el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
-    el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
+    el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; refaz = null; };
     if (!history.state?.camada) marcarCamada(); navigator.vibrate?.(8);
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
   let faz = null; // o que fazer com a escolha, quando o deck não é de telas
   function abrirMenu(b, telas = deckFin().map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu', aoEscolher = null) {
-    const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
-    el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
+    if (rotulo === 'Menu') b = vivo(b, '.barra [data-menu]'); const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
+    const era = el; el ||= document.createElement('div'); el.className = `leque${era ? ' parado' : ''}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
     el.innerHTML = `<div class="lq-telas">${telas.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div>${aoEscolher ? '' : `<button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`}`;
-    armar(); faz = aoEscolher;
+    if (!era) armar(); faz = aoEscolher; refaz = rotulo === 'Adicionar' ? () => abrir(b) : () => abrirMenu(b, telas, rotulo, aoEscolher);
     // sobe do botão ou, se faltar espaço em cima, desce; de lado, encosta onde couber
     const d = el.querySelector('.lq-telas'); const w = d.offsetWidth; const h = d.offsetHeight; const embaixo = innerHeight - r.bottom; let desce = r.top - 16 < h && embaixo > r.top;
     // não coube (tela dividida ou deitada): linhas mais baixas; se ainda faltar, a lista rola

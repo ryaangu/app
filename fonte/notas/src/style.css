@@ -153,3 +153,4 @@
 .hab.passou { --c: var(--neg) !important; background: color-mix(in srgb, var(--neg) 11%, var(--sup)); border-color: color-mix(in srgb, var(--neg) 35%, var(--linha)); } .hab.passou small { color: var(--neg); } .d7.passou i { background: color-mix(in srgb, var(--neg) 22%, var(--sup)); color: var(--neg); }
 .fm-q { display: inline-flex; align-items: center; gap: 7px; margin: 14px 0 4px; } .fm-q .ic { width: 16px; height: 16px; }
 .hab.passou small { white-space: normal; line-height: 1.2; }
+.cal-dia.hb { position: relative; } .cal-dia.hb small { position: absolute; right: 4px; bottom: 2px; font-size: 10.5px; font-weight: 700; }

@@ -105,6 +105,8 @@ function moverCartao(E, t, q, c) {
 // check-ins
 const idCheck = (h, d) => `CK-${h}-${d}`;
 const valorDia = (E, h, d) => E.checks.find((x) => x.id === idCheck(h.id, d))?.v || 0;
+/** O valor do dia é uma soma: quantidade com unidade, ou limite, em que cada toque conta mais uma vez. Nos outros, o dia vale 1. */
+const somaVezes = (h) => !!(h.un || h.max);
 const cumpriu = (h, v) => (h.un && h.meta ? v >= h.meta : v > 0);
 function gravarCheck(E, h, d, v) { const id = idCheck(h.id, d); const x = E.checks.find((y) => y.id === id); if (x) x.v = v; else if (v) E.checks.push({ id, h: h.id, d, v }); }
 function semanaDe(E, h, seg) {
@@ -117,7 +119,7 @@ const antesPeriodo = (h, ini) => (h.freq === 'mes' ? iniPeriodo(h, addDias(ini, 
 /** Quanto já foi no período do dia d: {v, alvo, ok, p}. */
 function progresso(E, h, d) {
   if (!h.freq) { const v = valorDia(E, h, d); return { v, alvo: h.un ? h.meta : 1, ok: cumpriu(h, v), p: h.un && h.meta ? Math.min(1, v / h.meta) : v ? 1 : 0 }; }
-  const ini = iniPeriodo(h, d); const cs = E.checks.filter((c) => c.h === h.id && c.v && iniPeriodo(h, c.d) === ini); const v = h.un ? cs.reduce((a, c) => a + c.v, 0) : cs.length; const alvo = h.un ? h.alvoP || null : h.vezes || 1; return { v, alvo, ok: h.max && alvo !== null ? v <= alvo : alvo ? v >= alvo : v > 0, p: alvo ? Math.min(1, v / alvo) : v ? 1 : 0, ...(h.max && alvo !== null ? { max: true, passou: v > alvo } : {}) };
+  const ini = iniPeriodo(h, d); const cs = E.checks.filter((c) => c.h === h.id && c.v && iniPeriodo(h, c.d) === ini); const v = somaVezes(h) ? cs.reduce((a, c) => a + c.v, 0) : cs.length; const alvo = h.un ? h.alvoP || null : h.vezes || 1; return { v, alvo, ok: h.max && alvo !== null ? v <= alvo : alvo ? v >= alvo : v > 0, p: alvo ? Math.min(1, v / alvo) : v ? 1 : 0, ...(h.max && alvo !== null ? { max: true, passou: v > alvo } : {}) };
 }
 /** Desde quando o hábito existe: o primeiro registro ou o dia em que foi criado (está no id). Um "no máximo" sem registro só conta a partir daí. */
 const nasceuHabito = (E, h) => { const ts = parseInt(String(h.id).split('-')[1]?.slice(0, 8), 36); const c = ts > 1.6e12 && ts < Date.now() + 864e5 ? isoDe(new Date(ts)) : null; return E.checks.reduce((m, x) => (x.h === h.id && x.v && (!m || x.d < m) ? x.d : m), c) || hojeISO(); };

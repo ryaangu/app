@@ -13,7 +13,7 @@ const avisoMes = () => { const ym = precisaFechar(); return ym ? `<div class="li
 /** Números do mês: feitos, hábitos e treinos, com o mês anterior para comparar. */
 function dadosMes(ym) {
   const E = A.E; const de = (m) => (d) => !!d && d.slice(0, 7) === m; const doArquivo = E.arquivo.flatMap((a) => a.junto).filter(([c]) => c === 'itens').map(([, r]) => r); const todos = [...E.itens, ...doArquivo].filter((t) => t.ok && !String(t.id).startsWith('FM-')); const ant = somaMesN(ym, -1);
-  const feitos = todos.filter((t) => de(ym)(t.feito)).sort((a, b) => (a.feito < b.feito ? -1 : 1)); const comData = feitos.filter((t) => t.d); const conta = (x, m) => { const cs = E.checks.filter((c) => c.h === x.id && c.v && de(m)(c.d)); return x.un ? cs.reduce((a, c) => a + c.v, 0) : cs.length; };
+  const feitos = todos.filter((t) => de(ym)(t.feito)).sort((a, b) => (a.feito < b.feito ? -1 : 1)); const comData = feitos.filter((t) => t.d); const conta = (x, m) => { const cs = E.checks.filter((c) => c.h === x.id && c.v && de(m)(c.d)); return somaVezes(x) ? cs.reduce((a, c) => a + c.v, 0) : cs.length; };
   const habitos = E.habitos.filter((x) => quadroDe(E, x.q)).sort(porOrd).map((x) => ({ x, v: conta(x, ym), antes: conta(x, ant), un: x.un || (x.freq ? 'vezes' : 'dias') })).filter((r) => r.v || r.antes);
   return { ym, ant, feitos, antes: todos.filter((t) => de(ant)(t.feito)).length, prazo: comData.length ? Math.round((comData.filter((t) => t.feito <= t.d).length / comData.length) * 100) : null, habitos, treinos: E.sessoes.filter((s) => de(ym)(s.d) && quadroDe(E, s.q)).length };
 }
