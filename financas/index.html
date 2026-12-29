@@ -2339,7 +2339,7 @@ function socorroAutomatico(Creal, meses = 3) {
   const E = Creal.E; const cfg = E.config.socorro || {};
   if (!cfg.auto || cfg.ativo === false) return [];
   const hoje = Creal.hoje; const folga = (Number(cfg.folga) || 0) - limiteContas(E); // o limite da conta absorve antes de mexer nos porquinhos
-  const fim = addMeses(hoje, meses); const fimSerie = addMeses(fim, 2);
+  const fim = addMeses(hoje, meses); const fimSerie = addMeses(hoje, 12); const fimDev = addDias(fimSerie, -35); // as retiradas são só dos próximos meses; a devolução pode ser até 12 meses à frente, com 35 dias lançados depois dela para conferir
   const dias = saldoDiario(Creal, hoje, fimSerie); if (!dias.length) return [];
   const excl = new Set(cfg.excluir || []);
   const saldoPq = Object.fromEntries(E.porquinhos.filter((p) => !p.arquivado && !excl.has(p.id)).map((p) => [p.id, Math.max(0, disponivelPorquinho(Creal, p.id))]));
@@ -2359,9 +2359,9 @@ function socorroAutomatico(Creal, meses = 3) {
     return partes;
   };
   let aberto = []; // retiradas do aperto atual, para devolver juntas
-  for (let i = 0; i < S.length && datas[i] <= fim; i++) {
-    const efetivo = S[i] + fora;
-    if (efetivo < folga - 0.005) {
+  for (let i = 0; i < S.length && datas[i] <= fimDev; i++) {
+    const efetivo = S[i] + fora; if (datas[i] > fim && fora < 0.005) break;
+    if (datas[i] <= fim && efetivo < folga - 0.005) {
       const falta = Math.ceil((folga - efetivo) / 10) * 10;
       const partes = dividir(falta);
       for (const x of partes) { mov.push({ tipo: 'resgate', data: datas[i], pid: x.id, valor: x.v }); aberto.push(x); fora += x.v; }
@@ -2389,6 +2389,8 @@ function socorroAutomatico(Creal, meses = 3) {
     conta_id: conta, porquinho_id: m.pid, categoria: 'Investimentos', tags: ['socorro'],
     descricao: m.tipo === 'resgate' ? 'Socorro automático · retirada' : 'Socorro automático · devolução' }));
 }
+/** Quanto do plano do socorro sai dos porquinhos e não tem data para voltar em 12 meses. */
+const semVoltar = (plano) => arred(Math.max(0, plano.reduce((a, l) => a + (l.tipo === 'resgate' ? l.valor : -l.valor), 0)));
 function socorro(C) {
   const cfg = C.E.config.socorro || {};
   const limite = limiteContas(C.E); const folga = (Number(cfg.folga) || 0) - limite;
@@ -2851,15 +2853,19 @@ function recalcular() {
   const v = { soReal: A.ui.soReal, semGuardar: A.ui.aGuardar === false }; let base = A.E;
   // socorro automático: planejado sobre a mesma visão do saldo (as previsões e os valores a guardar também apertam). É só um plano: o saldo mostra a conta real,
   // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
-  A.socorroAuto = []; A.socorroFalta = null;
+  A.socorroAuto = []; A.socorroFalta = null; A.socorroSem = null;
   if (A.E.config.socorro?.auto && A.E.config.socorro.ativo !== false) {
     A.socorroAuto = socorroAutomatico(calcular(comVisao(A.E, v), A.hoje));
     for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
+    const sem = semVoltar(A.socorroAuto); // sem data para devolver: diz quanto e se é o que vai ser guardado que ocupa o dinheiro
+    if (sem >= 0.01) { const g = v.semGuardar ? 0 : temAGuardar(A.E, A.hoje) ? semVoltar(socorroAutomatico(calcular(comVisao(A.E, { ...v, semGuardar: true }), A.hoje))) : sem; const ini = A.socorroAuto[0].data; const ate = addMeses(A.hoje, 12); A.socorroSem = { v: sem, porGuardar: !v.semGuardar && g < sem - 0.004, guardar: arred(A.E.lancamentos.filter((l) => ehAGuardar(A.E, l) && l.data >= ini && l.data <= ate).reduce((a, l) => a + (Number(l.valor) || 0), 0)) }; }
     const com = A.socorroAuto.length ? { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] } : A.E;
     A.socorroFalta = faltaDoSocorro(calcular(comVisao(com, v), A.hoje)); if (A.ui.verSocorro) base = com;
   }
   A.C = calcular(comVisao(base, v), A.hoje);
 }
+/** Por que a devolução do socorro não aparece. */
+const textoSemVoltar = () => { const s = A.socorroSem; if (!s) return ''; return `<b>${brl(s.v)}</b> ${s.v === semVoltar(A.socorroAuto.filter((l) => l.tipo === 'resgate')) ? 'ainda sem data para devolver' : 'do que sai ainda não têm data para voltar'}: nos próximos 12 meses não sobra saldo para isso com folga.${s.porGuardar ? ` Os <b>${brl(s.guardar)}</b> que você vai guardar nesse período usam o dinheiro que serviria para a devolução.` : ''}`; };
 /** Quanto de um item é previsão (compra prevista inteira, ou a parte prevista de uma fatura). */
 const partePrevista = (l) => (l.prevista || l._aConfirmar ? Number(l.valor) || 0 : Number(l.previsto) || 0);
 /** Cor de um saldo previsto: vermelho só além do limite especial das contas; dentro dele, amarelo. */
@@ -3489,7 +3495,7 @@ function avisosHtml(C) {
   const proxAuto = (A.socorroAuto || []).filter((l) => l.data > A.hoje && l.tipo === 'resgate');
   if (hojeAuto.length) out.push(`<div class="aviso av"><span class="ico">${ic('porco')}</span><span><b>Socorro de hoje:</b> ${hojeAuto.map((l) => `${l.tipo === 'resgate' ? 'retirar' : 'devolver'} ${brl(l.valor)} ${l.tipo === 'resgate' ? 'de' : 'para'} ${esc(nomePq(l.porquinho_id))}`).join(', ')}. <button class="btn mini pri" data-a="socorro-feito">Fiz no banco</button></span></div>`);
   else if (proxAuto.length) { const d0 = proxAuto[0].data; const doDia = proxAuto.filter((l) => l.data === d0); const dev = (A.socorroAuto || []).find((l) => l.tipo === 'economia' && l.data > d0);
-    out.push(`<div class="aviso"><span class="ico">${ic('porco')}</span><span><b>Socorro automático</b> em ${ddmm(d0)}: retirar ${doDia.map((l) => `${brl(l.valor)} de ${esc(nomePq(l.porquinho_id))}`).join(' + ')}${dev ? `, devolvendo em ${ddmm(dev.data)}` : ''}${A.ui.soReal ? '' : ', contando as previsões'}.</span></div>`); }
+    out.push(`<div class="aviso"><span class="ico">${ic('porco')}</span><span><b>Socorro automático</b> em ${ddmm(d0)}: retirar ${doDia.map((l) => `${brl(l.valor)} de ${esc(nomePq(l.porquinho_id))}`).join(' + ')}${dev ? `, devolvendo em ${ddmm(dev.data)}` : ''}${A.ui.soReal ? '' : ', contando as previsões'}.${A.socorroSem ? ` ${textoSemVoltar()}` : ''}</span></div>`); }
   const lim = limiteContas(A.E);
   if (lim > 0) {
     const uh = usoLimite(C, A.hoje, true);
@@ -4597,7 +4603,7 @@ function blocosEconomias() {
   const bloco = [];
   if (A.E.config.socorro?.auto) {
     const ap = A.socorroAuto || [];
-    bloco.push(`<div class="sec">socorro automático</div>${ap.length ? `<div class="lista">${ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div><p class="txt">${A.ui.soReal ? 'Planejado só sobre o que está <b>lançado</b>, sem as previsões.' : 'Planejado sobre o saldo <b>com previsões</b>: antecipa também o que você costuma gastar.'} No dia, toque em "Fiz no banco" no aviso da tela de Saldos.</p>` : A.socorroFalta ? '' : `<p class="txt">Ligado: nenhum aperto ${A.ui.soReal ? 'no que está lançado' : 'no saldo com previsões'} nos próximos 3 meses.</p>`}${A.socorroFalta ? `<p class="txt">${ap.length ? 'Mesmo com o plano, o' : 'Os porquinhos não têm saldo para cobrir: o'} saldo chega a <b class="neg">${brl(A.socorroFalta.pior.saldo)}</b> em ${ddmm(A.socorroFalta.pior.data)}. Faltam <b class="neg">${brl(A.socorroFalta.falta)}</b>.</p>` : ''}`);
+    bloco.push(`<div class="sec">socorro automático</div>${ap.length ? `<div class="lista">${ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div><p class="txt">${A.ui.soReal ? 'Planejado só sobre o que está <b>lançado</b>, sem as previsões.' : 'Planejado sobre o saldo <b>com previsões</b>: antecipa também o que você costuma gastar.'} No dia, toque em "Fiz no banco" no aviso da tela de Saldos.</p>${A.socorroSem ? `<p class="txt">${textoSemVoltar()}</p>` : ''}` : A.socorroFalta ? '' : `<p class="txt">Ligado: nenhum aperto ${A.ui.soReal ? 'no que está lançado' : 'no saldo com previsões'} nos próximos 3 meses.</p>`}${A.socorroFalta ? `<p class="txt">${ap.length ? 'Mesmo com o plano, o' : 'Os porquinhos não têm saldo para cobrir: o'} saldo chega a <b class="neg">${brl(A.socorroFalta.pior.saldo)}</b> em ${ddmm(A.socorroFalta.pior.data)}. Faltam <b class="neg">${brl(A.socorroFalta.falta)}</b>.</p>` : ''}`);
   }
   const rdE = redistribuirEconomias(C);
   if (rdE.pend.length) { const naoCabe = somaV(rdE.sobra); const aperta = rdE.menorAntes.saldo < rdE.colchao - 0.004; // sem nada para mudar e com sobra: não dizer que cabe

@@ -1,0 +1,11 @@
+"""Socorro automático sem devolução: diz quanto e por quê (o que vai ser guardado ocupa o dinheiro)."""
+from base import *
+async def uma(p, b, c, pg, nome, cf):
+    J = pg.evaluate; W = pg.wait_for_timeout; await demo(pg, 'financas/#saldos')
+    await J("""(g)=>{window.MONTA=async(g)=>{const E=A.E;const cc=A.C.principal;const pq=E.porquinhos[0].id;E.series=[];E.contas=E.contas.filter(x=>x.id===cc);Object.assign(E.contas[0],{saldo_inicial:200,data_inicial:'2026-12-01',limite:0});E.cartoes=[];E.orcamento=[];E.config.socorro={ativo:true,auto:true,folga:0,excluir:[],dividir:'proporcional'};
+      const l=(id,tipo,valor,data,pago,x={})=>({id,tipo,valor,data,pago,descricao:id,conta_id:cc,tags:[],...x});E.lancamentos=[l('P','ajuste',2000,'2026-12-02',true,{porquinho_id:pq,conta_id:null}),l('BOLETO','saida',1030,'2027-01-15',false),l('SAL','entrada',900,'2027-01-30',false),...(g?[l('DEZ','economia',860,'2027-01-30',false,{porquinho_id:pq})]:[])];A.ui.soReal=true;A.ui.aGuardar=true;recalcular();render();return [A.socorroAuto.map(x=>[x.tipo,x.valor,x.data]),A.socorroSem]};}""", 0)
+    r = await J("()=>MONTA(false)"); cf('sem guardar, devolve', [x[0] for x in r[0]] == ['resgate', 'economia'] and r[1] is None, r)
+    r = await J("()=>MONTA(true)"); cf('guardando, não sobra para devolver', [x[0] for x in r[0]] == ['resgate'] and r[1] and r[1]['porGuardar'] and r[1]['v'] == 830 and r[1]['guardar'] == 860, r)
+    r = await J("()=>{const cc=A.C.principal;A.E.lancamentos.push({id:'PLR',tipo:'entrada',valor:1500,data:'2027-07-10',pago:false,descricao:'PLR',conta_id:cc,tags:[]});recalcular();const o=[A.socorroAuto.map(x=>[x.tipo,x.valor,x.data]),A.socorroSem];A.E.lancamentos.pop();recalcular();render();return o}"); cf('devolve meses depois', r[0][-1] == ['economia', 830, '2027-07-10'] and r[1] is None, r)
+    cf('Saldos explica', 'sem data para devolver' in (await pg.inner_text('#raiz'))); await J("()=>irPara('#economias')"); await W(500); tx = await pg.inner_text('#raiz'); cf('Economias explica', '830,00' in tx and '860,00' in tx and 'usam o dinheiro' in tx, tx[:600]); await J("()=>[...document.querySelectorAll('.sec')].find(x=>/socorro/i.test(x.textContent))?.scrollIntoView()"); await W(200); await pg.screenshot(path=f'{FOTOS}/soc{nome}.png')
+roda(uma)

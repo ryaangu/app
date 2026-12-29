@@ -68,15 +68,19 @@ function recalcular() {
   const v = { soReal: A.ui.soReal, semGuardar: A.ui.aGuardar === false }; let base = A.E;
   // socorro automático: planejado sobre a mesma visão do saldo (as previsões e os valores a guardar também apertam). É só um plano: o saldo mostra a conta real,
   // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
-  A.socorroAuto = []; A.socorroFalta = null;
+  A.socorroAuto = []; A.socorroFalta = null; A.socorroSem = null;
   if (A.E.config.socorro?.auto && A.E.config.socorro.ativo !== false) {
     A.socorroAuto = socorroAutomatico(calcular(comVisao(A.E, v), A.hoje));
     for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
+    const sem = semVoltar(A.socorroAuto); // sem data para devolver: diz quanto e se é o que vai ser guardado que ocupa o dinheiro
+    if (sem >= 0.01) { const g = v.semGuardar ? 0 : temAGuardar(A.E, A.hoje) ? semVoltar(socorroAutomatico(calcular(comVisao(A.E, { ...v, semGuardar: true }), A.hoje))) : sem; const ini = A.socorroAuto[0].data; const ate = addMeses(A.hoje, 12); A.socorroSem = { v: sem, porGuardar: !v.semGuardar && g < sem - 0.004, guardar: arred(A.E.lancamentos.filter((l) => ehAGuardar(A.E, l) && l.data >= ini && l.data <= ate).reduce((a, l) => a + (Number(l.valor) || 0), 0)) }; }
     const com = A.socorroAuto.length ? { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] } : A.E;
     A.socorroFalta = faltaDoSocorro(calcular(comVisao(com, v), A.hoje)); if (A.ui.verSocorro) base = com;
   }
   A.C = calcular(comVisao(base, v), A.hoje);
 }
+/** Por que a devolução do socorro não aparece. */
+const textoSemVoltar = () => { const s = A.socorroSem; if (!s) return ''; return `<b>${brl(s.v)}</b> ${s.v === semVoltar(A.socorroAuto.filter((l) => l.tipo === 'resgate')) ? 'ainda sem data para devolver' : 'do que sai ainda não têm data para voltar'}: nos próximos 12 meses não sobra saldo para isso com folga.${s.porGuardar ? ` Os <b>${brl(s.guardar)}</b> que você vai guardar nesse período usam o dinheiro que serviria para a devolução.` : ''}`; };
 /** Quanto de um item é previsão (compra prevista inteira, ou a parte prevista de uma fatura). */
 const partePrevista = (l) => (l.prevista || l._aConfirmar ? Number(l.valor) || 0 : Number(l.previsto) || 0);
 /** Cor de um saldo previsto: vermelho só além do limite especial das contas; dentro dele, amarelo. */

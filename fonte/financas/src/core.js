@@ -808,7 +808,7 @@ function socorroAutomatico(Creal, meses = 3) {
   const E = Creal.E; const cfg = E.config.socorro || {};
   if (!cfg.auto || cfg.ativo === false) return [];
   const hoje = Creal.hoje; const folga = (Number(cfg.folga) || 0) - limiteContas(E); // o limite da conta absorve antes de mexer nos porquinhos
-  const fim = addMeses(hoje, meses); const fimSerie = addMeses(fim, 2);
+  const fim = addMeses(hoje, meses); const fimSerie = addMeses(hoje, 12); const fimDev = addDias(fimSerie, -35); // as retiradas são só dos próximos meses; a devolução pode ser até 12 meses à frente, com 35 dias lançados depois dela para conferir
   const dias = saldoDiario(Creal, hoje, fimSerie); if (!dias.length) return [];
   const excl = new Set(cfg.excluir || []);
   const saldoPq = Object.fromEntries(E.porquinhos.filter((p) => !p.arquivado && !excl.has(p.id)).map((p) => [p.id, Math.max(0, disponivelPorquinho(Creal, p.id))]));
@@ -828,9 +828,9 @@ function socorroAutomatico(Creal, meses = 3) {
     return partes;
   };
   let aberto = []; // retiradas do aperto atual, para devolver juntas
-  for (let i = 0; i < S.length && datas[i] <= fim; i++) {
-    const efetivo = S[i] + fora;
-    if (efetivo < folga - 0.005) {
+  for (let i = 0; i < S.length && datas[i] <= fimDev; i++) {
+    const efetivo = S[i] + fora; if (datas[i] > fim && fora < 0.005) break;
+    if (datas[i] <= fim && efetivo < folga - 0.005) {
       const falta = Math.ceil((folga - efetivo) / 10) * 10;
       const partes = dividir(falta);
       for (const x of partes) { mov.push({ tipo: 'resgate', data: datas[i], pid: x.id, valor: x.v }); aberto.push(x); fora += x.v; }
@@ -858,6 +858,8 @@ function socorroAutomatico(Creal, meses = 3) {
     conta_id: conta, porquinho_id: m.pid, categoria: 'Investimentos', tags: ['socorro'],
     descricao: m.tipo === 'resgate' ? 'Socorro automático · retirada' : 'Socorro automático · devolução' }));
 }
+/** Quanto do plano do socorro sai dos porquinhos e não tem data para voltar em 12 meses. */
+const semVoltar = (plano) => arred(Math.max(0, plano.reduce((a, l) => a + (l.tipo === 'resgate' ? l.valor : -l.valor), 0)));
 function socorro(C) {
   const cfg = C.E.config.socorro || {};
   const limite = limiteContas(C.E); const folga = (Number(cfg.folga) || 0) - limite;
