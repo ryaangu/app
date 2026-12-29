@@ -182,15 +182,17 @@ function ocorrencias(s, ate) {
   return out;
 }
 const doSerie = (s, id, d, t) => ({ id, tipo: s.tipo, valor: s.valor, descricao: s.descricao, data: d, pago: false, conta_id: s.conta_id || null, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || null, porquinho_id: s.porquinho_id || null, categoria: s.categoria || null, subcategoria: s.subcategoria || null, tags: s.tags || [], ...(s.dividido?.length ? { dividido: acertaDivisao(s.dividido, s.valor) } : {}), serie_id: s.id, upd: t });
+/** Próxima versão livre: nenhum id dela pode estar em excluidos nem em uso (mudar, desfazer e mudar de novo repetia a versão, e nada nascia). */
+const versaoLivre = (E, s, datas, ids) => { let v = s.v || 0; while (v < 1000 && datas.some((d) => E.excluidos[`${s.id}.${v}@${d}`] || ids.has(`${s.id}.${v}@${d}`))) v++; return v; };
 /**
- * Repetição ativa sem nenhum lançamento daqui para a frente: refaz com versão nova. Acontecia ao mudar, desfazer e mudar de novo: a versão repetia, os ids estavam em excluidos e nada nascia.
- * Só quando faltam todos (dois ou mais): excluir um mês, encerrar ou congelar continua valendo.
+ * Conserto do que já se perdeu por isso: a repetição ativa em que faltam as próximas (duas ou mais seguidas, apagadas no mesmo instante) ganha de volta só as que faltam.
+ * Uma vez por repetição (refeita): se o dono apagar várias de propósito depois, fica apagado. Mês excluído sozinho, congelada e encerrada não mudam.
  */
 function refazerSumida(E, s, hoje, ate, ids, t) {
-  if (E.lancamentos.some((l) => l.serie_id === s.id && l.data > hoje)) return false;
-  const doMes = s.freq === 'mensal' && E.lancamentos.some((l) => l.serie_id === s.id && l.data.slice(0, 7) === hoje.slice(0, 7)); const datas = ocorrencias({ ...s, gerado_ate: doMes ? fimDoMes(ymDe(hoje)) : hoje }, ate); if (datas.length < 2) return false;
-  let v = s.v || 0; while (v < 1000 && datas.some((d) => E.excluidos[`${s.id}.${v}@${d}`] || ids.has(`${s.id}.${v}@${d}`))) v++;
-  s.v = v; s.upd = t; for (const d of datas) { const id = `${s.id}.${v}@${d}`; E.lancamentos.push(doSerie(s, id, d, t)); ids.add(id); } return true;
+  if (s.refeita) return false; const dela = E.lancamentos.filter((l) => l.serie_id === s.id); const mensal = s.freq === 'mensal'; const k = (d) => (mensal ? d.slice(0, 7) : d); const tem = new Set(dela.map((l) => k(l.data)));
+  const datas = ocorrencias({ ...s, gerado_ate: hoje }, ate); if (mensal && datas.length && tem.has(k(hoje)) && k(datas[0]) === k(hoje)) datas.shift(); const n = datas.findIndex((d) => tem.has(k(d))); const faltam = n < 0 ? datas : datas.slice(0, n); if (faltam.length < 2) return false;
+  const quando = new Set(faltam.map((d) => { for (let v = s.v || 0; v >= 0; v--) { const x = E.excluidos[`${s.id}.${v}@${d}`]; if (x) return x; } return null; }).filter(Boolean)); if (quando.size > 1) return false;
+  s.v = versaoLivre(E, s, faltam, ids); s.refeita = true; s.upd = t; for (const d of faltam) { const id = `${s.id}.${s.v}@${d}`; E.lancamentos.push(doSerie(s, id, d, t)); ids.add(id); } return true;
 }
 /** Cria as ocorrências que faltam até o horizonte. IDs determinísticos: dois aparelhos geram o mesmo registro. */
 function materializar(E, hoje = hojeISO()) {
@@ -201,6 +203,7 @@ function materializar(E, hoje = hojeISO()) {
   for (const s of E.series) {
     if (s.pausada || s.congelada) continue;
     const novas = ocorrencias(s, ate);
+    if (novas.filter((d) => E.excluidos[`${s.id}.${s.v || 0}@${d}`]).length > 1 && !novas.some((d) => ids.has(`${s.id}.${s.v || 0}@${d}`))) { s.v = versaoLivre(E, s, novas, ids); s.upd = t; }
     for (const d of novas) {
       const id = `${s.id}.${s.v || 0}@${d}`;
       if (ids.has(id) || E.excluidos[id]) continue;
