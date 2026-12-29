@@ -22,9 +22,10 @@ def css_cores():
 def hub_css(): return ler('nucleo/hub.css') + ler('nucleo/teclado.css') + ler('nucleo/ia.css') + css_cores() + '\n'
 # a primeira pintura espera a página toda ser lida (#pronto), para a animação de entrada não perder a tela
 PRONTO = '<span id="pronto" hidden></span>'
-def ajustes(): return '<link rel="expect" href="#pronto" blocking="render">\n<script>\n' + ler('nucleo/demo.js') + ler('nucleo/trava.js') + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + ler('nucleo/transicao.js').replace('__ORDEM__', ', '.join(f"'{m[0]}'" for m in MODULOS)) + ler('nucleo/novidade.js') + '</script>'
+def ajustes(): return '<link rel="expect" href="#pronto" blocking="render">\n<script>\n' + ler('nucleo/demo.js') + ler('nucleo/dentro.js') + ler('nucleo/trava.js') + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + ler('nucleo/transicao.js').replace('__ORDEM__', ', '.join(f"'{m[0]}'" for m in MODULOS)) + ler('nucleo/novidade.js') + '</script>'
 
-def abas(): return ler('nucleo/abas.js').replace('__ICO__', json.dumps({i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1) for i in ('hub', 'financas', 'notas', 'config')}, ensure_ascii=False).replace('</', '<\\/'))
+def abas(): return ler('nucleo/janelas.js')
+def js_casca(): return ler('casca/casca.js').replace('__ICO__', json.dumps({i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1) for i in ('hub', 'financas', 'notas', 'config')}, ensure_ascii=False).replace('</', '<\\/'))
 
 def seletor(atual, raiz='../'):
     svg = lambda i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)
@@ -131,10 +132,32 @@ const HUB_RAIZ = '../'; const EH_PREVIA = {'true' if exemplo else 'false'}; cons
 </html>
 '''
 
+def casca():
+    """A moldura: abas e quadros. É o sw.js que a entrega no lugar das páginas."""
+    pag = notas(); cab = pag[:pag.index('<style>')].replace('<title>Notas</title>', '<title>Hub</title>').replace('"../', '"/app/')
+    return f'''{cab}<style>
+{ler('nucleo/cores.css')}
+{ler('nucleo/nucleo.css')}
+{hub_css()}
+{ler('casca/style.css')}
+</style>
+</head>
+<body>
+<div class="abas"><div id="abas-l" role="tablist" aria-label="Abas"></div><div class="abas-f" id="abas-f"><button type="button" data-k="div"></button><button type="button" data-k="ia" aria-label="Abrir a IA" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l1.700 5.300L18 11l-5.300 1.700L11 18l-1.700-5.300L4 11l5.300-1.700z"/><path d="M18.500 16.500v4M16.500 18.500h4"/></svg></button></div></div>
+<main id="area"><div id="divisor" role="separator" tabindex="0" aria-label="Mudar o tamanho dos dois lados"></div><div id="guia" hidden><span></span></div></main>
+<script>
+{ler('nucleo/proprio.js')}
+{js_casca()}
+</script>
+{PRONTO}
+</body>
+</html>
+'''
+
 def conferir():
     """Erro de sintaxe para a montagem aqui, antes de o sw.js mudar (sem ele, nenhum aparelho baixa a versão). Precisa do node; sem ele, só avisa."""
     if not shutil.which('node'): print('sem node: sintaxe não conferida'); return
-    for f in ('index.html', 'financas/index.html', 'notas/index.html', 'config/index.html'):
+    for f in ('casca.html', 'index.html', 'financas/index.html', 'notas/index.html', 'config/index.html'):
         for js in re.findall(r'<script>(.*?)</script>', (RAIZ / f).read_text(encoding='utf-8'), re.S):
             r = subprocess.run(['node', '--check', '-'], input=js, text=True, capture_output=True); assert not r.returncode, f'{f}: {r.stderr[:600]}'
 
@@ -159,6 +182,7 @@ def main():
     m['shortcuts'].insert(2, {'name': 'Nova nota', 'short_name': 'Nota', 'url': './notas/#novo'})
     (RAIZ / 'manifest.webmanifest').write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding='utf-8')
     (RAIZ / 'ocr').mkdir(exist_ok=True); (RAIZ / 'ocr/leitor.js').write_text(ler('ocr/leitor.js'), encoding='utf-8')  # o motor (motor.bin, por.bin, tesseract-core.js) já fica na pasta
+    (RAIZ / 'casca.html').write_text(casca(), encoding='utf-8')
     conferir()
     (RAIZ / 'sw.js').write_text(ler('nucleo/sw.js').replace('__VERSAO__', time.strftime('%Y%m%d%H%M%S')), encoding='utf-8')
     (RAIZ / 'notas').mkdir(exist_ok=True); (RAIZ / 'notas/index.html').write_text(notas(), encoding='utf-8')

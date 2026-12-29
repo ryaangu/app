@@ -3,6 +3,9 @@ window.addEventListener('popstate', () => { if (ignorarPop) { ignorarPop--; retu
 window.addEventListener('hashchange', () => { if (A.sel) { A.sel = null; } const y = Caminho.trocou(); if (!pilha.length) { render(); if (y) scrollTo(0, y); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { A.salvarAberto?.(); return; } if (Fin.estado) Fin.carregar(); if (!pilha.length) { render(); regrasDoDia(); } if (Nuvem.ativo()) sincronizar(); });
 window.addEventListener('pageshow', (e) => { if (e.persisted) { retomarFecho(); ligarDoFin(); } });
+window.addEventListener('hub:mostrou', () => { retomarFecho(); ligarDoFin(); });
+/** A moldura leva um endereço para esta aba, já aberta: o que estiver em janela é gravado e fecha. Devolve true se já tratou. */
+window.abrirEndereco = (h) => { while (pilha.length) fecharCamada(true); if (h === '#novo') { abrirCartao({}); return true; } if (h === '#fechar') { verFecho(mesDoFecho()); return true; } if (h === '#recebido') { receberNoNotas(); return true; } return false; };
 window.addEventListener('pagehide', () => A.salvarAberto?.());
 window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
 setInterval(() => { if (document.hidden || pilha.length) return; regrasDoDia(); if (Nuvem.ativo()) sincronizar(); }, 120000);

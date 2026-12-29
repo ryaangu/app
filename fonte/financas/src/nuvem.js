@@ -29,7 +29,7 @@ const Nuvem = {
     try { sessionStorage.setItem('od:pkce', JSON.stringify({ verifier, state, volta: location.hash || '#saldos', silencioso: !!silencioso })); sessionStorage.setItem('hub:volta', location.pathname + location.hash); } catch { /* */ }
     const p = new URLSearchParams({ client_id: this.cfg.clientId, response_type: 'code', redirect_uri: this.redirect(), scope: this.ESCOPOS,
       code_challenge: challenge, code_challenge_method: 'S256', state, response_mode: 'query', ...(silencioso ? { prompt: 'none' } : {}) });
-    location.assign(`${this.urlLogin(this.cfg.autoridade)}/authorize?${p}`);
+    window.entrarEm(`${this.urlLogin(this.cfg.autoridade)}/authorize?${p}`);
   },
   /** Volta do login: troca o código pelos tokens. Devolve true se tratou a URL. */
   async retornoLogin() {

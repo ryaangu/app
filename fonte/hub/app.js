@@ -28,7 +28,7 @@ function render() {
   const acoes = `<div class="rapidas"><button class="btn pri" data-a="adicionar">${ic('mais')} Tarefa</button><button class="btn" data-a="nota">${ic('nota')} Nota</button><button class="btn" data-a="ir-fin" data-v="novo=diario">${ic('cifrao')} Gasto</button></div>`;
   const vazio = temNotas || cs || demo ? '' : `<button class="ver-demo" data-a="demo">${ic('pessoa')}<span><b>Usuário de exemplo</b><small>Veja o hub cheio, com dados inventados. Os seus não mudam</small></span>${ic('dir')}</button>`;
   const fecho = avisoFecho(); const n = colunas(); const corpo = n === 1 ? acoes + fecho + rotina + tarefas + contas + semana : n === 3 ? emColunas(acoes + fecho + rotina + semana, tarefas, contas) : emColunas(acoes + fecho + rotina + contas + semana, tarefas) ;
-  const raiz = document.getElementById('raiz'); raiz.innerHTML = `<div class="casa">${topoC}<div id="sinc" class="sinc"></div>${temNotas || cs ? corpo : acoes}${vazio}</div>`; scrollTo(0, y); if (on) desenharSinc(); Fotos.mostrar(raiz);
+  const raiz = document.getElementById('raiz'); raiz.innerHTML = `<div class="casa">${topoC}<div id="sinc" class="sinc"></div>${temNotas || cs ? corpo : acoes}${vazio}</div>`; ajustarHabs(); scrollTo(0, y); if (on) desenharSinc(); Fotos.mostrar(raiz);
 }
 /** Volta do login. Devolve true se a página vai sair daqui. */
 async function retorno() {
@@ -42,7 +42,7 @@ async function retorno() {
     try { await Nuvem.trocarCodigo(q.get('code'), pk.verifier); await verPerfil(); await Ajustes.sincronizar(true); } catch (e) { falhou = true; toast('Não consegui entrar no OneDrive: ' + e.message); }
     H.entrando = false;
   } else if (!pk?.silencioso) { falhou = true; toast('Não consegui entrar no OneDrive' + (q.get('error_description') ? ': ' + q.get('error_description').slice(0, 140) : '')); }
-  if (!falhou && volta && volta.startsWith(base) && volta !== base) { location.replace(volta); return true; }
+  if (!falhou && volta && volta.startsWith(base) && (volta !== base || navigator.serviceWorker?.controller)) { location.replace(volta); return true; }
   return false;
 }
 /** Nome e foto da conta. A foto é opcional: sem ela, ficam as iniciais. */

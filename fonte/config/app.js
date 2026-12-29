@@ -27,9 +27,9 @@ aoMudarFormato(() => { if (Nuvem.cfg) render(); });
 /** Procura versão nova já; se houver, recarrega assim que ela assumir. */
 async function atualizar() {
   if (!('serviceWorker' in navigator) || !navigator.onLine) { toast(navigator.onLine ? 'Recarregue a página para atualizar' : 'Sem internet agora'); return; }
-  const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; }
+  const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { window.recarregar(); return; }
   C.procurando = true; render(); const fim = (m) => { C.procurando = false; render(); toast(m); };
-  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  navigator.serviceWorker.addEventListener('controllerchange', () => window.recarregar(), { once: true });
   try { await reg.update(); } catch { fim('Não consegui procurar agora'); return; }
   if (!reg.installing && !reg.waiting) fim('Você já está na versão mais recente'); else setTimeout(() => { if (C.procurando) fim('A versão nova entra na próxima vez que você abrir'); }, 15000);
 }

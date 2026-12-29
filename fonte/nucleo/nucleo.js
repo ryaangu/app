@@ -130,7 +130,7 @@ const Nuvem = {
     const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     sessionStorage.setItem('od:pkce', JSON.stringify({ verifier, state, volta: '#saldos', silencioso: !!silencioso }));
     sessionStorage.setItem('hub:volta', location.pathname + location.hash);
-    location.assign(`${this.login()}/authorize?${new URLSearchParams({ client_id: this.cfg.clientId, response_type: 'code', redirect_uri: this.raiz(), scope: this.ESCOPOS,
+    window.entrarEm(`${this.login()}/authorize?${new URLSearchParams({ client_id: this.cfg.clientId, response_type: 'code', redirect_uri: this.raiz(), scope: this.ESCOPOS,
       code_challenge: challenge, code_challenge_method: 'S256', state, response_mode: 'query', ...(silencioso ? { prompt: 'none' } : {}) })}`);
   },
   raiz() { return new URL(HUB_RAIZ, location.href.split(/[?#]/)[0]).href; },

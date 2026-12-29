@@ -8,13 +8,16 @@ const quadroAberto = () => { const r = rota(); return r.startsWith('q-') ? quadr
 const naTag = (x) => !A.tag || tagsDe(A.E, x).includes(A.tag);
 const quadrosVisiveis = () => A.E.quadros.filter((q) => naTag(q) || A.E.itens.some((t) => t.q === q.id && naTag(t))).sort(porOrd);
 
+/** Check-ins: a linha toda é usada e as linhas ficam parecidas (10 viram 5 e 5, não 8 e 2). */
+function ajustarHabs() { for (const g of document.querySelectorAll('.habs')) { const n = g.children.length; const st = getComputedStyle(g); const w = g.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); if (!n || w <= 0) continue; const cabem = Math.max(1, Math.floor((w + 8) / ((pc() ? 104 : 80) + 8))); g.style.setProperty('--cols', Math.ceil(n / Math.ceil(n / cabem))); } }
+window.addEventListener('resize', () => ajustarHabs());
 function render() {
   if (A.pegando) { A.redesenhar = true; return; } A.redesenhar = false;
   if (A.tag && !todasTags(A.E).includes(A.tag)) A.tag = null;
   const r = rota(); const q = quadroAberto(); const raiz = document.getElementById('raiz'); const rol = raiz.dataset.r === r ? [scrollY, [...document.querySelectorAll('.colunas')].map((x) => x.scrollLeft)] : [0, []];
   raiz.dataset.r = r;
   raiz.innerHTML = q ? telaQuadro(q) : { hoje: telaHoje, quadros: telaQuadros, notas: telaNotas, buscar: telaBusca, calendario: telaCalendario, ano: telaAno, arquivo: telaArquivo }[r]();
-  scrollTo(0, rol[0]); document.querySelectorAll('.colunas').forEach((x, i) => { x.scrollLeft = rol[1][i] || 0; });
+  ajustarHabs(); scrollTo(0, rol[0]); document.querySelectorAll('.colunas').forEach((x, i) => { x.scrollLeft = rol[1][i] || 0; });
   const aba = q || r === 'arquivo' ? 'quadros' : r === 'calendario' || r === 'ano' ? 'hoje' : r; const N = [['hoje', 'cal', 'hoje'], ['quadros', 'quadros', 'quadros'], null, ['notas', 'nota', 'notas'], ['buscar', 'busca', 'buscar']];
   document.getElementById('barra').innerHTML = N.map((n) => (n ? `<a href="#${n[0]}" class="${aba === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>` : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`)).join('');
   document.getElementById('lateral').innerHTML = `<button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>

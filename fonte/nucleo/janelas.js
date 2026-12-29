@@ -1,0 +1,2 @@
+// Janelas e abas: o que uma grava, as outras juntam na hora (por registro, o mais novo vence). Sem isso, a janela parada gravaria o estado antigo por cima
+window.Janelas = (() => { const c = 'BroadcastChannel' in window ? new BroadcastChannel(window.HUB_DEMO ? 'hub-demo' : 'hub-dados') : null; if (c) c.onmessage = (e) => window.dispatchEvent(new CustomEvent('hub:janela', { detail: e.data })); return { avisar: (app) => c?.postMessage(app) }; })();

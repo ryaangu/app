@@ -217,7 +217,7 @@ ${JSON.stringify(M().dados(escolha))}
   /** Prévia, uma por uma: o que está em vista agora. */
   const agora = () => (previa?.ordem ? previa.ordem[previa.k] : null);
   async function iniciar() {
-    await IA.carregar(); const b = document.querySelector('.hub-ia'); if (!b) return; const mostra = () => { b.hidden = false; }; b.innerHTML = sv('ia'); b.addEventListener('click', () => abrir()); mostra(); window.addEventListener('pageshow', async (e) => { if (e.persisted) { await IA.carregar(); mostra(); } });
+    await IA.carregar(); const b = document.querySelector('.hub-ia'); if (!b) return; const mostra = () => { b.hidden = false; }; b.innerHTML = sv('ia'); b.addEventListener('click', () => abrir()); mostra(); window.addEventListener('hub:mostrou', () => IA.carregar()); window.addEventListener('pageshow', async (e) => { if (e.persisted) { await IA.carregar(); mostra(); } });
   }
   iniciar(); return { abrir, marcar, agora, texto, acharJson, S };
 })();

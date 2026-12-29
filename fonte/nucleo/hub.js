@@ -10,14 +10,16 @@
     const u = (await r.json())['@microsoft.graph.downloadUrl']; if (!u) return; const a = await (await fetch(u, { cache: 'no-store' })).json();
     if (a.app !== 'hub' || typeof a.pasta !== 'string' || a.pasta === pasta || a.pasta.split('/').includes('..') || document.querySelector('.veu, .tela')) return;
     if (sessionStorage.getItem('hub:seguiu') === c.caminho + '>' + a.pasta) return; sessionStorage.setItem('hub:seguiu', c.caminho + '>' + a.pasta);
-    const atual = await op('readonly', (s) => s.get('onedrive')); await op('readwrite', (s) => s.put({ ...atual, caminho: (a.pasta ? a.pasta + '/' : '') + nome }, 'onedrive')); location.reload();
+    const atual = await op('readonly', (s) => s.get('onedrive')); await op('readwrite', (s) => s.put({ ...atual, caminho: (a.pasta ? a.pasta + '/' : '') + nome }, 'onedrive')); window.recarregar();
   };
   const tentar = () => conferir().catch(() => {});
   setTimeout(tentar, 2500); setTimeout(tentar, 9000); document.addEventListener('visibilitychange', () => setTimeout(tentar, 1500));
 })();
 // Chegou por uma ligação do Notas (visao.js grava hub:veio): botão para voltar ao quadro de onde veio. Some quando o Finanças tem o próprio caminho de volta para mostrar.
-(() => {
-  let v = null; try { v = JSON.parse(sessionStorage.getItem('hub:veio') || 'null'); } catch { /* */ } if (!v || !/^#[\w-]*$/.test(v.hash || '#')) return;
+// Dentro da moldura o Finanças já está aberto: ela chama HubVeio() a cada chegada.
+let hubVeioTirar = null;
+window.HubVeio = () => {
+  hubVeioTirar?.(); hubVeioTirar = null; let v = null; try { v = JSON.parse(sessionStorage.getItem('hub:veio') || 'null'); } catch { /* */ } if (!v || !/^#[\w-]*$/.test(v.hash || '#')) return;
   const chegada = location.hash; let vigia = null; const toque = () => !matchMedia('(min-width: 1000px) and (pointer: fine)').matches;
   const voltar = () => { try { sessionStorage.setItem('hub:rola', JSON.stringify([v.hash, v.y || 0])); } catch { /* */ } window.irModulo(new URL('../notas/' + v.hash, location.href).href); };
   const el = document.createElement('div'); el.className = 'volta-mod'; el.innerHTML = '<button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>'; el.querySelector('span').textContent = v.nome; el.firstChild.setAttribute('aria-label', `Voltar para ${v.nome}, no Notas`); el.addEventListener('click', voltar);
@@ -27,8 +29,11 @@
     const mostra = !document.querySelector('.volta'); if (mostra !== el.isConnected) { if (mostra) document.body.appendChild(el); else el.remove(); document.body.classList.toggle('com-volta-mod', mostra); }
     const quer = !!window.CloseWatcher && toque() && naChegada() && livre(); if (quer && !vigia) try { vigia = new window.CloseWatcher(); vigia.onclose = () => { vigia = null; voltar(); }; } catch { vigia = null; } else if (!quer && vigia) { vigia.destroy(); vigia = null; }
   };
-  const liga = () => { ver(); new MutationObserver(ver).observe(document.body, { childList: true }); window.addEventListener('hashchange', () => setTimeout(ver, 0)); const nav = document.querySelector('.hub'); if (nav) new MutationObserver(ver).observe(nav, { attributes: true, attributeFilter: ['class'] }); };
+  const fora = new AbortController(); const obs = new MutationObserver(ver);
+  hubVeioTirar = () => { fora.abort(); obs.disconnect(); vigia?.destroy(); vigia = null; el.remove(); document.body.classList.remove('com-volta-mod'); };
+  const liga = () => { ver(); obs.observe(document.body, { childList: true }); window.addEventListener('hashchange', () => setTimeout(() => { if (!fora.signal.aborted) ver(); }, 0), { signal: fora.signal }); const nav = document.querySelector('.hub'); if (nav) new MutationObserver(ver).observe(nav, { attributes: true, attributeFilter: ['class'] }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(liga, 0)); else liga();
   // a seta do topo, na tela da chegada, também
-  window.addEventListener('click', (e) => { if (e.target.closest?.('[data-voltar]') && naChegada() && livre()) { e.preventDefault(); e.stopImmediatePropagation(); voltar(); } }, true);
-})();
+  window.addEventListener('click', (e) => { if (e.target.closest?.('[data-voltar]') && naChegada() && livre()) { e.preventDefault(); e.stopImmediatePropagation(); voltar(); } }, { capture: true, signal: fora.signal });
+};
+window.HubVeio(); window.addEventListener('hub:mostrou', () => { try { if (!sessionStorage.getItem('hub:veio')) hubVeioTirar?.(); } catch { /* */ } });

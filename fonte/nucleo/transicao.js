@@ -1,6 +1,6 @@
 // Troca de módulo: a tela antiga fica parada até a nova ter conteúdo; aí uma sai e a outra entra, no sentido da ordem dos módulos.
 (() => {
-  const raiz = document.documentElement; const ORDEM = [__ORDEM__]; const TELA = '#raiz, #cfg';
+  if (window.NA_CASCA) return; const raiz = document.documentElement; const ORDEM = [__ORDEM__]; const TELA = '#raiz, #cfg';
   const lugar = (u) => { try { const p = new URL(u).pathname; const i = ORDEM.findIndex((m) => p.includes(`/${m}/`)); return i + 1; } catch { return 0; } }; // 0 = Início
   const sentido = (de, para) => (de === 0 ? 'abre' : para === 0 ? 'fecha' : para > de ? 'dir' : 'esq');
   const limpar = () => { delete raiz.dataset.vt; delete raiz.dataset.sentido; document.querySelectorAll('[data-vt-icone]').forEach((x) => { x.style.viewTransitionName = ''; x.removeAttribute('data-vt-icone'); }); };
@@ -25,14 +25,14 @@
   let indo = null; const chegar = () => { const u = indo; if (!u) return; try { sessionStorage.removeItem('hub:ir'); } catch { /* */ } location.replace(u); };
   // durante a troca, as telas do módulo que sai não reagem ao histórico
   window.addEventListener('popstate', (e) => { if (indo) { e.stopImmediatePropagation(); chegar(); } }); window.addEventListener('hashchange', (e) => { if (indo) e.stopImmediatePropagation(); });
-  window.irModulo = (url) => {
+  if (!window.NA_CASCA) window.irModulo = (url) => {
     if (indo) return; indo = new URL(url, location.href).href; const n = window.navigation?.currentEntry?.index || 0; const meus = window.navigation?.entries?.() || []; let k = n; while (k > 0 && meus[k - 1]?.url?.startsWith(base)) k--;
     if (k === n) { chegar(); return; }
     try { sessionStorage.setItem('hub:ir', JSON.stringify([indo, Date.now()])); } catch { /* */ } // se o primeiro passo for outra página, é ela que termina a troca
     history.go(k - n); setTimeout(chegar, 500);
   };
   const terminar = () => { try { const [u, q] = JSON.parse(sessionStorage.getItem('hub:ir') || '[]'); if (!u) return; sessionStorage.removeItem('hub:ir'); if (Date.now() - q < 4000 && u.startsWith(base)) location.replace(u); } catch { /* */ } };
-  terminar(); window.addEventListener('pageshow', (e) => { if (e.persisted) { indo = null; terminar(); } });
+  if (!window.NA_CASCA) terminar(); window.addEventListener('pageshow', (e) => { if (e.persisted) { indo = null; terminar(); } });
   window.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href]'); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download') || !a.href.startsWith(base)) return;
     if (a.href.split(/[?#]/)[0] !== location.href.split(/[?#]/)[0]) { e.preventDefault(); window.irModulo(a.href); }

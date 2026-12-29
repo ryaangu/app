@@ -932,6 +932,8 @@ function interpretarTexto(txt) {
   if (p.tipo === 'parcelado') p.tipo = 'cartao';
   return p;
 }
+/** A moldura leva um endereço para esta aba, já aberta. Devolve true se já tratou. */
+window.abrirEndereco = (h) => { fecharTudo(); if (!/^#(ver=|antecipar$|novo=)/.test(h)) return false; setTimeout(() => { history.replaceState(history.state, '', location.pathname + h); abrirAtalho(); }, 30); return true; };
 function abrirAtalho() {
   const v = /^#ver=(.+)$/.exec(location.hash); // um lançamento, vindo do Notas
   if (v) { let id = ''; try { id = decodeURIComponent(v[1]); } catch { /* */ } const l = A.E.lancamentos.find((x) => x.id === id); history.replaceState(history.state, '', location.pathname + '#lancamentos'); render(); if (l) abrirForm(l, { editar: true }); else toast('Este lançamento não está neste aparelho'); return; }

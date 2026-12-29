@@ -1,8 +1,8 @@
 // Funciona sem internet: guarda o hub no aparelho e atualiza quando houver versão nova.
 const CACHE = 'hub-__VERSAO__';
-const ARQUIVOS = ['./', 'financas/', 'notas/', 'config/', 'manifest.webmanifest', 'hub.svg', 'ocr/leitor.js'];
+const ARQUIVOS = ['casca.html', './', 'financas/', 'notas/', 'config/', 'manifest.webmanifest', 'hub.svg', 'ocr/leitor.js'];
 const OCR = 'ocr-1'; // motor de leitura de prints (cerca de 2 MB): guardado no primeiro uso, não muda a cada versão. Trocou o motor, mude o número
-const FICAM = [CACHE, OCR, 'recebidos', 'recebidos-notas'];
+const FICAM = [CACHE, OCR, 'recebidos', 'recebidos-notas', 'fontes-1'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARQUIVOS.map((a) => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => !FICAM.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
@@ -16,11 +16,13 @@ self.addEventListener('fetch', (e) => {
   }
   if (e.request.method !== 'GET') return;
   if (u.origin === location.origin && u.pathname.includes('/ocr/') && !u.pathname.endsWith('/leitor.js')) { e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((x) => { if (x.ok) { const c = x.clone(); caches.open(OCR).then((k) => k.put(e.request, c)); } return x; }))); return; }
+  // página aberta: a moldura, em qualquer endereço do Hub; ela abre o módulo num quadro (destination 'iframe'). A volta do login é da página de verdade
+  if (e.request.mode === 'navigate' && e.request.destination === 'document' && /\/(financas\/|notas\/|config\/)?(index\.html)?$/.test(u.pathname) && !/[?&](code|error|simples)\b/.test(u.search)) { e.respondWith(caches.match('casca.html').then((r) => r || caches.match(e.request, { ignoreSearch: true })).then((r) => r || fetch(e.request))); return; }
   if (u.origin === location.origin) {
     // aparelho primeiro: abre na hora. Versão nova chega por este arquivo (muda a cada build): o navegador baixa tudo em segundo plano e ela vale na próxima troca de tela
     const reserva = () => (e.request.mode === 'navigate' ? caches.match(['notas/', 'financas/', 'config/'].find((m) => u.pathname.includes('/' + m)) || './') : undefined);
     e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request).catch(async () => (await reserva()) || Response.error())));
   } else if (u.hostname.endsWith('gstatic.com') || u.hostname.endsWith('googleapis.com')) {
-    e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((x) => { const c = x.clone(); caches.open(CACHE).then((k) => k.put(e.request, c)); return x; })));
+    e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((x) => { const c = x.clone(); caches.open('fontes-1').then((k) => k.put(e.request, c)); return x; })));
   }
 });

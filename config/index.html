@@ -15,18 +15,62 @@
   const ligado = (() => { try { return localStorage.getItem('hub:demo') === '1'; } catch { return false; } })(); window.HUB_DEMO = ligado; const abrir = IDBFactory.prototype.open; const DELE = ['financas', 'notas'];
   if (ligado) IDBFactory.prototype.open = function (n, v) { return abrir.call(this, DELE.includes(n) ? `${n}-demo` : n, v); };
   const recomecar = (nome, dados) => new Promise((ok, erro) => { const r = abrir.call(indexedDB, `${nome}-demo`, 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => erro(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', 'readwrite'); const s = tx.objectStore('kv'); s.clear(); for (const k in dados) s.put(dados[k], k); tx.oncomplete = () => { r.result.close(); ok(); }; tx.onerror = () => erro(tx.error); }; });
-  const marcar = (v) => { if (v) localStorage.setItem('hub:demo', '1'); else localStorage.removeItem('hub:demo'); localStorage.removeItem('notas:tag'); };
+  const marcar = (v) => { if (v) localStorage.setItem('hub:demo', '1'); else localStorage.removeItem('hub:demo'); localStorage.removeItem('notas:tag'); localStorage.removeItem('hub:abas-demo'); sessionStorage.removeItem('hub:abas-demo'); };
   window.Demo = {
     nome: 'Bia',
     /** Sempre do zero: o que foi mudado na visita anterior some. O Notas cria os dele ao abrir (notas/exemplo.js). */
-    async entrar(raiz, financas) { await recomecar('financas', { estado: financas, perfil: { nome: 'Bia', conta: '', foto: null, quando: Date.now() } }); await recomecar('notas', {}); marcar(true); location.replace(new URL('notas/#q-VB', raiz).href); },
-    sair(raiz) { marcar(false); location.replace(raiz); },
+    async entrar(raiz, financas) { await recomecar('financas', { estado: financas, perfil: { nome: 'Bia', conta: '', foto: null, quando: Date.now() } }); await recomecar('notas', {}); marcar(true); window.sairPara(new URL('notas/#q-VB', raiz).href); },
+    sair(raiz) { marcar(false); window.sairPara(raiz); },
   };
   if (ligado) document.documentElement.dataset.demo = '1';
   if (ligado) document.addEventListener('DOMContentLoaded', () => {
-    const nav = document.querySelector('.hub'); if (!nav) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'hub-demo'; b.innerHTML = '<b>Exemplo</b><span>Sair</span>'; b.setAttribute('aria-label', 'Sair do usuário de exemplo'); nav.appendChild(b);
-    b.addEventListener('click', () => window.Demo.sair(new URL(nav.querySelector('.hub-deck a').getAttribute('href') || './', location.href.split(/[?#]/)[0]).href));
+    const nav = !window.NA_CASCA && document.querySelector('.abas-f, .hub'); if (!nav) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'hub-demo'; b.innerHTML = '<b>Exemplo</b><span>Sair</span>'; b.setAttribute('aria-label', 'Sair do usuário de exemplo'); nav.prepend(b);
+    b.addEventListener('click', () => window.Demo.sair(window.Casca?.base || new URL(nav.querySelector('.hub-deck a').getAttribute('href') || './', location.href.split(/[?#]/)[0]).href));
   });
+})();
+// Dentro da moldura (casca/casca.js), cada módulo roda num quadro que fica vivo quando sai da frente. Este arquivo, no <head>, faz o módulo se comportar como se fosse a página inteira:
+//  1. histórico próprio: os passos do módulo ficam aqui e não se misturam com os dos outros quadros. A moldura guarda só a conta deles, e o "voltar" do aparelho chega ao quadro em uso
+//  2. fora da frente, document.hidden é verdadeiro; ao voltar, vem o visibilitychange de sempre e o evento hub:mostrou
+//  3. window.irModulo, recarregar, sairPara (troca a página) e entrarEm (login) falam com a moldura; sem ela, com a própria página
+(() => {
+  let C = null; try { C = (window.parent !== window && window.parent.Casca) || null; } catch { /* outra origem */ } const topo = C ? window.parent : window; window.NA_CASCA = !!C;
+  window.recarregar = () => topo.location.reload(); window.sairPara = (u) => topo.location.replace(u); window.entrarEm = (u) => topo.location.assign(u); if (!C) return;
+  document.documentElement.classList.add('na-casca'); const eu = C.registrar(window); let vis = eu.vis;
+  const oc = Object.getOwnPropertyDescriptor(Document.prototype, 'hidden').get; Object.defineProperty(document, 'hidden', { configurable: true, get: () => !vis || oc.call(document) }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (document.hidden ? 'hidden' : 'visible') });
+  // ---- histórico
+  const H = window.history; const rs = H.replaceState.bind(H); const nav = window.navigation; const abs = (u) => new URL(u ?? location.href, location.href).href; const copia = (s) => (s === undefined ? null : structuredClone(s));
+  let xs = [{ s: H.state, u: location.href }]; let i = 0; let meu = false; const troca = (s, u) => { meu = true; try { rs(s, '', u); } finally { meu = false; } };
+  const empurra = (s, u) => { xs.length = i + 1; xs.push({ s, u }); i++; eu.andou(1); };
+  const avisa = (de) => { window.dispatchEvent(new PopStateEvent('popstate', { state: H.state })); if (de.split('#')[1] !== location.href.split('#')[1]) setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL: de, newURL: location.href })), 0); };
+  const vai = (n) => { const j = Math.max(0, Math.min(xs.length - 1, i + n)); if (j === i) return false; const de = location.href; i = j; troca(xs[i].s, xs[i].u); avisa(de); return true; };
+  H.pushState = (s, t, u) => { const c = copia(s); const d = abs(u); troca(c, d); empurra(c, d); }; H.replaceState = (s, t, u) => { const c = copia(s); const d = abs(u); troca(c, d); xs[i] = { s: c, u: d }; };
+  H.go = (n) => { if (!n) { location.reload(); return; } setTimeout(() => { const a = i; if (vai(n)) eu.andou(i - a); }, 0); }; H.back = () => H.go(-1); H.forward = () => H.go(1);
+  // location.hash = … e links com #: viram um passo daqui, com os mesmos eventos na mesma ordem
+  nav.addEventListener('navigate', (e) => {
+    if (meu || !e.hashChange) return; const u = e.destination.url;
+    if (e.navigationType === 'replace') { xs[i] = { s: null, u }; return; } if (e.navigationType !== 'push' || !e.cancelable) return;
+    e.preventDefault(); const de = location.href; troca(null, u); empurra(null, u); avisa(de);
+  });
+  Object.defineProperty(window, 'navigation', { configurable: true, value: { get currentEntry() { return { index: i, url: location.href }; }, entries: () => xs.map((x, k) => ({ index: k, url: x.u })), activation: null, addEventListener: () => {} } });
+  // ---- conversa com a moldura
+  window.irModulo = (u) => C.ir(abs(u), window);
+  window.__quadro = {
+    mostrar(sim) { if (vis === sim) return; vis = sim; document.dispatchEvent(new Event('visibilitychange')); if (sim) window.dispatchEvent(new Event('hub:mostrou')); }, voltar: (n) => vai(n),
+    ir(u) { const h = new URL(u).hash; if (!h || window.abrirEndereco?.(h) || h === location.hash) return; location.hash = h; },
+  };
+  const NOME = eu.nome; const titulo = () => { if (/\/config\/$|\/app\/$/.test(location.pathname) || !document.querySelector('#raiz')) return NOME; const t = document.querySelector('#raiz .topo h1')?.textContent.trim() || document.querySelector('.lateral nav a.ativo, .lateral nav a.on')?.textContent.trim() || NOME; return t[0].toUpperCase() + t.slice(1); };
+  const contar = () => { const ia = document.querySelector('.hub-ia'); eu.estado(location.href, titulo(), !!ia && !ia.hidden); }; let tm; const logo = () => { clearTimeout(tm); tm = setTimeout(contar, 50); };
+  window.addEventListener('hashchange', logo); window.addEventListener('focus', () => C.foco(window)); window.addEventListener('pointerdown', () => C.foco(window), true);
+  document.addEventListener('DOMContentLoaded', () => {
+    const raiz = document.querySelector('#raiz, #cfg'); new MutationObserver(logo).observe(raiz, { childList: true }); const ia = document.querySelector('.hub-ia'); if (ia) new MutationObserver(logo).observe(ia, { attributes: true, attributeFilter: ['hidden'] }); logo();
+    if (eu.y) { let n = 0; const p = setInterval(() => { scrollTo(0, eu.y); if (Math.abs(scrollY - eu.y) < 3 || ++n > 25) clearInterval(p); }, 60); }
+    // o menu do botão direito (ou de segurar) de qualquer link ganha outra aba e outra janela; o botão do meio abre em outra aba
+    const alvoDe = (t) => { const a = t.closest?.('a[href]'); if (a && !a.target && !a.hasAttribute('download') && a.href.startsWith(C.base) && a.getAttribute('href') !== '#') return a.href; const b = t.closest?.('[data-a="ir"][data-v]'); return b && !location.pathname.includes('/financas/') ? `${C.base}notas/#${b.dataset.v}` : null; };
+    let clicado = null; const base = window.menuHub; if (base) window.menuHub = (itens, ...r) => { const u = clicado; clicado = null; return base(u ? [...itens, null, ...C.opcoes(u)] : itens, ...r); };
+    window.addEventListener('contextmenu', (e) => { clicado = alvoDe(e.target); const c = clicado; setTimeout(() => { if (clicado === c) clicado = null; }, 0); }, true);
+    window.addEventListener('mousedown', (e) => { if (e.button === 1 && alvoDe(e.target)) e.preventDefault(); }, true); window.addEventListener('auxclick', (e) => { if (e.button !== 1) return; const u = alvoDe(e.target); if (!u) return; e.preventDefault(); e.stopPropagation(); C.abrir(u, true); }, true);
+  });
+  document.addEventListener('keydown', (e) => { if (C.tecla(e)) e.preventDefault(); });
 })();
 // Bloqueio com a digital (ou o PIN do aparelho), por aparelho: localStorage hub:trava = {id, min}. Cobre a tela ao abrir e depois de `min` minutos fora do app.
 // É uma porta, não um cofre: os dados do aparelho não são criptografados. Sem conseguir abrir, a saída é apagar os dados daqui e entrar de novo na conta.
@@ -36,13 +80,13 @@
   const pedir = async (id) => { const r = await navigator.credentials.get({ publicKey: { challenge: acaso(), rpId: location.hostname, timeout: 60000, userVerification: 'required', allowCredentials: [{ type: 'public-key', id: de64(id), transports: ['internal'] }] } }); return !!r && !!(new Uint8Array(r.response.authenticatorData)[32] & 4); }; // o bit 4 diz que a pessoa foi verificada, não só que tocou
   function abrir() { ses.pos(Date.now()); doc.classList.remove('travado'); el?.remove(); el = null; }
   async function tentar(sozinho) { const t = ler(); if (!t) { abrir(); return; } if (pedindo) return; pedindo = true; const p = el?.querySelector('p'); if (p) p.textContent = ''; try { if (await pedir(t.id)) { abrir(); return; } } catch { if (p && !sozinho) p.textContent = 'Não abriu. Tente de novo.'; } finally { pedindo = false; } }
-  async function apagar() { for (const n of ['financas', 'notas']) await new Promise((ok) => { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => ok(); }); localStorage.removeItem(K); location.replace(new URL(document.querySelector('.hub .hub-deck a')?.getAttribute('href') || './', location.href.split(/[?#]/)[0]).href); }
+  async function apagar() { for (const n of ['financas', 'notas']) await new Promise((ok) => { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => ok(); }); localStorage.removeItem(K); location.replace(window.Casca?.base || new URL(document.querySelector('.hub .hub-deck a')?.getAttribute('href') || './', location.href.split(/[?#]/)[0]).href); }
   function cobrir() {
     if (el) return; el = document.createElement('div'); el.className = 'trava'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Hub bloqueado');
     const tela = (sair) => { el.innerHTML = sair ? '<h2>Apagar os dados deste aparelho?</h2><small>Você entra de novo na conta e tudo volta do OneDrive. O que ainda não tinha sincronizado se perde.</small><p role="status"></p><button type="button" class="ruim" data-t="apagar">Apagar e entrar de novo</button><button type="button" class="vz" data-t="volta">Cancelar</button>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2.500"/></svg><h2>Hub bloqueado</h2><p role="status"></p><button type="button" data-t="abrir">Desbloquear</button><button type="button" class="vz" data-t="sair">Não consigo abrir</button>'; el.querySelector('button').focus({ preventScroll: true }); };
     el.addEventListener('click', (e) => { const k = e.target.closest('button')?.dataset.t; e.stopPropagation(); if (k === 'abrir') tentar(); else if (k === 'sair') tela(true); else if (k === 'volta') tela(); else if (k === 'apagar') apagar(); }); document.body.appendChild(el); tela(); if (!document.hidden) tentar(true);
   }
-  const travar = () => { doc.classList.add('travado'); if (document.body) cobrir(); else document.addEventListener('DOMContentLoaded', cobrir); };
+  const travar = () => { if (window.NA_CASCA) return; doc.classList.add('travado'); if (document.body) cobrir(); else document.addEventListener('DOMContentLoaded', cobrir); };
   if (ler() && !window.HUB_DEMO && Date.now() - ses.ler() > Math.max(ler().min * 60000, 10000)) travar(); // 10 s: trocar de módulo recarrega a página e não é sair do app
   // enquanto está aberto, a hora do último uso anda; fora do app ela para, e a volta confere quanto tempo passou
   setInterval(() => { if (!document.hidden && !el) ses.pos(Date.now()); }, 15000); window.addEventListener('pagehide', () => { if (!el) ses.pos(Date.now()); });
@@ -99,7 +143,7 @@
 })();
 // Troca de módulo: a tela antiga fica parada até a nova ter conteúdo; aí uma sai e a outra entra, no sentido da ordem dos módulos.
 (() => {
-  const raiz = document.documentElement; const ORDEM = ['financas', 'notas', 'config']; const TELA = '#raiz, #cfg';
+  if (window.NA_CASCA) return; const raiz = document.documentElement; const ORDEM = ['financas', 'notas', 'config']; const TELA = '#raiz, #cfg';
   const lugar = (u) => { try { const p = new URL(u).pathname; const i = ORDEM.findIndex((m) => p.includes(`/${m}/`)); return i + 1; } catch { return 0; } }; // 0 = Início
   const sentido = (de, para) => (de === 0 ? 'abre' : para === 0 ? 'fecha' : para > de ? 'dir' : 'esq');
   const limpar = () => { delete raiz.dataset.vt; delete raiz.dataset.sentido; document.querySelectorAll('[data-vt-icone]').forEach((x) => { x.style.viewTransitionName = ''; x.removeAttribute('data-vt-icone'); }); };
@@ -124,14 +168,14 @@
   let indo = null; const chegar = () => { const u = indo; if (!u) return; try { sessionStorage.removeItem('hub:ir'); } catch { /* */ } location.replace(u); };
   // durante a troca, as telas do módulo que sai não reagem ao histórico
   window.addEventListener('popstate', (e) => { if (indo) { e.stopImmediatePropagation(); chegar(); } }); window.addEventListener('hashchange', (e) => { if (indo) e.stopImmediatePropagation(); });
-  window.irModulo = (url) => {
+  if (!window.NA_CASCA) window.irModulo = (url) => {
     if (indo) return; indo = new URL(url, location.href).href; const n = window.navigation?.currentEntry?.index || 0; const meus = window.navigation?.entries?.() || []; let k = n; while (k > 0 && meus[k - 1]?.url?.startsWith(base)) k--;
     if (k === n) { chegar(); return; }
     try { sessionStorage.setItem('hub:ir', JSON.stringify([indo, Date.now()])); } catch { /* */ } // se o primeiro passo for outra página, é ela que termina a troca
     history.go(k - n); setTimeout(chegar, 500);
   };
   const terminar = () => { try { const [u, q] = JSON.parse(sessionStorage.getItem('hub:ir') || '[]'); if (!u) return; sessionStorage.removeItem('hub:ir'); if (Date.now() - q < 4000 && u.startsWith(base)) location.replace(u); } catch { /* */ } };
-  terminar(); window.addEventListener('pageshow', (e) => { if (e.persisted) { indo = null; terminar(); } });
+  if (!window.NA_CASCA) terminar(); window.addEventListener('pageshow', (e) => { if (e.persisted) { indo = null; terminar(); } });
   window.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href]'); if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download') || !a.href.startsWith(base)) return;
     if (a.href.split(/[?#]/)[0] !== location.href.split(/[?#]/)[0]) { e.preventDefault(); window.irModulo(a.href); }
@@ -143,10 +187,11 @@
 })();
 // Versão nova: procura ao abrir, ao voltar para o app e a cada meia hora. Quando ela está pronta no aparelho, aparece o botão "Atualizar", que só recarrega a página.
 (() => {
-  const sw = navigator.serviceWorker; if (!sw || !sw.controller) return; let visto = 0; // primeira visita: ainda não há versão antiga para trocar
+  const sw = navigator.serviceWorker; if (!sw || window.NA_CASCA) return; if (!sw.controller) { if (!sessionStorage.getItem('hub:primeira')) sw.addEventListener('controllerchange', () => { if (document.querySelector('.veu, .tela, input:focus, textarea:focus') || location.search) return; sessionStorage.setItem('hub:primeira', '1'); location.reload(); }, { once: true }); return; } // primeira visita: recarrega uma vez, já na moldura
+  let visto = 0; // primeira visita: ainda não há versão antiga para trocar
   const mostrar = () => {
     if (document.querySelector('.hub-nova')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'hub-nova'; b.setAttribute('aria-label', 'Versão nova pronta: atualizar');
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-4.500L3.500 8.500M3.500 4v4.500H8M4 13a8 8 0 0 0 14.500 4.500l2-2M20.500 20v-4.500H16"/></svg><span>Atualizar</span>'; b.addEventListener('click', () => location.reload()); (document.querySelector('.hub') || document.body).appendChild(b);
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-4.500L3.500 8.500M3.500 4v4.500H8M4 13a8 8 0 0 0 14.500 4.500l2-2M20.500 20v-4.500H16"/></svg><span>Atualizar</span>'; b.addEventListener('click', () => location.reload()); (document.querySelector('.abas-f, .hub') || document.body).appendChild(b);
   };
   const pronto = () => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', mostrar) : mostrar()); sw.addEventListener('controllerchange', pronto); window.addEventListener('hub:nova', pronto);
   const procurar = async () => { if (document.hidden || !navigator.onLine || Date.now() - visto < 600000) return; visto = Date.now(); try { await (await sw.getRegistration())?.update(); } catch { /* sem internet */ } };
@@ -314,16 +359,8 @@ html.travado body > *:not(.trava) { visibility: hidden !important; } .trava { po
 .trava svg { width: 52px; height: 52px; fill: none; stroke: var(--pri); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .trava h2 { margin: 4px 0 0; font: 650 20px var(--fonte, inherit); } .trava small { max-width: 320px; color: var(--txt2); font-size: 14px; line-height: 1.45; } .trava p { margin: 0; min-height: 20px; color: var(--neg); font-size: 14px; }
 .trava button { width: min(300px, 100%); min-height: 50px; border: 0; border-radius: 13px; background: var(--pri); color: var(--sobre-pri, #fff); font: 600 16px var(--fonte, inherit); cursor: pointer; } .trava button.ruim { background: var(--neg); } .trava button.vz { min-height: 44px; background: none; color: var(--txt2); font-size: 14px; }
 
-/* abas (abas.js), só no PC. --abas é a altura da faixa: tudo o que gruda no alto desce com ela */
-:root { --abas: 0px; } .abas { display: none; }
-@media (min-width: 1000px) and (pointer: fine) {
-  :root { --abas: 40px; } body { padding-top: 40px; } .hub { position: static; width: 0; height: 0; padding: 0; } .hub > .hub-b, .hub > .hub-deck { display: none !important; } .lateral { top: 40px !important; padding-top: 16px !important; } .topo { top: 40px; } .hub-ia { top: 2px !important; left: auto !important; right: 12px !important; width: 36px !important; height: 35px !important; z-index: 46; } .fform { top: 0; }
-  :is(.dias-cab, .hz .mh, .lc-topo, .duas > :first-child:has(> .pl-topo)) { top: calc(var(--topo) + 40px); } .duas > .lado { top: 112px; } .lc-duas > aside { top: calc(var(--topo) + 104px); max-height: calc(100dvh - var(--topo) - 104px); }
-  .abas { position: fixed; top: 0; left: 0; right: 0; z-index: 45; display: flex; align-items: flex-end; gap: 2px; height: 40px; padding: 5px 60px 0 10px; background: var(--sup2); border-bottom: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; } [data-vt] .abas { view-transition-name: abas; }
-  .aba { display: flex; align-items: center; flex: 0 1 210px; min-width: 92px; height: 35px; border: 1px solid transparent; border-bottom: 0; border-radius: 10px 10px 0 0; color: var(--txt2); } .aba:hover { background: color-mix(in srgb, var(--sup) 55%, transparent); } .aba.on { background: var(--sup); border-color: var(--linha); color: var(--txt); }
-  .aba-b { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 100%; padding: 0 2px 0 10px; border: 0; background: none; color: inherit; font: 550 13px var(--fonte, inherit); text-align: left; cursor: pointer; } .aba-b svg { flex: none; width: 17px; height: 17px; } .aba-b span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .aba-x, .aba-n { display: grid; place-items: center; flex: none; width: 26px; height: 26px; margin-right: 5px; border: 0; border-radius: 7px; background: none; color: var(--txt2); cursor: pointer; } .aba-n { width: 30px; height: 30px; margin: 0 0 3px 4px; } :is(.aba-x, .aba-n):hover { background: var(--sup2); color: var(--txt); } .aba-n:hover { background: var(--sup); } .aba-x svg, .aba-n svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .aba:not(.on):not(:hover) .aba-x { opacity: 0; } .aba-x:focus-visible { opacity: 1 !important; }
-}
+/* dentro da moldura (dentro.js): quem mostra módulos, IA, exemplo e versão nova é ela */
+.na-casca :is(.hub, .hub-ia) { display: none !important; } .na-casca .lateral { padding-top: 16px !important; }
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -405,7 +442,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 <script>
 // Deck de módulos: abre ao passar o mouse; no toque e no teclado, ao acionar o botão.
 (() => {
-  try { sessionStorage.setItem('hub:abriu', '1'); } catch { /* */ } // o app já abriu: ir ao Início não redireciona
+  if (window.NA_CASCA) return; try { sessionStorage.setItem('hub:abriu', '1'); } catch { /* */ } // o app já abriu: ir ao Início não redireciona
   if (!location.pathname.includes('/financas/')) { const solta = () => { try { sessionStorage.removeItem('hub:veio'); } catch { /* */ } }; solta(); window.addEventListener('pageshow', solta); } // saiu do Finanças: o voltar da ligação não vale mais
   const nav = document.querySelector('.hub'); const b = nav.querySelector('.hub-b'); const itens = [...nav.querySelectorAll('.hub-deck a')]; let t = null;
   const abrir = (sim) => { clearTimeout(t); nav.classList.toggle('aberto', sim); b.setAttribute('aria-expanded', String(sim)); };
@@ -487,7 +524,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
       window.menuHub([...(tem && !trava ? [['Recortar', I.recortar, () => { campo.focus(); cmd('cut'); }]] : []), ...(tem ? [['Copiar', I.copiar, () => { campo.focus(); cmd('copy'); }]] : []), ...(trava ? [] : [['Colar', I.colar, colar]]), ...(campo.value === '' ? [] : [['Selecionar tudo', I.tudo, () => { campo.focus(); if (campo.select) campo.select(); else cmd('selectAll'); }]])], e.clientX, e.clientY, { manterFoco: true });
       return;
     }
-    const a = t.closest('.hub-deck a, .mod'); if (a) { usar(); window.menuHub([['Abrir', I.abrir, () => window.irModulo(a.href)], ['Abrir em outra aba', I.aba, () => open(a.href, '_blank', 'noopener')]], e.clientX, e.clientY); return; }
+    const a = t.closest('.hub-deck a, .mod'); if (a) { usar(); window.menuHub([['Abrir', I.abrir, () => window.irModulo(a.href)]], e.clientX, e.clientY); return; }
     if (t.closest('.hub')) usar();
   }, true);
 
@@ -515,68 +552,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
   document.addEventListener('mouseout', (e) => { if (de && !de.contains(e.relatedTarget)) esconder(); });
   for (const t of ['scroll', 'mousedown', 'keydown']) document.addEventListener(t, esconder, true);
 })();
-// =====================================================================================
-//  Abas (só no PC): cada aba é uma tela do Hub (módulo, quadro, mês) com a rolagem dela. A faixa está sempre no alto e substitui o deck de módulos, que fica só no toque
-//  Começa com Início, Finanças e Notas. Ir de um módulo para outro (irModulo) leva à aba dele, em vez de trocar o que está aberto nesta
-//  A lista é da janela (sessionStorage hub:abas) e a última fica guardada para a próxima vez. Trocar de aba não cria passo no "voltar"
-//  Outra janela (window.name hub-janela) tem as próprias abas. Quem mantém os dados iguais entre janelas é Janelas, embaixo
-// =====================================================================================
-const Abas = (() => {
-  const K = 'hub:abas'; const pcAba = () => matchMedia('(min-width: 1000px) and (pointer: fine)').matches; const base = location.href.split(/[?#]/)[0].replace(/(?:(?:financas|notas|config)\/)?[^/]*$/, ''); const ICO = {"hub": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><path d=\"M256 248L404 332L256 416L108 332Z\" fill=\"#7F92BC\" stroke=\"#7F92BC\" stroke-width=\"36\" stroke-linejoin=\"round\"/><path d=\"M256 172L404 256L256 340L108 256Z\" fill=\"#3B4C72\" stroke=\"#3B4C72\" stroke-width=\"76\" stroke-linejoin=\"round\"/><path d=\"M256 172L404 256L256 340L108 256Z\" fill=\"#AEBBDA\" stroke=\"#AEBBDA\" stroke-width=\"36\" stroke-linejoin=\"round\"/><path d=\"M256 96L404 180L256 264L108 180Z\" fill=\"#3B4C72\" stroke=\"#3B4C72\" stroke-width=\"76\" stroke-linejoin=\"round\"/><path d=\"M256 96L404 180L256 264L108 180Z\" fill=\"#DCE3F2\" stroke=\"#DCE3F2\" stroke-width=\"36\" stroke-linejoin=\"round\"/><\/svg>", "financas": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"132\" y=\"118\" width=\"232\" height=\"120\" rx=\"30\" fill=\"#7F92BC\" transform=\"rotate(-9 248 178)\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"236\" rx=\"44\" fill=\"#C8D2E8\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"56\" rx=\"28\" fill=\"#AEBBDA\"/><rect x=\"300\" y=\"248\" width=\"120\" height=\"84\" rx=\"28\" fill=\"#8C9DC6\"/><circle cx=\"342\" cy=\"290\" r=\"13\" fill=\"#3B4C72\"/><\/svg>", "notas": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"136\" y=\"104\" width=\"232\" height=\"296\" rx=\"40\" fill=\"#7F92BC\" transform=\"rotate(-9 252 252)\"/><path d=\"M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z\" fill=\"#C8D2E8\"/><path d=\"M312 108L408 204H340A28 28 0 0 1 312 176Z\" fill=\"#8C9DC6\"/><rect x=\"184\" y=\"250\" width=\"176\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/><rect x=\"184\" y=\"322\" width=\"112\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/><\/svg>", "config": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><g fill=\"#8C9DC6\"><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(0 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(45 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(90 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(135 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(180 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(225 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(270 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(315 256 256)\"/><\/g><circle cx=\"256\" cy=\"256\" r=\"122\" fill=\"#C8D2E8\"/><circle cx=\"256\" cy=\"256\" r=\"50\" fill=\"#3B4C72\"/><\/svg>"}; const outra = String(window.name).startsWith('hub-janela');
-  const SV = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`; const D = { mais: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M7 7l10 10M17 7L7 17"/>', aba: '<path d="M4 9V6.500A1.500 1.500 0 0 1 5.500 5h4L12 9h6.500A1.500 1.500 0 0 1 20 10.500v7a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500z"/><path d="M12 11.500v5M9.500 14h5"/>', casa: '<path d="M4 11l8-6.500 8 6.500M6.500 9.500V19h11V9.500"/>', carteira: '<path d="M4 8.500A1.500 1.500 0 0 1 5.500 7h13A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500zM15 13h5"/>', nota: '<path d="M6.500 4h8l4 4v12h-12zM9.500 12h6M9.500 15.500h6"/>', ajustes: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>', jan: '<path d="M10 5H6a1.500 1.500 0 0 0-1.500 1.500V18A1.500 1.500 0 0 0 6 19.500h11.500A1.500 1.500 0 0 0 19 18v-4"/><path d="M14 4.500h5.500V10M19 5l-7.500 7.500"/>' };
-  const ler = (s) => { try { const x = JSON.parse(s.getItem(K) || 'null'); return Array.isArray(x?.xs) && x.xs.every((a) => typeof a.u === 'string') ? x : null; } catch { return null; } }; const novo = () => Math.random().toString(36).slice(2, 8); const aqui = () => { const u = location.href.slice(base.length); return mod(u) === 'hub' ? '' : u; }; /* o # no Início é só de passagem */ const E2 = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  let S = ler(sessionStorage); if (outra && S?.j !== window.name) S = null; // a janela nova nasce com uma cópia do sessionStorage de quem abriu
-  if (!S) {
-    const g = !outra && ler(localStorage); S = { v: 2, xs: g ? g.xs : [], at: null }; if (!outra && g?.v !== 2) for (const [i, u] of ['', 'financas/', 'notas/'].entries()) if (!S.xs.some((a) => mod(a.u) === mod(u))) S.xs.splice(i, 0, { id: novo(), u, t: '', y: 0 });
-    const u = aqui(); const j = S.xs.find((a) => a.u === u) || S.xs.find((a) => mod(a.u) === mod(u)); if (j) { if (j.u !== u) Object.assign(j, { u, t: '', y: 0 }); S.at = j.id; } else { const a = { id: novo(), u, t: '', y: 0 }; S.xs.push(a); S.at = a.id; } if (outra) S.j = window.name;
-  }
-  // chegou por fora das abas (atalho, login, primeira tela): vale a aba desse módulo, sem tomar o lugar da outra
-  { const a = S.xs.find((x) => x.id === S.at); if (!a || mod(a.u) !== mod(aqui())) { const j = S.xs.find((x) => mod(x.u) === mod(aqui())); if (j) { S.at = j.id; j.u = aqui(); } else { const n = { id: novo(), u: aqui(), t: '', y: 0 }; S.xs.push(n); S.at = n.id; } } }
-  function mod(u) { return (/^(financas|notas|config)\//.exec(u) || [])[1] || 'hub'; }
-  const gravar = () => { const s = JSON.stringify(S); try { sessionStorage.setItem(K, s); if (!outra) localStorage.setItem(K, s); } catch { /* */ } }; const atual = () => S.xs.find((a) => a.id === S.at) || S.xs[0];
-  const icone = (m) => ICO[m]; const NOME = { financas: 'Finanças', notas: 'Notas', config: 'Configurações', hub: 'Início' };
-  const titulo = () => { const m = mod(aqui()); if (m === 'config' || m === 'hub') return NOME[m]; const h = document.querySelector('#raiz .topo h1')?.textContent.trim(); const t = h || document.querySelector('.lateral nav a.ativo, .lateral nav a.on, .lateral [aria-current]')?.textContent.trim() || NOME[m]; return t ? t[0].toUpperCase() + t.slice(1) : NOME[m]; };
-  let el = null; let ultima = '';
-  function desenhar() {
-    if (!pcAba()) { el?.remove(); el = null; ultima = ''; return; }
-    const h = S.xs.map((a) => `<div class="aba${a.id === S.at ? ' on' : ''}" data-aba="${a.id}"><button type="button" class="aba-b" role="tab" aria-selected="${a.id === S.at}" title="">${icone(mod(a.u))}<span>${E2(a.t || NOME[mod(a.u)])}</span></button>${S.xs.length > 1 ? `<button type="button" class="aba-x" aria-label="Fechar ${E2(a.t || NOME[mod(a.u)])}">${SV(D.x)}</button>` : ''}</div>`).join('') + `<button type="button" class="aba-n" aria-label="Nova aba">${SV(D.mais)}</button>`;
-    if (!el) { el = document.createElement('div'); el.className = 'abas'; el.setAttribute('role', 'tablist'); el.setAttribute('aria-label', 'Abas'); document.body.prepend(el); ligar(); } if (h.replaceAll(' title=""', '') === ultima) return; ultima = h.replaceAll(' title=""', ''); el.innerHTML = ultima; el.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-  /** A aba em uso segue o que o dono abre nela. */
-  function seguir() { const a = atual(); if (!a || indo || !pcAba()) return; const u = aqui(); if (/#(novo|ver|antecipar|recebido|fechar|pasta)/.test(u)) return; const t = titulo(); if (a.u === u && a.t === t) return; a.u = u; a.t = t; gravar(); desenhar(); }
-  let indo = false; const irBase = window.irModulo;
-  // link ou botão para outro módulo: a aba dele, a última usada, abre naquele endereço; sem nenhuma, nasce uma
-  window.irModulo = (url) => { const u = new URL(url, location.href).href; if (!pcAba() || !u.startsWith(base) || mod(u.slice(base.length)) === mod(aqui())) { irBase(url); return; } const c = u.slice(base.length); const xs = S.xs.filter((a) => a.id !== S.at && mod(a.u) === mod(c)).sort((a, b) => (b.q || 0) - (a.q || 0)); if (!xs.length) { abrir(u); return; } if (c.includes('#')) Object.assign(xs[0], { u: c, y: 0 }); ir(xs[0].id); };
-  function ir(id) {
-    const a = S.xs.find((x) => x.id === id); if (!a || id === S.at) return; const de = atual(); if (de) { de.y = scrollY; de.u = aqui(); de.q = Date.now(); } S.at = id; gravar(); const u = new URL(a.u || './', base); const y = a.y || 0;
-    if (u.pathname === location.pathname && u.search === location.search) { if (u.hash === location.hash) { desenhar(); return; } location.replace(u.hash || '#'); setTimeout(() => { scrollTo(0, y); seguir(); }, 80); desenhar(); return; }
-    indo = true; try { sessionStorage.setItem('hub:aba-y', JSON.stringify([id, y, Date.now()])); } catch { /* */ } desenhar(); irBase(u.href);
-  }
-  function abrir(url, ficar) { const a = { id: novo(), u: new URL(url, location.href).href.slice(base.length), t: '', y: 0 }; const m = mod(a.u); const h = /#q-([^?]+)/.exec(a.u); a.t = (h && typeof A === 'object' && A.E?.quadros?.find((q) => q.id === decodeURIComponent(h[1]))?.nome) || NOME[m]; const at = atual(); if (at) { at.u = aqui(); at.t = titulo(); } S.xs.splice(S.xs.findIndex((x) => x.id === S.at) + 1, 0, a); if (S.xs.length > 14) { toast('São no máximo 14 abas'); S.xs = S.xs.filter((x) => x !== a); return; } gravar(); if (ficar) desenhar(); else ir(a.id); }
-  function fechar(id) { const i = S.xs.findIndex((x) => x.id === id); if (i < 0 || S.xs.length < 2) return; if (id === S.at) { const v = S.xs[i + 1] || S.xs[i - 1]; ir(v.id); } S.xs = S.xs.filter((x) => x.id !== id); gravar(); desenhar(); }
-  function janela(url) { const w = window.open(new URL(url || location.href, location.href).href, `hub-janela-${novo()}`, `popup,width=${Math.min(1180, screen.availWidth - 80)},height=${Math.min(860, screen.availHeight - 80)}`); if (!w) toast('O navegador bloqueou a janela. Libere pop-ups para o Hub'); return w; }
-  function menu(b) { const r = b.getBoundingClientRect(); menuBase([['Início', D.casa, () => abrir(base)], ['Finanças', D.carteira, () => abrir(`${base}financas/`)], ['Notas', D.nota, () => abrir(`${base}notas/`)], ['Configurações', D.ajustes, () => abrir(`${base}config/`)], null, ['Repetir esta tela', D.aba, () => abrir(location.href)], ['Esta tela em outra janela', D.jan, () => janela()]], r.left, r.bottom + 6); }
-  function ligar() {
-    el.addEventListener('click', (e) => { const x = e.target.closest('.aba-x'); const d = e.target.closest('.aba'); if (x) fechar(d.dataset.aba); else if (d) ir(d.dataset.aba); else if (e.target.closest('.aba-n')) menu(e.target.closest('.aba-n')); });
-    el.addEventListener('auxclick', (e) => { const d = e.target.closest('.aba'); if (e.button === 1 && d) { e.preventDefault(); fechar(d.dataset.aba); } }); el.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
-    el.addEventListener('contextmenu', (e) => { const d = e.target.closest('.aba'); e.preventDefault(); e.stopPropagation(); if (!d) return; const a = S.xs.find((x) => x.id === d.dataset.aba); menuBase([['Abrir em outra janela', D.jan, () => { if (janela(new URL(a.u, base).href)) fechar(a.id); }], ['Fechar as outras', D.x, () => { if (a.id !== S.at) ir(a.id); S.xs = [a]; S.at = a.id; gravar(); desenhar(); }], ['Fechar', D.x, () => fechar(a.id)]], e.clientX, e.clientY); });
-    let p = null; el.addEventListener('pointerdown', (e) => { const d = e.target.closest('.aba'); if (d && !e.button && !e.target.closest('.aba-x')) p = { id: d.dataset.aba, x: e.clientX, andou: false }; });
-    document.addEventListener('pointermove', (e) => { if (!p) return; if (!p.andou && Math.abs(e.clientX - p.x) < 8) return; p.andou = true; const v = [...(el?.querySelectorAll('.aba') || [])].find((x) => { const r = x.getBoundingClientRect(); return x.dataset.aba !== p.id && e.clientX > r.left && e.clientX < r.right; }); if (!v) return; const i = S.xs.findIndex((x) => x.id === p.id); const j = S.xs.findIndex((x) => x.id === v.dataset.aba); const r = v.getBoundingClientRect(); if (i < j ? e.clientX < r.left + r.width / 2 : e.clientX > r.left + r.width / 2) return; S.xs.splice(j, 0, ...S.xs.splice(i, 1)); gravar(); desenhar(); });
-    document.addEventListener('pointerup', () => { if (p?.andou) { const m = (e) => { e.stopPropagation(); e.preventDefault(); }; document.addEventListener('click', m, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', m, true), 60); } p = null; });
-  }
-  /** O endereço do Hub embaixo do mouse: link ou botão que leva a um quadro. */
-  const alvoDe = (t) => { const a = t.closest?.('a[href]'); if (a && !a.target && !a.hasAttribute('download') && a.href.startsWith(base) && a.getAttribute('href') !== '#' && !a.closest('.hub-demo')) return a.href; const b = t.closest?.('[data-a="ir"][data-v]'); return b && mod(aqui()) !== 'financas' ? `${base}notas/#${b.dataset.v}` : null; };
-  // o menu do botão direito de qualquer link ganha as duas opções; o botão do meio abre em outra aba
-  let clicado = null; const menuBase = window.menuHub; window.menuHub = (itens, x, y, ...r) => { const u = clicado; clicado = null; return menuBase(u && pcAba() ? [...itens, null, ['Abrir em nova aba', D.aba, () => abrir(u)], ['Abrir em outra janela', D.jan, () => janela(u)]] : itens, x, y, ...r); };
-  window.addEventListener('contextmenu', (e) => { clicado = pcAba() ? alvoDe(e.target) : null; const c = clicado; setTimeout(() => { if (clicado === c) clicado = null; }, 0); }, true);
-  window.addEventListener('mousedown', (e) => { if (e.button === 1 && pcAba() && alvoDe(e.target)) e.preventDefault(); }, true); window.addEventListener('auxclick', (e) => { if (e.button !== 1 || !pcAba()) return; const u = alvoDe(e.target); if (!u) return; e.preventDefault(); e.stopPropagation(); abrir(u, true); }, true);
-  document.addEventListener('keydown', (e) => { if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !/^Digit[1-9]$/.test(e.code) || S.xs.length < 2 || !pcAba()) return; const a = S.xs[+e.code.slice(5) - 1]; if (a) { e.preventDefault(); ir(a.id); } });
-  const comeca = () => { seguir(); desenhar(); }; const vigiar = () => { const raiz = document.querySelector('#raiz, #cfg'); if (raiz) new MutationObserver(() => { clearTimeout(raiz._t); raiz._t = setTimeout(seguir, 60); }).observe(raiz, { childList: true }); comeca(); }; window.addEventListener('hashchange', () => setTimeout(seguir, 60)); matchMedia('(min-width: 1000px) and (pointer: fine)').addEventListener('change', desenhar);
-  window.addEventListener('pageshow', (e) => { if (e.persisted) { indo = false; S = ler(sessionStorage) || S; comeca(); } }); if (pcAba()) gravar(); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vigiar); else vigiar(); desenhar(); // já na leitura da página, para o alto não pular
-  try { const [id, y, q] = JSON.parse(sessionStorage.getItem('hub:aba-y') || '[]'); sessionStorage.removeItem('hub:aba-y'); if (id === S.at && y && Date.now() - q < 6000) { let n = 0; const tm = setInterval(() => { scrollTo(0, y); if (Math.abs(scrollY - y) < 3 || ++n > 25) clearInterval(tm); }, 60); } } catch { /* */ }
-  return { abrir, janela, ir, fechar, get lista() { return S; } };
-})();
-// Janelas: o que uma grava, as outras juntam na hora (por registro, o mais novo vence). Sem isso, a janela parada gravaria o estado antigo por cima
+// Janelas e abas: o que uma grava, as outras juntam na hora (por registro, o mais novo vence). Sem isso, a janela parada gravaria o estado antigo por cima
 window.Janelas = (() => { const c = 'BroadcastChannel' in window ? new BroadcastChannel(window.HUB_DEMO ? 'hub-demo' : 'hub-dados') : null; if (c) c.onmessage = (e) => window.dispatchEvent(new CustomEvent('hub:janela', { detail: e.data })); return { avisar: (app) => c?.postMessage(app) }; })();
 // Gestos do toque em todos os módulos: puxar a janela para baixo fecha, e arrastar uma linha para o lado aciona um atalho.
 // Linha: cada módulo põe em window.ARRASTAR uma função (elemento tocado) => null ou { el, dir, esq }; dir e esq: [texto, cor ('pos', 'neg' ou 'neu'), ação] ou null.
@@ -620,7 +596,7 @@ window.Janelas = (() => { const c = 'BroadcastChannel' in window ? new Broadcast
 </script>
 <main id="cfg"></main>
 <script>
-const HUB_RAIZ = '../'; const VERSAO_HUB = '29/12 às 00:46'; const CORES_HUB = [["azul", "Azul"], ["ardosia", "Ardósia"], ["petroleo", "Petróleo"], ["verde", "Verde"], ["terracota", "Terracota"], ["ameixa", "Ameixa"]]; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
+const HUB_RAIZ = '../'; const VERSAO_HUB = '29/12 às 00:57'; const CORES_HUB = [["azul", "Azul"], ["ardosia", "Ardósia"], ["petroleo", "Petróleo"], ["verde", "Verde"], ["terracota", "Terracota"], ["ameixa", "Ameixa"]]; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
 const MODULOS = [{"i": "financas", "n": "Finanças", "c": "financas/", "sub": "Saldos, faturas e previsões", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"132\" y=\"118\" width=\"232\" height=\"120\" rx=\"30\" fill=\"#7F92BC\" transform=\"rotate(-9 248 178)\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"236\" rx=\"44\" fill=\"#C8D2E8\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"56\" rx=\"28\" fill=\"#AEBBDA\"/><rect x=\"300\" y=\"248\" width=\"120\" height=\"84\" rx=\"28\" fill=\"#8C9DC6\"/><circle cx=\"342\" cy=\"290\" r=\"13\" fill=\"#3B4C72\"/></svg>"}, {"i": "notas", "n": "Notas", "c": "notas/", "sub": "Cartões, quadros e check-ins", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"136\" y=\"104\" width=\"232\" height=\"296\" rx=\"40\" fill=\"#7F92BC\" transform=\"rotate(-9 252 252)\"/><path d=\"M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z\" fill=\"#C8D2E8\"/><path d=\"M312 108L408 204H340A28 28 0 0 1 312 176Z\" fill=\"#8C9DC6\"/><rect x=\"184\" y=\"250\" width=\"176\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/><rect x=\"184\" y=\"322\" width=\"112\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/></svg>"}, {"i": "config", "n": "Configurações", "c": "config/", "sub": "Tema, cores, conta e dados", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><g fill=\"#8C9DC6\"><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(0 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(45 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(90 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(135 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(180 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(225 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(270 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(315 256 256)\"/></g><circle cx=\"256\" cy=\"256\" r=\"122\" fill=\"#C8D2E8\"/><circle cx=\"256\" cy=\"256\" r=\"50\" fill=\"#3B4C72\"/></svg>"}];
 
 // =====================================================================================
@@ -755,7 +731,7 @@ const Nuvem = {
     const challenge = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     sessionStorage.setItem('od:pkce', JSON.stringify({ verifier, state, volta: '#saldos', silencioso: !!silencioso }));
     sessionStorage.setItem('hub:volta', location.pathname + location.hash);
-    location.assign(`${this.login()}/authorize?${new URLSearchParams({ client_id: this.cfg.clientId, response_type: 'code', redirect_uri: this.raiz(), scope: this.ESCOPOS,
+    window.entrarEm(`${this.login()}/authorize?${new URLSearchParams({ client_id: this.cfg.clientId, response_type: 'code', redirect_uri: this.raiz(), scope: this.ESCOPOS,
       code_challenge: challenge, code_challenge_method: 'S256', state, response_mode: 'query', ...(silencioso ? { prompt: 'none' } : {}) })}`);
   },
   raiz() { return new URL(HUB_RAIZ, location.href.split(/[?#]/)[0]).href; },
@@ -2267,9 +2243,9 @@ aoMudarFormato(() => { if (Nuvem.cfg) render(); });
 /** Procura versão nova já; se houver, recarrega assim que ela assumir. */
 async function atualizar() {
   if (!('serviceWorker' in navigator) || !navigator.onLine) { toast(navigator.onLine ? 'Recarregue a página para atualizar' : 'Sem internet agora'); return; }
-  const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; }
+  const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { window.recarregar(); return; }
   C.procurando = true; render(); const fim = (m) => { C.procurando = false; render(); toast(m); };
-  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  navigator.serviceWorker.addEventListener('controllerchange', () => window.recarregar(), { once: true });
   try { await reg.update(); } catch { fim('Não consegui procurar agora'); return; }
   if (!reg.installing && !reg.waiting) fim('Você já está na versão mais recente'); else setTimeout(() => { if (C.procurando) fim('A versão nova entra na próxima vez que você abrir'); }, 15000);
 }
