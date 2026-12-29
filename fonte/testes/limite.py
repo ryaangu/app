@@ -1,0 +1,12 @@
+from base import *
+async def uma(p,b,c,pg,nome,cf):
+    W=pg.wait_for_timeout; await pg.goto(O); await W(900); await pg.frames[1].click('.ver-demo'); await W(2800); N=[f for f in pg.frames if '/notas/' in f.url and f!=pg.main_frame][-1]
+    await N.evaluate("()=>{const q=A.E.quadros.find(x=>x.m==='checkins').id;alterar(E=>{E.habitos.push({id:'H-'+Date.now().toString(36).toUpperCase()+'AAAAA',q,nome:'Álcool',ic:'cafe',cor:'saida',un:'',meta:null,passo:null,vezes:1,freq:'mes',max:true,ord:40})});location.hash='q-'+q}"); await W(500)
+    v=lambda: N.evaluate("()=>{const h=A.E.habitos.find(x=>x.nome==='Álcool');const z=progresso(A.E,h,hojeISO());return [z.v,z.passou,verRef('h:'+h.id+':mes').v,dadosMes(hojeISO().slice(0,7)).habitos.find(r=>r.x.id===h.id)?.v||0,dadosSemana(inicioSemana(hojeISO())).habitos.find(r=>r.nome==='Álcool').v]}")
+    cel=N.locator('.semana:has-text("Álcool") .d7').last
+    for k in range(3): await cel.click(); await W(250)
+    r=await v(); cf('três toques na célula',r==[3,True,3,3,3],r); await N.locator('.hab:has-text("Álcool")').click(); await W(250); cf('e no bloco',(await v())[0]==4,await v()); await pg.screenshot(path=f'/tmp/hub-fotos/l1{nome}.png')
+    await N.evaluate("()=>Passos.ir(false)"); await W(200); cf('desfazer tira uma',(await v())[0]==3)
+    await N.locator('.semana:has-text("Álcool") .cabh').click(); await W(400); await N.locator('.cal-dia.hoje').click(); await W(400); await N.fill('.veu:last-of-type input','1') if nome=='pc' else await N.evaluate("()=>{const i=[...document.querySelectorAll('.veu')].at(-1).querySelector('input');i.value='1';i.dispatchEvent(new Event('input',{bubbles:true}))}"); await N.evaluate("()=>[...document.querySelectorAll('.veu')].at(-1).querySelector('[data-f=ok]').click()"); await W(400); cf('corrige no calendário',(await v())[0]==1,await v()); await pg.screenshot(path=f'/tmp/hub-fotos/l2{nome}.png')
+    await N.evaluate("()=>{while(pilha.length)fecharCamada()}"); await W(200); h=N.locator('.hab:has-text("Academia"), .hab:has-text("Faxina")').last; a=await N.evaluate("()=>valorDia(A.E,A.E.habitos.find(h=>h.nome==='Faxina'),hojeISO())"); await N.locator('.hab:has-text("Faxina")').click(); await W(200); await N.locator('.hab:has-text("Faxina")').click(); await W(200); cf('hábito comum continua marcando e desmarcando',await N.evaluate("()=>valorDia(A.E,A.E.habitos.find(h=>h.nome==='Faxina'),hojeISO())")==a)
+roda(uma, moldura=True)

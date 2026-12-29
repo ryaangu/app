@@ -1,0 +1,5 @@
+from base import *
+async def uma(p,b,c,pg,nome,cf):
+    await pg.goto(O); await pg.wait_for_timeout(900); await pg.frames[1].click('.ver-demo'); await pg.wait_for_timeout(2500); N=[f for f in pg.frames if '/notas/' in f.url and f!=pg.main_frame][0]
+    await N.evaluate("()=>{alterar(E=>{const h=E.habitos[0];['Refletir sobre a semana','Tempo com quem eu gosto','Mês com o orçamento em dia'].forEach((n,i)=>E.habitos.push({...clone(h),id:'HX'+i,nome:n,treino:false,ord:20+i}))})}"); await pg.locator('.aba-b').first.click(); await pg.wait_for_timeout(1200); await pg.screenshot(path=f'/tmp/hub-fotos/h{nome}.png'); H=[f for f in pg.frames if f.url.split('#')[0].endswith('/app/') and f!=pg.main_frame][0]; r=await H.evaluate("()=>{const g=document.querySelector('.habs');const xs=[...g.children].map(e=>Math.round(e.getBoundingClientRect().top));const n=Object.values(xs.reduce((a,t)=>(a[t]=(a[t]||0)+1,a),{}));const u=g.children[n[0]-1].getBoundingClientRect().right;return [n,Math.round(g.getBoundingClientRect().right-u)]}"); cf('linhas parecidas e cheias',max(r[0])-min(r[0])<=2 and r[1]<30,r)
+roda(uma, moldura=True)

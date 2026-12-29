@@ -1,0 +1,37 @@
+# Tudo o que chega no ramo "testar" é testado com dados inventados; se passar, vai para o main e é publicado. Se falhar, o app publicado não muda.
+name: Testar e publicar
+on:
+  push:
+    branches: [testar]
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: publicar
+  cancel-in-progress: true
+jobs:
+  testar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: pip install playwright && playwright install --with-deps chromium
+      - name: O publicado é mesmo o que sai do código
+        run: |
+          python3 fonte/build.py
+          git diff --stat -- financas notas config index.html casca.html manifest.webmanifest | tail -1
+      - run: python3 fonte/testes/rodar.py
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: fotos, path: /tmp/hub-fotos, retention-days: 5 }
+      - name: Publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git checkout -- .
+          git push origin HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
