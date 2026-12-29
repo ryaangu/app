@@ -122,14 +122,16 @@ function telaSaldos() {
 }
 /** Como o respiro se divide entre os porquinhos, para o aviso. */
 const textoPartes = (P) => (P.length > 1 ? `Dividindo: ${P.map((x) => `<b>${brl(x.valor)}</b> em ${esc(nomePq(x.id))}`).join(', ')}. Toque para guardar.` : 'Toque para guardar.');
+/** ", devolvendo em 30/03": cada data abre a devolução. */
+function linkVolta(ls) { const m = new Map(); for (const l of ls) if (l.tipo === 'resgate') for (const x of A.pares.get(l.id) || []) if (!m.has(x.l.data)) m.set(x.l.data, x.l.id); return m.size ? `, devolvendo em ${[...m].sort().map(([d, id]) => `<button type="button" class="lk" data-editar="${esc(id)}">${ddmmA(d)}</button>`).join(' e ')}` : ''; }
 function avisosHtml(C) {
   const out = [];
   for (const c of cartoesAtivos()) { const s = C.situacaoColchao(c.id); if (s?.f && s.falta > 0.004 && s.f.situacao !== 'aberta') out.push(`<div class="aviso av"><span class="ico">${ic('cartao')}</span><span><b>Falta ${brl(s.falta)} de ${esc(s.nome)}</b> para a fatura ${esc(nomeCurtoCartao(c.id))}, que vence em ${ddmm(s.f.vencimento)}. <button class="btn mini" data-ir="#cartoes" data-ver-cartao="${esc(c.id)}">ver</button></span></div>`); }
   const hojeAuto = (A.socorroAuto || []).filter((l) => l.data <= A.hoje);
   const proxAuto = (A.socorroAuto || []).filter((l) => l.data > A.hoje && l.tipo === 'resgate');
-  if (hojeAuto.length) out.push(`<div class="aviso av"><span class="ico">${ic('porco')}</span><span><b>Socorro de hoje:</b> ${hojeAuto.map((l) => `${l.tipo === 'resgate' ? 'retirar' : 'devolver'} ${brl(l.valor)} ${l.tipo === 'resgate' ? 'de' : 'para'} ${esc(nomePq(l.porquinho_id))}`).join(', ')}. <button class="btn mini pri" data-a="socorro-feito">Fiz no banco</button></span></div>`);
-  else if (proxAuto.length) { const d0 = proxAuto[0].data; const doDia = proxAuto.filter((l) => l.data === d0); const dev = (A.socorroAuto || []).find((l) => l.tipo === 'economia' && l.data > d0);
-    out.push(`<div class="aviso"><span class="ico">${ic('porco')}</span><span><b>Socorro automático</b> em ${ddmm(d0)}: retirar ${doDia.map((l) => `${brl(l.valor)} de ${esc(nomePq(l.porquinho_id))}`).join(' + ')}${dev ? `, devolvendo em ${ddmm(dev.data)}` : ''}${A.ui.soReal ? '' : ', contando as previsões'}.${A.socorroSem ? ` ${textoSemVoltar()}` : ''}${A.atrapalha ? ' <button class="btn mini" data-a="atrapalha">Ver o que atrapalha</button>' : ''}</span></div>`); }
+  if (hojeAuto.length) out.push(`<div class="aviso av"><span class="ico">${ic('porco')}</span><span><b>Socorro de hoje:</b> ${hojeAuto.map((l) => `${l.tipo === 'resgate' ? 'retirar' : 'devolver'} ${brl(l.valor)} ${l.tipo === 'resgate' ? 'de' : 'para'} ${esc(nomePq(l.porquinho_id))}`).join(', ')}${linkVolta(hojeAuto)}. <button class="btn mini pri" data-a="socorro-feito">Fiz no banco</button></span></div>`);
+  else if (proxAuto.length) { const d0 = proxAuto[0].data; const doDia = proxAuto.filter((l) => l.data === d0);
+    out.push(`<div class="aviso"><span class="ico">${ic('porco')}</span><span><b>Socorro automático</b> em ${ddmm(d0)}: retirar ${doDia.map((l) => `${brl(l.valor)} de ${esc(nomePq(l.porquinho_id))}`).join(' + ')}${linkVolta(doDia)}${A.ui.soReal ? '' : ', contando as previsões'}.${A.socorroSem ? ` ${textoSemVoltar()}` : ''}${A.atrapalha ? ' <button class="btn mini" data-a="atrapalha">Ver o que impede</button>' : ''}</span></div>`); }
   const lim = limiteContas(A.E);
   if (lim > 0) {
     const uh = usoLimite(C, A.hoje, true);

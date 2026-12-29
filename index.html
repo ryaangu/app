@@ -2460,6 +2460,20 @@ function socorroAutomatico(Creal, meses = 3, livra = []) {
     conta_id: conta, porquinho_id: m.pid, categoria: 'Investimentos', tags: ['socorro'],
     descricao: m.tipo === 'resgate' ? 'Socorro automático · retirada' : 'Socorro automático · devolução' }));
 }
+/**
+ * Quem volta com quem: Map id -> [{l, v}], dos dois lados. Pelo espelho; no socorro sem ligação (o plano automático e os antigos), a primeira retirada de cada porquinho volta na primeira devolução dele.
+ */
+function paresDeVolta(lancs, plano = []) {
+  const m = new Map(); const liga = (a, b, v) => { for (const [x, y] of [[a, b], [b, a]]) { if (!m.has(x.id)) m.set(x.id, []); m.get(x.id).push({ l: y, v: arred(v) }); } };
+  const volta = lancs.filter((l) => l.espelho_de && !l.cancelado); if (volta.length) { const ids = new Map(lancs.map((l) => [l.id, l])); for (const b of volta) { const a = ids.get(b.espelho_de); if (a) liga(a, b, Number(b.valor) || 0); } }
+  for (const xs of [plano, lancs.filter((l) => !l.auto && !l.cancelado && !l.espelho && !l.espelho_de && ['resgate', 'economia'].includes(l.tipo) && (l.tags || []).includes('socorro'))]) {
+    const fila = {}; for (const l of [...xs].sort((a, b) => (a.data === b.data ? (a.tipo === 'resgate' ? -1 : 1) - (b.tipo === 'resgate' ? -1 : 1) : a.data < b.data ? -1 : 1))) {
+      const f = (fila[l.porquinho_id] ||= []); let v = Number(l.valor) || 0; if (l.tipo === 'resgate') { f.push({ l, falta: v }); continue; }
+      while (v > 0.004 && f.length) { const x = Math.min(v, f[0].falta); liga(f[0].l, l, x); v -= x; f[0].falta -= x; if (f[0].falta < 0.005) f.shift(); }
+    }
+  }
+  return m;
+}
 /** Quanto do plano do socorro sai dos porquinhos e não tem data para voltar em 12 meses. */
 const semVoltar = (plano) => arred(Math.max(0, plano.reduce((a, l) => a + (l.tipo === 'resgate' ? l.valor : -l.valor), 0)));
 /**

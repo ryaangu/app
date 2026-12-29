@@ -881,6 +881,8 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 /* prévia: o que lança fica apagado */
 body.com-previa :is(.barra .mais, .lateral .btn.pri, .ini-at [data-a]:not([data-a="simular"]), [data-a="px-ok"]) { opacity: .35; pointer-events: none; }
 
+.lk { padding: 6px 0; margin: -6px 0; border: 0; background: none; color: var(--pri); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
 </style>
 <style>
 /* Seletor de módulos: fica por fora de cada módulo. O botão mostra onde você está; o deck abre embaixo dele. */
@@ -2419,6 +2421,20 @@ function socorroAutomatico(Creal, meses = 3, livra = []) {
     conta_id: conta, porquinho_id: m.pid, categoria: 'Investimentos', tags: ['socorro'],
     descricao: m.tipo === 'resgate' ? 'Socorro automático · retirada' : 'Socorro automático · devolução' }));
 }
+/**
+ * Quem volta com quem: Map id -> [{l, v}], dos dois lados. Pelo espelho; no socorro sem ligação (o plano automático e os antigos), a primeira retirada de cada porquinho volta na primeira devolução dele.
+ */
+function paresDeVolta(lancs, plano = []) {
+  const m = new Map(); const liga = (a, b, v) => { for (const [x, y] of [[a, b], [b, a]]) { if (!m.has(x.id)) m.set(x.id, []); m.get(x.id).push({ l: y, v: arred(v) }); } };
+  const volta = lancs.filter((l) => l.espelho_de && !l.cancelado); if (volta.length) { const ids = new Map(lancs.map((l) => [l.id, l])); for (const b of volta) { const a = ids.get(b.espelho_de); if (a) liga(a, b, Number(b.valor) || 0); } }
+  for (const xs of [plano, lancs.filter((l) => !l.auto && !l.cancelado && !l.espelho && !l.espelho_de && ['resgate', 'economia'].includes(l.tipo) && (l.tags || []).includes('socorro'))]) {
+    const fila = {}; for (const l of [...xs].sort((a, b) => (a.data === b.data ? (a.tipo === 'resgate' ? -1 : 1) - (b.tipo === 'resgate' ? -1 : 1) : a.data < b.data ? -1 : 1))) {
+      const f = (fila[l.porquinho_id] ||= []); let v = Number(l.valor) || 0; if (l.tipo === 'resgate') { f.push({ l, falta: v }); continue; }
+      while (v > 0.004 && f.length) { const x = Math.min(v, f[0].falta); liga(f[0].l, l, x); v -= x; f[0].falta -= x; if (f[0].falta < 0.005) f.shift(); }
+    }
+  }
+  return m;
+}
 /** Quanto do plano do socorro sai dos porquinhos e não tem data para voltar em 12 meses. */
 const semVoltar = (plano) => arred(Math.max(0, plano.reduce((a, l) => a + (l.tipo === 'resgate' ? l.valor : -l.valor), 0)));
 /**
@@ -2896,7 +2912,7 @@ function recalcular() {
   const v = { soReal: A.ui.soReal, semGuardar: A.ui.aGuardar === false }; let base = A.E;
   // socorro automático: planejado sobre a mesma visão do saldo (as previsões e os valores a guardar também apertam). É só um plano: o saldo mostra a conta real,
   // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
-  A.socorroAuto = []; A.socorroFalta = null; A.socorroSem = null; A.atrapalha = null;
+  A.socorroAuto = []; A.pares = new Map(); A.socorroFalta = null; A.socorroSem = null; A.atrapalha = null;
   if (A.E.config.socorro?.auto && A.E.config.socorro.ativo !== false) {
     const Cv = calcular(comVisao(A.E, v), A.hoje); A.socorroAuto = socorroAutomatico(Cv); if (!v.semGuardar && A.socorroAuto.length) A.atrapalha = oQueAtrapalha(Cv);
     for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
@@ -2905,7 +2921,14 @@ function recalcular() {
     const com = A.socorroAuto.length ? { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] } : A.E;
     A.socorroFalta = faltaDoSocorro(calcular(comVisao(com, v), A.hoje)); if (A.ui.verSocorro) base = com;
   }
+  A.pares = paresDeVolta(A.E.lancamentos, A.socorroAuto);
   A.C = calcular(comVisao(base, v), A.hoje);
+}
+/** O outro lado da devolução, em texto: "volta em 30/03", "voltou em 30/03", "volta do dia 10/01". Vazio se não há. */
+const ehVolta = (l) => !!l.espelho_de || (!l.espelho && l.tipo === 'economia' && (l.tags || []).includes('socorro'));
+function textoVolta(l) {
+  const ps = A.pares?.get(l.id); if (!ps) return l.auto && l.tipo === 'resgate' ? 'sem data para voltar' : ''; const ds = [...new Set(ps.map((x) => x.l.data))].sort().map(ddmmA); const quais = ds.length > 2 ? `${ds[0]} a ${ds.at(-1)}` : ds.join(' e ');
+  return ehVolta(l) ? `volta do dia ${quais}` : `${ps.every((x) => x.l.pago) ? 'voltou' : 'volta'} ${ds.length > 2 ? 'de' : 'em'} ${quais}`;
 }
 /** Por que a devolução do socorro não aparece. */
 const textoSemVoltar = () => { const s = A.socorroSem; if (!s) return ''; return `<b>${brl(s.v)}</b> ${s.v === semVoltar(A.socorroAuto.filter((l) => l.tipo === 'resgate')) ? 'ainda sem data para devolver' : 'do que sai ainda não têm data para voltar'}: nos próximos 12 meses não sobra saldo para isso com folga.${s.porGuardar ? ` Os <b>${brl(s.guardar)}</b> que você vai guardar nesse período usam o dinheiro que serviria para a devolução.` : ''}`; };
@@ -3347,11 +3370,11 @@ function linhaLanc(l, { mostrarData, doPq } = {}) {
   // doPq: visto de dentro do porquinho, guardar entra (+) e resgatar sai (−)
   const sinal = doPq && ['economia', 'resgate'].includes(l.tipo) ? -(TIPOS[l.tipo]?.sinal ?? 0) : TIPOS[l.tipo]?.sinal ?? 0;
   const cls = sinal > 0 ? 'pos' : '';
-  const cong = estaCongelado(A.E, l);
+  const cong = estaCongelado(A.E, l); const volta = ['economia', 'resgate'].includes(l.tipo) ? textoVolta(l) : '';
   const status = l.auto ? `<span class="tag auto">${ic('porco')}automático</span>` : cong ? `<span class="tag gelo">${ic('floco')}congelado</span>` : l.virtual ? '<span class="tag">prevista</span>' : l._aConfirmar ? `<span class="tag prev conf" data-a="confirmar-um" data-id="${esc(l.id)}"><i>${ic('ampulheta')}a confirmar</i><i>${ic('ok')}confirmar</i></span>` : l._atrasado ? '<span class="tag neg">atrasado</span>' : (!l._pago && l.tipo !== 'cartao' ? `<span class="tag">a ${l.tipo === 'entrada' ? 'receber' : 'pagar'}</span>` : '');
   const valor = l.tipo === 'ajuste' ? `= ${brl(v)}` : `${sinal > 0 ? '+' : sinal < 0 ? '−' : ''}${brl(v).replace('−', '')}`;
   return `<button class="item${cong ? ' congelado' : !l._pago && l.tipo !== 'cartao' ? ' pend' : ''}" data-editar="${esc(l.id)}">${bolinha(l.tipo)}
-    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmmA(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.espelho ? ` · volta em ${ddmmA(l.espelho)}` : l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}${parteOutros(l) ? ` · sua parte ${brl(l.valor - parteOutros(l))}` : ''}</small></span>
+    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmmA(l.data) + ' · ' : ''}${volta ? `${volta} · ` : ''}${esc(ondeDe(l))}${volta ? '' : l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}${parteOutros(l) ? ` · sua parte ${brl(l.valor - parteOutros(l))}` : ''}</small></span>
     <span class="vl ${cls}">${valor}<small>${status}</small></span></button>`;
 }
 
@@ -3531,14 +3554,16 @@ function telaSaldos() {
 }
 /** Como o respiro se divide entre os porquinhos, para o aviso. */
 const textoPartes = (P) => (P.length > 1 ? `Dividindo: ${P.map((x) => `<b>${brl(x.valor)}</b> em ${esc(nomePq(x.id))}`).join(', ')}. Toque para guardar.` : 'Toque para guardar.');
+/** ", devolvendo em 30/03": cada data abre a devolução. */
+function linkVolta(ls) { const m = new Map(); for (const l of ls) if (l.tipo === 'resgate') for (const x of A.pares.get(l.id) || []) if (!m.has(x.l.data)) m.set(x.l.data, x.l.id); return m.size ? `, devolvendo em ${[...m].sort().map(([d, id]) => `<button type="button" class="lk" data-editar="${esc(id)}">${ddmmA(d)}</button>`).join(' e ')}` : ''; }
 function avisosHtml(C) {
   const out = [];
   for (const c of cartoesAtivos()) { const s = C.situacaoColchao(c.id); if (s?.f && s.falta > 0.004 && s.f.situacao !== 'aberta') out.push(`<div class="aviso av"><span class="ico">${ic('cartao')}</span><span><b>Falta ${brl(s.falta)} de ${esc(s.nome)}</b> para a fatura ${esc(nomeCurtoCartao(c.id))}, que vence em ${ddmm(s.f.vencimento)}. <button class="btn mini" data-ir="#cartoes" data-ver-cartao="${esc(c.id)}">ver</button></span></div>`); }
   const hojeAuto = (A.socorroAuto || []).filter((l) => l.data <= A.hoje);
   const proxAuto = (A.socorroAuto || []).filter((l) => l.data > A.hoje && l.tipo === 'resgate');
-  if (hojeAuto.length) out.push(`<div class="aviso av"><span class="ico">${ic('porco')}</span><span><b>Socorro de hoje:</b> ${hojeAuto.map((l) => `${l.tipo === 'resgate' ? 'retirar' : 'devolver'} ${brl(l.valor)} ${l.tipo === 'resgate' ? 'de' : 'para'} ${esc(nomePq(l.porquinho_id))}`).join(', ')}. <button class="btn mini pri" data-a="socorro-feito">Fiz no banco</button></span></div>`);
-  else if (proxAuto.length) { const d0 = proxAuto[0].data; const doDia = proxAuto.filter((l) => l.data === d0); const dev = (A.socorroAuto || []).find((l) => l.tipo === 'economia' && l.data > d0);
-    out.push(`<div class="aviso"><span class="ico">${ic('porco')}</span><span><b>Socorro automático</b> em ${ddmm(d0)}: retirar ${doDia.map((l) => `${brl(l.valor)} de ${esc(nomePq(l.porquinho_id))}`).join(' + ')}${dev ? `, devolvendo em ${ddmm(dev.data)}` : ''}${A.ui.soReal ? '' : ', contando as previsões'}.${A.socorroSem ? ` ${textoSemVoltar()}` : ''}${A.atrapalha ? ' <button class="btn mini" data-a="atrapalha">Ver o que atrapalha</button>' : ''}</span></div>`); }
+  if (hojeAuto.length) out.push(`<div class="aviso av"><span class="ico">${ic('porco')}</span><span><b>Socorro de hoje:</b> ${hojeAuto.map((l) => `${l.tipo === 'resgate' ? 'retirar' : 'devolver'} ${brl(l.valor)} ${l.tipo === 'resgate' ? 'de' : 'para'} ${esc(nomePq(l.porquinho_id))}`).join(', ')}${linkVolta(hojeAuto)}. <button class="btn mini pri" data-a="socorro-feito">Fiz no banco</button></span></div>`);
+  else if (proxAuto.length) { const d0 = proxAuto[0].data; const doDia = proxAuto.filter((l) => l.data === d0);
+    out.push(`<div class="aviso"><span class="ico">${ic('porco')}</span><span><b>Socorro automático</b> em ${ddmm(d0)}: retirar ${doDia.map((l) => `${brl(l.valor)} de ${esc(nomePq(l.porquinho_id))}`).join(' + ')}${linkVolta(doDia)}${A.ui.soReal ? '' : ', contando as previsões'}.${A.socorroSem ? ` ${textoSemVoltar()}` : ''}${A.atrapalha ? ' <button class="btn mini" data-a="atrapalha">Ver o que impede</button>' : ''}</span></div>`); }
   const lim = limiteContas(A.E);
   if (lim > 0) {
     const uh = usoLimite(C, A.hoje, true);
@@ -4646,7 +4671,7 @@ function blocosEconomias() {
   const bloco = [];
   if (A.E.config.socorro?.auto) {
     const ap = A.socorroAuto || [];
-    bloco.push(`<div class="sec">socorro automático</div>${ap.length ? `<div class="lista">${ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div><p class="txt">${A.ui.soReal ? 'Planejado só sobre o que está <b>lançado</b>, sem as previsões.' : 'Planejado sobre o saldo <b>com previsões</b>: antecipa também o que você costuma gastar.'} No dia, toque em "Fiz no banco" no aviso da tela de Saldos.</p>${A.socorroSem ? `<p class="txt">${textoSemVoltar()}</p>` : ''}${A.atrapalha ? `<button class="btn largo" data-a="atrapalha">${ic('porco')} Ver o que está atrapalhando</button>` : ''}` : A.socorroFalta ? '' : `<p class="txt">Ligado: nenhum aperto ${A.ui.soReal ? 'no que está lançado' : 'no saldo com previsões'} nos próximos 3 meses.</p>`}${A.socorroFalta ? `<p class="txt">${ap.length ? 'Mesmo com o plano, o' : 'Os porquinhos não têm saldo para cobrir: o'} saldo chega a <b class="neg">${brl(A.socorroFalta.pior.saldo)}</b> em ${ddmm(A.socorroFalta.pior.data)}. Faltam <b class="neg">${brl(A.socorroFalta.falta)}</b>.</p>` : ''}`);
+    bloco.push(`<div class="sec">socorro automático</div>${ap.length ? `<div class="lista">${ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div><p class="txt">${A.ui.soReal ? 'Planejado só sobre o que está <b>lançado</b>, sem as previsões.' : 'Planejado sobre o saldo <b>com previsões</b>: antecipa também o que você costuma gastar.'} No dia, toque em "Fiz no banco" no aviso da tela de Saldos.</p>${A.socorroSem ? `<p class="txt">${textoSemVoltar()}</p>` : ''}${A.atrapalha ? `<button class="btn largo" data-a="atrapalha">${ic('porco')} Ver o que impede a devolução</button>` : ''}` : A.socorroFalta ? '' : `<p class="txt">Ligado: nenhum aperto ${A.ui.soReal ? 'no que está lançado' : 'no saldo com previsões'} nos próximos 3 meses.</p>`}${A.socorroFalta ? `<p class="txt">${ap.length ? 'Mesmo com o plano, o' : 'Os porquinhos não têm saldo para cobrir: o'} saldo chega a <b class="neg">${brl(A.socorroFalta.pior.saldo)}</b> em ${ddmm(A.socorroFalta.pior.data)}. Faltam <b class="neg">${brl(A.socorroFalta.falta)}</b>.</p>` : ''}`);
   }
   const rdE = redistribuirEconomias(C);
   if (rdE.pend.length) { const naoCabe = somaV(rdE.sobra); const aperta = rdE.menorAntes.saldo < rdE.colchao - 0.004; // sem nada para mudar e com sobra: não dizer que cabe
@@ -4702,7 +4727,7 @@ function proximos(sel, dias = 7) {
 function linhaProximo(l) {
     const d = diasAte(l.data); const fat = l.virtual && l.tipo === 'fatura'; const quando = d < 0 ? `<em class="neg">há ${-d} dia${d < -1 ? 's' : ''}</em>` : d === 0 ? '<em>hoje</em>' : d === 1 ? 'amanhã' : `em ${d} dias`; const chave = fat ? `${esc(l.cartao_id)}|${l.fatura}` : '';
     const nome = fat ? `Fatura ${nomeCurtoCartao(l.cartao_id)}` : l.descricao || TIPOS[l.tipo].nome; const rot = FEITO[l.tipo] || 'paguei';
-    return `<button class="item px-i" ${fat ? `data-ver-fatura="${chave}"` : `data-editar="${esc(l.id)}"`}><span class="fq-dia"><b>${+l.data.slice(8)}</b><small>${MESES[+l.data.slice(5, 7) - 1]}</small></span><span class="tx"><b>${esc(nome)}</b><small><strong class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${brl(l.valor)}</strong> · ${quando}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}</small></span><span class="btn mini px-ok" role="button" tabindex="0" ${fat ? `data-pagar-fatura="${chave}"` : `data-a="px-ok" data-id="${esc(l.id)}"`} aria-label="${rot}: ${esc(nome)}">${fat ? '' : ic('ok')}${rot}</span></button>`;
+    return `<button class="item px-i" ${fat ? `data-ver-fatura="${chave}"` : `data-editar="${esc(l.id)}"`}><span class="fq-dia"><b>${+l.data.slice(8)}</b><small>${MESES[+l.data.slice(5, 7) - 1]}</small></span><span class="tx"><b>${esc(nome)}</b><small><strong class="${TIPOS[l.tipo].sinal > 0 ? 'pos' : ''}">${brl(l.valor)}</strong> · ${quando}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}${['economia', 'resgate'].includes(l.tipo) && textoVolta(l) ? ` · ${textoVolta(l)}` : ''}</small></span><span class="btn mini px-ok" role="button" tabindex="0" ${fat ? `data-pagar-fatura="${chave}"` : `data-a="px-ok" data-id="${esc(l.id)}"`} aria-label="${rot}: ${esc(nome)}">${fat ? '' : ic('ok')}${rot}</span></button>`;
 }
 function blocoProximos(sel) {
   const L = proximos(sel); const soma = (s) => arred(L.filter((l) => !l._deles && TIPOS[l.tipo].sinal === s && !(A.ui.aGuardar === false && ehAGuardar(A.E, l))).reduce((a, l) => a + (Number(l.valor) || 0), 0)); const sai = soma(-1); const entra = soma(1);
@@ -6080,9 +6105,10 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) { if (soOlhar()) retur
     return `${rep ? pilSel('repete', 'repete', 'repetição', Object.entries({ ...REPETE, nao: t === 'cartao' ? 'à vista' : REPETE.nao }), f.repete, { rotulo: f.repete === 'parcelado' ? `${f.parcelas}×` : undefined }) : ''}${podeRepetir() && !['nao', 'parcelado'].includes(f.repete) ? pilData('ate', f.ate ? `até ${ddmmaa(f.ate)}` : 'sem data para acabar', f.ate, 'Repete até') : ''}
       ${f.serie_id ? `<span class="pil fixa">${ic('repete')}<span>repetição</span></span>` : ''}${f.parcela ? `<span class="pil fixa">${ic('repete')}<span>parcela ${esc(f.parcela.replace('/', ' de '))}</span></span>` : ''}
       ${foiEm() ? pilData('pago_em', `${recebe() ? 'recebido' : 'pago'} ${/^\w+$/.test(quando(f.pago_em || A.hoje)) ? '' : 'em '}${quando(f.pago_em || (f.data <= A.hoje ? f.data : A.hoje)).replace(/^\w+, /, '')}`, f.pago_em || (f.data <= A.hoje ? f.data : A.hoje), 'Pago em') : ''}
-      ${podeEspelho() && f.espelho ? pilData('espelho', `volta ${t === 'economia' ? 'ao saldo' : 'ao porquinho'} em ${ddmmA(f.espelho)}`, f.espelho, 'Devolver em') : ''}${f.espelho_de ? `<span class="pil fixa">${ic('repete')}<span>volta do que foi ${t === 'resgate' ? 'guardado' : 'resgatado'}</span></span>` : ''}
+      ${podeEspelho() && f.espelho ? pilData('espelho', `volta ${t === 'economia' ? 'ao saldo' : 'ao porquinho'} em ${ddmmA(f.espelho)}`, f.espelho, 'Devolver em') : ''}${pares().map((x) => `<button type="button" class="pil" data-a="f-par" data-v="${esc(x.l.id)}">${ic('repete')}<span>${ehVolta(f) ? `volta do dia ${ddmmA(x.l.data)}` : f.espelho ? 'ver a devolução' : `devolução em ${ddmmA(x.l.data)}`}</span>${ic('dir', 'mini')}</button>`).join('')}
       ${f.tags.length ? `<button type="button" class="pil" data-a="f-tags">${ic('tag')}<span>${f.tags.map((x) => '#' + esc(x)).join(' ')}</span></button>` : ''}${t === 'entrada' && f.pagador ? pilLiga('cartao', 'pagador', `colchão de ${nomePagador(f)}`, true, 'uso') : ''}${f.pontual ? pilLiga('fluxo', 'pontual', 'fora da média', true, 'uso') : ''}${f.congelado ? pilLiga('floco', 'congelado', 'congelado', true, 'uso') : ''}${divide() && f.dividido?.length ? `<button type="button" class="pil" data-a="f-dividir">${ic('pessoas')}<span>${esc(textoDividido(f.dividido, lerNumero(f.valor) || 0))}</span></button>` : ''}${t === 'entrada' && f.reembolso ? pilLiga('pessoas', 'reembolso', `${esc(f.reembolso)} devolveu`, true, 'uso') : ''}`;
   }
+  const pares = () => (editar && ['economia', 'resgate'].includes(f.tipo) && A.pares.get(lanc.id)) || []; // o outro lado da devolução: tocar abre
   const podeEspelho = () => ['economia', 'resgate'].includes(f.tipo) && !f.espelho_de && !aoSalvar && (editar ? !lanc.virtual : f.repete === 'nao');
   const divide = () => ['saida', 'diario', 'cartao'].includes(f.tipo) && !f.pagador;
   /** Itens do "mais": [chave, nome, ícone, cor]. */
@@ -6154,6 +6180,7 @@ function abrirForm(lanc, { editar, aoSalvar, topo } = {}) { if (soOlhar()) retur
     e.preventDefault();
     el.querySelectorAll('[data-f]').forEach((x) => { if (x.type !== 'checkbox') ler(x); });
     if (a === 'f-cancelar') fecharCamada();
+    else if (a === 'f-par') { const l = A.E.lancamentos.find((x) => x.id === b.dataset.v); if (l) { fecharCamada(); abrirForm(l, { editar: true }); } }
     else if (a === 'f-dividir') await fazer('dividir');
     else if (a === 'f-mais') Leque.resto(b, resto(), fazer);
     else if (a === 'f-como') {
@@ -6450,12 +6477,12 @@ async function programarSocorro() { if (soOlhar()) return;
   const txt = `${so.etapas.map((e) => `${brl(e.coberto)} em ${ddmm(e.data)}`).join(' + ')}${so.devolucao ? `, devolvendo em ${ddmm(so.devolucao)}` : ''}`;
   if (!(await confirmar(`Programar o socorro: retirar ${txt}? Os resgates e a devolução entram como "a pagar"; dê baixa quando fizer no banco.`, 'Programar'))) return;
   await alterar((E) => {
-    const out = []; const porPq = {}; const tag = 'socorro';
+    const out = []; const tag = 'socorro';
     for (const e of so.etapas) for (const it of e.itens) if (it.retirar > 0) {
       const x = { id: uid('L'), tipo: 'resgate', valor: it.retirar, descricao: `Socorro · retirada de ${nomePq(it.pid)}`, data: e.data, pago: false, conta_id: conta, porquinho_id: it.pid, categoria: 'Investimentos', tags: [tag], obs: so.devolucao ? `devolver em ${ddmmaa(so.devolucao)}` : null };
-      E.lancamentos.push(x); out.push(x); porPq[it.pid] = (porPq[it.pid] || 0) + it.retirar;
+      E.lancamentos.push(x); out.push(x);
+      if (so.devolucao) { const d = { id: uid('L'), tipo: 'economia', valor: x.valor, descricao: `Socorro · devolução para ${nomePq(it.pid)}`, data: so.devolucao, pago: false, conta_id: conta, porquinho_id: it.pid, categoria: 'Investimentos', tags: [tag], espelho_de: x.id }; x.espelho = d.data; x.espelho_id = d.id; E.lancamentos.push(d); out.push(d); }
     }
-    if (so.devolucao) for (const [pid, v] of Object.entries(porPq)) { const x = { id: uid('L'), tipo: 'economia', valor: arred(v), descricao: `Socorro · devolução para ${nomePq(pid)}`, data: so.devolucao, pago: false, conta_id: conta, porquinho_id: pid, categoria: 'Investimentos', tags: [tag] }; E.lancamentos.push(x); out.push(x); }
     return out;
   }, 'Socorro programado');
 }
@@ -6672,6 +6699,7 @@ document.addEventListener('click', async (e) => {
     if (l.prevista) { abrirCamada(`<p class="txt" style="padding:16px 20px;font-size:14.5px;color:var(--txt)">${l.origem === 'orcamento' ? `É o que falta gastar do orçamento de <b>${esc(l.categoria)}</b> neste mês, dividido por semana. Diminui conforme você lança os gastos reais dessa categoria.` : l.tipo === 'cartao' ? `Previsão das compras do dia a dia no <b>${esc(nomeCartao(l.cartao_id))}</b>, pela média dos últimos 90 dias (sem parcelas, repetições e compras fora da curva). Diminui conforme você lança as compras reais.` : 'Previsão dos diários pela média dos últimos 90 dias. Diminui conforme você lança os diários reais.'}</p>
       <p class="txt">Para não usar previsões, desligue em Configurações.</p>`, { titulo: 'valor previsto' }); return; }
     if (l.auto) { abrirCamada(`<p class="txt" style="padding:16px 20px;font-size:14.5px;color:var(--txt)">Plano do <b>socorro automático</b>: ${l.tipo === 'resgate' ? `tirar ${brl(l.valor)} de <b>${esc(nomePq(l.porquinho_id))}</b> em ${ddmm(l.data)}, porque o saldo passaria do limite da conta nesse dia.` : `devolver ${brl(l.valor)} para <b>${esc(nomePq(l.porquinho_id))}</b> em ${ddmm(l.data)}, quando o saldo já aguenta sem voltar a passar do limite.`}</p>
+      ${A.pares.get(l.id) ? `<div class="sec">${l.tipo === 'resgate' ? 'devolução' : 'o que está sendo devolvido'}</div><div class="lista">${A.pares.get(l.id).map((x) => linhaLanc(x.l, { mostrarData: true, doPq: true })).join('')}</div>` : `<p class="txt">${textoSemVoltar() || 'Ainda sem data para devolver.'}</p>`}
       <p class="txt">Ainda não é um lançamento: no dia, a tela de Saldos mostra o aviso e, ao tocar em <b>Fiz no banco</b>, vira lançamento de verdade. O plano se refaz sozinho se os seus lançamentos mudarem. Para mudar as regras, Configurações › Socorro.</p>`, { titulo: 'socorro automático' }); return; }
     if (l.virtual) abrirForm({ tipo: 'fatura', valor: l.valor, cartao_id: l.cartao_id, fatura: l.fatura, conta_id: l.conta_id, data: A.hoje < l.data ? A.hoje : A.hoje, descricao: `Fatura ${nomeCartao(l.cartao_id)} ${mesCurto(l.fatura)}` });
     else abrirForm(A.E.lancamentos.find((x) => x.id === l.id), { editar: true });
@@ -6713,7 +6741,7 @@ document.addEventListener('click', async (e) => {
       await alterar((E) => {
         const out = [];
         for (const l of hojeAuto) { const x = { ...l, id: uid('L'), virtual: undefined, auto: undefined, pago: true, data: A.hoje, descricao: l.tipo === 'resgate' ? `Socorro · retirada de ${nomePq(l.porquinho_id)}` : `Socorro · devolução para ${nomePq(l.porquinho_id)}` }; delete x.virtual; delete x.auto; E.lancamentos.push(x); out.push(x); }
-        for (const l of hojeAuto.filter((x) => x.tipo === 'resgate')) { const d = devPorPq[l.porquinho_id]; if (!d) continue; const x = { ...d, id: uid('L'), valor: l.valor, pago: false, descricao: `Socorro · devolução para ${nomePq(d.porquinho_id)}` }; delete x.virtual; delete x.auto; E.lancamentos.push(x); out.push(x); delete devPorPq[l.porquinho_id]; }
+        for (const l of hojeAuto.filter((x) => x.tipo === 'resgate')) { const d = devPorPq[l.porquinho_id]; if (!d) continue; const x = { ...d, id: uid('L'), valor: l.valor, pago: false, descricao: `Socorro · devolução para ${nomePq(d.porquinho_id)}` }; delete x.virtual; delete x.auto; E.lancamentos.push(x); const o = out.find((y) => y.tipo === 'resgate' && y.porquinho_id === l.porquinho_id && !y.espelho); if (o) { o.espelho = x.data; o.espelho_id = x.id; x.espelho_de = o.id; } out.push(x); delete devPorPq[l.porquinho_id]; }
         return out;
       }, 'Socorro registrado');
       break;

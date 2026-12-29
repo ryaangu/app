@@ -68,7 +68,7 @@ function recalcular() {
   const v = { soReal: A.ui.soReal, semGuardar: A.ui.aGuardar === false }; let base = A.E;
   // socorro automático: planejado sobre a mesma visão do saldo (as previsões e os valores a guardar também apertam). É só um plano: o saldo mostra a conta real,
   // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
-  A.socorroAuto = []; A.socorroFalta = null; A.socorroSem = null; A.atrapalha = null;
+  A.socorroAuto = []; A.pares = new Map(); A.socorroFalta = null; A.socorroSem = null; A.atrapalha = null;
   if (A.E.config.socorro?.auto && A.E.config.socorro.ativo !== false) {
     const Cv = calcular(comVisao(A.E, v), A.hoje); A.socorroAuto = socorroAutomatico(Cv); if (!v.semGuardar && A.socorroAuto.length) A.atrapalha = oQueAtrapalha(Cv);
     for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
@@ -77,7 +77,14 @@ function recalcular() {
     const com = A.socorroAuto.length ? { ...A.E, lancamentos: [...A.E.lancamentos, ...A.socorroAuto] } : A.E;
     A.socorroFalta = faltaDoSocorro(calcular(comVisao(com, v), A.hoje)); if (A.ui.verSocorro) base = com;
   }
+  A.pares = paresDeVolta(A.E.lancamentos, A.socorroAuto);
   A.C = calcular(comVisao(base, v), A.hoje);
+}
+/** O outro lado da devolução, em texto: "volta em 30/03", "voltou em 30/03", "volta do dia 10/01". Vazio se não há. */
+const ehVolta = (l) => !!l.espelho_de || (!l.espelho && l.tipo === 'economia' && (l.tags || []).includes('socorro'));
+function textoVolta(l) {
+  const ps = A.pares?.get(l.id); if (!ps) return l.auto && l.tipo === 'resgate' ? 'sem data para voltar' : ''; const ds = [...new Set(ps.map((x) => x.l.data))].sort().map(ddmmA); const quais = ds.length > 2 ? `${ds[0]} a ${ds.at(-1)}` : ds.join(' e ');
+  return ehVolta(l) ? `volta do dia ${quais}` : `${ps.every((x) => x.l.pago) ? 'voltou' : 'volta'} ${ds.length > 2 ? 'de' : 'em'} ${quais}`;
 }
 /** Por que a devolução do socorro não aparece. */
 const textoSemVoltar = () => { const s = A.socorroSem; if (!s) return ''; return `<b>${brl(s.v)}</b> ${s.v === semVoltar(A.socorroAuto.filter((l) => l.tipo === 'resgate')) ? 'ainda sem data para devolver' : 'do que sai ainda não têm data para voltar'}: nos próximos 12 meses não sobra saldo para isso com folga.${s.porGuardar ? ` Os <b>${brl(s.guardar)}</b> que você vai guardar nesse período usam o dinheiro que serviria para a devolução.` : ''}`; };
@@ -519,11 +526,11 @@ function linhaLanc(l, { mostrarData, doPq } = {}) {
   // doPq: visto de dentro do porquinho, guardar entra (+) e resgatar sai (−)
   const sinal = doPq && ['economia', 'resgate'].includes(l.tipo) ? -(TIPOS[l.tipo]?.sinal ?? 0) : TIPOS[l.tipo]?.sinal ?? 0;
   const cls = sinal > 0 ? 'pos' : '';
-  const cong = estaCongelado(A.E, l);
+  const cong = estaCongelado(A.E, l); const volta = ['economia', 'resgate'].includes(l.tipo) ? textoVolta(l) : '';
   const status = l.auto ? `<span class="tag auto">${ic('porco')}automático</span>` : cong ? `<span class="tag gelo">${ic('floco')}congelado</span>` : l.virtual ? '<span class="tag">prevista</span>' : l._aConfirmar ? `<span class="tag prev conf" data-a="confirmar-um" data-id="${esc(l.id)}"><i>${ic('ampulheta')}a confirmar</i><i>${ic('ok')}confirmar</i></span>` : l._atrasado ? '<span class="tag neg">atrasado</span>' : (!l._pago && l.tipo !== 'cartao' ? `<span class="tag">a ${l.tipo === 'entrada' ? 'receber' : 'pagar'}</span>` : '');
   const valor = l.tipo === 'ajuste' ? `= ${brl(v)}` : `${sinal > 0 ? '+' : sinal < 0 ? '−' : ''}${brl(v).replace('−', '')}`;
   return `<button class="item${cong ? ' congelado' : !l._pago && l.tipo !== 'cartao' ? ' pend' : ''}" data-editar="${esc(l.id)}">${bolinha(l.tipo)}
-    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmmA(l.data) + ' · ' : ''}${esc(ondeDe(l))}${l.espelho ? ` · volta em ${ddmmA(l.espelho)}` : l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}${parteOutros(l) ? ` · sua parte ${brl(l.valor - parteOutros(l))}` : ''}</small></span>
+    <span class="tx"><b>${esc(l.descricao || TIPOS[l.tipo]?.nome)}</b><small>${mostrarData ? ddmmA(l.data) + ' · ' : ''}${volta ? `${volta} · ` : ''}${esc(ondeDe(l))}${volta ? '' : l.categoria ? ' · ' + esc(l.categoria) : ''}${(l.tags || []).map((t) => ` #${esc(t)}`).join('')}${l._deles ? ` · ${esc(nomePagador(l))}` : ''}${parteOutros(l) ? ` · sua parte ${brl(l.valor - parteOutros(l))}` : ''}</small></span>
     <span class="vl ${cls}">${valor}<small>${status}</small></span></button>`;
 }
 
