@@ -31,13 +31,13 @@ function mudarSerie(E, id, v, antigos, t) {
   if (refaz) { x.v = (x.v || 0) + 1; const h = A.hoje; const jaFoi = (g) => E.lancamentos.some((l) => l.serie_id === id && g(l.data)); const ate = x.freq === 'mensal' && jaFoi((d) => ymDe(d) === ymDe(h)) ? fimDoMes(ymDe(h)) : addDias(h, jaFoi((d) => d === h) ? 0 : -1); /* a deste mês já foi: trocar o dia não cria outra */ x.gerado_ate = ate < x.inicio ? addDias(x.inicio, -1) : ate; }
   return out;
 }
-async function trocarCatSerie(id) {
+async function trocarCatSerie(id) { if (soOlhar()) return;
   const s = A.E.series.find((x) => x.id === id); if (!s) return; const r = await escolherCategoria({ tipo: s.tipo, categoria: s.categoria }); if (!r || r.categoria === s.categoria) return;
   const n = A.E.lancamentos.filter((l) => l.serie_id === id && (l.pago || l.data < A.hoje) && l.categoria !== r.categoria).length; let antigos = false;
   if (n) { const q = await escolher(`${s.descricao} em ${r.categoria}`, [{ valor: 'todos', rotulo: 'mudar em todos', dica: `inclui ${n} já lançado${n > 1 ? 's' : ''}` }, { valor: 'prox', rotulo: 'só daqui para a frente', dica: 'o que já passou fica como está' }], null); if (!q) return; antigos = q === 'todos'; }
   await alterar((E, t) => mudarSerie(E, id, { categoria: r.categoria, subcategoria: null }, antigos, t), `${s.descricao} em ${r.categoria}`);
 }
-function formSerie(s) {
+function formSerie(s) { if (soOlhar()) return;
   if (!s) return; const f = { tipo: s.tipo, valor: s.valor, descricao: s.descricao, categoria: s.categoria || null, conta_id: s.conta_id || A.C.principal, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || cartoesAtivos()[0]?.id || null, porquinho_id: s.porquinho_id || pqAtivos()[0]?.id || null, freq: freqK(s), dia: s.dia || +s.inicio.slice(8), dia_util: !!s.dia_util, fim: s.fim || '', congelada: !!s.congelada, tags: [...(s.tags || [])], antigos: true };
   const passados = A.E.lancamentos.filter((l) => l.serie_id === s.id && (l.pago || l.data < A.hoje)); const el = abrirCamada('<form class="sim gr rp"></form>', { titulo: 'repetição', ajuda: 'Mudar o valor, o lugar ou o calendário refaz os lançamentos ainda não pagos, de hoje em diante. O que já foi pago nunca muda de valor.' }); const fm = el.querySelector('form');
   const sel = (k, i, rot, ops) => `<label class="campo">${ic(i)}<span class="rot">${rot}</span><span class="esp"></span><select data-r="${k}">${ops.map(([v, r]) => `<option value="${esc(v)}"${String(v) === String(f[k]) ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`;

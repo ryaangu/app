@@ -142,7 +142,7 @@ function soltarMes(f, solto) { if (solto) { if (f.mes) { f.antes = f.mes; f.mes 
 
 // ------------------------------------------------------------------ categoria sem abrir o lançamento
 const grupoCat = (t) => (['entrada', 'rendimento'].includes(t) ? 'entrada' : 'saida');
-async function categorizar(ids) {
+async function categorizar(ids) { if (soOlhar()) return;
   const xs = ids.map((id) => A.E.lancamentos.find((l) => l.id === id)).filter((l) => l && COM_CAT.includes(l.tipo)); if (!xs.length) { toast('Esses lançamentos não usam categoria'); return false; }
   const g = grupoCat((xs.find((l) => grupoCat(l.tipo) === 'saida') || xs[0]).tipo); const alvo = xs.filter((l) => grupoCat(l.tipo) === g); const um = ids.length === 1 ? alvo[0] : null;
   const r = await escolherCategoria({ tipo: g, categoria: um?.categoria }); if (!r) return false;

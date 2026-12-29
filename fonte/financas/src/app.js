@@ -89,13 +89,15 @@ async function deOutraJanela() {
   if (assinatura(junto) !== assinatura(A.E)) { A.E = junto; recalcular(); render(); } if (assinatura(junto) !== assinatura(dela)) await gravarLocal();
 }
 window.addEventListener('hub:janela', (e) => { if (e.detail === 'financas' && A.E) deOutraJanela(); });
+/** Na prévia (da IA ou do "posso comprar?") só se olha: avisa e devolve true. Toda janela que lança ou edita começa por aqui. */
+const soOlhar = () => { if (!A.previa) return false; toast(A.simula ? 'Na prévia é só olhar. Para lançar ou mudar, use os botões da faixa' : 'Na prévia é só olhar. Aplique ou volte antes de mudar'); return true; };
 /**
  * Aplica uma alteração: fn recebe o estado e muda o que precisar.
  * Marca "upd" nos registros devolvidos, materializa repetições, grava, sincroniza e redesenha.
  */
 /** ver: id do lançamento que acabou de entrar; o aviso ganha o botão "Ver". */
 async function alterar(fn, msg, { semDesfazer, ver } = {}) {
-  if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }
+  if (soOlhar()) return;
   await guardarVersao('diária');
   const antes = JSON.stringify(A.E);
   const t = agoraISO();
@@ -117,7 +119,7 @@ function excluirRegistro(E, colecao, id, t) {
 }
 /** Volta o estado para "ant", de um jeito que vence no merge com outros aparelhos (tudo com upd novo). */
 async function restaurarPara(ant, msg) {
-  if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }
+  if (soOlhar()) return;
   ant = normalizar(JSON.parse(JSON.stringify(ant)));
   const t = agoraISO();
   const idsAntes = new Set();
@@ -148,7 +150,7 @@ const Historico = {
     if (!m.length) return; this.feitos.push({ msg: msg || 'alteração', m }); if (this.feitos.length > this.MAX) this.feitos.shift(); this.desfeitos = []; this.guardar();
   },
   async aplicar(refazer) {
-    if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }
+    if (soOlhar()) return;
     const p = (refazer ? this.desfeitos : this.feitos).pop(); if (!p) { toast(refazer ? 'Nada para refazer' : 'Nada para desfazer'); return; }
     const t = agoraISO(); const E = A.E;
     for (const [c, id, antes, depois] of p.m) {

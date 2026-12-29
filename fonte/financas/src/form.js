@@ -10,7 +10,7 @@ const MENOS_USADOS = [['fatura', 'pagar fatura', 'cartao', TIPOS.fatura.cor], ['
 const DO_BANCO = [['print', 'print do banco', 'foto', '#6C7FD0'], ['arquivo', 'arquivo CSV ou OFX', 'arquivo', '#3E9FA6']];
 function fazerMais(k, preset = {}) { if (k === 'simular') abrirSimular(); else if (k === 'print') pedirPrints(); else if (k === 'arquivo') pedirArquivo(); else if (k === 'escrever') abrirAdicionar(preset, true); else abrirForm({ tipo: k, ...preset }); }
 /** Escrever tudo numa linha, repetir um gasto comum ou escolher o tipo. */
-function abrirAdicionar(preset = {}, escrever = false) {
+function abrirAdicionar(preset = {}, escrever = false) { if (soOlhar()) return;
   const fr = frequentes(4); frAtual = fr; const escond = Object.values(A.E.config.frequentes || {}).some((x) => x.o);
   const tile = (k, nome, icone, cor) => `<button type="button" class="ad-t" data-t="${k}"><span class="lq-ic" style="--c:${cor}">${ic(icone)}</span><b>${nome}</b></button>`;
   const el = abrirCamada(`<div class="rapido"><input data-rapido placeholder="mercado 45,90 nubank" enterkeyhint="go" autocomplete="off" aria-label="Escreva o lançamento numa linha">${Voz.tem ? `<button type="button" class="btn" data-voz aria-label="Falar" data-dica="falar">${ic('mic')}</button>` : ''}<button class="btn pri" data-ok-rapido aria-label="Continuar">${ic('seta')}</button></div>
@@ -49,7 +49,7 @@ function novoLanc(p = {}) {
  * Formulário de um lançamento: valor, descrição e uma pílula para cada escolha (data, onde, categoria, pago). O que é pouco usado fica no botão "mais"
  * e só vira pílula quando está em uso. aoSalvar(registro): em vez de gravar, devolve o que foi preenchido (conferência de importação). topo(caixa): preenche o espaço acima do valor.
  */
-function abrirForm(lanc, { editar, aoSalvar, topo } = {}) {
+function abrirForm(lanc, { editar, aoSalvar, topo } = {}) { if (soOlhar()) return;
   const f = editar ? { ...lanc, tags: [...(lanc.tags || [])] } : novoLanc(lanc);
   if (editar && lanc.tipo === 'ajuste') f.alvo = lanc.porquinho_id ? 'p:' + lanc.porquinho_id : 'c:' + (lanc.conta_id || A.C.principal);
   else if (!editar && f.tipo === 'ajuste') f.alvo = lanc.alvoPq && f.porquinho_id ? 'p:' + f.porquinho_id : 'c:' + (f.conta_id || A.C.principal);
@@ -313,7 +313,7 @@ async function salvarForm(f, original, editar) {
   }, escopo === 'proximos' ? 'Repetição atualizada daqui para frente' : 'Salvo');
   fecharCamada();
 }
-async function excluirLanc(l, rapido = false) {
+async function excluirLanc(l, rapido = false) { if (soOlhar()) return;
   let escopo = 'este';
   if (l.serie_id && A.E.series.some((s) => s.id === l.serie_id)) {
     escopo = await escolher('excluir', [{ valor: 'este', rotulo: 'só este', dica: ddmmaa(l.data) }, { valor: 'proximos', rotulo: 'este e os próximos', dica: 'encerra a repetição' }], null);
@@ -378,14 +378,14 @@ function formSimples(titulo, campos, valores, { aoSalvar, aoExcluir, extra = '' 
   if (aoExcluir) el.querySelector('[data-excl]').onclick = async () => { if (await aoExcluir()) fecharCamada(); };
   return el;
 }
-function formConta(c = {}) {
+function formConta(c = {}) { if (soOlhar()) return;
   formSimples(c.id ? 'conta' : 'nova conta', [{ k: 'nome', r: 'Nome', obrig: true }, { k: 'saldo_inicial', r: 'Saldo inicial (R$)', tipo: 'num' }, { k: 'data_inicial', r: 'Data do saldo inicial', tipo: 'date', padrao: A.hoje },
     { k: 'limite', r: 'Limite da conta / cheque especial (R$)', tipo: 'num', dica: 'O saldo pode ficar negativo até esse valor; o socorro dos porquinhos só entra se passar dele.' },
     { k: 'cor', r: 'Cor', tipo: 'cor', padrao: '#3E8E5A' }, { k: 'principal', r: 'Conta principal (salário e fixos caem aqui)', tipo: 'check', padrao: !A.E.contas.length }, { k: 'ativo', r: 'Ativa', tipo: 'check', padrao: true }], c,
   { aoSalvar: async (v) => { await alterar((E) => { let x = E.contas.find((y) => y.id === c.id); if (!x) { x = { id: uid('C') }; E.contas.push(x); } Object.assign(x, v); const out = [x]; if (v.principal) for (const y of E.contas) if (y.id !== x.id && y.principal) { y.principal = false; out.push(y); } return out; }, 'Conta salva'); },
     aoExcluir: c.id ? async () => { const n = A.E.lancamentos.filter((l) => l.conta_id === c.id || l.conta_destino_id === c.id).length; if (n) { toast(`A conta tem ${n} lançamento(s): desative em vez de excluir`); return false; } if (!(await confirmar('Excluir a conta?', 'Excluir'))) return false; await alterar((E, t) => { excluirRegistro(E, 'contas', c.id, t); }, 'Conta excluída'); return true; } : null });
 }
-function formCartao(c = {}) {
+function formCartao(c = {}) { if (soOlhar()) return;
   // faturas que podem ser a primeira a valer: por padrão, a mais antiga que ainda não foi paga
   const h = ymDe(A.hoje); const aberta = c.id ? A.C.faturas.find((f) => f.cartao_id === c.id && f.devedor > 0.004 && f.real > 0.004 && f.ref >= somaMes(h, -3))?.ref : null; const desde = c.pagador_desde || aberta || h; const refs = [...new Set([desde, ...[-2, -1, 0, 1, 2].map((i) => somaMes(h, i))])].sort();
   const el = formSimples(c.id ? 'cartão' : 'adicionar cartão', [{ k: 'nome', r: 'Nome', obrig: true }, { k: 'limite', r: 'Limite (R$)', tipo: 'num' }, { k: 'fechamento', r: 'Dia do fechamento', tipo: 'number', padrao: 1, attrs: 'min="1" max="31"' },
@@ -397,7 +397,7 @@ function formCartao(c = {}) {
     aoExcluir: c.id ? async () => { const n = A.E.lancamentos.filter((l) => l.cartao_id === c.id).length; if (n) { toast(`O cartão tem ${n} lançamento(s): desative em vez de excluir`); return false; } if (!(await confirmar('Excluir o cartão?', 'Excluir'))) return false; await alterar((E, t) => { excluirRegistro(E, 'cartoes', c.id, t); }, 'Cartão excluído'); return true; } : null });
   const on = el.querySelector('[name=outro]'); const ver = () => { for (const k of ['pagador', 'pagador_desde']) el.querySelector(`[name=${k}]`).closest('label').hidden = !on.checked; }; on.addEventListener('change', ver); ver();
 }
-function formPorquinho(p = {}) {
+function formPorquinho(p = {}) { if (soOlhar()) return;
   const saldo = p.id ? A.C.saldoPorquinho(p.id) : 0;
   const movs = p.id ? A.C.todos.filter((l) => l.porquinho_id === p.id).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 30) : [];
   formSimples(p.id ? p.nome : 'novo porquinho', [{ k: 'nome', r: 'Nome', obrig: true }, { k: 'meta', r: 'Meta (R$)', tipo: 'num' },
@@ -435,7 +435,7 @@ function acertarFatura(cid, ref) {
         }, Math.abs(dif) < 0.01 ? 'A fatura já batia com o banco' : `Fatura acertada (${brlSinal(dif)})`);
       } });
 }
-async function confirmarNaFatura(ids, sim = true) {
+async function confirmarNaFatura(ids, sim = true) { if (soOlhar()) return;
   await alterar((E) => { const out = []; for (const id of ids) { const x = E.lancamentos.find((y) => y.id === id); if (!x) continue; if (sim) x.confirmado = true; else delete x.confirmado; out.push(x); } return out; },
     sim ? (ids.length > 1 ? `${ids.length} confirmadas na fatura` : 'Confirmado na fatura') : 'Voltou para previsto');
 }
@@ -450,7 +450,7 @@ function verFatura(cid, ref) {
 }
 
 // ------------------------------------------------------------------ socorro / respiro / salário
-async function programarSocorro() {
+async function programarSocorro() { if (soOlhar()) return;
   const so = socorro(A.C); if (!so.precisa || !so.coberto) return;
   const conta = A.C.principal;
   const txt = `${so.etapas.map((e) => `${brl(e.coberto)} em ${ddmm(e.data)}`).join(' + ')}${so.devolucao ? `, devolvendo em ${ddmm(so.devolucao)}` : ''}`;
@@ -494,7 +494,7 @@ function explicarIndicador(k) {
 }
 
 // ------------------------------------------------------------------ rendimento pelo saldo: você informa quanto tem hoje, o app calcula quanto rendeu
-function rendimentoPeloSaldo(pid) {
+function rendimentoPeloSaldo(pid) { if (soOlhar()) return;
   const p = A.E.porquinhos.find((x) => x.id === pid); if (!p) return;
   const noApp = arred(A.C.saldoPorquinho(pid, A.hoje));
   formSimples(`rendimento · ${p.nome}`, [{ k: 'saldo', r: 'Quanto tem hoje no banco (R$)', tipo: 'num', obrig: true }], { saldo: '' }, {
@@ -515,7 +515,7 @@ function rendimentoPeloSaldo(pid) {
 
 // ------------------------------------------------------------------ redistribuir economias programadas
 /** A conta segue a visão da tela, e dá para trocar aqui: com previsões ou só pelo lançado. */
-function abrirRedistribuir(soReal = !!A.ui.soReal) {
+function abrirRedistribuir(soReal = !!A.ui.soReal) { if (soOlhar()) return;
   const r = redistribuirEconomias(calcular(comVisao(A.E, { soReal }), A.hoje));
   if (!r.pend.length) { toast('Nenhuma economia programada'); return; }
   const mudam = r.movs.filter((m) => !m.igual && m.partes.length);
@@ -549,7 +549,7 @@ function abrirRedistribuir(soReal = !!A.ui.soReal) {
 }
 
 /** Guardar o respiro: divide entre os porquinhos, com o valor de cada um à mão. Com um porquinho só, vai direto ao lançamento. */
-function guardarRespiro() {
+function guardarRespiro() { if (soOlhar()) return;
   const rs = respiro(A.C); if (!(rs.valor > 0)) { toast('Sem respiro no momento'); return; }
   const pqs = A.E.porquinhos.filter((p) => !p.arquivado);
   if (pqs.length < 2) { abrirForm({ tipo: 'economia', valor: rs.valor, data: rs.data, descricao: 'Guardar (respiro)', ...(pqs[0] ? { porquinho_id: pqs[0].id } : {}) }); return; }
@@ -588,7 +588,7 @@ function guardarRespiro() {
   };
   dividir();
 }
-function programarSalario() {
+function programarSalario() { if (soOlhar()) return;
   const c = A.E.config;
   formSimples('programar salário', [{ k: 'v1', r: `Adiantamento (dia ${c.dia_adiantamento}) R$`, tipo: 'num' }, { k: 'v2', r: `Salário (dia ${c.dia_salario}) R$`, tipo: 'num' }, { k: 'inicio', r: 'A partir de', tipo: 'date', padrao: A.hoje }], {},
     { extra: '<p>Cria duas repetições mensais de entrada na conta principal. Fim de semana antecipa para sexta (ajuste nas configurações).</p>',
@@ -941,6 +941,7 @@ document.addEventListener('contextmenu', (e) => {
   const t = e.target;
   if (t.closest('input, textarea, [contenteditable="true"]')) return; // em campo de texto, o do proprio.js (copiar, colar…)
   e.preventDefault();
+  if (A.previa) return; // na prévia só se olha: sem menu
   if (t.closest('.teclado, .leque, .lq-deck, .barra .mais, .barra [data-menu]')) return; // têm gesto próprio
   if (Date.now() - Gesto.menuEm < 800) return; // no celular o menu já abriu pelo toque longo
   if (Gesto.parar()) Gesto.menuEm = Date.now(); // toque longo do Android chegou antes do nosso: usa ele
@@ -1014,7 +1015,7 @@ function menuContexto(t, cx, cy) {
 // ------------------------------------------------------------------ gestos no celular
 // lançamento: arrastar para a direita = pago / não pago (compra no cartão: trocar a categoria; repetição no cartão: confirmar); para a esquerda = excluir (com Desfazer).
 // qualquer lugar: pressionar e segurar = menu de ações (o mesmo do botão direito do PC).
-const Gesto = { menuEm: 0, parar: () => false };
+const Gesto = { menuEm: 0, soltouEm: 0, parar: () => false };
 (() => {
   let g = null;
   const LIMIAR = 0.33;
@@ -1023,7 +1024,7 @@ const Gesto = { menuEm: 0, parar: () => false };
   const acaoDir = (l) => (l.tipo === 'cartao' ? (l.serie_id && (l._aConfirmar || l.confirmado) ? (l.confirmado ? ['previsto', 'ampulheta'] : ['confirmar', 'ok']) : ['categoria', 'tag']) : l.pago !== undefined ? (l.pago ? ['não pago', 'relogio'] : ['pago', 'ok']) : null);
   const limpar = (el, animar) => { if (!el) return; el.classList.remove('arr', 'arr-n', 'arr-d', 'arr-e', 'arr-pronto'); el.style.removeProperty('--dx'); el.style.removeProperty('--dxa'); if (animar) { el.classList.add('arr-volta'); setTimeout(() => el.classList.remove('arr-volta'), 220); } };
   document.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) { g = null; return; }
+    Gesto.soltouEm = 0; if (e.touches.length !== 1 || A.previa) { g = null; return; } // prévia: nem menu nem arrastar
     const t = e.target; if (t.closest('input, textarea, select, [contenteditable="true"], .pop, .teclado, .leque, .barra .mais, .barra [data-menu]')) { g = null; return; }
     const p = e.touches[0]; const lin = t.closest('[data-editar]');
     g = { x: p.clientX, y: p.clientY, t, lin: realDe(lin) ? lin : null, l: realDe(lin), dx: 0, modo: null };
@@ -1050,7 +1051,7 @@ const Gesto = { menuEm: 0, parar: () => false };
   }, { passive: false });
   const fim = () => {
     if (!g) return; clearTimeout(g.timer);
-    const { lin, l, dx, modo } = g; g = null; if (modo === 'levar') { window.Ligar.soltar(true); return; }
+    const { lin, l, dx, modo } = g; g = null; if (modo === 'menu') Gesto.soltouEm = Date.now(); if (modo === 'levar') { window.Ligar.soltar(true); return; }
     if (modo !== 'arrastar' || !lin) return;
     const pronto = Math.abs(dx) > lin.offsetWidth * LIMIAR;
     const engole = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
@@ -1065,5 +1066,5 @@ const Gesto = { menuEm: 0, parar: () => false };
   document.addEventListener('touchend', fim, { passive: true });
   document.addEventListener('touchcancel', () => { if (g) { clearTimeout(g.timer); limpar(g.lin, true); g = null; } }, { passive: true });
   // depois do toque longo, o "click" ao soltar não pode abrir o item que estava embaixo
-  document.addEventListener('click', (e) => { if (Date.now() - Gesto.menuEm < 700 && !e.target.closest('.pop')) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('click', (e) => { if (Date.now() - Gesto.soltouEm < 350 || (Date.now() - Gesto.menuEm < 700 && !e.target.closest('.pop, .mhub'))) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();

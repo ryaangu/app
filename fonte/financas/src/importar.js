@@ -424,15 +424,15 @@ async function conferirImportacao({ arquivos = null, lido = null, pre = null }) 
 }
 
 /** Janela "importar": print ou arquivo. */
-function escolherImportacao(pre = null) {
+function escolherImportacao(pre = null) { if (soOlhar()) return;
   const dados = pre ? ` data-cartao="${esc(pre.cartao)}" data-ref="${pre.ref || ''}"` : '';
   abrirCamada(`<div class="lista"><label class="item">${bolIc('foto', '#6C7FD0')}<span class="tx"><b>print da tela</b><small>do extrato ou da fatura; pode escolher vários</small></span><input type="file" accept="image/*" multiple data-a="importar-print"${dados} hidden></label>
     <label class="item">${bolIc('arquivo', '#3E9FA6')}<span class="tx"><b>arquivo do banco</b><small>CSV ou OFX</small></span><input type="file" accept=".csv,.ofx,.txt,text/csv,application/x-ofx" data-a="importar-csv"${dados} hidden></label></div><p class="txt" style="padding-top:12px">O que já está lançado é reconhecido e não entra de novo. Os nomes e as categorias que você corrigir ficam aprendidos.${pc() ? ' Um print copiado também pode ser colado com Ctrl+V.' : ''}</p>`, { titulo: 'importar' });
 }
 /** Abre direto a galeria (botão "print" do "+"). */
-function pedirPrints(pre = null) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.onchange = () => { if (i.files.length) importarPrints([...i.files], pre); }; i.click(); }
+function pedirPrints(pre = null) { if (soOlhar()) return; const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.multiple = true; i.onchange = () => { if (i.files.length) importarPrints([...i.files], pre); }; i.click(); }
 /** Abre direto a escolha do arquivo do banco. */
-function pedirArquivo(pre = null) { const i = document.createElement('input'); i.type = 'file'; i.accept = '.csv,.ofx,.txt,text/csv,application/x-ofx'; i.onchange = () => { if (i.files[0]) importarCsv(i.files[0], pre); }; i.click(); }
+function pedirArquivo(pre = null) { if (soOlhar()) return; const i = document.createElement('input'); i.type = 'file'; i.accept = '.csv,.ofx,.txt,text/csv,application/x-ofx'; i.onchange = () => { if (i.files[0]) importarCsv(i.files[0], pre); }; i.click(); }
 document.addEventListener('paste', (e) => { const fs = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/')); if (!fs.length) return; e.preventDefault(); importarPrints(fs); });
 /** Prints ou arquivos que chegaram pelo "compartilhar" do Android: o sw.js guarda e abre #novo=print. */
 async function receberCompartilhados() {

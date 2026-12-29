@@ -14,6 +14,12 @@ async def uma(p, b, c, pg, nome, cf):
     cf('gravar travado', await J("async()=>{const n=A.E.lancamentos.length;await alterar(E=>{E.lancamentos.push({id:'X'})});return A.E.lancamentos.length===n}"))
     cf('abre no mês que muda', await J("()=>A.ui.mes") == '2027-01'); await pg.click('.sim-pv [data-m="1"]'); await W(200); tx = await pg.inner_text('.sim-pv'); cf('seta de mês', 'fev' in tx and await J("()=>A.ui.mes") == '2027-02', tx)
     await J("()=>{A.ui.mes='2027-04';render()}"); await W(200); tx = await pg.inner_text('.sim-pv'); cf('faixa segue o mês', 'abr' in tx, tx); await J("()=>irPara('#totais')"); await W(500); cf('anda pelas telas', await pg.locator('.sim-pv').count() == 1); await pg.screenshot(path=f'{FOTOS}/sm4{nome}.png')
+    if nome == 'cel': # segurar não abre menu, e soltar não aciona nada
+        s = await c.new_cdp_session(pg)
+        async def segura(sel, ms):
+            r = await J("(s)=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}", sel); await s.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': r[0], 'y': r[1]}]}); await W(ms); await s.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); await W(400)
+        for q in ('.sim-pv [data-m="1"]', '.barra .mais'): await segura(q, 1300); cf(f'segurar {q} na prévia', await pg.locator('.mhub, .pop, .leque, .veu').count() == 0)
+    await J("()=>abrirForm({tipo:'diario'})"); await W(200); await pg.keyboard.press('n'); await W(200); cf('nada de lançar na prévia', await pg.locator('.veu, .tela').count() == 0)
     await J("()=>IaChat.abrir()"); await W(300); cf('IA não abre por cima', await pg.locator('.veu').count() == 0)
     r = await J("()=>{const r=document.querySelector('.sim-pv').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight}"); cf('faixa cabe', r)
     await pg.click('.sim-pv [data-volta]'); await W(500); cf('volta com os dois', await pg.locator('.sim-i').count() == 1 and await pg.input_value('.sim [data-s=valor]') == '300,00' and await J(foto) == z0)
@@ -24,4 +30,6 @@ async def uma(p, b, c, pg, nome, cf):
     await J("()=>abrirSimular({valor:200,descricao:'Dentista teste',forma:'saida',freq:'mensal-1',data:'2027-01-20'})"); await W(400); await pg.click('[data-lancar]'); await W(900); r = await J("()=>{const s=A.E.series.find(x=>x.descricao==='Dentista teste');const n=A.E.lancamentos.filter(l=>l.serie_id===s.id);const antes=n.length;materializar(A.E,A.hoje);return [antes,A.E.lancamentos.filter(l=>l.serie_id===s.id).length,new Set(n.map(l=>l.id)).size,n.every(l=>l.pago===false)]}"); cf('repetição criada uma vez', r[0] == r[1] == r[2] == 12 and r[3], r)
     await J("()=>irPara('#repeticoes')"); await W(400); cf('aparece em Repetições', 'Dentista teste' in await pg.inner_text('#raiz'))
     r = await J("()=>{linhaEscrita('posso dentista 200 todo mês');const g=k=>document.querySelector(`.sim [data-s=${k}]`).value;return [g('valor'),g('descricao'),g('freq')]}"); cf('pela frase', r[0] == '200,00' and r[1].lower() == 'dentista' and r[2] == 'mensal-1', r)
+    if nome == 'cel':
+        await J("()=>{document.querySelectorAll('.veu').length&&fecharTudo()}"); await W(300); await J("()=>irPara('#saldos')"); await W(400); n = await J("()=>pilha.length"); await segura('.ini-at [data-a="simular"]', 1500); cf('fora dela, segurar abre o menu e soltar não clica', await pg.locator('.mhub, .pop').count() == 1 and await J("()=>pilha.length") == n); await J("()=>{fecharMenu();fecharPop()}")
 roda(uma)

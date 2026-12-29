@@ -57,7 +57,7 @@ document.addEventListener('click', async (e) => {
 // ------------------------------------------------------------------ frequentes: fixar, renomear, ordenar, esconder
 Object.assign(IC, { tacha: '<path d="M9 4h6l-1 6 3 3.5H7L10 10 9 4z"/><path d="M12 13.5V20"/>', pega: '<path d="M5 9h14M5 15h14"/>' });
 /** Janela do "repetir" do "+": tudo à vista, e cada toque já vale. foco: nome em que a pessoa segurou, para abrir nele. */
-function organizarFrequentes(foco = null) {
+function organizarFrequentes(foco = null) { if (soOlhar()) return;
   let nomeando = null; const cabem = pc() ? 3 : 4; let arr = null; let el = null;
   const linha = (x) => { const v = visualCat(x.categoria || SEM_CAT); const icone = `<span class="cat-ic" style="--c:${v.cor}">${ic(v.ic)}</span>`; const sub = [ondeDe(x.preset), x.preset.valor && brl(x.preset.valor)].filter(Boolean).join(' · ');
     if (nomeando === x.k) return `<form class="item rep-i" data-re="${esc(x.k)}">${icone}<input class="rep-nome" value="${esc(el?.querySelector('.rep-nome')?.value ?? x.nome)}" maxlength="40" aria-label="Novo nome" enterkeyhint="done"><button class="btn mini pri">pronto</button></form>`;

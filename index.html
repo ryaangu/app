@@ -5035,6 +5035,7 @@ function itensMenu(t) {
   return [['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]];
 }
 function abrirMenu(t, x, y) {
+  if (A.previa) return false; // na prévia só se olha
   if (t.closest('.veu, .pop, .toast, .mhub, .hub, .teclado, input, textarea, [data-pega], .alca, .atalhos, .volta-mod, .sel-barra')) return false; if (A.sel) return false; fecharPop();
   // no calendário e no Ano, o cartão novo nasce no dia (ou no mês) em que se clicou
   const mes = t.closest('.an-m[data-mes]')?.dataset.mes; const dia = t.closest('[data-dia]')?.dataset.dia || (/^\d{4}-\d{2}$/.test(mes || '') ? (mes === hojeISO().slice(0, 7) ? hojeISO() : `${mes}-01`) : null);

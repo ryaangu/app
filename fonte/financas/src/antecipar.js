@@ -11,7 +11,7 @@ function mexerParcelas(E, ys, dia) {
   return out;
 }
 /** p: {valor, dia, ordem, cid}. Vem do Notas (hub:antecipar) ou da tela de cartões. */
-function abrirAntecipar(p = {}) {
+function abrirAntecipar(p = {}) { if (soOlhar()) return;
   const s = { valor: Number(p.valor) || 0, dia: /^\d{4}-\d\d-\d\d$/.test(p.dia || '') && p.dia > A.hoje ? p.dia : A.hoje, ordem: ORDEM_DIV[p.ordem] ? p.ordem : 'fim', fora: new Set(), desc: { ...(A.E.config.descontos || {}) } };
   const v = { soReal: A.ui.soReal, semGuardar: A.ui.aGuardar === false }; const C0 = calcular(comVisao(A.E, v), A.hoje); // sem o plano de socorro: compara só o efeito das parcelas
   const xsDe = () => comprasPorParcela({ ...C0, E: { ...C0.E, config: { ...C0.E.config, descontos: s.desc } } }, A.hoje, (c) => refDaCompra(c, s.dia), { so: 'fut', cid: p.cid }).sort((ORDEM_DIV[s.ordem] || ORDEM_DIV.fim)[1]);
