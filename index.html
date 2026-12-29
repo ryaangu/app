@@ -2463,17 +2463,17 @@ function socorroAutomatico(Creal, meses = 3, livra = []) {
 /** Quanto do plano do socorro sai dos porquinhos e não tem data para voltar em 12 meses. */
 const semVoltar = (plano) => arred(Math.max(0, plano.reduce((a, l) => a + (l.tipo === 'resgate' ? l.valor : -l.valor), 0)));
 /**
- * O que está agendado para guardar e atrapalha o socorro: sem isso, dá para devolver (ou nem precisa tirar tanto). Testa um por um, na ordem das datas, e fica só com os que melhoram.
- * Devolve {itens, usar: Set de ids, medir(ids)}; medir: {retira, sem, volta: última data em que devolve}. null se nada atrapalha.
+ * O que está agendado para guardar e impede a devolução do socorro. Só existe quando algo fica sem volta: se tudo volta, deixar de guardar só para tirar menos agora não compensa.
+ * Testa um por um, na ordem das datas, e fica com o mínimo que resolve. Devolve {itens, usar: Set de ids, medir(ids), ajudam()}; medir: {retira, sem, volta: última data em que devolve}; ajudam: os que diminuem a falta sozinhos. null se nada atrapalha.
  */
 function oQueAtrapalha(C) {
   const hoje = C.hoje; const plano = socorroAutomatico(C); if (!plano.length) return null; const ate = addDias(addMeses(hoje, 12), -35);
   const itens = C.E.lancamentos.filter((l) => ehAGuardar(C.E, l) && l.data <= ate && Number(l.valor) > 0).map((l) => ({ l, data: l.data < hoje ? hoje : l.data, valor: Number(l.valor) })).sort((a, b) => (a.data === b.data ? b.valor - a.valor : a.data < b.data ? -1 : 1)).slice(0, 40); if (!itens.length) return null;
   const medir = (ids) => { const p = socorroAutomatico(C, 3, itens.filter((x) => ids.has(x.l.id)).flatMap((x) => (x.l.espelho ? [x, { data: x.l.espelho, valor: -x.valor }] : [x]))); const dev = p.filter((x) => x.tipo === 'economia'); return { retira: arred(p.filter((x) => x.tipo === 'resgate').reduce((a, x) => a + x.valor, 0)), sem: semVoltar(p), volta: dev.length ? dev.at(-1).data : null }; };
-  const usar = new Set(); let m = medir(usar); const melhor = (a, b) => a.sem < b.sem - 0.004 || (a.sem < b.sem + 0.004 && a.retira < b.retira - 0.004);
-  for (const x of itens) { if (m.sem < 0.01 && m.retira < 0.01) break; const t = new Set(usar).add(x.l.id); const n = medir(t); if (melhor(n, m)) { usar.add(x.l.id); m = n; } }
-  for (const id of [...usar]) { const t = new Set(usar); t.delete(id); if (!melhor(m, medir(t))) usar.delete(id); } // o que deixou de ser preciso sai
-  return usar.size ? { itens, usar, medir } : null;
+  const usar = new Set(); let m = medir(usar); const m0 = m; if (m0.sem < 0.01) return null; const melhor = (a, b) => a.sem < b.sem - 0.004;
+  for (const x of itens) { if (m.sem < 0.01) break; const t = new Set(usar).add(x.l.id); const n = medir(t); if (melhor(n, m)) { usar.add(x.l.id); m = n; } }
+  const val = new Map(itens.map((x) => [x.l.id, x.valor])); for (const id of [...usar].sort((a, b) => val.get(b) - val.get(a))) { const t = new Set(usar); t.delete(id); if (!melhor(m, medir(t))) usar.delete(id); } // o que deixou de ser preciso sai
+  return usar.size ? { itens, usar, medir, ajudam: () => itens.filter((x) => usar.has(x.l.id) || melhor(medir(new Set([x.l.id])), m0)) } : null;
 }
 function socorro(C) {
   const cfg = C.E.config.socorro || {};
