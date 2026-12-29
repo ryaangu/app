@@ -371,7 +371,7 @@ function formSimples(titulo, campos, valores, { aoSalvar, aoExcluir, extra = '' 
     inp.value = v; const livre = v && !ehDaPaleta(v); g.querySelectorAll('[data-corf]').forEach((x) => { const on = x.dataset.corf === 'livre' ? !!livre : x.dataset.corf.toLowerCase() === v.toLowerCase(); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); const o = g.querySelector('.outra'); if (livre) { o.style.setProperty('--k', v); o.innerHTML = ''; } else { o.style.removeProperty('--k'); o.innerHTML = ic('mais'); } });
   el.querySelector('form').onsubmit = async (e) => {
     e.preventDefault(); const fd = new FormData(e.target); const out = {};
-    for (const c of campos) { const raw = fd.get(c.k); out[c.k] = c.tipo === 'check' ? raw === 'on' : c.tipo === 'num' ? (raw === '' || raw === null ? 0 : lerNumero(raw)) : c.tipo === 'number' ? Number(raw) : (raw || '').trim(); }
+    for (const c of campos) { const raw = fd.get(c.k); out[c.k] = c.tipo === 'check' ? raw === 'on' : c.tipo === 'num' ? (raw === '' || raw === null ? (c.vazio ? null : 0) : lerNumero(raw)) : c.tipo === 'number' ? Number(raw) : (raw || '').trim(); }
     const erro = await aoSalvar(out); if (erro) { toast(erro); return; }
     fecharCamada();
   };
@@ -496,19 +496,23 @@ function explicarIndicador(k) {
 // ------------------------------------------------------------------ rendimento pelo saldo: você informa quanto tem hoje, o app calcula quanto rendeu
 function rendimentoPeloSaldo(pid) { if (soOlhar()) return;
   const p = A.E.porquinhos.find((x) => x.id === pid); if (!p) return;
-  const noApp = arred(A.C.saldoPorquinho(pid, A.hoje));
-  formSimples(`rendimento · ${p.nome}`, [{ k: 'saldo', r: 'Quanto tem hoje no banco (R$)', tipo: 'num', obrig: true }], { saldo: '' }, {
-    extra: `<p>No app: <b>${brl(noApp)}</b>. Informe o saldo que aparece no banco agora: a diferença vira o rendimento de hoje (não mexe nas contas).</p>`,
+  const noApp = arred(A.C.saldoPorquinho(pid, A.hoje)); const rendeu = rendeuPorquinho(A.C, pid);
+  formSimples(`rendimento · ${p.nome}`, [{ k: 'saldo', r: 'Quanto tem hoje no banco (R$)', tipo: 'num', vazio: true, dica: `No app: ${brl(noApp)}. A diferença vira o rendimento de hoje.` },
+    { k: 'rend', r: 'Quanto já rendeu, segundo o banco (R$)', tipo: 'num', vazio: true, dica: `No app: ${brl(rendeu)}. Só corrige o total rendido: o saldo não muda.` }], { saldo: '', rend: '' }, {
+    extra: '<p>Preencha só o que não bate. Nenhum dos dois mexe nas contas.</p>',
     aoSalvar: async (v) => {
-      const real = arred(Number(v.saldo) || 0); const dif = arred(real - noApp);
-      if (Math.abs(dif) < 0.01) { toast('Já estava igual ao banco'); return; }
+      const tem = (x) => x !== null; if ([v.saldo, v.rend].some((x) => tem(x) && !Number.isFinite(x))) return 'Confira o valor digitado'; const real = arred(Number(v.saldo) || 0); const dif = tem(v.saldo) ? arred(real - noApp) : 0; const mexeSaldo = Math.abs(dif) >= 0.01;
+      const falta = tem(v.rend) ? arred((Number(v.rend) || 0) - rendeu - dif) : 0; const mexeRend = Math.abs(falta) >= 0.01; // a diferença do saldo já conta como rendimento
+      if (!mexeSaldo && !mexeRend) { toast(tem(v.saldo) || tem(v.rend) ? 'Já estava igual ao banco' : 'Nada para acertar'); return; }
       await alterar((E) => {
+        const out = [];
         // rendeu: lança o rendimento; diminuiu (IOF, taxa): ajusta o saldo para o valor do banco
-        const l = dif > 0
+        if (mexeSaldo) { const l = dif > 0
           ? { id: uid('L'), tipo: 'rendimento', porquinho_id: pid, conta_id: null, valor: dif, data: A.hoje, pago: true, descricao: `Rendimento ${p.nome}`, tags: [] }
-          : { id: uid('L'), tipo: 'ajuste', porquinho_id: pid, conta_id: null, valor: real, data: A.hoje, pago: true, descricao: `Saldo do banco (${p.nome})`, tags: [] };
-        E.lancamentos.push(l); return [l];
-      }, dif > 0 ? `Rendeu ${brl(dif)}` : `Saldo ajustado: ${brl(dif)}`);
+          : { id: uid('L'), tipo: 'ajuste', porquinho_id: pid, conta_id: null, valor: real, data: A.hoje, pago: true, descricao: `Saldo do banco (${p.nome})`, tags: [] }; E.lancamentos.push(l); out.push(l); }
+        if (mexeRend) { const x = E.porquinhos.find((y) => y.id === pid); x.rend_acerto = arred((Number(x.rend_acerto) || 0) + falta); out.push(x); }
+        return out;
+      }, mexeRend ? `Total rendido: ${brl(v.rend)}` : dif > 0 ? `Rendeu ${brl(dif)}` : `Saldo ajustado: ${brl(dif)}`);
     },
   });
 }

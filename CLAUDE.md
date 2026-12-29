@@ -102,6 +102,7 @@ Nunca gravar aqui dados pessoais, saldos, `financas.json`, senhas ou tokens. Res
 - Redistribuir economias (`redistribuirEconomias`): "cabe" usa as previsões só nos próximos meses do respiro, a partir de hoje; daí em diante, só o lançado, por 12 meses depois da data. A conta vai até o fim do mês em que as repetições já existem. Data que pode ser de outro ano na tela: `ddmmA`.
 - Repetições (`repeticoes.js`): a tela e a janela mudam tudo de uma repetição por `mudarSerie`. Nome, categoria e tags acertam os lançamentos no lugar (os antigos só se o dono deixar); valor, lugar ou calendário refazem os não pagos de hoje em diante, sem criar outro no mês que já teve.
 - Guardar, resgatar e rendimento são sempre da categoria Investimentos (`registroDe` e `normalizar`): quem separa é o porquinho.
+- Total rendido de um porquinho (`rendeuPorquinho`) = saldo menos o que foi guardado, mais `rend_acerto`, a diferença que o dono informa em "rendimento" para bater com o banco. O acerto nunca mexe no saldo. Em `formSimples`, campo de valor que pode ficar em branco leva `vazio: true` (chega `null`; sem isso, vira 0).
 - `saldoPorquinho` conta só o que está pago; atrasado e a pagar ficam fora do guardado, do economizado e do quanto o socorro pode tirar (`disponivelPorquinho`).
 - Valor na tela sempre por `brl`, `brlSinal` ou `curto`: são eles que escondem tudo com o olho (`Oculto.on`). Nunca escrever valor direto no HTML; só os campos de digitar mostram o número.
 - No celular, Saldos mostra de ontem a 7 dias à frente, com "ver o mês inteiro"; no PC, o mês todo.

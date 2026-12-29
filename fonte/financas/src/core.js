@@ -715,7 +715,7 @@ function redistribuirEconomias(C, meses = 12) {
   const depois = pior(0);
   return { pend, movs, sobra, menorAntes, menorDepois: { ...depois, saldo: arred(depois.saldo) }, colchao, janela, comPrev: C0.todos.some((l) => l.prevista), mudou: movs.some((m) => !m.igual && m.partes.length), totalPend: arred(pend.reduce((a, l) => a + l.valor, 0)) };
 }
-/** Quanto o porquinho rendeu até hoje: saldo atual − (o que foi guardado − o que foi resgatado). Inclui rendimentos e ajustes de saldo. */
+/** Quanto o porquinho rendeu até hoje: saldo atual − (o que foi guardado − o que foi resgatado). Inclui rendimentos e ajustes de saldo. rend_acerto: diferença que o dono informou para bater com o banco, sem mexer no saldo. */
 function rendeuPorquinho(C, id) {
   const hoje = C.hoje; let liquido = 0;
   const ls = C.E.lancamentos.filter((l) => !l.cancelado && !estaCongelado(C.E, l) && l.porquinho_id === id && l.pago && (l.pago_em || l.data) <= hoje && ['economia', 'resgate', 'ajuste'].includes(l.tipo))
@@ -725,7 +725,7 @@ function rendeuPorquinho(C, id) {
     else if (l.tipo === 'resgate') liquido -= Number(l.valor) || 0;
     else if (l.inicial) liquido = Number(l.aporte) || 0; // saldo que já existia ao criar o porquinho (sem o rendimento): o que veio antes já está nele
   }
-  return arred(C.saldoPorquinho(id, hoje) - liquido);
+  return arred(C.saldoPorquinho(id, hoje) - liquido + (Number(C.E.porquinhos.find((p) => p.id === id)?.rend_acerto) || 0));
 }
 /** Meta de um porquinho: quanto falta e quanto guardar por mês até a data. */
 function planoMeta(C, p) {
