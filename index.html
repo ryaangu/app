@@ -2115,16 +2115,32 @@ function porCategoria(C, ym, tipos = ['saida', 'diario', 'cartao']) {
 }
 
 // ------------------------------------------------------------------ posso comprar? / livre por dia / diário em dia
-/** Simula uma compra (à vista, boleto ou cartão, com parcelas) e compara o horizonte antes e depois. */
-function simular(C, s) {
-  const E = C.E; const hoje = C.hoje;
-  const n = Math.max(1, Math.min(72, Math.round(Number(s.parcelas) || 1)));
-  const valor = arred(Number(s.valor) || 0);
-  const parte = Math.floor((valor / n) * 100) / 100;
-  const cartao = s.tipo === 'cartao';
-  const extra = Array.from({ length: n }, (_, i) => ({ id: `SIM${i}`, tipo: s.tipo, valor: i === n - 1 ? arred(valor - parte * (n - 1)) : parte, descricao: 'Simulação', data: addMeses(s.data || hoje, i),
-    cartao_id: cartao ? s.cartao_id : null, conta_id: cartao ? null : (s.conta_id || C.principal), pago: false, categoria: null, tags: [], ...(n > 1 ? { parcela: `${i + 1}/${n}`, grupo: 'SIMG' } : {}) }));
-  const C2 = calcular({ ...E, lancamentos: [...E.lancamentos, ...extra] }, hoje);
+/** Valor de cada parcela de um item em teste; os centavos que sobram vão na última. */
+function partesSim(s) {
+  const n = Math.max(2, Math.min(72, Math.round(Number(s.parcelas) || 2))); const v = arred(Number(s.valor) || 0); if (s.modo === 'parcela') return Array.from({ length: n }, () => v);
+  const p = Math.floor((v / n) * 100) / 100; return Array.from({ length: n }, (_, i) => (i === n - 1 ? arred(v - p * (n - 1)) : p));
+}
+/**
+ * Põe em E os gastos de "posso comprar?" e devolve os registros novos. A conta da janela, a prévia e o lançar usam esta mesma função.
+ * Item: {id, valor, descricao, categoria, forma: 'diario' | 'saida' | 'k:<cartão>', conta_id, data, freq: 'nao' | 'parcelado' | '<freq>-<meses>', parcelas, modo: 'total' | 'parcela', ate}
+ */
+function porItens(E, itens, hoje, principal) {
+  const out = [];
+  for (const s of itens) {
+    const cartao = String(s.forma).startsWith('k:'); const data = s.data || hoje; const valor = arred(Number(s.valor) || 0); const base = { tipo: cartao ? 'cartao' : s.forma, descricao: (s.descricao || '').trim() || s.categoria || 'Sem nome', categoria: s.categoria || null, subcategoria: null, tags: [], conta_id: cartao ? null : s.conta_id || principal, conta_destino_id: null, cartao_id: cartao ? s.forma.slice(2) : null, porquinho_id: null };
+    const pago = (d) => (cartao ? {} : { pago: d <= hoje }); const novo = (id, v, d, x = {}) => { const l = { id, ...base, tags: [], valor: v, data: d, fatura: null, obs: null, ...pago(d), ...x }; E.lancamentos.push(l); out.push(l); };
+    if (s.freq === 'parcelado') { const vs = partesSim(s); vs.forEach((v, i) => novo(i ? `${s.id}p${i}` : s.id, v, addMeses(data, i), { grupo: `G${s.id}`, parcela: `${i + 1}/${vs.length}` })); } else if (!s.freq || s.freq === 'nao') novo(s.id, valor, data);
+    else {
+      const [freq, m] = s.freq.split('-'); const sr = { id: `S${s.id}`, v: 0, ...base, valor, freq, meses: Number(m) || 1, dia: +data.slice(8), dia_util: false, inicio: data, fim: s.ate || null, gerado_ate: null }; const so = { config: E.config, lancamentos: [], series: [sr], excluidos: {} }; materializar(so, hoje);
+      E.series.push(sr); out.push(sr); for (const l of so.lancamentos) { Object.assign(l, pago(l.data)); E.lancamentos.push(l); out.push(l); }
+    }
+  }
+  return out;
+}
+/** Compara o horizonte antes e depois dos gastos em teste (itens no formato de porItens). */
+function simular(C, itens) {
+  const E = C.E; const hoje = C.hoje; const E2 = { ...E, lancamentos: [...E.lancamentos], series: [...E.series] }; const extra = porItens(E2, itens, hoje, C.principal).filter((x) => x.data); const C2 = calcular(E2, hoje);
+  const total = arred(extra.reduce((a, l) => a + l.valor, 0)); const umAno = addMeses(hoje, 12); const ano = arred(extra.filter((l) => l.data < umAno).reduce((a, l) => a + l.valor, 0)); const so = itens.length === 1 && extra.length === 1 && !extra[0].cartao_id ? extra[0] : null;
   const meses = Math.max(3, Math.min(24, Number(E.config.horizonte_meses) || 12));
   const fim = addMeses(hoje, meses);
   const colchao = Number(E.config.respiro?.colchao) || 0;
@@ -2142,13 +2158,13 @@ function simular(C, s) {
   else nivel = antes.menor.saldo < -limite - 0.004 ? 'ja-negativo' : 'nao';
   // à vista e de uma vez: a partir de quando cabe sem ficar abaixo do colchão (procura nos próximos 6 meses)
   let quando = null;
-  if (nivel !== 'cabe' && n === 1 && !cartao) {
+  if (nivel !== 'cabe' && so) {
     const S = antes.serie; const limite = addMeses(hoje, 6);
     const minDaqui = new Array(S.length); let m = Infinity;
     for (let i = S.length - 1; i >= 0; i--) { m = Math.min(m, S[i].saldo); minDaqui[i] = m; }
-    for (let i = 0; i < S.length && S[i].data <= limite; i++) if (minDaqui[i] - valor >= colchao - 0.004) { quando = S[i].data; break; }
+    for (let i = 0; i < S.length && S[i].data <= limite; i++) if (minDaqui[i] - so.valor >= colchao - 0.004) { quando = S[i].data; break; }
   }
-  return { n, parte, valor, colchao, limite, meses, antes, depois, nivel, quando, impacto: arred(depois.menor.saldo - antes.menor.saldo) };
+  return { total, ano, colchao, limite, meses, antes, depois, nivel, quando, impacto: arred(depois.menor.saldo - antes.menor.saldo) };
 }
 /** Quanto dá para gastar por dia em diários até o fim do mês sem o saldo ficar abaixo do colchão na janela do respiro. */
 function livrePorDia(C, sel) {
@@ -5504,7 +5520,7 @@ ${JSON.stringify(M().dados(escolha))}
   /** O teclado do celular cobre o rodapé: a janela acompanha o que sobra da tela. */
   const caber = () => { const v = window.visualViewport; if (el?.isConnected && v && innerWidth < 1000) { el.style.height = `${v.height}px`; el.style.top = `${v.offsetTop}px`; el.style.bottom = 'auto'; } };
   function abrir(t) {
-    if (previa) { sairPrevia(); return; } if (el?.isConnected) return; if (!S.msgs.length) lembrar(); const novo = abrirCamada(`<div class="ia"><div class="ia-ms" aria-live="polite"></div><div class="ia-pe"><textarea rows="1" placeholder="Pergunte ou peça uma mudança" aria-label="Mensagem para a IA"></textarea><button type="button" class="ia-ok"></button><button type="button" class="btn pri ia-uf" data-ia="fora">${sv('fora')} Usar outra IA</button><div class="ia-rd"><button type="button" class="ia-lk ia-qm" data-ia="modelo"></button><button type="button" class="ia-lk ia-lg" data-ia="config">Ligar o Gemini aqui</button><button type="button" class="ia-lk ia-of" data-ia="fora">${sv('fora')} Outra IA</button><button type="button" class="ia-lk" data-ia="limpar" hidden>${sv('novo')} Nova conversa</button></div></div></div>`, { titulo: 'IA', larga: true, aoFechar: () => { if (el === novo) { el = null; corpo = null; } } });
+    if (M().ocupado?.()) return; if (previa) { sairPrevia(); return; } if (el?.isConnected) return; if (!S.msgs.length) lembrar(); const novo = abrirCamada(`<div class="ia"><div class="ia-ms" aria-live="polite"></div><div class="ia-pe"><textarea rows="1" placeholder="Pergunte ou peça uma mudança" aria-label="Mensagem para a IA"></textarea><button type="button" class="ia-ok"></button><button type="button" class="btn pri ia-uf" data-ia="fora">${sv('fora')} Usar outra IA</button><div class="ia-rd"><button type="button" class="ia-lk ia-qm" data-ia="modelo"></button><button type="button" class="ia-lk ia-lg" data-ia="config">Ligar o Gemini aqui</button><button type="button" class="ia-lk ia-of" data-ia="fora">${sv('fora')} Outra IA</button><button type="button" class="ia-lk" data-ia="limpar" hidden>${sv('novo')} Nova conversa</button></div></div></div>`, { titulo: 'IA', larga: true, aoFechar: () => { if (el === novo) { el = null; corpo = null; } } });
     el = novo; corpo = novo.querySelector('.ia'); const ta = corpo.querySelector('textarea');
     ta.addEventListener('input', () => { S.txt = ta.value; cresce(ta); corpo.querySelector('.ia-ok').disabled = !S.ocupado && !S.txt.trim(); }); ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); enviar(S.txt); } });
     corpo.querySelector('.ia-ok').onclick = () => (S.ocupado ? S.ocupado.abort() : enviar(S.txt));

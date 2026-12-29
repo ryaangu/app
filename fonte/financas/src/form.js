@@ -31,7 +31,7 @@ function abrirAdicionar(preset = {}, escrever = false) {
 /** Uma linha escrita ou falada vira o formulário preenchido ("posso ..." abre a simulação). */
 function linhaEscrita(v, preset = {}) {
     if (/\b(reais|real|centavos?|vezes)\b/i.test(v)) v = Voz.escrita(v); // ditado pelo teclado ou pelo sistema
-    if (/^\s*posso\b/i.test(v)) { const q = interpretarTexto(v.replace(/^\s*posso\s+(comprar\s+)?/i, '').replace(/\?/g, '')); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
+    if (/^\s*posso\b/i.test(v)) { let w = v.replace(/^\s*posso\s+(comprar\s+|pagar\s+)?/i, '').replace(/\?/g, ''); let freq; const tira = (re, k) => { const m = re.exec(w); if (m && !freq) { freq = typeof k === 'function' ? k(m) : k; if (freq) w = w.replace(m[0], ' '); } }; tira(/\ba cada ([236]) meses\b/i, (m) => `mensal-${m[1]}`); tira(/\b(tod[ao]s? (os )?m[eê]s(es)?|por m[eê]s|mensal(mente)?)(?!\p{L})/iu, 'mensal-1'); tira(/\b(todo ano|por ano|anual(mente)?)(?!\p{L})/iu, 'anual-1'); tira(/\b(toda semana|por semana|semanal(mente)?)(?!\p{L})/iu, 'semanal-1'); const q = interpretarTexto(w); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, modoParc: q.modoParc, data: q.data, freq, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
     abrirForm({ ...preset, ...interpretarTexto(v) });
 }
 
@@ -546,61 +546,6 @@ function abrirRedistribuir(soReal = !!A.ui.soReal) {
     }, `${mudam.length} economia(s) redistribuída(s)`);
     fecharCamada();
   };
-}
-
-// ------------------------------------------------------------------ posso comprar?
-function abrirSimular(p = {}) {
-  const cartoes = A.E.cartoes.filter((c) => c.ativo !== false);
-  const contas = A.E.contas.filter((c) => c.ativo !== false);
-  const s = { valor: p.valor || '', forma: p.forma || 'diario', parcelas: p.parcelas || 1, data: p.data || A.hoje, descricao: p.descricao || '' };
-  const formas = [['diario', 'à vista (diário)'], ['saida', 'boleto ou Pix (saída)'], ...cartoes.map((c) => ['k:' + c.id, /cart/i.test(c.nome) ? c.nome : 'cartão ' + c.nome])];
-  const el = abrirCamada(`<div class="sim">
-    <div class="valor"><span>R$</span><input data-s="valor" inputmode="decimal" placeholder="0,00" value="${esc(s.valor)}" aria-label="Valor da compra"></div>
-    <label class="campo">${ic('lapis')}<input data-s="descricao" placeholder="o que é (opcional)" value="${esc(s.descricao)}" autocomplete="off"></label>
-    <label class="campo">${ic('conta')}<span class="rot">como</span><span class="esp"></span><select data-s="forma">${formas.map(([v, r]) => `<option value="${v}"${v === s.forma ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
-    ${contas.length > 1 ? `<label class="campo sim-conta">${ic('banco')}<span class="rot">conta</span><span class="esp"></span><select data-s="conta_id">${contas.map((c) => `<option value="${c.id}"${c.id === A.C.principal ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>` : ''}
-    <label class="campo">${ic('repete')}<span class="rot">parcelas</span><span class="esp"></span><input data-s="parcelas" type="number" min="1" max="72" value="${s.parcelas}" class="num-curto"></label>
-    <label class="campo">${ic('cal')}<span class="rot">quando</span><span class="esp"></span><input type="date" data-s="data" value="${s.data}"></label>
-    <div class="sim-res" aria-live="polite"></div>
-    <div class="form-pe"><button class="btn largo salvar" data-lancar disabled>lançar de verdade</button></div></div>`, { titulo: 'posso comprar?', ajuda: 'Simula a compra no seu horizonte de saldos (com contas, faturas e previsões) e compara o menor saldo antes e depois. Nada é salvo até você tocar em "lançar de verdade".' });
-  const res = el.querySelector('.sim-res'); const btn = el.querySelector('[data-lancar]');
-  let tm = null;
-  const ler = () => { el.querySelectorAll('[data-s]').forEach((i) => { s[i.dataset.s] = i.value; }); };
-  const calc = () => {
-    ler();
-    const v = lerNumero(s.valor) || 0;
-    const ehCartao = s.forma.startsWith('k:');
-    const ct = el.querySelector('.sim-conta'); if (ct) ct.style.display = ehCartao ? 'none' : '';
-    btn.disabled = !(v > 0);
-    if (!(v > 0)) { res.innerHTML = '<p class="txt">Digite o valor para ver o impacto no seu saldo.</p>'; return; }
-    const r = simular(A.C, { valor: v, tipo: ehCartao ? 'cartao' : s.forma, cartao_id: ehCartao ? s.forma.slice(2) : null, conta_id: s.conta_id, parcelas: s.parcelas, data: s.data || A.hoje });
-    const V = { cabe: ['pos', 'ok', 'Cabe'], aperta: ['av', 'alerta', 'Cabe, mas aperta'], limite: ['av', 'banco', 'Cabe usando o limite'], nao: ['neg', 'alerta', 'Não cabe agora'], 'ja-negativo': ['neg', 'alerta', 'Não cabe agora'] }[r.nivel];
-    const frase = {
-      cabe: `O menor saldo dos próximos ${r.meses} meses fica em <b>${brl(r.depois.menor.saldo)}</b> (${ddmmA(r.depois.menor.data)}), acima do colchão de ${brl(r.colchao)}.`,
-      aperta: `O saldo não fica negativo, mas fica abaixo do colchão de ${brl(r.colchao)} a partir de ${ddmmA(r.depois.abaixo.data)}. Menor saldo: <b>${brl(r.depois.menor.saldo)}</b> em ${ddmmA(r.depois.menor.data)}.`,
-      limite: `O saldo fica negativo em <b>${ddmmA(r.depois.neg.data)}</b>, mas dentro do limite da conta: usa até <b>${brl(-r.depois.menor.saldo)}</b> de ${brl(r.limite)} (${ddmmA(r.depois.menor.data)}). Com juros enquanto estiver negativo.`,
-      nao: r.limite ? `O saldo passa do limite da conta em <b>${ddmmA(r.depois.estoura.data)}</b> e chega a ${brl(r.depois.menor.saldo)} em ${ddmmA(r.depois.menor.data)} (limite de ${brl(r.limite)}).` : `O saldo fica negativo em <b>${ddmmA(r.depois.neg.data)}</b> e chega a ${brl(r.depois.menor.saldo)} em ${ddmmA(r.depois.menor.data)}.`,
-      'ja-negativo': `Mesmo sem essa compra o saldo já ${r.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmmA((r.antes.estoura || r.antes.neg).data)}. Com ela, o pior saldo vai de ${brl(r.antes.menor.saldo)} para <b>${brl(r.depois.menor.saldo)}</b>${r.depois.neg && r.depois.neg.data < r.antes.neg.data ? ` e o negativo chega antes, em ${ddmmA(r.depois.neg.data)}` : ''}.`,
-    }[r.nivel];
-    res.innerHTML = `<div class="veredito ${V[0]}"><span class="ico">${ic(V[1])}</span><span><b>${V[2]}</b>${frase}</span></div>
-      <div class="lista">
-        ${r.n > 1 ? `<div class="item"><span class="tx"><b>${r.n}× de ${brl(r.parte)}</b><small>${ehCartao ? 'nas próximas faturas' : 'uma por mês'}</small></span><span class="vl">${brl(r.valor)}</span></div>` : ''}
-        <div class="item"><span class="tx"><b>menor saldo</b><small>próximos ${r.meses} meses</small></span><span class="vl"><small class="mut">${brl(r.antes.menor.saldo)} →</small> <b class="${corSaldo(r.depois.menor.saldo)}">${brl(r.depois.menor.saldo)}</b></span></div>
-        <div class="item"><span class="tx"><b>respiro</b><small>quanto daria para guardar</small></span><span class="vl"><small class="mut">${brl(r.antes.respiro)} →</small> <b>${brl(r.depois.respiro)}</b></span></div>
-        ${r.quando ? `<div class="item"><span class="tx"><b>quando cabe</b><small>à vista, sem ficar abaixo do colchão</small></span><span class="vl"><b class="pos">${ddmmA(r.quando)}</b></span></div>` : ''}
-      </div>
-      ${graficoPrevisto('simular', r.depois.serie.filter((d) => d.data <= addMeses(A.hoje, 6)), { movimentos: false })}`;
-  };
-  el.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(calc, 250); });
-  el.addEventListener('change', () => { clearTimeout(tm); calc(); });
-  btn.onclick = () => {
-    ler(); const v = lerNumero(s.valor) || 0; if (!(v > 0)) return;
-    const ehCartao = s.forma.startsWith('k:'); const n = Math.max(1, Math.round(Number(s.parcelas) || 1));
-    fecharCamada();
-    abrirForm({ tipo: ehCartao ? 'cartao' : s.forma, valor: v, data: s.data || A.hoje, descricao: s.descricao, ...(ehCartao ? { cartao_id: s.forma.slice(2) } : { conta_id: s.conta_id || A.C.principal }), ...(n > 1 ? { repete: 'parcelado', parcelas: n } : {}) });
-  };
-  calc();
-  setTimeout(() => el.querySelector('[data-s=valor]')?.focus(), 60);
 }
 
 /** Guardar o respiro: divide entre os porquinhos, com o valor de cada um à mão. Com um porquinho só, vai direto ao lançamento. */

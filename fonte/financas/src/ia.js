@@ -67,7 +67,8 @@ Na tela agora: ${rota()}, mês ${A.ui.mes}.`; },
     return { erros, itens };
   },
   async aplicar(itens, msg) { await guardarVersao('antes da IA', true); await alterar((E, t) => itens.flatMap((i) => { const r = mudaFin(E, copiaE(i.op), t); return Array.isArray(r) ? r : []; }), msg); },
-  prever(itens) { if (A.sincEmCurso || A.sinc.estado === 'trab') { toast('Sincronizando. Tente em um instante'); return false; } A.real = A.E; A.E = normalizar(copiaE(A.E)); const t = agoraISO(); for (const i of itens) mudaFin(A.E, copiaE(i.op), t); A.previa = itens.map((i) => i.alvo); A.antesPrevia = null; recalcular(); render(); return true; },
+  ocupado: () => !!A.simula && (toast('Saia da prévia antes de abrir a IA'), true),
+  prever(itens) { if (A.previa) return false; if (A.sincEmCurso || A.sinc.estado === 'trab') { toast('Sincronizando. Tente em um instante'); return false; } A.real = A.E; A.E = normalizar(copiaE(A.E)); const t = agoraISO(); for (const i of itens) mudaFin(A.E, copiaE(i.op), t); A.previa = itens.map((i) => i.alvo); A.antesPrevia = null; recalcular(); render(); return true; },
   sairPrevia() {
     A.E = A.real; A.real = A.previa = null; const o = A.antesPrevia; A.antesPrevia = null; recalcular(); if (!o || o.n !== history.state?.n) { render(); return; }
     history.replaceState(history.state, '', o.hash || location.pathname); for (const k of Object.keys(A.ui)) if (!(k in o.ui)) delete A.ui[k]; Object.assign(A.ui, o.ui); render(); scrollTo(0, o.y);

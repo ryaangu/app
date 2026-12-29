@@ -422,6 +422,8 @@ details.como summary { color: var(--pri); }
 
 /* livre para diários + diário em dia + posso comprar? */
 .sim .num-curto { width: 70px; border: 1px solid var(--linha); border-radius: 8px; padding: 6px; text-align: center; background: var(--sup); color: var(--txt); font: inherit; }
+.sim-l .lista { margin: 0 0 6px; } .sim-i { padding: 0 4px 0 0; } .sim-e { flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .sim-e .tx { flex: 1; min-width: 0; } .sim-c { width: 100%; background: none; border-width: 0 0 1px; font: inherit; color: inherit; text-align: left; cursor: pointer; } .sim .sim-m { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 16px 0 21px; margin: 0; } .sim-m[hidden] { display: none; } .sim-m .ic { width: 17px; height: 17px; } .sim-pe { display: flex; gap: 9px; } .sim-pe .btn { flex: 1; min-width: 0; }
+.sim-pv .ia-tt { display: flex; align-items: flex-start; gap: 8px; } .sim-pv .ia-tt b { flex: 1; min-width: 0; } .sim-pv .ia-tt .ib { margin: -10px -8px -8px 0; } .sim-pv .sim-n { display: flex; align-items: center; gap: 4px; margin: 4px 0 4px -12px; } .sim-pv .sim-n > span { display: block; flex: 0 1 auto; min-width: 190px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; } .sim-pv .sim-n small { display: block; } .sim-pv .sim-n i { font-style: normal; color: var(--txt2); } .sim-pv .sim-n .ib { width: 44px; height: 44px; flex: none; display: grid; place-items: center; color: var(--pri); } .sim-pv .sim-n .ib:disabled { opacity: .3; } .sim-pv b.neg { color: var(--neg); } @media (max-width: 999px), (pointer: coarse) { .sim-pv .sim-n { margin-right: -12px; justify-content: space-between; } }
 .sim-res { padding: 12px 0 4px; display: flex; flex-direction: column; gap: 10px; }
 .veredito { display: flex; gap: 10px; align-items: flex-start; padding: 12px 13px; border-radius: 8px; border: 1px solid var(--linha); border-left: 3px solid var(--mut); font-size: 14px; }
 .veredito b:first-child { display: block; font-family: var(--fonte-disp); font-size: 17px; margin-bottom: 2px; }
@@ -2067,16 +2069,32 @@ function porCategoria(C, ym, tipos = ['saida', 'diario', 'cartao']) {
 }
 
 // ------------------------------------------------------------------ posso comprar? / livre por dia / diário em dia
-/** Simula uma compra (à vista, boleto ou cartão, com parcelas) e compara o horizonte antes e depois. */
-function simular(C, s) {
-  const E = C.E; const hoje = C.hoje;
-  const n = Math.max(1, Math.min(72, Math.round(Number(s.parcelas) || 1)));
-  const valor = arred(Number(s.valor) || 0);
-  const parte = Math.floor((valor / n) * 100) / 100;
-  const cartao = s.tipo === 'cartao';
-  const extra = Array.from({ length: n }, (_, i) => ({ id: `SIM${i}`, tipo: s.tipo, valor: i === n - 1 ? arred(valor - parte * (n - 1)) : parte, descricao: 'Simulação', data: addMeses(s.data || hoje, i),
-    cartao_id: cartao ? s.cartao_id : null, conta_id: cartao ? null : (s.conta_id || C.principal), pago: false, categoria: null, tags: [], ...(n > 1 ? { parcela: `${i + 1}/${n}`, grupo: 'SIMG' } : {}) }));
-  const C2 = calcular({ ...E, lancamentos: [...E.lancamentos, ...extra] }, hoje);
+/** Valor de cada parcela de um item em teste; os centavos que sobram vão na última. */
+function partesSim(s) {
+  const n = Math.max(2, Math.min(72, Math.round(Number(s.parcelas) || 2))); const v = arred(Number(s.valor) || 0); if (s.modo === 'parcela') return Array.from({ length: n }, () => v);
+  const p = Math.floor((v / n) * 100) / 100; return Array.from({ length: n }, (_, i) => (i === n - 1 ? arred(v - p * (n - 1)) : p));
+}
+/**
+ * Põe em E os gastos de "posso comprar?" e devolve os registros novos. A conta da janela, a prévia e o lançar usam esta mesma função.
+ * Item: {id, valor, descricao, categoria, forma: 'diario' | 'saida' | 'k:<cartão>', conta_id, data, freq: 'nao' | 'parcelado' | '<freq>-<meses>', parcelas, modo: 'total' | 'parcela', ate}
+ */
+function porItens(E, itens, hoje, principal) {
+  const out = [];
+  for (const s of itens) {
+    const cartao = String(s.forma).startsWith('k:'); const data = s.data || hoje; const valor = arred(Number(s.valor) || 0); const base = { tipo: cartao ? 'cartao' : s.forma, descricao: (s.descricao || '').trim() || s.categoria || 'Sem nome', categoria: s.categoria || null, subcategoria: null, tags: [], conta_id: cartao ? null : s.conta_id || principal, conta_destino_id: null, cartao_id: cartao ? s.forma.slice(2) : null, porquinho_id: null };
+    const pago = (d) => (cartao ? {} : { pago: d <= hoje }); const novo = (id, v, d, x = {}) => { const l = { id, ...base, tags: [], valor: v, data: d, fatura: null, obs: null, ...pago(d), ...x }; E.lancamentos.push(l); out.push(l); };
+    if (s.freq === 'parcelado') { const vs = partesSim(s); vs.forEach((v, i) => novo(i ? `${s.id}p${i}` : s.id, v, addMeses(data, i), { grupo: `G${s.id}`, parcela: `${i + 1}/${vs.length}` })); } else if (!s.freq || s.freq === 'nao') novo(s.id, valor, data);
+    else {
+      const [freq, m] = s.freq.split('-'); const sr = { id: `S${s.id}`, v: 0, ...base, valor, freq, meses: Number(m) || 1, dia: +data.slice(8), dia_util: false, inicio: data, fim: s.ate || null, gerado_ate: null }; const so = { config: E.config, lancamentos: [], series: [sr], excluidos: {} }; materializar(so, hoje);
+      E.series.push(sr); out.push(sr); for (const l of so.lancamentos) { Object.assign(l, pago(l.data)); E.lancamentos.push(l); out.push(l); }
+    }
+  }
+  return out;
+}
+/** Compara o horizonte antes e depois dos gastos em teste (itens no formato de porItens). */
+function simular(C, itens) {
+  const E = C.E; const hoje = C.hoje; const E2 = { ...E, lancamentos: [...E.lancamentos], series: [...E.series] }; const extra = porItens(E2, itens, hoje, C.principal).filter((x) => x.data); const C2 = calcular(E2, hoje);
+  const total = arred(extra.reduce((a, l) => a + l.valor, 0)); const umAno = addMeses(hoje, 12); const ano = arred(extra.filter((l) => l.data < umAno).reduce((a, l) => a + l.valor, 0)); const so = itens.length === 1 && extra.length === 1 && !extra[0].cartao_id ? extra[0] : null;
   const meses = Math.max(3, Math.min(24, Number(E.config.horizonte_meses) || 12));
   const fim = addMeses(hoje, meses);
   const colchao = Number(E.config.respiro?.colchao) || 0;
@@ -2094,13 +2112,13 @@ function simular(C, s) {
   else nivel = antes.menor.saldo < -limite - 0.004 ? 'ja-negativo' : 'nao';
   // à vista e de uma vez: a partir de quando cabe sem ficar abaixo do colchão (procura nos próximos 6 meses)
   let quando = null;
-  if (nivel !== 'cabe' && n === 1 && !cartao) {
+  if (nivel !== 'cabe' && so) {
     const S = antes.serie; const limite = addMeses(hoje, 6);
     const minDaqui = new Array(S.length); let m = Infinity;
     for (let i = S.length - 1; i >= 0; i--) { m = Math.min(m, S[i].saldo); minDaqui[i] = m; }
-    for (let i = 0; i < S.length && S[i].data <= limite; i++) if (minDaqui[i] - valor >= colchao - 0.004) { quando = S[i].data; break; }
+    for (let i = 0; i < S.length && S[i].data <= limite; i++) if (minDaqui[i] - so.valor >= colchao - 0.004) { quando = S[i].data; break; }
   }
-  return { n, parte, valor, colchao, limite, meses, antes, depois, nivel, quando, impacto: arred(depois.menor.saldo - antes.menor.saldo) };
+  return { total, ano, colchao, limite, meses, antes, depois, nivel, quando, impacto: arred(depois.menor.saldo - antes.menor.saldo) };
 }
 /** Quanto dá para gastar por dia em diários até o fim do mês sem o saldo ficar abaixo do colchão na janela do respiro. */
 function livrePorDia(C, sel) {
@@ -3339,7 +3357,7 @@ function render() {
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
     <button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
     <nav>${L.map((x) => x ? `<a href="#${x[0]}" class="${x[0] === pai ? 'ativo' : ''}">${ic(x[1])}<span>${x[2]}</span></a>` : '<hr>').join('')}</nav>`;
-  desenharSinc(); atualizarVivas(); ajustarCartoes(); Volta.desenhar(); Mes.desenhar(); if (A.previa) MODULO_IA.marcarPrevia();
+  desenharSinc(); atualizarVivas(); ajustarCartoes(); Volta.desenhar(); Mes.desenhar(); if (A.previa) { MODULO_IA.marcarPrevia(); Simula.barra(); }
   if (r === 'sync' || r === 'dados') preencherSync();
   const dh = document.querySelector('.dia.hoje');
   if (r === 'saldos' && dh && A.ui.rolarHoje) { A.ui.rolarHoje = false; if (pc() || A.ui.mesTodo === A.ui.mes) dh.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); }
@@ -4173,6 +4191,92 @@ function formSerie(s) {
   };
   desenhar();
 }
+
+// =====================================================================================
+//  Finanças: "posso comprar?". Testa um ou vários gastos (de uma vez, parcelados ou que se repetem) sem gravar: o resultado na janela e a prévia no app inteiro, com todas as telas já com eles dentro
+//  A conta da janela, a prévia e o "lançar" usam a mesma porItens (core.js): o que se viu é o que entra
+// =====================================================================================
+const espSim = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const quandoSim = (s) => (s.freq === 'parcelado' ? `${s.parcelas}x` : s.freq === 'nao' ? ddmmA(s.data || A.hoje) : FREQS.find(([k]) => k === s.freq)?.[1] || '');
+const nomeSim = (s) => s.descricao || s.categoria || 'Sem nome';
+/** p: {valor, descricao, forma, parcelas, freq, data} para começar preenchido, ou {itens} para voltar da prévia. */
+function abrirSimular(p = {}) {
+  if (A.simula) { Simula.voltar(); return; } if (A.previa) { toast('Saia da prévia antes'); return; }
+  const E = A.E; const cartoes = E.cartoes.filter((c) => c.ativo !== false); const contas = E.contas.filter((c) => c.ativo !== false);
+  const novo = (x = {}) => ({ id: uid('L'), valor: '', descricao: '', forma: 'diario', conta_id: A.C.principal, freq: 'nao', parcelas: 2, modo: 'total', data: A.hoje, ate: '', categoria: null, ...x });
+  let itens = (p.itens || []).map((x) => ({ ...x })); let s = itens.length ? itens.pop() : novo({ valor: p.valor || '', descricao: p.descricao || '', ...(p.forma ? { forma: p.forma } : {}), ...(p.data ? { data: p.data } : {}), freq: p.freq || (p.parcelas > 1 ? 'parcelado' : 'nao'), ...(p.parcelas > 1 ? { parcelas: p.parcelas, modo: p.modoParc || 'total' } : {}) });
+  const formas = [['diario', 'à vista (diário)'], ['saida', 'boleto ou Pix (saída)'], ...cartoes.map((c) => ['k:' + c.id, /cart/i.test(c.nome) ? c.nome : 'cartão ' + c.nome])]; const sel = (k, xs) => `<select data-s="${k}">${xs.map(([v, r]) => `<option value="${esc(v)}"${v === s[k] ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`;
+  const linha = (i, rot, dentro, cls = '') => `<label class="campo ${cls}">${ic(i)}<span class="rot">${rot}</span><span class="esp"></span>${dentro}</label>`;
+  const el = abrirCamada('<div class="sim"><div class="sim-l"></div><div class="sim-f"></div><div class="sim-res" aria-live="polite"></div><div class="form-pe sim-pe"><button type="button" class="btn largo" data-ver disabled>ver no app</button><button type="button" class="btn largo salvar" data-lancar disabled>lançar</button></div></div>', { titulo: 'posso comprar?', ajuda: 'Testa gastos sem gravar nada. Pode ser uma compra, um parcelado ou algo que se repete todo mês. "Juntar outro" soma mais de um no mesmo teste. "Ver no app" mostra todas as telas como se já estivesse lançado. Só "lançar" grava, e dá para desfazer.' });
+  const res = el.querySelector('.sim-res'); const num = (x) => Math.max(0, lerNumero(x.valor) || 0); const vale = (x) => num(x) > 0; const todos = () => [...itens, s].filter(vale).map((x) => ({ ...x, valor: num(x), categoria: x.categoria || sugestaoPorDescricao(E, x.descricao || '')?.categoria || null }));
+  const ler = () => el.querySelectorAll('.sim-f [data-s]').forEach((i) => { s[i.dataset.s] = i.dataset.s === 'parcelas' ? Math.max(2, Math.min(72, Math.round(Number(i.value) || 2))) : i.value; });
+  const campos = () => {
+    const rep = !['nao', 'parcelado'].includes(s.freq); const cartao = s.forma.startsWith('k:'); const cat = s.categoria || sugestaoPorDescricao(E, s.descricao || '')?.categoria;
+    el.querySelector('.sim-l').innerHTML = itens.length ? `<div class="lista">${itens.map((x, i) => `<div class="item sim-i"><button type="button" class="sim-e" data-i="${i}"><span class="tx"><b>${esc(nomeSim(x))}</b><small>${esc(quandoSim(x))}</small></span><span class="vl">${brl(num(x))}</span></button><button type="button" class="ib" data-tira="${i}" aria-label="Tirar ${esc(nomeSim(x))}">${ic('fechar')}</button></div>`).join('')}</div>` : '';
+    el.querySelector('.sim-f').innerHTML = `<div class="valor"><span>R$</span><input data-s="valor" inputmode="decimal" placeholder="0,00" value="${esc(typeof s.valor === 'number' ? fmtNum.format(s.valor) : s.valor)}" aria-label="Valor"></div>
+      <label class="campo">${ic('lapis')}<input data-s="descricao" placeholder="o que é" value="${esc(s.descricao)}" autocomplete="off"></label>
+      ${linha('conta', 'como', sel('forma', formas))}${contas.length > 1 && !cartao ? linha('banco', 'conta', sel('conta_id', contas.map((c) => [c.id, c.nome]))) : ''}
+      ${linha('repete', 'repete', sel('freq', [['nao', 'só uma vez'], ['parcelado', 'parcelado'], ...FREQS]))}
+      ${s.freq === 'parcelado' ? linha('repete', 'parcelas', `<input data-s="parcelas" type="number" min="2" max="72" value="${s.parcelas}" class="num-curto">`) + linha('cifrao', 'o valor é', sel('modo', [['total', 'o total'], ['parcela', 'de cada parcela']])) : ''}
+      ${linha('cal', rep ? 'começa em' : 'quando', `<input type="date" data-s="data" value="${s.data}">`)}${rep ? linha('cal', 'até (opcional)', `<input type="date" data-s="ate" value="${s.ate || ''}">`) : ''}
+      <button type="button" class="campo sim-c" data-cat>${ic(cat ? visualCat(cat).ic : 'tag')}<span class="rot">categoria</span><span class="esp"></span><span>${esc(cat || 'escolher')}</span></button>
+      <button type="button" class="link-p sim-m" data-mais hidden>${ic('mais')} juntar outro</button>`;
+  };
+  const calc = () => {
+    const xs = todos(); el.querySelectorAll('.sim-pe button').forEach((b) => { b.disabled = !xs.length; }); el.querySelector('[data-mais]').hidden = !vale(s); el.querySelector('[data-lancar]').textContent = xs.length > 1 ? `lançar os ${xs.length}` : 'lançar';
+    if (!xs.length) { res.innerHTML = '<p class="txt">Digite o valor para ver o impacto no seu saldo.</p>'; return; }
+    const r = simular(A.C, xs); const um = xs.length === 1; const isso = um ? 'isso' : 'esses gastos';
+    const V = { cabe: ['pos', 'ok', 'Cabe'], aperta: ['av', 'alerta', 'Cabe, mas aperta'], limite: ['av', 'banco', 'Cabe usando o limite'], nao: ['neg', 'alerta', 'Não cabe agora'], 'ja-negativo': ['neg', 'alerta', 'Não cabe agora'] }[r.nivel];
+    const frase = {
+      cabe: () => `O menor saldo dos próximos ${r.meses} meses fica em <b>${brl(r.depois.menor.saldo)}</b> (${ddmmA(r.depois.menor.data)}), acima do colchão de ${brl(r.colchao)}.`,
+      aperta: () => `O saldo não fica negativo, mas fica abaixo do colchão de ${brl(r.colchao)} a partir de ${ddmmA(r.depois.abaixo.data)}. Menor saldo: <b>${brl(r.depois.menor.saldo)}</b> em ${ddmmA(r.depois.menor.data)}.`,
+      limite: () => `O saldo fica negativo em <b>${ddmmA(r.depois.neg.data)}</b>, mas dentro do limite da conta: usa até <b>${brl(-r.depois.menor.saldo)}</b> de ${brl(r.limite)} (${ddmmA(r.depois.menor.data)}). Com juros enquanto estiver negativo.`,
+      nao: () => (r.limite ? `O saldo passa do limite da conta em <b>${ddmmA(r.depois.estoura.data)}</b> e chega a ${brl(r.depois.menor.saldo)} em ${ddmmA(r.depois.menor.data)} (limite de ${brl(r.limite)}).` : `O saldo fica negativo em <b>${ddmmA(r.depois.neg.data)}</b> e chega a ${brl(r.depois.menor.saldo)} em ${ddmmA(r.depois.menor.data)}.`),
+      'ja-negativo': () => `Mesmo sem ${isso} o saldo já ${r.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmmA((r.antes.estoura || r.antes.neg).data)}. Com ${isso}, o pior saldo vai de ${brl(r.antes.menor.saldo)} para <b>${brl(r.depois.menor.saldo)}</b>${r.depois.neg && r.depois.neg.data < r.antes.neg.data ? ` e o negativo chega antes, em ${ddmmA(r.depois.neg.data)}` : ''}.`,
+    }[r.nivel]();
+    const parc = um && xs[0].freq === 'parcelado' && partesSim(xs[0]); const fixo = xs.some((x) => !['nao', 'parcelado'].includes(x.freq)); const l = (b, sm, v) => `<div class="item"><span class="tx"><b>${b}</b><small>${sm}</small></span><span class="vl">${v}</span></div>`;
+    res.innerHTML = `<div class="veredito ${V[0]}"><span class="ico">${ic(V[1])}</span><span><b>${V[2]}</b>${frase}</span></div>
+      <div class="lista">
+        ${parc ? l(`${parc.length}× de ${brl(parc[0])}`, xs[0].forma.startsWith('k:') ? 'nas próximas faturas' : 'uma por mês', brl(r.total)) : ''}
+        ${fixo || !um ? l('total', 'nos próximos 12 meses', `<b>${brl(r.ano)}</b>`) : ''}
+        ${l('menor saldo', `próximos ${r.meses} meses`, `<small class="mut">${brl(r.antes.menor.saldo)} →</small> <b class="${corSaldo(r.depois.menor.saldo)}">${brl(r.depois.menor.saldo)}</b>`)}
+        ${l('respiro', 'quanto daria para guardar', `<small class="mut">${brl(r.antes.respiro)} →</small> <b>${brl(r.depois.respiro)}</b>`)}
+        ${r.quando ? l('quando cabe', 'à vista, sem ficar abaixo do colchão', `<b class="pos">${ddmmA(r.quando)}</b>`) : ''}
+      </div>
+      ${graficoPrevisto('simular', r.depois.serie.filter((d) => d.data <= addMeses(A.hoje, 6)), { movimentos: false })}`;
+  };
+  const tudo = () => { campos(); calc(); }; let tm = null;
+  el.addEventListener('input', (e) => { if (!e.target.dataset.s) return; clearTimeout(tm); tm = setTimeout(() => { ler(); calc(); }, 250); });
+  el.addEventListener('change', (e) => { const k = e.target.dataset.s; if (!k) return; clearTimeout(tm); ler(); if (['forma', 'freq', 'descricao'].includes(k)) tudo(); else calc(); });
+  el.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b || !el.contains(b)) return; const d = b.dataset; const seu = ['mais', 'i', 'tira', 'cat', 'ver', 'lancar'].some((k) => k in d); if (!seu) return; clearTimeout(tm); ler();
+    if ('mais' in d) { itens.push(s); s = novo({ forma: s.forma, conta_id: s.conta_id }); tudo(); el.querySelector('[data-s=valor]').focus(); }
+    else if ('i' in d) { const [x] = itens.splice(+d.i, 1); if (vale(s)) itens.push(s); s = x; tudo(); }
+    else if ('tira' in d) { itens.splice(+d.tira, 1); tudo(); }
+    else if ('cat' in d) { const r = await escolherCategoria({ tipo: 'saida', categoria: s.categoria }); if (r) { s.categoria = r.categoria; tudo(); } }
+    else if ('ver' in d) Simula.ver(todos()); else { const xs = todos(); if (xs.some((x) => !x.descricao.trim())) { toast('Dê um nome antes de lançar'); el.querySelector('[data-s=descricao]').focus(); return; } fecharCamada(); await Simula.lancar(xs); }
+  });
+  tudo(); setTimeout(() => el.querySelector('[data-s=valor]')?.focus(), 60);
+}
+const Simula = {
+  /** Mostra o app inteiro como ficaria. O estado real fica em A.real, como na prévia da IA: gravar e sincronizar ficam travados. */
+  async ver(itens) {
+    if (A.previa) return; if (A.sincEmCurso || A.sinc.estado === 'trab') { toast('Sincronizando. Tente em um instante'); return; } while (pilha.length) { fecharCamada(); await espSim(40); } await espSim(60); if (A.previa) return;
+    this.antes = A.C; A.real = A.E; A.E = normalizar(copiaE(A.E)); A.previa = porItens(A.E, itens, A.hoje, A.C.principal).map((x) => x.id); A.simula = itens; A.antesPrevia = { hash: location.hash, y: scrollY, n: history.state?.n, ui: JSON.parse(JSON.stringify({ ...A.ui, sel: undefined })) }; A.ui.sel = null; A.ui.mes = [ymDe(A.hoje), ymDe(itens.map((x) => x.data || A.hoje).sort()[0])].sort()[1]; // abre no primeiro mês que muda
+    if (!['saldos', 'horizonte', 'totais', 'cartoes', 'lancamentos'].includes(rota())) history.replaceState(history.state, '', '#saldos'); recalcular(); render(); scrollTo(0, 0);
+  },
+  /** Faixa da prévia, refeita a cada desenho: acompanha o mês em vista. */
+  barra() {
+    const itens = A.simula; if (!itens) return; let b = document.querySelector('.sim-pv'); if (!b) { b = document.createElement('div'); b.className = 'ia-pv sim-pv'; b.setAttribute('role', 'status'); document.body.appendChild(b); document.body.classList.add('com-previa'); b.addEventListener('click', (e) => { const d = e.target.closest('button')?.dataset; if (!d) return; if (d.m) { const x = somaMes(A.ui.mes, +d.m); A.ui.mes = x < ymDe(A.hoje) ? ymDe(A.hoje) : x; render(); document.querySelector(`.sim-pv [data-m="${d.m}"]`)?.focus({ preventScroll: true }); } else if ('volta' in d) this.voltar(); else if ('sai' in d) this.sair(); else if ('lanca' in d) this.lancarDaqui(); }); }
+    const fim = addMeses(A.hoje, 12); const menor = (C) => saldoDiario(C, A.hoje, fim).reduce((m, x) => (x.saldo < m.saldo ? x : m)); const m0 = menor(this.antes); const m1 = menor(A.C); const mes = A.ui.mes >= ymDe(A.hoje) ? A.ui.mes : ymDe(A.hoje); const f = fimDoMes(mes); const noFim = (C) => saldoDiario(C, A.hoje, f).at(-1).saldo; const par = (rot, a, z) => `<span><small>${rot}</small><i>${brl(a)}</i> → <b class="${corSaldo(z)}">${brl(z)}</b></span>`;
+    b.innerHTML = `<div class="ia-px"><div class="ia-tt"><b>${esc(itens.length > 2 ? `${itens.length} gastos em teste` : itens.map((x) => `${nomeSim(x)}, ${quandoSim(x)}`).join(' + '))}</b><button type="button" class="ib" data-sai aria-label="Sair da prévia">${ic('fechar')}</button></div><div class="sim-n"><button type="button" class="ib" data-m="-1" aria-label="Mês anterior"${mes <= ymDe(A.hoje) ? ' disabled' : ''}>${ic('esq')}</button>${par(`fim de ${mesCurto(mes)}`, noFim(this.antes), noFim(A.C))}<button type="button" class="ib" data-m="1" aria-label="Próximo mês"${mes >= ymDe(fim) ? ' disabled' : ''}>${ic('dir')}</button></div><small>${Math.abs(m0.saldo - m1.saldo) < 0.005 ? `Prévia, nada gravado. O menor saldo em 12 meses não muda: ${brl(m1.saldo)}` : `Prévia, nada gravado. Menor saldo em 12 meses: ${brl(m0.saldo)} → <b class="${corSaldo(m1.saldo)}">${brl(m1.saldo)}</b>`}</small></div><div class="ia-pb"><button type="button" class="btn" data-volta>Mudar</button><button type="button" class="btn pri" data-lanca>Lançar</button></div>`;
+    document.body.style.setProperty('--previa', `${b.offsetHeight + 24}px`);
+  },
+  sair() { const xs = A.simula; if (!xs) return null; A.simula = null; this.antes = null; document.querySelector('.sim-pv')?.remove(); document.body.classList.remove('com-previa'); document.body.style.removeProperty('--previa'); MODULO_IA.sairPrevia(); return xs; },
+  voltar() { const itens = this.sair(); if (itens) setTimeout(() => abrirSimular({ itens }), 60); },
+  async lancarDaqui() { if (A.simula?.some((x) => !x.descricao.trim())) { toast('Dê um nome antes de lançar'); this.voltar(); return; } const xs = this.sair(); if (xs) await this.lancar(xs); },
+  async lancar(xs) { let ver = null; await alterar((E) => { const out = porItens(E, xs, A.hoje, A.C.principal); ver = out.find((x) => x.data)?.id; return out; }, xs.length > 1 ? `${xs.length} gastos lançados` : `${nomeSim(xs[0])}: lançado${xs[0].freq === 'nao' ? '' : `, ${quandoSim(xs[0])}`}`); return ver; },
+};
 
 // =====================================================================================
 //  Quem me deve: a compra dividida (l.dividido) e o que devolveram (entrada com l.reembolso = nome). As contas ficam em quemDeve, no core.js
@@ -5821,7 +5925,7 @@ function abrirAdicionar(preset = {}, escrever = false) {
 /** Uma linha escrita ou falada vira o formulário preenchido ("posso ..." abre a simulação). */
 function linhaEscrita(v, preset = {}) {
     if (/\b(reais|real|centavos?|vezes)\b/i.test(v)) v = Voz.escrita(v); // ditado pelo teclado ou pelo sistema
-    if (/^\s*posso\b/i.test(v)) { const q = interpretarTexto(v.replace(/^\s*posso\s+(comprar\s+)?/i, '').replace(/\?/g, '')); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
+    if (/^\s*posso\b/i.test(v)) { let w = v.replace(/^\s*posso\s+(comprar\s+|pagar\s+)?/i, '').replace(/\?/g, ''); let freq; const tira = (re, k) => { const m = re.exec(w); if (m && !freq) { freq = typeof k === 'function' ? k(m) : k; if (freq) w = w.replace(m[0], ' '); } }; tira(/\ba cada ([236]) meses\b/i, (m) => `mensal-${m[1]}`); tira(/\b(tod[ao]s? (os )?m[eê]s(es)?|por m[eê]s|mensal(mente)?)(?!\p{L})/iu, 'mensal-1'); tira(/\b(todo ano|por ano|anual(mente)?)(?!\p{L})/iu, 'anual-1'); tira(/\b(toda semana|por semana|semanal(mente)?)(?!\p{L})/iu, 'semanal-1'); const q = interpretarTexto(w); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, modoParc: q.modoParc, data: q.data, freq, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
     abrirForm({ ...preset, ...interpretarTexto(v) });
 }
 
@@ -6336,61 +6440,6 @@ function abrirRedistribuir(soReal = !!A.ui.soReal) {
     }, `${mudam.length} economia(s) redistribuída(s)`);
     fecharCamada();
   };
-}
-
-// ------------------------------------------------------------------ posso comprar?
-function abrirSimular(p = {}) {
-  const cartoes = A.E.cartoes.filter((c) => c.ativo !== false);
-  const contas = A.E.contas.filter((c) => c.ativo !== false);
-  const s = { valor: p.valor || '', forma: p.forma || 'diario', parcelas: p.parcelas || 1, data: p.data || A.hoje, descricao: p.descricao || '' };
-  const formas = [['diario', 'à vista (diário)'], ['saida', 'boleto ou Pix (saída)'], ...cartoes.map((c) => ['k:' + c.id, /cart/i.test(c.nome) ? c.nome : 'cartão ' + c.nome])];
-  const el = abrirCamada(`<div class="sim">
-    <div class="valor"><span>R$</span><input data-s="valor" inputmode="decimal" placeholder="0,00" value="${esc(s.valor)}" aria-label="Valor da compra"></div>
-    <label class="campo">${ic('lapis')}<input data-s="descricao" placeholder="o que é (opcional)" value="${esc(s.descricao)}" autocomplete="off"></label>
-    <label class="campo">${ic('conta')}<span class="rot">como</span><span class="esp"></span><select data-s="forma">${formas.map(([v, r]) => `<option value="${v}"${v === s.forma ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>
-    ${contas.length > 1 ? `<label class="campo sim-conta">${ic('banco')}<span class="rot">conta</span><span class="esp"></span><select data-s="conta_id">${contas.map((c) => `<option value="${c.id}"${c.id === A.C.principal ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>` : ''}
-    <label class="campo">${ic('repete')}<span class="rot">parcelas</span><span class="esp"></span><input data-s="parcelas" type="number" min="1" max="72" value="${s.parcelas}" class="num-curto"></label>
-    <label class="campo">${ic('cal')}<span class="rot">quando</span><span class="esp"></span><input type="date" data-s="data" value="${s.data}"></label>
-    <div class="sim-res" aria-live="polite"></div>
-    <div class="form-pe"><button class="btn largo salvar" data-lancar disabled>lançar de verdade</button></div></div>`, { titulo: 'posso comprar?', ajuda: 'Simula a compra no seu horizonte de saldos (com contas, faturas e previsões) e compara o menor saldo antes e depois. Nada é salvo até você tocar em "lançar de verdade".' });
-  const res = el.querySelector('.sim-res'); const btn = el.querySelector('[data-lancar]');
-  let tm = null;
-  const ler = () => { el.querySelectorAll('[data-s]').forEach((i) => { s[i.dataset.s] = i.value; }); };
-  const calc = () => {
-    ler();
-    const v = lerNumero(s.valor) || 0;
-    const ehCartao = s.forma.startsWith('k:');
-    const ct = el.querySelector('.sim-conta'); if (ct) ct.style.display = ehCartao ? 'none' : '';
-    btn.disabled = !(v > 0);
-    if (!(v > 0)) { res.innerHTML = '<p class="txt">Digite o valor para ver o impacto no seu saldo.</p>'; return; }
-    const r = simular(A.C, { valor: v, tipo: ehCartao ? 'cartao' : s.forma, cartao_id: ehCartao ? s.forma.slice(2) : null, conta_id: s.conta_id, parcelas: s.parcelas, data: s.data || A.hoje });
-    const V = { cabe: ['pos', 'ok', 'Cabe'], aperta: ['av', 'alerta', 'Cabe, mas aperta'], limite: ['av', 'banco', 'Cabe usando o limite'], nao: ['neg', 'alerta', 'Não cabe agora'], 'ja-negativo': ['neg', 'alerta', 'Não cabe agora'] }[r.nivel];
-    const frase = {
-      cabe: `O menor saldo dos próximos ${r.meses} meses fica em <b>${brl(r.depois.menor.saldo)}</b> (${ddmmA(r.depois.menor.data)}), acima do colchão de ${brl(r.colchao)}.`,
-      aperta: `O saldo não fica negativo, mas fica abaixo do colchão de ${brl(r.colchao)} a partir de ${ddmmA(r.depois.abaixo.data)}. Menor saldo: <b>${brl(r.depois.menor.saldo)}</b> em ${ddmmA(r.depois.menor.data)}.`,
-      limite: `O saldo fica negativo em <b>${ddmmA(r.depois.neg.data)}</b>, mas dentro do limite da conta: usa até <b>${brl(-r.depois.menor.saldo)}</b> de ${brl(r.limite)} (${ddmmA(r.depois.menor.data)}). Com juros enquanto estiver negativo.`,
-      nao: r.limite ? `O saldo passa do limite da conta em <b>${ddmmA(r.depois.estoura.data)}</b> e chega a ${brl(r.depois.menor.saldo)} em ${ddmmA(r.depois.menor.data)} (limite de ${brl(r.limite)}).` : `O saldo fica negativo em <b>${ddmmA(r.depois.neg.data)}</b> e chega a ${brl(r.depois.menor.saldo)} em ${ddmmA(r.depois.menor.data)}.`,
-      'ja-negativo': `Mesmo sem essa compra o saldo já ${r.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmmA((r.antes.estoura || r.antes.neg).data)}. Com ela, o pior saldo vai de ${brl(r.antes.menor.saldo)} para <b>${brl(r.depois.menor.saldo)}</b>${r.depois.neg && r.depois.neg.data < r.antes.neg.data ? ` e o negativo chega antes, em ${ddmmA(r.depois.neg.data)}` : ''}.`,
-    }[r.nivel];
-    res.innerHTML = `<div class="veredito ${V[0]}"><span class="ico">${ic(V[1])}</span><span><b>${V[2]}</b>${frase}</span></div>
-      <div class="lista">
-        ${r.n > 1 ? `<div class="item"><span class="tx"><b>${r.n}× de ${brl(r.parte)}</b><small>${ehCartao ? 'nas próximas faturas' : 'uma por mês'}</small></span><span class="vl">${brl(r.valor)}</span></div>` : ''}
-        <div class="item"><span class="tx"><b>menor saldo</b><small>próximos ${r.meses} meses</small></span><span class="vl"><small class="mut">${brl(r.antes.menor.saldo)} →</small> <b class="${corSaldo(r.depois.menor.saldo)}">${brl(r.depois.menor.saldo)}</b></span></div>
-        <div class="item"><span class="tx"><b>respiro</b><small>quanto daria para guardar</small></span><span class="vl"><small class="mut">${brl(r.antes.respiro)} →</small> <b>${brl(r.depois.respiro)}</b></span></div>
-        ${r.quando ? `<div class="item"><span class="tx"><b>quando cabe</b><small>à vista, sem ficar abaixo do colchão</small></span><span class="vl"><b class="pos">${ddmmA(r.quando)}</b></span></div>` : ''}
-      </div>
-      ${graficoPrevisto('simular', r.depois.serie.filter((d) => d.data <= addMeses(A.hoje, 6)), { movimentos: false })}`;
-  };
-  el.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(calc, 250); });
-  el.addEventListener('change', () => { clearTimeout(tm); calc(); });
-  btn.onclick = () => {
-    ler(); const v = lerNumero(s.valor) || 0; if (!(v > 0)) return;
-    const ehCartao = s.forma.startsWith('k:'); const n = Math.max(1, Math.round(Number(s.parcelas) || 1));
-    fecharCamada();
-    abrirForm({ tipo: ehCartao ? 'cartao' : s.forma, valor: v, data: s.data || A.hoje, descricao: s.descricao, ...(ehCartao ? { cartao_id: s.forma.slice(2) } : { conta_id: s.conta_id || A.C.principal }), ...(n > 1 ? { repete: 'parcelado', parcelas: n } : {}) });
-  };
-  calc();
-  setTimeout(() => el.querySelector('[data-s=valor]')?.focus(), 60);
 }
 
 /** Guardar o respiro: divide entre os porquinhos, com o valor de cada um à mão. Com um porquinho só, vai direto ao lançamento. */
@@ -7125,7 +7174,7 @@ ${JSON.stringify(M().dados(escolha))}
   /** O teclado do celular cobre o rodapé: a janela acompanha o que sobra da tela. */
   const caber = () => { const v = window.visualViewport; if (el?.isConnected && v && innerWidth < 1000) { el.style.height = `${v.height}px`; el.style.top = `${v.offsetTop}px`; el.style.bottom = 'auto'; } };
   function abrir(t) {
-    if (previa) { sairPrevia(); return; } if (el?.isConnected) return; if (!S.msgs.length) lembrar(); const novo = abrirCamada(`<div class="ia"><div class="ia-ms" aria-live="polite"></div><div class="ia-pe"><textarea rows="1" placeholder="Pergunte ou peça uma mudança" aria-label="Mensagem para a IA"></textarea><button type="button" class="ia-ok"></button><button type="button" class="btn pri ia-uf" data-ia="fora">${sv('fora')} Usar outra IA</button><div class="ia-rd"><button type="button" class="ia-lk ia-qm" data-ia="modelo"></button><button type="button" class="ia-lk ia-lg" data-ia="config">Ligar o Gemini aqui</button><button type="button" class="ia-lk ia-of" data-ia="fora">${sv('fora')} Outra IA</button><button type="button" class="ia-lk" data-ia="limpar" hidden>${sv('novo')} Nova conversa</button></div></div></div>`, { titulo: 'IA', larga: true, aoFechar: () => { if (el === novo) { el = null; corpo = null; } } });
+    if (M().ocupado?.()) return; if (previa) { sairPrevia(); return; } if (el?.isConnected) return; if (!S.msgs.length) lembrar(); const novo = abrirCamada(`<div class="ia"><div class="ia-ms" aria-live="polite"></div><div class="ia-pe"><textarea rows="1" placeholder="Pergunte ou peça uma mudança" aria-label="Mensagem para a IA"></textarea><button type="button" class="ia-ok"></button><button type="button" class="btn pri ia-uf" data-ia="fora">${sv('fora')} Usar outra IA</button><div class="ia-rd"><button type="button" class="ia-lk ia-qm" data-ia="modelo"></button><button type="button" class="ia-lk ia-lg" data-ia="config">Ligar o Gemini aqui</button><button type="button" class="ia-lk ia-of" data-ia="fora">${sv('fora')} Outra IA</button><button type="button" class="ia-lk" data-ia="limpar" hidden>${sv('novo')} Nova conversa</button></div></div></div>`, { titulo: 'IA', larga: true, aoFechar: () => { if (el === novo) { el = null; corpo = null; } } });
     el = novo; corpo = novo.querySelector('.ia'); const ta = corpo.querySelector('textarea');
     ta.addEventListener('input', () => { S.txt = ta.value; cresce(ta); corpo.querySelector('.ia-ok').disabled = !S.ocupado && !S.txt.trim(); }); ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); enviar(S.txt); } });
     corpo.querySelector('.ia-ok').onclick = () => (S.ocupado ? S.ocupado.abort() : enviar(S.txt));
@@ -7262,7 +7311,8 @@ Na tela agora: ${rota()}, mês ${A.ui.mes}.`; },
     return { erros, itens };
   },
   async aplicar(itens, msg) { await guardarVersao('antes da IA', true); await alterar((E, t) => itens.flatMap((i) => { const r = mudaFin(E, copiaE(i.op), t); return Array.isArray(r) ? r : []; }), msg); },
-  prever(itens) { if (A.sincEmCurso || A.sinc.estado === 'trab') { toast('Sincronizando. Tente em um instante'); return false; } A.real = A.E; A.E = normalizar(copiaE(A.E)); const t = agoraISO(); for (const i of itens) mudaFin(A.E, copiaE(i.op), t); A.previa = itens.map((i) => i.alvo); A.antesPrevia = null; recalcular(); render(); return true; },
+  ocupado: () => !!A.simula && (toast('Saia da prévia antes de abrir a IA'), true),
+  prever(itens) { if (A.previa) return false; if (A.sincEmCurso || A.sinc.estado === 'trab') { toast('Sincronizando. Tente em um instante'); return false; } A.real = A.E; A.E = normalizar(copiaE(A.E)); const t = agoraISO(); for (const i of itens) mudaFin(A.E, copiaE(i.op), t); A.previa = itens.map((i) => i.alvo); A.antesPrevia = null; recalcular(); render(); return true; },
   sairPrevia() {
     A.E = A.real; A.real = A.previa = null; const o = A.antesPrevia; A.antesPrevia = null; recalcular(); if (!o || o.n !== history.state?.n) { render(); return; }
     history.replaceState(history.state, '', o.hash || location.pathname); for (const k of Object.keys(A.ui)) if (!(k in o.ui)) delete A.ui[k]; Object.assign(A.ui, o.ui); render(); scrollTo(0, o.y);
