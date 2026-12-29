@@ -157,3 +157,6 @@
 
 /* recebendo algo arrastado do Finanças */
 .recebe { outline: 2.5px solid var(--pri) !important; outline-offset: 2px; border-radius: 12px; } #raiz.recebe { outline-offset: -4px; }
+
+.niv { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .niv button { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; height: 124px; padding: 0; border: 0; background: none; color: var(--txt2); font: inherit; cursor: pointer; } .niv i { display: block; border-radius: 10px; background: color-mix(in srgb, var(--c) 15%, var(--sup)); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--linha)); transition: background .15s; } .niv .on i { background: color-mix(in srgb, var(--c) 72%, var(--sup)); } .niv [aria-pressed="true"] { color: var(--txt); } .niv button:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; border-radius: 10px; } .niv-t { margin: 2px 0 8px; color: var(--txt2); } .niv-t b { color: var(--txt); }
+@media (max-height: 520px) { .niv button { height: 84px; } }

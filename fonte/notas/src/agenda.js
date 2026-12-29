@@ -20,7 +20,7 @@ const txtDias = (xs) => (xs.length === 7 ? 'todo dia' : xs.map((d) => SEMANA[d])
 
 /** Uma janela para o quadro de treino: como escolher o treino do dia, em que dias e qual check-in ele marca. Grava ao fechar. */
 function programarTreino(q) {
-  const E = A.E; const hs = E.habitos.filter((h) => !h.freq && !h.un && quadroDe(E, h.q)).sort(porOrd); const liga = hs.find((h) => h.treino && treinoDoHabito(E, h)?.id === q.id); const por = {}; for (const c of q.cols) for (const d of c.dias || []) por[d] = c.id;
+  const E = A.E; const hs = E.habitos.filter((h) => !h.freq && !h.un && !h.niv && quadroDe(E, h.q)).sort(porOrd); const liga = hs.find((h) => h.treino && treinoDoHabito(E, h)?.id === q.id); const por = {}; for (const c of q.cols) for (const d of c.dias || []) por[d] = c.id;
   const ed = { modo: temAgenda(q) ? 'dias' : 'seq', por, h: liga?.id || '', vezes: liga?.vezes || 3 }; const era = JSON.stringify(ed);
   /** Primeira vez por dia da semana: distribui os treinos como ponto de partida. */
   const sugerir = () => { const n = q.cols.length; const base = { 1: [1], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] }[Math.min(6, n)]; base.forEach((d, i) => { ed.por[d] = q.cols[i % n].id; }); };

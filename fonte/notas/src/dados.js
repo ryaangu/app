@@ -7,7 +7,7 @@ const COM_COMENTARIO = ['itens', 'blocos', 'quadros', 'exercicios', 'habitos']; 
 /* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], rep e capa (ver repetir.js), dep (ver dependencias.js), ord}
    blocos (vision board) e o formato das ligações: ver visao.js
    quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco e dias (treino, ver corpo.js e agenda.js)}], tags:[nome], ord}
-   habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), dias (dias certos), treino, qt (quadro de treino), ord, ver agenda.js
+   habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), dias (dias certos), niv (nível de 1 a 5 por dia: junta por média), leva (nível: quadro sugerido quando está alto), treino, qt (quadro de treino), ord, ver agenda.js
     
      freq: 'sem' | 'mes' = meta do período inteiro (vezes ou, com unidade, alvoP); sem freq = todo dia}
    checks: id fixo por hábito e dia, para dois aparelhos caírem no mesmo registro {h, d, v}
@@ -107,17 +107,22 @@ const idCheck = (h, d) => `CK-${h}-${d}`;
 const valorDia = (E, h, d) => E.checks.find((x) => x.id === idCheck(h.id, d))?.v || 0;
 /** O valor do dia é uma soma: quantidade com unidade, ou limite, em que cada toque conta mais uma vez. Nos outros, o dia vale 1. */
 const somaVezes = (h) => !!(h.un || h.max);
+/** Nível do dia, de 1 a 5: nunca soma, sempre média dos dias marcados. */
+const NIVEIS = ['bem baixo', 'baixo', 'médio', 'alto', 'bem alto']; const NIVEL_ALTO = 4;
+/** O valor de um período, a partir dos registros dele (com v > 0): média no nível, soma na quantidade e no limite, dias nos outros. Conta nova sobre hábito passa por aqui. */
+const juntaChecks = (h, cs) => (h.niv ? (cs.length ? Math.round((cs.reduce((a, c) => a + c.v, 0) / cs.length) * 10) / 10 : 0) : somaVezes(h) ? cs.reduce((a, c) => a + c.v, 0) : cs.length);
 const cumpriu = (h, v) => (h.un && h.meta ? v >= h.meta : v > 0);
 function gravarCheck(E, h, d, v) { const id = idCheck(h.id, d); const x = E.checks.find((y) => y.id === id); if (x) x.v = v; else if (v) E.checks.push({ id, h: h.id, d, v }); }
 function semanaDe(E, h, seg) {
   const v = Array.from({ length: 7 }, (_, i) => { const d = addDias(seg, i); return { d, v: valorDia(E, h, d) }; });
-  return { dias: v, feitos: v.filter((x) => cumpriu(h, x.v)).length, soma: v.reduce((a, x) => a + x.v, 0) };
+  return { dias: v, feitos: v.filter((x) => cumpriu(h, x.v)).length, media: h.niv ? juntaChecks(h, v.filter((x) => x.v)) : null, soma: v.reduce((a, x) => a + x.v, 0) };
 }
 // hábito com meta por semana ou por mês: conta o período inteiro
 const iniPeriodo = (h, d) => (h.freq === 'mes' ? `${d.slice(0, 7)}-01` : h.freq === 'sem' ? inicioSemana(d) : d);
 const antesPeriodo = (h, ini) => (h.freq === 'mes' ? iniPeriodo(h, addDias(ini, -1)) : addDias(ini, -7));
 /** Quanto já foi no período do dia d: {v, alvo, ok, p}. */
 function progresso(E, h, d) {
+  if (h.niv) { const v = valorDia(E, h, d); return { v, alvo: 5, ok: v > 0, p: v / 5 }; }
   if (!h.freq) { const v = valorDia(E, h, d); return { v, alvo: h.un ? h.meta : 1, ok: cumpriu(h, v), p: h.un && h.meta ? Math.min(1, v / h.meta) : v ? 1 : 0 }; }
   const ini = iniPeriodo(h, d); const cs = E.checks.filter((c) => c.h === h.id && c.v && iniPeriodo(h, c.d) === ini); const v = somaVezes(h) ? cs.reduce((a, c) => a + c.v, 0) : cs.length; const alvo = h.un ? h.alvoP || null : h.vezes || 1; return { v, alvo, ok: h.max && alvo !== null ? v <= alvo : alvo ? v >= alvo : v > 0, p: alvo ? Math.min(1, v / alvo) : v ? 1 : 0, ...(h.max && alvo !== null ? { max: true, passou: v > alvo } : {}) };
 }

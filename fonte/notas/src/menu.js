@@ -14,6 +14,7 @@ function menuCartao(t) {
 }
 function menuHabito(h, d) {
   const v = valorDia(A.E, h, d); const tr = treinoDoDia(A.E, h, d);
+  if (h.niv) return [['Marcar o nível', IC.ok, () => nivelCheck(h, d)], null, ['Ver histórico', IC.cal, () => verHabito(h.id)], ['Comentar', IC.idioma, () => verComentarios(h.id)], ['Editar hábito', IC.ajustes, () => editarHabito(h)]];
   return [...(tr ? [['Dias de treino', IC.cal, () => programarTreino(tr.q)], [tr.s ? `Abrir ${tr.nome}` : `Ver ${tr.nome}`, IC.halter, () => (tr.s ? AC.sessao({ id: tr.s.id }) : verTreinoDoDia(h))]] : []), ...(h.max && !h.un ? [['Somar uma vez', IC.mais, () => { alterar((E2) => gravarCheck(E2, h, d, v + 1), `${h.nome}: mais uma vez`); }], ...(v ? [['Tirar uma vez', IC.desfaz, () => { alterar((E2) => gravarCheck(E2, h, d, v - 1), `${h.nome}: menos uma vez`); }]] : []), ['Corrigir o número', IC.lapis, () => valorCheck(h, d)]] : !h.un || h.passo ? [[h.un ? `Somar ${num(h.passo)} ${h.un}` : v ? 'Desmarcar' : 'Marcar como feito', IC.ok, () => (h.un ? alterar((E) => gravarCheck(E, h, d, v + h.passo), `${h.nome}: ${num(v + h.passo)} ${h.un}`) : marcarCheck(h.id, d))]] : []), ...(h.un ? [['Informar quantidade', IC.lapis, () => valorCheck(h, d)]] : []),
     ...(h.un && v ? [['Zerar o dia', IC.fechar, () => alterar((E) => gravarCheck(E, h, d, 0), `${h.nome}: zerado`)]] : []), null, ['Ver histórico', IC.cal, () => verHabito(h.id)], ['Comentar', IC.idioma, () => verComentarios(h.id)], ['Editar hábito', IC.ajustes, () => editarHabito(h)]];
 }
