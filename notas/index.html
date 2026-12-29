@@ -56,6 +56,7 @@
   window.irModulo = (u) => C.ir(abs(u), window);
   window.__quadro = {
     mostrar(sim) { if (vis === sim) return; vis = sim; document.dispatchEvent(new Event('visibilitychange')); if (sim) window.dispatchEvent(new Event('hub:mostrou')); }, voltar: (n) => vai(n),
+    get receber() { return window.Receber; },
     ir(u) { const h = new URL(u).hash; if (!h || window.abrirEndereco?.(h) || h === location.hash) return; location.hash = h; },
   };
   const NOME = eu.nome; const titulo = () => { if (/\/config\/$|\/app\/$/.test(location.pathname) || !document.querySelector('#raiz')) return NOME; const t = document.querySelector('#raiz .topo h1')?.textContent.trim() || document.querySelector('.lateral nav a.ativo, .lateral nav a.on')?.textContent.trim() || NOME; return t[0].toUpperCase() + t.slice(1); };
@@ -103,7 +104,7 @@
 // Guardadas em localStorage (hub:ajustes) e no OneDrive (hub-config.json, na pasta dos dados); cada configuração tem a sua hora (em), e vence a mais nova de cada uma.
 // iaChave: a chave do Gemini, que o dono pediu para levar a todos os aparelhos. Fica no OneDrive dele; nunca no repositório, no endereço nem inteira na tela. No usuário de exemplo nada disso vale: ajustes próprios, sem chave e sem OneDrive
 (() => {
-  const CHAVE = window.HUB_DEMO ? 'hub:ajustes-demo' : 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', abas: 'alto', iaModelo: '', iaChave: '', cats: {}, inicio: {}, menu: {}, prazos: {}, papeis: {}, em: {}, upd: '' }; const CAMPOS = Object.keys(PADRAO).filter((k) => !['em', 'upd'].includes(k));
+  const CHAVE = window.HUB_DEMO ? 'hub:ajustes-demo' : 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', abas: 'alto', iaModelo: '', iaChave: '', cats: {}, inicio: {}, menu: {}, prazos: {}, papeis: {}, conj: {}, em: {}, upd: '' }; const CAMPOS = Object.keys(PADRAO).filter((k) => !['em', 'upd'].includes(k));
   const VALE = { tema: ['auto', 'claro', 'escuro'], cor: ["azul", "ardosia", "petroleo", "verde", "terracota", "ameixa"], abrir: ['', 'financas', 'notas'], abas: ['alto', 'lado'] };
   // cor livre: o dono escolhe a cor e o app acerta o tom, até o texto passar de 4,5:1 (medida de legibilidade) no claro e no escuro
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const deRgb = (c) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`; const lumi = (h) => { const [r, g, b] = rgb(h).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -116,14 +117,16 @@
   /** Cartão: a cor vira fundo misturado ao da tela; o tom deixa o texto legível nos dois temas. */
   const tomCartao = (cor) => ate(ate(cor, -0.01, (c) => contraste('#E5EAF1', mistura(c, '#161D26', 0.42)) >= 4.6 && contraste('#FFFFFF', mistura(c, '#FFFFFF', 0.26)) >= 1.2), 0.01, (c) => contraste('#18202C', mistura(c, '#FFFFFF', 0.42)) >= 4.6 && contraste('#161D26', mistura(c, '#161D26', 0.26)) >= 1.2 && lumi(c) > lumi('#161D26')); // e sem sumir no fundo da tela
   const limpo = (x) => { const o = { ...PADRAO }; for (const k in VALE) if (VALE[k].includes(x?.[k])) o[k] = x[k]; if (/^#[0-9a-f]{6}$/i.test(x?.cor)) o.cor = x.cor; if (/^gemini-[\w.-]{1,60}$/.test(x?.iaModelo)) o.iaModelo = x.iaModelo; if (/^[\w.-]{20,200}$/.test(x?.iaChave) && !window.HUB_DEMO) o.iaChave = x.iaChave; for (const k in limpoObj) o[k] = x?.[k] && typeof x[k] === 'object' && !Array.isArray(x[k]) ? limpoObj[k](x[k]) : {}; o.em = {}; for (const k of CAMPOS) if (typeof x?.em?.[k] === 'string') o.em[k] = x.em[k]; if (typeof x?.upd === 'string') o.upd = x.upd; return o; };
-  const hora = (x, k) => x.em[k] || (['iaChave', 'cats', 'inicio', 'menu', 'prazos', 'papeis'].includes(k) ? '' : x.upd); const juntar = (a, b) => { const o = { ...a, em: { ...a.em }, upd: a.upd > b.upd ? a.upd : b.upd }; for (const k of CAMPOS) if (hora(b, k) > hora(a, k)) { o[k] = b[k]; o.em[k] = hora(b, k); } return o; };
+  const hora = (x, k) => x.em[k] || (['iaChave', 'cats', 'inicio', 'menu', 'prazos', 'papeis', 'conj'].includes(k) ? '' : x.upd); const juntar = (a, b) => { const o = { ...a, em: { ...a.em }, upd: a.upd > b.upd ? a.upd : b.upd }; for (const k of CAMPOS) if (hora(b, k) > hora(a, k)) { o[k] = b[k]; o.em[k] = hora(b, k); } return o; };
   const igual = (a, b) => CAMPOS.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k])) && JSON.stringify(a.em) === JSON.stringify(b.em);
   // o que o dono personalizou; vazio = automático. cats: {categoria: {ic, cor}}; inicio: {atalhos, ordem, fora}; menu: {modulo: {barra, ordem, ver: {tela: true ou false}}}; prazos: {chave: dias}; papeis: {riscos: [quadros], revisao: quadro}
   const PRAZOS = { fecha: [10, 1, 15], abre: [28, 20, 28], conferir: [7, 1, 90], contas: [3, 0, 30], devem: [15, 1, 120], reajuste: [45, 5, 180] }; // [automático, mínimo, máximo]
   const txt = (v) => typeof v === 'string' && v.length < 80; const lista = (v) => (Array.isArray(v) ? [...new Set(v.filter(txt))].slice(0, 40) : undefined); const semVazio = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   const limpoObj = { cats: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => txt(k) && /^\w{1,20}$/.test(v?.ic) && /^#[0-9a-f]{6}$/i.test(v?.cor)).slice(0, 200).map(([k, v]) => [k, { ic: v.ic, cor: v.cor }])), inicio: (x) => semVazio({ atalhos: lista(x.atalhos), ordem: lista(x.ordem), fora: lista(x.fora) }),
     menu: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => ['financas', 'notas'].includes(k) && v).map(([k, v]) => [k, semVazio({ barra: lista(v.barra), ordem: lista(v.ordem), ver: v.ver && typeof v.ver === 'object' ? Object.fromEntries(Object.entries(v.ver).filter(([t, b]) => txt(t) && typeof b === 'boolean')) : undefined })])),
-    prazos: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => PRAZOS[k] && Number.isInteger(v)).map(([k, v]) => [k, Math.max(PRAZOS[k][1], Math.min(PRAZOS[k][2], v))])), papeis: (x) => semVazio({ riscos: lista(x.riscos), revisao: txt(x.revisao) ? x.revisao : undefined }) };
+    prazos: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => PRAZOS[k] && Number.isInteger(v)).map(([k, v]) => [k, Math.max(PRAZOS[k][1], Math.min(PRAZOS[k][2], v))])), papeis: (x) => semVazio({ riscos: lista(x.riscos), revisao: txt(x.revisao) ? x.revisao : undefined }),
+    // conjuntos de abas: {id: {n: nome, xs: [{u: endereço, t: título}], div: [posição, posição, proporção] ou null, at: posição, o: ordem}}
+    conj: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => txt(k) && txt(v?.n) && v.n && Array.isArray(v.xs) && v.xs.length && v.xs.every((a) => typeof a?.u === 'string' && /^((financas|notas|config)\/)?(#[^\s<>"]{0,200})?$/.test(a.u))).slice(0, 20).map(([k, v]) => { const xs = v.xs.slice(0, 14).map((a) => ({ u: a.u, t: String(a.t || '').slice(0, 80) })); const i = (n) => Number.isInteger(n) && n >= 0 && n < xs.length; return [k, { n: v.n, xs, div: Array.isArray(v.div) && i(v.div[0]) && i(v.div[1]) && v.div[0] !== v.div[1] ? [v.div[0], v.div[1], Math.max(0.1, Math.min(0.9, +v.div[2] || 0.5))] : null, at: i(v.at) ? v.at : 0, o: +v.o || 0 }]; })) };
   let atual = null; const cru = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
   const ler = () => atual || (atual = limpo(cru()));
   const guardar = (x) => { atual = limpo(x); try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* sem armazenamento */ } aplicar(); };
@@ -617,6 +620,9 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 .fm-q { display: inline-flex; align-items: center; gap: 7px; margin: 14px 0 4px; } .fm-q .ic { width: 16px; height: 16px; }
 .hab.passou small { white-space: normal; line-height: 1.2; }
 .cal-dia.hb { position: relative; } .cal-dia.hb small { position: absolute; right: 4px; bottom: 2px; font-size: 10.5px; font-weight: 700; }
+
+/* recebendo algo arrastado do Finanças */
+.recebe { outline: 2.5px solid var(--pri) !important; outline-offset: 2px; border-radius: 12px; } #raiz.recebe { outline-offset: -4px; }
 
 /* estampas dos blocos: tudo sai da cor (--c). e1 a e3 têm claridade fixa, para a letra branca ler bem em qualquer cor e nos dois temas */
 .est { --e0: color-mix(in srgb, var(--c) 45%, #0b1020); --e1: color-mix(in srgb, var(--c) 62%, #101828); --e2: color-mix(in srgb, var(--c) 78%, #101828); --e3: var(--e2); --s2: var(--c); }
@@ -2663,7 +2669,7 @@ const Fin = {
       case 'gastou': { const t = T(); return { nome: `Gastos de ${mes}`, sub: 'Totais', v: t.saidas + t.diarios + t.cartao, teto: true, tela: 'totais' }; }
       case 'guardou': { const t = T(); const pos = t.aplicado - t.aGuardar; const tirou = pos - t.guardado; const ag = this.aGuardar(ym); const v = Math.round((t.guardado + ag.v) * 100) / 100; const falta = ag.ls.length > 0; return { nome: `Guardado em ${mes}`, sub: 'Totais', v, tela: 'economias', ...(v < -0.004 ? { pre: 'Tirou', pos: `das economias, a mais do que ${falta ? 'guarda no mês' : 'guardou'}` } : {}), ...(falta ? { mais: `já contando ${valorCom(Math.abs(ag.v), 'R$')} a ${ag.v < 0 ? 'resgatar' : 'guardar'}` } : {}), det: tirou > 0.004 || falta ? [['Guardou', pos], ...(tirou > 0.004 ? [['Resgatou', tirou]] : []), ...(falta ? [[ag.v < 0 ? 'Ainda vai resgatar' : 'Ainda vai guardar', Math.abs(ag.v)]] : [])] : null }; }
       case 'div': { const d = this.dividas(); return { nome: 'Parcelas a pagar', sub: d.ate ? `Parcelas até ${MESES_LONGOS[+d.ate.slice(5) - 1]}${d.ate.slice(0, 4) === h.slice(0, 4) ? '' : ` de ${d.ate.slice(0, 4)}`}` : 'Nenhuma parcela em aberto', v: d.v, menos: true, tela: 'cartoes' }; }
-      case 'lan': { const l = C.todos.find((x) => x.id === id && !x.cancelado); return l ? { nome: l.descricao || 'Entrada', sub: `${l._pago ? 'Recebido em' : 'Previsto para'} ${ddmm(l.data)}/${l.data.slice(0, 4)}`, v: Number(l.valor) || 0, tela: 'saldos' } : null; }
+      case 'lan': { const l = C.todos.find((x) => x.id === id && !x.cancelado); return l ? { nome: l.descricao || (l.tipo === 'entrada' ? 'Entrada' : 'Lançamento'), sub: `${l.tipo !== 'entrada' ? (l._pago || l.tipo === 'cartao' ? 'Em' : 'A pagar em') : l._pago ? 'Recebido em' : 'Previsto para'} ${ddmm(l.data)}/${l.data.slice(0, 4)}`, v: Number(l.valor) || 0, tela: 'saldos' } : null; }
       case 'pq': { const p = E.porquinhos.find((x) => x.id === id); return p ? { nome: p.nome, sub: 'Economias', mais: this.textoAgendado(ref), v: C.saldoPorquinho(id), alvo: Number(p.meta) || null, prazo: p.data_meta || null, tela: 'economias' } : null; }
       case 'cat': return { nome: id, sub: `Gasto em ${mes}`, v: M.porCategoria(C, ym).find((c) => c.categoria === id)?.valor || 0, alvo: Number(E.orcamento.find((o) => o.mes === ym && o.categoria === id)?.valor) || null, teto: true, tela: 'orcamento' };
       case 'fat': { const c = E.cartoes.find((x) => x.id === id); const f = c && C.faturas.find((x) => x.cartao_id === id && x.situacao === 'aberta'); return c ? { nome: `Fatura ${c.nome}`, sub: 'Aberta', v: f?.real || 0, teto: true, tela: 'cartoes' } : null; }
@@ -2907,12 +2913,12 @@ function irFinancas(t) {
   try { sessionStorage.setItem('hub:veio', JSON.stringify({ hash: location.hash || '#hoje', nome: quadroAberto()?.nome || ({ calendario: 'Calendário', ano: 'Ano' }[rota()] || 'Notas'), y: scrollY })); } catch { /* */ } window.irModulo(new URL(`${HUB_RAIZ}financas/#${t || 'saldos'}`, location.href).href);
 }
 /** Janela para escolher o que ligar. so: 'metricas' deixa só o que tem número. Devolve a ligação ou null. */
-function escolherRef({ so, fora = [], digitar, abre, criar } = {}) {
+function escolherRef({ so, fora = [], digitar, abre, criar, titulo, grupos: soG } = {}) {
   return new Promise((ok) => {
     let r = null; let aba = so ? 'metricas' : 'tudo'; let busca = ''; Fin.pronto(); const E = A.E;
-    const el = abrirCamada('', { titulo: so ? 'De onde vem o valor' : 'Ligar a', aoFechar: () => { clearInterval(tm); setTimeout(() => ok(r), 0); } }); const corpo = el.querySelector('.fcorpo'); const ABAS = [['tudo', 'Tudo'], ['q', 'Quadros'], ['i', 'Cartões'], ['metricas', 'Hábitos e treino'], ['k', 'Tarefas'], ['f', 'Finanças']].filter((a) => (so ? ['metricas', 'k', 'f'].includes(a[0]) : a[0] !== 'k')); if (digitar) aba = 'k'; if (abre) aba = abre;
+    const el = abrirCamada('', { titulo: titulo || (so ? 'De onde vem o valor' : 'Ligar a'), aoFechar: () => { clearInterval(tm); setTimeout(() => ok(r), 0); } }); const corpo = el.querySelector('.fcorpo'); const ABAS = [['tudo', 'Tudo'], ['q', 'Quadros'], ['i', 'Cartões'], ['metricas', 'Hábitos e treino'], ['k', 'Tarefas'], ['f', 'Finanças']].filter((a) => (so ? ['metricas', 'k', 'f'].includes(a[0]) : soG ? ['tudo', ...soG].includes(a[0]) : a[0] !== 'k')); if (digitar) aba = 'k'; if (abre) aba = abre;
     const grupos = () => {
-      const b = norm(busca).trim(); const quer = (g) => aba === 'tudo' || aba === g || (b && !so); const tem = (n) => !b || norm(n).includes(b); const poe = (refs) => refs.filter((x) => !fora.includes(x)).map((ref) => [ref, verRef(ref)]).filter(([, x]) => x && !x.espera && tem(x.nome));
+      const b = norm(busca).trim(); const quer = (g) => (!soG || soG.includes(g)) && (aba === 'tudo' || aba === g || (b && !so)); const tem = (n) => !b || norm(n).includes(b); const poe = (refs) => refs.filter((x) => !fora.includes(x)).map((ref) => [ref, verRef(ref)]).filter(([, x]) => x && !x.espera && tem(x.nome));
       const itens = E.itens.filter((t) => !t.ok && (!b || tem(t.nome))).sort((x, y) => ((x.upd || '') < (y.upd || '') ? 1 : -1)).slice(0, b || aba === 'i' ? 40 : 5);
       return [!so && quer('q') && ['Quadros', poe(E.quadros.slice().sort(porOrd).map((q) => `q:${q.id}`))], !so && quer('i') && ['Cartões e notas', poe(itens.map((t) => `i:${t.id}`))], so && (quer('k') || b) && ['Tarefas', poe(refsK())], (quer('metricas') || (so && b)) && ['Hábitos', poe(E.habitos.slice().sort(porOrd).map((x) => `h:${x.id}:${x.freq || 'sem'}`))], (quer('metricas') || (so && b)) && ['Treino', poe(E.exercicios.slice().sort(porOrd).map((x) => `x:${x.id}`))], (quer('f') || (so && b)) && ['Finanças', Fin.C ? poe(Fin.lista().map((x) => x.ref)) : [], Fin.estado === 'vazio' ? 'Nada do Finanças neste aparelho. Abra o Finanças ou entre no OneDrive.' : 'Carregando…']].filter(Boolean);
     };
@@ -5177,6 +5183,59 @@ document.addEventListener('click', (e) => {
 const menuPasta = (n) => [['Selecionar os quadros', IC.varios, () => Massa.entrar(daPasta(n))], ['Editar pasta', IC.lapis, () => editarPasta(n)], ['Desfazer a pasta', IC.fechar, () => Pastas.por(daPasta(n), null, 'Pasta desfeita')], null, ['Arquivar pasta e quadros', IC.guardar, () => arquivarQuadros(daPasta(n), n)], ['Excluir pasta e quadros', IC.lixo, () => excluirQuadros(daPasta(n), n), 'perigo']];
 
 // =====================================================================================
+//  Uma frase vira cartão ("ligar pro dentista amanhã #saude"), usado pela busca do Hub; e o que vem de fora desta tela: endereços especiais e o que é solto aqui, vindo do Finanças, com a tela dividida
+// =====================================================================================
+/** Tira da frase a data, a repetição e as tags. O que sobra é o nome. */
+function lerTarefa(frase, hoje = hojeISO()) {
+  let s = ` ${String(frase || '').trim()} `; const r = { nome: '', d: null, rep: null, tags: [] }; const plano = () => norm(s); const tira = (m) => { const i = m.index; s = `${s.slice(0, i)} ${s.slice(i + m[0].length)}`; };
+  const acha = (re) => { const m = re.exec(plano()); if (m && plano().length === s.length) { tira(m); return m; } return null; }; let m; const ano = +hoje.slice(0, 4); const futura = (dia, mes) => { for (let a = ano; a <= ano + 1; a++) { const d = `${a}-${pad2(mes)}-${pad2(dia)}`; if (isoDe(dataDe(d)) === d && d >= hoje) return d; } return null; };
+  while ((m = /\s#([\p{L}\d][\p{L}\d_-]*)/u.exec(s))) { r.tags.push(m[1].replace(/_/g, ' ')); s = s.slice(0, m.index) + s.slice(m.index + m[0].length); }
+  const DIA = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 }; const prox = (k) => { let d = addDias(hoje, 1); while (diaSemana(d) !== k) d = addDias(d, 1); return d; };
+  if ((m = acha(/\stodo (?:mes )?dia (\d{1,2})(?=\s)/))) { r.rep = 'mes'; r.rd = +m[1]; } else if (acha(/\s(todo(s os)? dias?|diariamente)(?=\s)/)) r.rep = 'dia'; else if ((m = acha(/\stod[ao]s?( as| os)? (domingo|segunda|terca|quarta|quinta|sexta|sabado)s?(-feira)?(?=\s)/))) { r.rep = 'sem'; r.d = diaSemana(hoje) === DIA[m[2]] ? hoje : prox(DIA[m[2]]); } else if (acha(/\s(toda semana|semanalmente)(?=\s)/)) r.rep = 'sem'; else if (acha(/\s(todo mes|mensalmente)(?=\s)/)) r.rep = 'mes'; else if (acha(/\s(todo ano|anualmente)(?=\s)/)) r.rep = 'ano';
+  if (!r.d) {
+    if (acha(/\sdepois de amanha(?=\s)/)) r.d = addDias(hoje, 2); else if (acha(/\samanha(?=\s)/)) r.d = addDias(hoje, 1); else if (acha(/\shoje(?=\s)/)) r.d = hoje; else if ((m = acha(/\s(?:daqui a |em )(\d{1,3}) (dias?|semanas?)(?=\s)/))) r.d = addDias(hoje, +m[1] * (m[2][0] === 's' ? 7 : 1)); else if (acha(/\s(na )?(semana que vem|proxima semana)(?=\s)/)) r.d = prox(1); else if (acha(/\s(no )?(mes que vem|proximo mes)(?=\s)/)) { const x = dataDe(`${hoje.slice(0, 7)}-01`); x.setMonth(x.getMonth() + 1); r.d = isoDe(x); }
+    else if ((m = acha(/\s(?:(?:na|no|em|dia) )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s)/)) && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) { const a = m[3] && (m[3].length === 2 ? `20${m[3]}` : m[3]); const d = a && `${a}-${pad2(+m[2])}-${pad2(+m[1])}`; r.d = d ? (isoDe(dataDe(d)) === d ? d : null) : futura(+m[1], +m[2]); }
+    else if ((m = acha(/\s(?:(?:na|no) )?(?:proxim[ao] )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(-feira)?(?=\s)/))) r.d = prox(DIA[m[1]]); else if ((m = r.rd ? [0, r.rd] : acha(/\s(?:no )?dia (\d{1,2})(?=\s)/)) && +m[1] >= 1 && +m[1] <= 31) { const [y, me] = hoje.split('-').map(Number); for (let k = 0; k < 3 && !r.d; k++) { const u = new Date(y, me + k, 0).getDate(); const x = isoDe(new Date(y, me - 1 + k, r.rep ? Math.min(+m[1], u) : +m[1])); if (x >= hoje && (r.rep || +x.slice(8) === +m[1])) r.d = x; } }
+  }
+  if (r.rep && !r.d) r.d = hoje; delete r.rd; r.nome = s.replace(/\s+/g, ' ').replace(/\s+([,.;!?])/g, '$1').replace(/[\s,;-]+$/, '').replace(/\s(no|na|em|para|pra|ate|até|de)$/i, '').trim(); if (r.nome) r.nome = r.nome[0].toUpperCase() + r.nome.slice(1); return r;
+}
+/** "amanhã · toda semana · #saúde", para a busca mostrar antes de criar. */
+const REP_FRASE = { dia: 'todo dia', sem: 'toda semana', mes: 'todo mês', ano: 'todo ano' };
+function resumoTarefa(frase) { const t = lerTarefa(frase); return { nome: t.nome, sub: [t.d && diaCurto(t.d), t.rep && REP_FRASE[t.rep], ...t.tags.map((x) => `#${x}`)].filter(Boolean).join(' · ') }; }
+function criarDaFrase(frase) { const t = lerTarefa(frase); if (!t.nome) return; const tags = t.tags.map((x) => todasTags(A.E).find((y) => norm(y) === norm(x)) || x); const i = sugerirIcone(t.nome); abrirCartao({ nome: t.nome, d: t.d, rep: t.rep ? repDe(t.rep, t.d) : null, tags, ...(i ? { ic: i.ic, icor: i.icor } : {}), jaGrava: true }); }
+
+const deSessao = (k) => { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v; } catch { return null; } };
+/** Endereços que são uma ação, não uma tela: #novo, #fechar, #recebido, #criar (frase em hub:frase), #ligar (valor do Finanças em hub:ligar) e #abrir=<ligação>. Devolve true se tratou. */
+function acaoDoEndereco(h) {
+  if (h === '#novo') abrirCartao({}); else if (h === '#fechar') verFecho(mesDoFecho()); else if (h === '#recebido') receberNoNotas(); else if (h === '#criar') { const f = deSessao('hub:frase'); if (f) criarDaFrase(f); } else if (h === '#ligar') { let d = null; try { d = JSON.parse(deSessao('hub:ligar')); } catch { /* */ } if (d) Receber.escolher(d); }
+  else if (h.startsWith('#abrir=')) { let r = ''; try { r = decodeURIComponent(h.slice(7)); } catch { /* */ } if (/^[qihx]:/.test(r)) abrirRef(r); else if (r.startsWith('b:')) { const b = A.E.blocos.find((x) => x.id === r.slice(2)); if (b) { location.hash = `q-${b.q}`; setTimeout(() => document.querySelector(`[data-bloco="${CSS.escape(b.id)}"]`)?.scrollIntoView({ block: 'center' }), 200); } } } else return false; return true;
+}
+// ------------------------------------------------------------------ tela dividida: um lançamento, porquinho, categoria ou cartão do Finanças solto aqui vira ligação
+const Receber = {
+  em: null,
+  /** O que existe embaixo do ponto: {el, txt, faz} ou null. d: {ref, nome}. */
+  alvo(x, y, d) {
+    const t = document.elementFromPoint(x, y); if (!t || pilha.length) return null; const E = A.E; const q = quadroAberto(); const r = (el, txt, faz) => ({ el, txt, faz }); const nq = (z) => esc(z.nome);
+    const c = t.closest('[data-cartao]'); const it = c && E.itens.find((i) => i.id === c.dataset.cartao); if (it) return it.liga?.includes(d.ref) ? r(c, 'Já está ligado', null) : r(c, `Ligar a ${it.nome}`, () => this.aoCartao(it.id, d));
+    const b = t.closest('.bl[data-bloco]'); const bl = b && E.blocos.find((i) => i.id === b.dataset.bloco); if (bl && ['kpi', 'meta'].includes(bl.t) && !bl.ref) return r(b, `Mostrar em ${bl.nome || 'este bloco'}`, () => ligarBloco(bl.id, d.ref, d.nome));
+    const v = t.closest('.visao'); if (v && temBlocos(q)) return r(v, `Novo bloco em ${q.nome}`, () => this.aoQuadro(q, d));
+    const col = t.closest('[data-col]'); const qc = col && (quadroDe(E, col.closest('[data-q]')?.dataset.q) || q); if (qc && !SEM_CARTAO.includes(qc.m)) return r(col, `Novo cartão em ${qc.cols.find((k) => k.id === col.dataset.col)?.nome || qc.nome}`, () => this.aoQuadro(qc, d, col.dataset.col));
+    const dia = t.closest('[data-dia]'); if (dia) return r(dia, `Novo cartão em ${ddmm(dia.dataset.dia)}`, () => this.novo(d, { d: dia.dataset.dia }));
+    const g = t.closest('[data-v^="q-"], a[href^="#q-"]'); const qg = g && quadroDe(E, (g.dataset.v || g.getAttribute('href').slice(1)).slice(2)); if (qg && (temBlocos(qg) || !SEM_CARTAO.includes(qg.m))) return r(g, `Pôr em ${qg.nome}`, () => this.aoQuadro(qg, d));
+    if (temBlocos(q)) return r(document.getElementById('raiz'), `Novo bloco em ${q.nome}`, () => this.aoQuadro(q, d)); if (!q && ['hoje', 'notas'].includes(rota()) && t.closest('#raiz')) return r(document.getElementById('raiz'), rota() === 'hoje' ? 'Novo cartão para hoje' : 'Nova nota', () => this.novo(d, { d: rota() === 'hoje' ? hojeISO() : null })); return null;
+  },
+  marca(el) { if (this.em === el) return; this.em?.classList.remove('recebe'); this.em = el; el?.classList.add('recebe'); },
+  sobre(x, y, d) { const m = 46; if (y < m + 40) scrollBy(0, -9); else if (y > innerHeight - m - 40) scrollBy(0, 9); const a = this.alvo(x, y, d); this.marca(a?.el || null); return a ? a.txt : ''; },
+  soltar(x, y, d) { const a = this.alvo(x, y, d); this.marca(null); if (a?.faz) a.faz(); return !!a?.faz; }, sair() { this.marca(null); },
+  aoCartao(id, d) { alterar((E) => { const t = E.itens.find((i) => i.id === id); t.liga = [...new Set([...(t.liga || []), d.ref])]; }, `${d.nome} ligado`); },
+  novo(d, em) { alterar((E) => { E.itens.push({ id: uid('N'), nome: d.nome, txt: '', lista: [], d: null, q: null, c: null, tags: [], ok: false, feito: null, liga: [d.ref], ord: proxOrd(E.itens), ...em }); }, 'Cartão criado, com a ligação'); },
+  aoQuadro(q, d, c) { if (temBlocos(q)) addBlocos(q.id, [{ t: 'lig', nome: '', ref: d.ref, tam: '2x1' }], `${d.nome} em ${q.nome}`); else this.novo(d, { q: q.id, c: c || q.cols[0]?.id || null, ord: proxOrd(A.E.itens.filter((t) => t.q === q.id)) }); },
+  /** Sem arrastar: escolhe numa lista. */
+  escolher(d) { escolherRef({ abre: 'q', titulo: `Ligar ${d.nome} a`, grupos: ['q', 'i'] }).then((r) => { if (!r) return; const id = r.slice(2); if (r[0] === 'i') this.aoCartao(id, d); else { const q = quadroDe(A.E, id); if (!temBlocos(q) && SEM_CARTAO.includes(q.m)) { toast('Esse quadro não recebe ligações'); return; } this.aoQuadro(q, d); location.hash = `q-${q.id}`; } }); },
+};
+window.Receber = Receber;
+
+// =====================================================================================
 //  Notas: o que já existia no Finanças: botão de voltar com o mesmo ponto da tela, desfazer e refazer, atalhos de teclado e seleção de vários cartões
 // =====================================================================================
 const Caminho = (() => {
@@ -5648,7 +5707,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { A.s
 window.addEventListener('pageshow', (e) => { if (e.persisted) { retomarFecho(); ligarDoFin(); } });
 window.addEventListener('hub:mostrou', () => { retomarFecho(); ligarDoFin(); });
 /** A moldura leva um endereço para esta aba, já aberta: o que estiver em janela é gravado e fecha. Devolve true se já tratou. */
-window.abrirEndereco = (h) => { while (pilha.length) fecharCamada(true); if (h === '#novo') { abrirCartao({}); return true; } if (h === '#fechar') { verFecho(mesDoFecho()); return true; } if (h === '#recebido') { receberNoNotas(); return true; } return false; };
+window.abrirEndereco = (h) => { while (pilha.length) fecharCamada(true); return acaoDoEndereco(h); };
 window.addEventListener('pagehide', () => A.salvarAberto?.());
 window.addEventListener('hub:ajustes', () => { if (A.E && !pilha.length) render(); }); window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
 setInterval(() => { if (document.hidden || pilha.length) return; regrasDoDia(); if (Nuvem.ativo()) sincronizar(); }, 120000);
@@ -5658,8 +5717,7 @@ async function iniciar() {
   await Nuvem.carregar(); render(); if (salvo) regrasDoDia();
   try { const [hash, y] = JSON.parse(sessionStorage.getItem('hub:rola') || '[]'); sessionStorage.removeItem('hub:rola'); if (hash && hash === location.hash) scrollTo(0, y); } catch { /* */ } // voltou de uma ligação: mesmo ponto do quadro
   retomarFecho(); ligarDoFin();
-  if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
-  if (location.hash === '#recebido') { history.replaceState(null, '', '#notas'); render(); receberNoNotas(); } // veio do "compartilhar" do Android
+  if (/^#(novo|recebido|criar|ligar|abrir=.+)$/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', h === '#recebido' ? '#notas' : '#hoje'); render(); acaoDoEndereco(h); }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !EH_PREVIA) navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
   else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }

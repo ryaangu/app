@@ -5,7 +5,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { A.s
 window.addEventListener('pageshow', (e) => { if (e.persisted) { retomarFecho(); ligarDoFin(); } });
 window.addEventListener('hub:mostrou', () => { retomarFecho(); ligarDoFin(); });
 /** A moldura leva um endereço para esta aba, já aberta: o que estiver em janela é gravado e fecha. Devolve true se já tratou. */
-window.abrirEndereco = (h) => { while (pilha.length) fecharCamada(true); if (h === '#novo') { abrirCartao({}); return true; } if (h === '#fechar') { verFecho(mesDoFecho()); return true; } if (h === '#recebido') { receberNoNotas(); return true; } return false; };
+window.abrirEndereco = (h) => { while (pilha.length) fecharCamada(true); return acaoDoEndereco(h); };
 window.addEventListener('pagehide', () => A.salvarAberto?.());
 window.addEventListener('hub:ajustes', () => { if (A.E && !pilha.length) render(); }); window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
 setInterval(() => { if (document.hidden || pilha.length) return; regrasDoDia(); if (Nuvem.ativo()) sincronizar(); }, 120000);
@@ -15,8 +15,7 @@ async function iniciar() {
   await Nuvem.carregar(); render(); if (salvo) regrasDoDia();
   try { const [hash, y] = JSON.parse(sessionStorage.getItem('hub:rola') || '[]'); sessionStorage.removeItem('hub:rola'); if (hash && hash === location.hash) scrollTo(0, y); } catch { /* */ } // voltou de uma ligação: mesmo ponto do quadro
   retomarFecho(); ligarDoFin();
-  if (location.hash === '#novo') { history.replaceState(null, '', '#hoje'); render(); abrirCartao({}); }
-  if (location.hash === '#recebido') { history.replaceState(null, '', '#notas'); render(); receberNoNotas(); } // veio do "compartilhar" do Android
+  if (/^#(novo|recebido|criar|ligar|abrir=.+)$/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', h === '#recebido' ? '#notas' : '#hoje'); render(); acaoDoEndereco(h); }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !EH_PREVIA) navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
   else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }

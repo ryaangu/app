@@ -26,6 +26,7 @@
   window.irModulo = (u) => C.ir(abs(u), window);
   window.__quadro = {
     mostrar(sim) { if (vis === sim) return; vis = sim; document.dispatchEvent(new Event('visibilitychange')); if (sim) window.dispatchEvent(new Event('hub:mostrou')); }, voltar: (n) => vai(n),
+    get receber() { return window.Receber; },
     ir(u) { const h = new URL(u).hash; if (!h || window.abrirEndereco?.(h) || h === location.hash) return; location.hash = h; },
   };
   const NOME = eu.nome; const titulo = () => { if (/\/config\/$|\/app\/$/.test(location.pathname) || !document.querySelector('#raiz')) return NOME; const t = document.querySelector('#raiz .topo h1')?.textContent.trim() || document.querySelector('.lateral nav a.ativo, .lateral nav a.on')?.textContent.trim() || NOME; return t[0].toUpperCase() + t.slice(1); };

@@ -1078,6 +1078,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
   window.irModulo = (u) => C.ir(abs(u), window);
   window.__quadro = {
     mostrar(sim) { if (vis === sim) return; vis = sim; document.dispatchEvent(new Event('visibilitychange')); if (sim) window.dispatchEvent(new Event('hub:mostrou')); }, voltar: (n) => vai(n),
+    get receber() { return window.Receber; },
     ir(u) { const h = new URL(u).hash; if (!h || window.abrirEndereco?.(h) || h === location.hash) return; location.hash = h; },
   };
   const NOME = eu.nome; const titulo = () => { if (/\/config\/$|\/app\/$/.test(location.pathname) || !document.querySelector('#raiz')) return NOME; const t = document.querySelector('#raiz .topo h1')?.textContent.trim() || document.querySelector('.lateral nav a.ativo, .lateral nav a.on')?.textContent.trim() || NOME; return t[0].toUpperCase() + t.slice(1); };
@@ -1125,7 +1126,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 // Guardadas em localStorage (hub:ajustes) e no OneDrive (hub-config.json, na pasta dos dados); cada configuração tem a sua hora (em), e vence a mais nova de cada uma.
 // iaChave: a chave do Gemini, que o dono pediu para levar a todos os aparelhos. Fica no OneDrive dele; nunca no repositório, no endereço nem inteira na tela. No usuário de exemplo nada disso vale: ajustes próprios, sem chave e sem OneDrive
 (() => {
-  const CHAVE = window.HUB_DEMO ? 'hub:ajustes-demo' : 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', abas: 'alto', iaModelo: '', iaChave: '', cats: {}, inicio: {}, menu: {}, prazos: {}, papeis: {}, em: {}, upd: '' }; const CAMPOS = Object.keys(PADRAO).filter((k) => !['em', 'upd'].includes(k));
+  const CHAVE = window.HUB_DEMO ? 'hub:ajustes-demo' : 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', abas: 'alto', iaModelo: '', iaChave: '', cats: {}, inicio: {}, menu: {}, prazos: {}, papeis: {}, conj: {}, em: {}, upd: '' }; const CAMPOS = Object.keys(PADRAO).filter((k) => !['em', 'upd'].includes(k));
   const VALE = { tema: ['auto', 'claro', 'escuro'], cor: ["azul", "ardosia", "petroleo", "verde", "terracota", "ameixa"], abrir: ['', 'financas', 'notas'], abas: ['alto', 'lado'] };
   // cor livre: o dono escolhe a cor e o app acerta o tom, até o texto passar de 4,5:1 (medida de legibilidade) no claro e no escuro
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const deRgb = (c) => `#${c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`; const lumi = (h) => { const [r, g, b] = rgb(h).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -1138,14 +1139,16 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
   /** Cartão: a cor vira fundo misturado ao da tela; o tom deixa o texto legível nos dois temas. */
   const tomCartao = (cor) => ate(ate(cor, -0.01, (c) => contraste('#E5EAF1', mistura(c, '#161D26', 0.42)) >= 4.6 && contraste('#FFFFFF', mistura(c, '#FFFFFF', 0.26)) >= 1.2), 0.01, (c) => contraste('#18202C', mistura(c, '#FFFFFF', 0.42)) >= 4.6 && contraste('#161D26', mistura(c, '#161D26', 0.26)) >= 1.2 && lumi(c) > lumi('#161D26')); // e sem sumir no fundo da tela
   const limpo = (x) => { const o = { ...PADRAO }; for (const k in VALE) if (VALE[k].includes(x?.[k])) o[k] = x[k]; if (/^#[0-9a-f]{6}$/i.test(x?.cor)) o.cor = x.cor; if (/^gemini-[\w.-]{1,60}$/.test(x?.iaModelo)) o.iaModelo = x.iaModelo; if (/^[\w.-]{20,200}$/.test(x?.iaChave) && !window.HUB_DEMO) o.iaChave = x.iaChave; for (const k in limpoObj) o[k] = x?.[k] && typeof x[k] === 'object' && !Array.isArray(x[k]) ? limpoObj[k](x[k]) : {}; o.em = {}; for (const k of CAMPOS) if (typeof x?.em?.[k] === 'string') o.em[k] = x.em[k]; if (typeof x?.upd === 'string') o.upd = x.upd; return o; };
-  const hora = (x, k) => x.em[k] || (['iaChave', 'cats', 'inicio', 'menu', 'prazos', 'papeis'].includes(k) ? '' : x.upd); const juntar = (a, b) => { const o = { ...a, em: { ...a.em }, upd: a.upd > b.upd ? a.upd : b.upd }; for (const k of CAMPOS) if (hora(b, k) > hora(a, k)) { o[k] = b[k]; o.em[k] = hora(b, k); } return o; };
+  const hora = (x, k) => x.em[k] || (['iaChave', 'cats', 'inicio', 'menu', 'prazos', 'papeis', 'conj'].includes(k) ? '' : x.upd); const juntar = (a, b) => { const o = { ...a, em: { ...a.em }, upd: a.upd > b.upd ? a.upd : b.upd }; for (const k of CAMPOS) if (hora(b, k) > hora(a, k)) { o[k] = b[k]; o.em[k] = hora(b, k); } return o; };
   const igual = (a, b) => CAMPOS.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k])) && JSON.stringify(a.em) === JSON.stringify(b.em);
   // o que o dono personalizou; vazio = automático. cats: {categoria: {ic, cor}}; inicio: {atalhos, ordem, fora}; menu: {modulo: {barra, ordem, ver: {tela: true ou false}}}; prazos: {chave: dias}; papeis: {riscos: [quadros], revisao: quadro}
   const PRAZOS = { fecha: [10, 1, 15], abre: [28, 20, 28], conferir: [7, 1, 90], contas: [3, 0, 30], devem: [15, 1, 120], reajuste: [45, 5, 180] }; // [automático, mínimo, máximo]
   const txt = (v) => typeof v === 'string' && v.length < 80; const lista = (v) => (Array.isArray(v) ? [...new Set(v.filter(txt))].slice(0, 40) : undefined); const semVazio = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   const limpoObj = { cats: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => txt(k) && /^\w{1,20}$/.test(v?.ic) && /^#[0-9a-f]{6}$/i.test(v?.cor)).slice(0, 200).map(([k, v]) => [k, { ic: v.ic, cor: v.cor }])), inicio: (x) => semVazio({ atalhos: lista(x.atalhos), ordem: lista(x.ordem), fora: lista(x.fora) }),
     menu: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => ['financas', 'notas'].includes(k) && v).map(([k, v]) => [k, semVazio({ barra: lista(v.barra), ordem: lista(v.ordem), ver: v.ver && typeof v.ver === 'object' ? Object.fromEntries(Object.entries(v.ver).filter(([t, b]) => txt(t) && typeof b === 'boolean')) : undefined })])),
-    prazos: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => PRAZOS[k] && Number.isInteger(v)).map(([k, v]) => [k, Math.max(PRAZOS[k][1], Math.min(PRAZOS[k][2], v))])), papeis: (x) => semVazio({ riscos: lista(x.riscos), revisao: txt(x.revisao) ? x.revisao : undefined }) };
+    prazos: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => PRAZOS[k] && Number.isInteger(v)).map(([k, v]) => [k, Math.max(PRAZOS[k][1], Math.min(PRAZOS[k][2], v))])), papeis: (x) => semVazio({ riscos: lista(x.riscos), revisao: txt(x.revisao) ? x.revisao : undefined }),
+    // conjuntos de abas: {id: {n: nome, xs: [{u: endereço, t: título}], div: [posição, posição, proporção] ou null, at: posição, o: ordem}}
+    conj: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => txt(k) && txt(v?.n) && v.n && Array.isArray(v.xs) && v.xs.length && v.xs.every((a) => typeof a?.u === 'string' && /^((financas|notas|config)\/)?(#[^\s<>"]{0,200})?$/.test(a.u))).slice(0, 20).map(([k, v]) => { const xs = v.xs.slice(0, 14).map((a) => ({ u: a.u, t: String(a.t || '').slice(0, 80) })); const i = (n) => Number.isInteger(n) && n >= 0 && n < xs.length; return [k, { n: v.n, xs, div: Array.isArray(v.div) && i(v.div[0]) && i(v.div[1]) && v.div[0] !== v.div[1] ? [v.div[0], v.div[1], Math.max(0.1, Math.min(0.9, +v.div[2] || 0.5))] : null, at: i(v.at) ? v.at : 0, o: +v.o || 0 }]; })) };
   let atual = null; const cru = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
   const ler = () => atual || (atual = limpo(cru()));
   const guardar = (x) => { atual = limpo(x); try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* sem armazenamento */ } aplicar(); };
@@ -1452,6 +1455,27 @@ window.HubVeio = () => {
   window.addEventListener('click', (e) => { if (e.target.closest?.('[data-voltar]') && naChegada() && livre()) { e.preventDefault(); e.stopImmediatePropagation(); voltar(); } }, { capture: true, signal: fora.signal });
 };
 window.HubVeio(); window.addEventListener('hub:mostrou', () => { try { if (!sessionStorage.getItem('hub:veio')) hubVeioTirar?.(); } catch { /* */ } });
+// Só no Finanças: levar um lançamento, porquinho, categoria ou cartão para o Notas. Com a tela dividida, arrastando (no toque, segurar e andar); sem ela, "Ligar a um quadro", no menu de cada um.
+// O Notas guarda só a ligação e o nome, nunca o valor. Quem mostra o que está embaixo e recebe é Receber (notas/src/frase.js); a moldura leva a posição de um quadro para o outro.
+window.Ligar = (() => {
+  let C = null; try { C = window.NA_CASCA ? window.parent.Casca : null; } catch { /* */ } let d = null; const nome = (xs, id) => xs.find((x) => x.id === id)?.nome;
+  /** O que há embaixo do ponto que pode virar ligação: {ref, nome}. */
+  const de = (t) => {
+    if (typeof A !== 'object' || !A.E || !t?.closest || t.closest('input, textarea, .leque, .teclado')) return null; const p = (s) => t.closest(s); let e;
+    if ((e = p('[data-editar]'))) { const l = A.E.lancamentos.find((x) => x.id === e.dataset.editar); return l && !l.cancelado ? { ref: `f:lan:${l.id}`, nome: l.descricao || l.categoria || 'Lançamento' } : null; }
+    if ((e = p('[data-gasto]')) && e.dataset.gasto !== 'Sem categoria') return { ref: `f:cat:${e.dataset.gasto}`, nome: e.dataset.gasto };
+    const pq = (e = p('[data-ct="pq"], [data-pqm], [data-pq]')) && (e.dataset.pqm || e.dataset.pq || e.dataset.v); if (pq && nome(A.E.porquinhos, pq)) return { ref: `f:pq:${pq}`, nome: nome(A.E.porquinhos, pq) };
+    const k = (e = p('[data-ct="cartao"], .ct-det[data-cid], [data-ver-fatura]')) && (e.dataset.cid || e.dataset.verFatura?.split('|')[0] || e.dataset.v); if (k && nome(A.E.cartoes, k)) return { ref: `f:fat:${k}`, nome: `Fatura ${nome(A.E.cartoes, k)}` }; return null;
+  };
+  const comecar = (t) => { if (!C?.recebe(window)) return false; d = de(t); return !!d; }; const mover = (x, y) => { if (d) C.levar(window, 'mover', x, y, d); }; const soltar = (vale) => { if (!d) return; const v = d; d = null; C.levar(window, vale ? 'soltar' : 'sair', 0, 0, v); };
+  const escolher = (v) => { try { sessionStorage.setItem('hub:ligar', JSON.stringify(v)); } catch { /* */ } window.irModulo(new URL('../notas/#ligar', location.href).href); };
+  if (C) {
+    let m = null; window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button || !C.recebe(window) || !de(e.target)) return; m = { x: e.clientX, y: e.clientY, t: e.target, id: e.pointerId }; }, true);
+    window.addEventListener('pointermove', (e) => { if (!m || e.pointerId !== m.id) return; if (!m.on) { if (Math.hypot(e.clientX - m.x, e.clientY - m.y) < 8) return; if (!comecar(m.t)) { m = null; return; } m.on = true; try { document.documentElement.setPointerCapture(m.id); } catch { /* */ } document.documentElement.style.cursor = 'grabbing'; } mover(e.clientX, e.clientY); }, true);
+    const fim = (vale) => (e) => { if (!m || (e.pointerId !== undefined && e.pointerId !== m.id)) return; const on = m.on; m = null; if (!on) return; document.documentElement.style.cursor = ''; soltar(vale); const x = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener('click', x, { capture: true, once: true }); setTimeout(() => window.removeEventListener('click', x, true), 80); }; window.addEventListener('pointerup', fim(true), true); window.addEventListener('pointercancel', fim(false), true); window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fim(false)(e); }, true);
+  }
+  return { de, comecar, mover, soltar, escolher };
+})();
 </script>
 <aside class="lateral" id="lateral"></aside>
 <div class="app"><main id="raiz"></main></div>
@@ -6700,11 +6724,13 @@ function interpretarTexto(txt) {
   return p;
 }
 /** A moldura leva um endereço para esta aba, já aberta. Devolve true se já tratou. */
-window.abrirEndereco = (h) => { fecharTudo(); if (!/^#(ver=|antecipar$|novo=)/.test(h)) return false; setTimeout(() => { history.replaceState(history.state, '', location.pathname + h); abrirAtalho(); }, 30); return true; };
+window.abrirEndereco = (h) => { fecharTudo(); if (!/^#(ver=|antecipar$|novo=|abrir=|escrever$)/.test(h)) return false; setTimeout(() => { history.replaceState(history.state, '', location.pathname + h); abrirAtalho(); }, 30); return true; };
 function abrirAtalho() {
   const v = /^#ver=(.+)$/.exec(location.hash); // um lançamento, vindo do Notas
   if (v) { let id = ''; try { id = decodeURIComponent(v[1]); } catch { /* */ } const l = A.E.lancamentos.find((x) => x.id === id); history.replaceState(history.state, '', location.pathname + '#lancamentos'); render(); if (l) abrirForm(l, { editar: true }); else toast('Este lançamento não está neste aparelho'); return; }
   if (location.hash === '#antecipar') { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:antecipar') || 'null'); sessionStorage.removeItem('hub:antecipar'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#cartoes'); render(); abrirAntecipar(p || {}); return; } // vindo das parcelas a pagar, no Notas
+  if (location.hash === '#escrever') { let f = ''; try { f = sessionStorage.getItem('hub:frase') || ''; sessionStorage.removeItem('hub:frase'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#saldos'); render(); if (f) linhaEscrita(f); return; } // vindo da busca do Hub
+  const ab = /^#abrir=(.+)$/.exec(location.hash); if (ab) { let r = ''; try { r = decodeURIComponent(ab[1]); } catch { /* */ } const id = r.slice(2); const tela = { k: 'cartoes', p: 'economias', c: 'totais' }[r[0]] || 'saldos'; if (r[0] === 'k' && A.E.cartoes.some((c) => c.id === id)) A.ui.cartao = id; if (r[0] === 'p' && A.E.porquinhos.some((p) => p.id === id)) A.ui.pq = id; history.replaceState(history.state, '', `${location.pathname}#${tela}`); render(); if (r[0] === 'c' && id) abrirGasto(id, ymDe(A.hoje)); return; }
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
   history.replaceState(history.state, '', location.pathname + (m[1] === 'porquinho' ? '#economias' : '#saldos')); render();
@@ -6813,6 +6839,7 @@ function menuContexto(t, cx, cy) {
     const id = pqEl.dataset.pq || pqEl.dataset.pqm;
     itens.push(['Guardar', 'mais', () => abrirForm({ tipo: 'economia', porquinho_id: id })], ['Resgatar', 'fluxo', () => abrirForm({ tipo: 'resgate', porquinho_id: id })], ['Rendimento (pelo saldo atual)', 'totais', () => rendimentoPeloSaldo(id)], ['Ajustar saldo', 'ok', () => abrirForm({ tipo: 'ajuste', porquinho_id: id, alvoPq: true })], null, ['Editar porquinho', 'lapis', () => formPorquinho(A.E.porquinhos.find((p) => p.id === id))]);
   }
+  const lg = window.Ligar?.de(t); if (lg) itens.push(null, ['Ligar a um quadro', 'liga', () => window.Ligar.escolher(lg)]);
   if (itens.length) itens.push(null);
   const volta = Historico.feitos.at(-1); const vai = Historico.desfeitos.at(-1); const curtoMsg = (m) => (m.length > 26 ? m.slice(0, 25) + '…' : m);
   if (volta) itens.push([`Desfazer: ${curtoMsg(volta.msg)}`, 'desfaz', () => Historico.aplicar(false), '', 'Ctrl+Z']); if (vai) itens.push([`Refazer: ${curtoMsg(vai.msg)}`, 'refaz', () => Historico.aplicar(true), '', 'Ctrl+Y']); if (volta || vai) itens.push(null);
@@ -6845,6 +6872,7 @@ const Gesto = { menuEm: 0, parar: () => false };
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
     if (!g) return; const p = e.touches[0]; const dx = p.clientX - g.x; const dy = p.clientY - g.y;
+    if (g.modo === 'levar') { e.preventDefault(); window.Ligar.mover(p.clientX, p.clientY); return; } if (g.modo === 'menu' && Math.hypot(dx, dy) > 14 && window.Ligar?.comecar(g.t)) { e.preventDefault(); fecharPop(); g.modo = 'levar'; window.Ligar.mover(p.clientX, p.clientY); return; } // segurou e andou, com a tela dividida: leva para o outro lado
     if (!g.modo) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       clearTimeout(g.timer);
@@ -6863,7 +6891,7 @@ const Gesto = { menuEm: 0, parar: () => false };
   }, { passive: false });
   const fim = () => {
     if (!g) return; clearTimeout(g.timer);
-    const { lin, l, dx, modo } = g; g = null;
+    const { lin, l, dx, modo } = g; g = null; if (modo === 'levar') { window.Ligar.soltar(true); return; }
     if (modo !== 'arrastar' || !lin) return;
     const pronto = Math.abs(dx) > lin.offsetWidth * LIMIAR;
     const engole = (ev) => { ev.stopPropagation(); ev.preventDefault(); };

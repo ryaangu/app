@@ -938,11 +938,13 @@ function interpretarTexto(txt) {
   return p;
 }
 /** A moldura leva um endereço para esta aba, já aberta. Devolve true se já tratou. */
-window.abrirEndereco = (h) => { fecharTudo(); if (!/^#(ver=|antecipar$|novo=)/.test(h)) return false; setTimeout(() => { history.replaceState(history.state, '', location.pathname + h); abrirAtalho(); }, 30); return true; };
+window.abrirEndereco = (h) => { fecharTudo(); if (!/^#(ver=|antecipar$|novo=|abrir=|escrever$)/.test(h)) return false; setTimeout(() => { history.replaceState(history.state, '', location.pathname + h); abrirAtalho(); }, 30); return true; };
 function abrirAtalho() {
   const v = /^#ver=(.+)$/.exec(location.hash); // um lançamento, vindo do Notas
   if (v) { let id = ''; try { id = decodeURIComponent(v[1]); } catch { /* */ } const l = A.E.lancamentos.find((x) => x.id === id); history.replaceState(history.state, '', location.pathname + '#lancamentos'); render(); if (l) abrirForm(l, { editar: true }); else toast('Este lançamento não está neste aparelho'); return; }
   if (location.hash === '#antecipar') { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:antecipar') || 'null'); sessionStorage.removeItem('hub:antecipar'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#cartoes'); render(); abrirAntecipar(p || {}); return; } // vindo das parcelas a pagar, no Notas
+  if (location.hash === '#escrever') { let f = ''; try { f = sessionStorage.getItem('hub:frase') || ''; sessionStorage.removeItem('hub:frase'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#saldos'); render(); if (f) linhaEscrita(f); return; } // vindo da busca do Hub
+  const ab = /^#abrir=(.+)$/.exec(location.hash); if (ab) { let r = ''; try { r = decodeURIComponent(ab[1]); } catch { /* */ } const id = r.slice(2); const tela = { k: 'cartoes', p: 'economias', c: 'totais' }[r[0]] || 'saldos'; if (r[0] === 'k' && A.E.cartoes.some((c) => c.id === id)) A.ui.cartao = id; if (r[0] === 'p' && A.E.porquinhos.some((p) => p.id === id)) A.ui.pq = id; history.replaceState(history.state, '', `${location.pathname}#${tela}`); render(); if (r[0] === 'c' && id) abrirGasto(id, ymDe(A.hoje)); return; }
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
   history.replaceState(history.state, '', location.pathname + (m[1] === 'porquinho' ? '#economias' : '#saldos')); render();
@@ -1051,6 +1053,7 @@ function menuContexto(t, cx, cy) {
     const id = pqEl.dataset.pq || pqEl.dataset.pqm;
     itens.push(['Guardar', 'mais', () => abrirForm({ tipo: 'economia', porquinho_id: id })], ['Resgatar', 'fluxo', () => abrirForm({ tipo: 'resgate', porquinho_id: id })], ['Rendimento (pelo saldo atual)', 'totais', () => rendimentoPeloSaldo(id)], ['Ajustar saldo', 'ok', () => abrirForm({ tipo: 'ajuste', porquinho_id: id, alvoPq: true })], null, ['Editar porquinho', 'lapis', () => formPorquinho(A.E.porquinhos.find((p) => p.id === id))]);
   }
+  const lg = window.Ligar?.de(t); if (lg) itens.push(null, ['Ligar a um quadro', 'liga', () => window.Ligar.escolher(lg)]);
   if (itens.length) itens.push(null);
   const volta = Historico.feitos.at(-1); const vai = Historico.desfeitos.at(-1); const curtoMsg = (m) => (m.length > 26 ? m.slice(0, 25) + '…' : m);
   if (volta) itens.push([`Desfazer: ${curtoMsg(volta.msg)}`, 'desfaz', () => Historico.aplicar(false), '', 'Ctrl+Z']); if (vai) itens.push([`Refazer: ${curtoMsg(vai.msg)}`, 'refaz', () => Historico.aplicar(true), '', 'Ctrl+Y']); if (volta || vai) itens.push(null);
@@ -1083,6 +1086,7 @@ const Gesto = { menuEm: 0, parar: () => false };
   }, { passive: true });
   document.addEventListener('touchmove', (e) => {
     if (!g) return; const p = e.touches[0]; const dx = p.clientX - g.x; const dy = p.clientY - g.y;
+    if (g.modo === 'levar') { e.preventDefault(); window.Ligar.mover(p.clientX, p.clientY); return; } if (g.modo === 'menu' && Math.hypot(dx, dy) > 14 && window.Ligar?.comecar(g.t)) { e.preventDefault(); fecharPop(); g.modo = 'levar'; window.Ligar.mover(p.clientX, p.clientY); return; } // segurou e andou, com a tela dividida: leva para o outro lado
     if (!g.modo) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       clearTimeout(g.timer);
@@ -1101,7 +1105,7 @@ const Gesto = { menuEm: 0, parar: () => false };
   }, { passive: false });
   const fim = () => {
     if (!g) return; clearTimeout(g.timer);
-    const { lin, l, dx, modo } = g; g = null;
+    const { lin, l, dx, modo } = g; g = null; if (modo === 'levar') { window.Ligar.soltar(true); return; }
     if (modo !== 'arrastar' || !lin) return;
     const pronto = Math.abs(dx) > lin.offsetWidth * LIMIAR;
     const engole = (ev) => { ev.stopPropagation(); ev.preventDefault(); };

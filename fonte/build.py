@@ -67,7 +67,7 @@ def icones_financas():
 
 def css_notas(): return '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler('notas/src/style.css'), ler('notas/src/estampas.css'), ler('notas/src/aparencia.css'), ler('notas/src/ano.css')])
 def js_notas():
-    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/estampas.js', 'notas/src/icones.js', 'notas/src/aparencia.js', 'notas/src/comentarios.js', 'notas/src/repetir.js', 'notas/src/anexos.js', 'notas/src/guardados.js', 'notas/src/calendario.js', 'notas/src/dependencias.js', 'notas/src/pagina.js', 'notas/src/importar.js', 'notas/src/corpo.js', 'notas/src/agenda.js', 'notas/src/semana.js', 'notas/src/ano.js', 'notas/src/fecho.js', 'notas/src/evolucao.js', 'notas/src/fechoano.js', 'nucleo/parcelas.js', 'notas/src/origem.js', 'notas/src/pastas.js', 'notas/src/rico.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/src/cvtexto.js', 'notas/src/vaga.js', 'notas/src/visita.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/massa.js', 'notas/src/caminho.js', 'nucleo/ia.js', 'nucleo/ia-fin.js', 'nucleo/ia-chat.js', 'notas/src/ia.js'))
+    js = '\n'.join(ler(p) for p in ('nucleo/nucleo.js', 'nucleo/pasta.js', 'nucleo/teclado.js', 'notas/src/dados.js', 'notas/src/app.js', 'notas/src/fin.js', 'notas/src/telas.js', 'notas/src/visao.js', 'notas/src/estampas.js', 'notas/src/icones.js', 'notas/src/aparencia.js', 'notas/src/comentarios.js', 'notas/src/repetir.js', 'notas/src/anexos.js', 'notas/src/guardados.js', 'notas/src/calendario.js', 'notas/src/dependencias.js', 'notas/src/pagina.js', 'notas/src/importar.js', 'notas/src/corpo.js', 'notas/src/agenda.js', 'notas/src/semana.js', 'notas/src/ano.js', 'notas/src/fecho.js', 'notas/src/evolucao.js', 'notas/src/fechoano.js', 'nucleo/parcelas.js', 'notas/src/origem.js', 'notas/src/pastas.js', 'notas/src/rico.js', 'notas/src/pdf.js', 'notas/src/cv.js', 'notas/src/cvtexto.js', 'notas/src/vaga.js', 'notas/src/visita.js', 'notas/exemplo.js', 'notas/src/acoes.js', 'notas/src/menu.js', 'notas/src/mover.js', 'notas/src/massa.js', 'notas/src/frase.js', 'notas/src/caminho.js', 'nucleo/ia.js', 'nucleo/ia-fin.js', 'nucleo/ia-chat.js', 'notas/src/ia.js'))
     assert js.count('/*__ICONES__*/') == 1; js = js.replace('/*__ICONES__*/', icones_financas())
     assert js.count('/*__CORE__*/') == 1; js = js.replace('/*__CORE__*/', ler('financas/src/core.js'))
     return js
@@ -145,11 +145,12 @@ def casca():
 </style>
 </head>
 <body>
-<div class="abas"><div id="abas-l" role="tablist" aria-label="Abas"></div><div class="abas-f" id="abas-f"><button type="button" data-k="fixa" hidden></button><button type="button" data-k="div"></button><button type="button" data-k="ia" aria-label="Abrir a IA" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l1.700 5.300L18 11l-5.300 1.700L11 18l-1.700-5.300L4 11l5.300-1.700z"/><path d="M18.500 16.500v4M16.500 18.500h4"/></svg></button></div></div>
+<div class="abas"><div id="abas-l" role="tablist" aria-label="Abas"></div><div class="abas-f" id="abas-f"><button type="button" data-k="fixa" hidden></button><button type="button" data-k="busca" aria-label="Buscar no Hub (Ctrl+K)"></button><button type="button" data-k="div"></button><button type="button" data-k="ia" aria-label="Abrir a IA" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l1.700 5.300L18 11l-5.300 1.700L11 18l-1.700-5.300L4 11l5.300-1.700z"/><path d="M18.500 16.500v4M16.500 18.500h4"/></svg></button></div></div>
 <main id="area"><div id="divisor" role="separator" tabindex="0" aria-label="Tela dividida: arraste para mudar o tamanho, toque para as opções"><span><i></i><i></i><i></i></span></div><div id="guia" hidden><span></span></div></main>
 <script>
 {ler('nucleo/proprio.js')}
 {js_casca()}
+{ler('casca/busca.js')}
 </script>
 {PRONTO}
 </body>
@@ -167,7 +168,7 @@ def main():
     subprocess.run([sys.executable, str(F / 'financas/build.py')], check=True)
     d = F / 'financas/dist'; fin = (d / 'index.html').read_text(encoding='utf-8')
     assert fin.count('<body>') == 1 and fin.count('</style>\n</head>') == 1
-    fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + hub_css() + '</style>\n' + ajustes() + '\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + '</script>')
+    fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + hub_css() + '</style>\n' + ajustes() + '\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + ler('nucleo/ligar.js') + '</script>')
     assert fin.count('const ONEDRIVE_PADRAO = {') == 1; fin = fin.replace('const ONEDRIVE_PADRAO = {', 'const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {')  # usuário de exemplo não sincroniza
     nu = ler('nucleo/nucleo.js'); bl = nu[nu.index('const IC = {'):nu.index('const ic = ')]; ics = {k: re.search(r"\b%s: '(<[^']*)'" % k, bl).group(1) for k in ('coracao', 'halter', 'remedio', 'musica', 'cafe', 'estudo', 'idioma', 'bike', 'lua', 'sol', 'gota', 'lapis')}
     fin = fin.replace('<body>', '<body>\n<script>window.IC_HUB = ' + json.dumps(ics) + ';</script>', 1)

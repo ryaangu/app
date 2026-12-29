@@ -21,6 +21,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: pip install playwright && playwright install --with-deps chromium
+      - name: Fonte do app
+        run: |
+          mkdir -p ~/.fonts && cd ~/.fonts
+          curl -fsSLO 'https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz%2Cwght%5D.ttf'
+          curl -fsSLO 'https://raw.githubusercontent.com/google/fonts/main/ofl/bricolagegrotesque/BricolageGrotesque%5Bopsz%2Cwdth%2Cwght%5D.ttf'
+          fc-cache -f && fc-match 'DM Sans'
       - name: O publicado é mesmo o que sai do código
         run: |
           python3 fonte/build.py
