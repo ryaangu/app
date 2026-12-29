@@ -55,6 +55,14 @@ Na tela agora: ${rota()}, mês ${A.ui.mes}.`; },
     const k = ref[0]; const id = ref.slice(2); if (k === 'l') { const l = A.E.lancamentos.find((x) => x.id === id); if (l) abrirForm(l, { editar: true }); } else if (k === 'c') abrirGasto(id, A.ui.mes); else if (k === 'p') { A.ui.pq = id; A.ui.pqRef = null; irPara('#economias'); } else { const fs = A.C.faturas.filter((f) => f.cartao_id === id).sort((a, b) => (a.vencimento < b.vencimento ? -1 : 1)); const f = fs.find((x) => x.fechamento >= A.hoje) || fs.at(-1); if (f) verFatura(id, f.ref); else toast('Esse cartão ainda não tem fatura'); }
   },
   ferramentas: () => FerFinF,
+  /** Conteúdo de um item arrastado para a IA. ref: as mesmas de Ligar.de (f:lan, f:cat, f:pq, f:fat). */
+  junto(ref) {
+    const [, k] = ref.split(':'); const id = ref.slice(k.length + 3); const E = A.E; const f = (n, a) => FerFinF.find((x) => x.name === n).fazer(a); const n2 = (v) => arred(Number(v) || 0);
+    if (k === 'lan') { const l = E.lancamentos.find((x) => x.id === id); return l && { tipo: 'lancamento', dados: { id, tipo: l.tipo, descricao: l.descricao, valor: n2(l.valor), data: l.data, categoria: l.categoria || null, pago: l.tipo === 'cartao' ? undefined : !!l.pago, parcela: l.parcela || undefined, repeticao: l.serie_id || undefined, cartao: E.cartoes.find((c) => c.id === l.cartao_id)?.nome, conta: E.contas.find((c) => c.id === l.conta_id)?.nome, obs: l.obs || undefined }, ideias: ['Quanto já gastei com isto?', 'Este valor é normal para mim?', 'A categoria está certa?'] }; }
+    if (k === 'cat') { const ym = A.ui.mes; const r = f('fin_lancamentos', { de: `${ym}-01`, ate: fimDoMes(ym), categoria: id, maximo: 60 }); return { tipo: 'categoria', dados: { nome: id, mes: ym, ...r }, ideias: ['Como está em relação aos últimos meses?', 'Onde dá para cortar?', 'Sugira um limite'] }; }
+    if (k === 'pq') { const p = E.porquinhos.find((x) => x.id === id); return p && { tipo: 'economia', dados: { id, nome: p.nome, guardado: n2(A.C.saldoPorquinho(id, A.hoje)), meta: p.meta || null, prazo: p.data_meta || null }, ideias: ['Estou no ritmo da meta?', 'Quanto guardar por mês?'] }; }
+    if (k === 'fat') { const c = E.cartoes.find((x) => x.id === id); return c && { tipo: 'cartao', dados: { id, nome: c.nome, fecha_dia: c.fechamento, vence_dia: c.vencimento, faturas: A.C.faturas.filter((x) => x.cartao_id === id && x.vencimento >= A.hoje).sort((a, b) => (a.vencimento < b.vencimento ? -1 : 1)).slice(0, 4).map((x) => ({ vence: x.vencimento, total: n2(x.total) })) }, ideias: ['O que pesou nesta fatura?', 'O que dá para cancelar?'] }; } return null;
+  },
   propor({ alteracoes = [] }) {
     const erros = []; const itens = []; const E = copiaE(A.E); const t = agoraISO(); this.ids ||= new Map(); let n = 0;
     for (const a of alteracoes) {

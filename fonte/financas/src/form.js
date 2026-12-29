@@ -999,7 +999,7 @@ function menuContexto(t, cx, cy) {
     const id = pqEl.dataset.pq || pqEl.dataset.pqm;
     itens.push(['Guardar', 'mais', () => abrirForm({ tipo: 'economia', porquinho_id: id })], ['Resgatar', 'fluxo', () => abrirForm({ tipo: 'resgate', porquinho_id: id })], ['Rendimento (pelo saldo atual)', 'totais', () => rendimentoPeloSaldo(id)], ['Ajustar saldo', 'ok', () => abrirForm({ tipo: 'ajuste', porquinho_id: id, alvoPq: true })], null, ['Editar porquinho', 'lapis', () => formPorquinho(A.E.porquinhos.find((p) => p.id === id))]);
   }
-  const lg = window.Ligar?.de(t); if (lg) itens.push(null, ['Ligar a um quadro', 'liga', () => window.Ligar.escolher(lg)]);
+  const lg = window.Ligar?.de(t); if (lg) itens.push(null, ['Perguntar à IA', 'lampada', () => window.IaSolta.usar(lg)], ['Ligar a um quadro', 'liga', () => window.Ligar.escolher(lg)]);
   if (itens.length) itens.push(null);
   const volta = Historico.feitos.at(-1); const vai = Historico.desfeitos.at(-1); const curtoMsg = (m) => (m.length > 26 ? m.slice(0, 25) + '…' : m);
   if (volta) itens.push([`Desfazer: ${curtoMsg(volta.msg)}`, 'desfaz', () => Historico.aplicar(false), '', 'Ctrl+Z']); if (vai) itens.push([`Refazer: ${curtoMsg(vai.msg)}`, 'refaz', () => Historico.aplicar(true), '', 'Ctrl+Y']); if (volta || vai) itens.push(null);

@@ -15,7 +15,7 @@ async function iniciar() {
   await Nuvem.carregar(); render(); if (salvo) regrasDoDia();
   try { const [hash, y] = JSON.parse(sessionStorage.getItem('hub:rola') || '[]'); sessionStorage.removeItem('hub:rola'); if (hash && hash === location.hash) scrollTo(0, y); } catch { /* */ } // voltou de uma ligação: mesmo ponto do quadro
   retomarFecho(); ligarDoFin();
-  if (/^#(novo|recebido|criar|ligar|abrir=.+)$/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', h === '#recebido' ? '#notas' : '#hoje'); render(); acaoDoEndereco(h); }
+  if (/^#(novo|recebido|criar|ligar|ia|abrir=.+)$/.test(location.hash)) { const h = location.hash; history.replaceState(null, '', h === '#recebido' ? '#notas' : '#hoje'); render(); acaoDoEndereco(h); }
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !EH_PREVIA) navigator.serviceWorker.register('../sw.js').catch(() => {});
   if (Nuvem.ativo()) sincronizar();
   else if (Nuvem.configurado() && navigator.onLine && !Nuvem.cfg.saiu && !pilha.length && !sessionStorage.getItem('od:tentou')) { sessionStorage.setItem('od:tentou', '1'); Nuvem.entrar(true); }

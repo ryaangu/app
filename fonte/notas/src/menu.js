@@ -19,6 +19,16 @@ function menuHabito(h, d) {
 }
 const menuQuadro = (q) => [['Abrir', IC.dir, () => { location.hash = `q-${q.id}`; }], ['Comentar', IC.idioma, () => verComentarios(q.id)], ['Trocar ícone', IC.grade4, () => iconeDoQuadro(q)], ['Selecionar vários', IC.varios, () => Massa.entrar([q.id])], ['Mover para a pasta', IC.pasta, () => moverParaPasta(q)], ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)], ...(temBlocos(q) ? [['Estampas', IC.paleta, () => escolherVestir(q)]] : []), ...(temRegras(q) ? [['Regras', IC.fluxo, () => verRegras(q.id)]] : []), null, ...(podeModelo(q) ? [['Salvar como modelo', IC.copiar || IC.nota, () => salvarModelo('quadro', q.id)]] : []), ['Arquivar quadro', IC.guardar, () => guardarQuadro(q)], ['Excluir quadro', IC.lixo, () => perguntaQuadro(q).then((s) => { if (s) setTimeout(() => { if (quadroAberto()?.id === q.id) location.hash = 'quadros'; apagarQuadro(q.id); }, 60); }), 'perigo']];
 const iconeDoQuadro = (q) => escolherIcone(q, q.nome).then((r) => { if (r) alterar((E) => guardarIcone(quadroDe(E, q.id), r), r.ic ? 'Ícone trocado' : 'Sem ícone'); });
+/** O que há embaixo do ponto que dá para levar à IA: {ref, nome}. */
+function itemIa(t) {
+  const E = A.E; const no = (s) => t?.closest?.(s); const por = (c, id) => E[c].find((x) => x.id === id); let el; const r = (k, x, n) => x && { ref: `${k}:${x.id}`, nome: n || x.nome || 'Item' };
+  if ((el = no('[data-cartao]')) || (el = no('.nota')) || (el = no('.item')?.querySelector('[data-a=abrir]'))) { const x = por('itens', el.dataset.cartao || el.dataset.id); if (x) return r('i', x); }
+  if ((el = no('[data-bloco]'))) { const b = por('blocos', el.dataset.bloco); if (b) return r('b', b, b.nome || (b.ref ? refSemValor(b.ref) : '') || String(b.txt || '').slice(0, 40) || 'Bloco'); }
+  if ((el = no('[data-a=check], [data-a=dia], [data-a=habito]') || no('.semana')?.querySelector('.cabh'))) { const h = por('habitos', el.dataset.id); if (h) return r('h', h); }
+  if ((el = no('[data-a=exercicio]'))) return r('x', por('exercicios', el.dataset.id));
+  if ((el = no('.item, .lista .conq')?.querySelector?.('[data-a=cv-abrir]')) || (el = no('[data-a=cv-abrir]'))) { const x = por('curriculo', el.dataset.id); return x && !['dados', 'cartao', 'versao'].includes(x.s) ? r('v', x, x.nome || x.cargo || x.curso || String(x.txt || '').slice(0, 40)) : null; }
+  if ((el = no('[data-v^="q-"], a[href^="#q-"]'))) return r('q', quadroDe(E, (el.dataset.v || el.getAttribute('href').slice(1)).slice(2))); return null;
+}
 function itensMenu(t) {
   const E = A.E; const no = (s) => t.closest(s); const por = (c, id) => E[c].find((x) => x.id === id); let el;
   if ((el = no('[data-cartao]')) || (el = no('.nota')) || (el = no('.item')?.querySelector('[data-a=abrir]'))) { const x = por('itens', el.dataset.cartao || el.dataset.id); if (x) return menuCartao(x); }
@@ -41,7 +51,8 @@ function abrirMenu(t, x, y) {
   if (t.closest('.veu, .pop, .toast, .mhub, .hub, .teclado, input, textarea, [data-pega], .alca, .atalhos, .volta-mod, .sel-barra')) return false; if (A.sel) return false; fecharPop();
   // no calendário e no Ano, o cartão novo nasce no dia (ou no mês) em que se clicou
   const mes = t.closest('.an-m[data-mes]')?.dataset.mes; const dia = t.closest('[data-dia]')?.dataset.dia || (/^\d{4}-\d{2}$/.test(mes || '') ? (mes === hojeISO().slice(0, 7) ? hojeISO() : `${mes}-01`) : null);
-  menuHub(itensMenu(t) || [[dia ? `Novo cartão em ${+dia.slice(8)} de ${MESES_LONGOS[+dia.slice(5, 7) - 1]}` : 'Novo cartão', IC.mais, () => (dia ? abrirCartao({ d: dia }) : AC.adicionar({}))], ['Novo quadro', IC.quadros, novoQuadro], ['Buscar', IC.busca, () => { location.hash = 'buscar'; setTimeout(() => document.getElementById('busca')?.focus(), 80); }], ...(itensPassos().length ? [null, ...itensPassos()] : [])], x, y); return true;
+  const ia = itemIa(t); const meus = itensMenu(t); if (ia && meus) { const c = meus.indexOf(null); meus.splice(c < 0 ? meus.length : c, 0, ['Perguntar à IA', IC.lampada, () => IaSolta.usar(ia)]); }
+  menuHub(meus || [[dia ? `Novo cartão em ${+dia.slice(8)} de ${MESES_LONGOS[+dia.slice(5, 7) - 1]}` : 'Novo cartão', IC.mais, () => (dia ? abrirCartao({ d: dia }) : AC.adicionar({}))], ['Novo quadro', IC.quadros, novoQuadro], ['Buscar', IC.busca, () => { location.hash = 'buscar'; setTimeout(() => document.getElementById('busca')?.focus(), 80); }], ...(itensPassos().length ? [null, ...itensPassos()] : [])], x, y); return true;
 }
 let menuEm = 0; let seg = null; // toque longo: o nosso tempo ou o aviso do Android, o que vier primeiro
 document.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(seg?.t); if (Date.now() - menuEm < 900) return; if (abrirMenu(e.target, e.clientX, e.clientY) && e.pointerType === 'touch') { menuEm = Date.now(); navigator.vibrate?.(12); } });

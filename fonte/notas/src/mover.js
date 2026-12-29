@@ -33,7 +33,7 @@ const REGRAS = [
   (t) => { const el = t.closest('#raiz .grade > .qd[data-v^="q-"]'); return el && { el, zona: el.closest('.pst') ? '.pst' : '.grade', destino: '.grade', outra: !!el.closest('.pst'), item: '.qd[data-v^="q-"]', modo: 'grade', salvar: () => guardarPastas([...document.querySelectorAll('#raiz .qd[data-v^="q-"]')].map((x) => [x.dataset.v.slice(2), x.closest('[data-pasta]')?.dataset.pasta || ''])) }; },
   (t) => { const el = t.closest('.lateral a[href^="#q-"]'); return el && { el, zona: 'nav', item: 'a[href^="#q-"], .pst-w', modo: 'lista', salvar: (z) => { let p = z.querySelector('.pst-w')?.dataset.p || ''; const xs = []; const tem = !!z.querySelector('.pst-w'); for (const n of z.children) { if (n.matches('.pst-w')) p = n.dataset.p; else if (n.matches('a[href^="#q-"]')) { const id = n.getAttribute('href').slice(3); xs.push([id, tem ? p : quadroDe(A.E, id).pasta || '']); } } guardarPastas(xs); } }; },
 ];
-const regraDe = (t) => { if (!t?.closest || pilha.length || A.sel || t.closest('.cx, .ob, .alca, .add, .d7, .atalhos, .veu, input, textarea')) return null; const q = quadroAberto(); for (const f of REGRAS) { const r = f(t, q); if (r) return r; } return null; };
+const regraDe = (t) => { if (!t?.closest || pilha.length || A.sel || t.closest('.cx, .ob, .alca, .add, .d7, .atalhos, .veu, input, textarea')) return null; const q = quadroAberto(); for (const f of REGRAS) { const r = f(t, q); if (r) return { ...r, ia: itemIa(t) }; } const ia = itemIa(t); const el = ia && t.closest('.item, .nota, .hab, .cl-e, .an-e, .bl'); return el ? { el, ia, zona: '#raiz', item: '.nada', modo: 'grade', salvar: () => render() } : null; }; // o que não muda de lugar ainda pode ir para a IA
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 /** Muda o DOM e desliza quem saiu do lugar. */
 function deslizar(sel, fn) {
@@ -48,6 +48,7 @@ function pegar(R, x, y) {
   const por = (z, prox, ult) => { trocou = Date.now(); deslizar(R.zona === 'nav' ? '.lateral nav > *' : `#raiz ${R.item}`, () => { if (prox) prox.before(el); else if (ult) ult.after(el); else { const h = z.querySelector('h2'); if (h) h.after(el); else z.prepend(el); } }); g.zona = z; };
   const passo = () => {
     if (!g.vivo) return; fan.style.transform = `translate(${g.x - (x - r.left)}px, ${g.y - (y - r.top)}px)${R.modo === 'lista' ? ' rotate(1.2deg)' : ''}`;
+    if (window.IaSolta.mover(g.x, g.y)) { requestAnimationFrame(passo); return; }
     const topo = 110; const pe = innerHeight - (pc() ? 50 : 120); const v = g.y < topo ? g.y - topo : g.y > pe ? g.y - pe : 0; if (v && R.modo !== 'linha') scrollBy(0, v / 7);
     if (rol) { const b = rol.getBoundingClientRect(); const m = Math.min(70, b.width * 0.16); const hx = g.x < b.left + m ? g.x - b.left - m : g.x > b.right - m ? g.x - b.right + m : 0; if (hx) rol.scrollLeft += hx / 5; }
     if (Date.now() - trocou > 190) {
@@ -59,8 +60,8 @@ function pegar(R, x, y) {
     }
     requestAnimationFrame(passo);
   };
-  g.soltar = (valeu) => { if (!g.vivo) return; g.vivo = false; arrasto = null; A.pegando = false; fan.remove(); el.classList.remove('pego'); rol?.classList.remove('rolando'); document.querySelectorAll('.col.alvo').forEach((c) => c.classList.remove('alvo')); if (valeu) R.salvar(g.zona); else render(); };
-  passo(); return g;
+  g.soltar = (valeu) => { if (!g.vivo) return; g.vivo = false; arrasto = null; A.pegando = false; fan.remove(); el.classList.remove('pego'); rol?.classList.remove('rolando'); document.querySelectorAll('.col.alvo').forEach((c) => c.classList.remove('alvo')); const naIa = valeu ? window.IaSolta.soltar() : window.IaSolta.sair(); if (valeu && !naIa) R.salvar(g.zona); else render(); };
+  if (R.ia) window.IaSolta.mostrar(R.ia); passo(); return g;
 }
 /**
  * Puxar o canto do bloco: muda largura e altura, uma casa por vez. Só tocar troca entre os tamanhos prontos.
