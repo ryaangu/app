@@ -2,7 +2,7 @@
 //  Fechamento do mês, conferência com o banco e as opções dos lançamentos frequentes
 //  E.config.fechados: { 'aaaa-mm': dia } · E.config.conferido: dia · E.config.frequentes: { nome: { f: posição entre os fixos, o: escondido, n: apelido } }
 // =====================================================================================
-const mesFechar = () => (+A.hoje.slice(8) <= 10 ? somaMes(ymDe(A.hoje), -1) : ymDe(A.hoje));
+const mesFechar = () => (+A.hoje.slice(8) <= Ajustes.prazo('fecha') ? somaMes(ymDe(A.hoje), -1) : ymDe(A.hoje));
 const temGasto = (ym) => A.E.lancamentos.some((l) => ymDe(l.data) === ym && !l.cancelado);
 function telaFechamento() {
   if (!A.ui.fecMes) A.ui.fecMes = mesFechar(); const C = A.C; const ym = A.ui.fecMes; const h = ymDe(A.hoje); const t = totaisMes(C, ym); const L = gastosDoMes(ym); const gastou = somaV(L); const ant = somaMes(ym, -1); const nx = somaMes(ym, 1); const parcial = ym >= h; const res = arred(t.recebido - gastou); const feito = (A.E.config.fechados || {})[ym];
@@ -29,8 +29,8 @@ function telaFechamento() {
 /** Avisos de rotina em Saldos: fechamento (até o dia 10) e conferência (a cada 7 dias). */
 function avisosRotina() {
   const out = [avisoReajuste(), avisoDevem()].filter(Boolean); const ant = somaMes(ymDe(A.hoje), -1); const cfg = A.E.config;
-  if (+A.hoje.slice(8) <= 10 && temGasto(ant) && !(cfg.fechados || {})[ant]) out.push(`<button class="aviso" data-fe="abrir" data-v="${ant}"><span class="ico">${ic('cal')}</span><span><b>Fechamento de ${mesNome(ant)}</b><br>Veja como foi o mês e deixe os limites prontos.</span></button>`);
-  const d = cfg.conferido ? -diasAte(cfg.conferido) : null; if (A.C.contas.length && (d === null || d >= 7)) out.push(`<button class="aviso" data-fe="conferir"><span class="ico">${ic('banco')}</span><span><b>Conferir com o banco</b><br>${d === null ? 'Confirme se os saldos do app são os de verdade.' : `A última vez foi há ${d} dias.`}</span></button>`);
+  if (+A.hoje.slice(8) <= Ajustes.prazo('fecha') && temGasto(ant) && !(cfg.fechados || {})[ant]) out.push(`<button class="aviso" data-fe="abrir" data-v="${ant}"><span class="ico">${ic('cal')}</span><span><b>Fechamento de ${mesNome(ant)}</b><br>Veja como foi o mês e deixe os limites prontos.</span></button>`);
+  const d = cfg.conferido ? -diasAte(cfg.conferido) : null; if (A.C.contas.length && (d === null || d >= Ajustes.prazo('conferir'))) out.push(`<button class="aviso" data-fe="conferir"><span class="ico">${ic('banco')}</span><span><b>Conferir com o banco</b><br>${d === null ? 'Confirme se os saldos do app são os de verdade.' : `A última vez foi há ${d} dias.`}</span></button>`);
   return out.length ? `<div class="avisos">${out.join('')}</div>` : '';
 }
 

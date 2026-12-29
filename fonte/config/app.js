@@ -9,7 +9,8 @@ function render() {
   const tela = `<h2 class="sec">Aparência</h2><div class="lista">
       ${opcoes('Tema', 'tema', [['auto', 'Automático', ic('tela')], ['claro', 'Claro', ic('sol')], ['escuro', 'Escuro', ic('lua')]])}
       ${opcoes('Cor de destaque', 'cor', CORES_HUB.map(([k, n]) => [k, n, `<i class="cor" data-amostra="${k}"></i>`]))}</div>
-    <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>`;
+    ${window.NA_CASCA && parent.innerWidth >= 1000 && matchMedia('(pointer: fine)').matches ? `<h2 class="sec">Abas no PC</h2><div class="lista">${opcoes('Abas no PC', 'abas', [['alto', 'No alto'], ['lado', 'Na lateral']], true)}</div>` : ''}
+    <h2 class="sec">Ao abrir o Hub, ir para</h2><div class="lista">${opcoes('Primeira tela', 'abrir', [['', 'Início'], ...MODULOS.filter((m) => m.i !== 'config').map((m) => [m.i, m.n])], true)}</div>${secaoGosto()}`;
   const conta = `<h2 class="sec">Conta e dados</h2><div class="lista">
       <div class="item sozinho"><span class="bol">${ic('pessoa')}</span><span class="tx"><b>${on ? esc(p?.nome || 'OneDrive conectado') : window.HUB_DEMO ? 'Bia, usuário de exemplo' : 'Sem conta neste aparelho'}</b><small>${on ? esc(Nuvem.cfg.usuario || '') : window.HUB_DEMO ? 'Sem OneDrive: nada sai deste aparelho' : 'Entre para sincronizar seus aparelhos'}</small></span>${on ? '<button class="btn" data-a="sair">Sair</button>' : Nuvem.configurado() ? '<button class="btn pri" data-a="entrar">Entrar</button>' : ''}</div>
       ${on ? `<button class="item sozinho" data-a="pasta"><span class="bol">${ic('pasta')}</span><span class="tx"><b>Pasta dos dados</b><small>${esc(nomePasta(pasta))}</small></span>${ic('dir')}</button>` : ''}<button class="item sozinho" data-a="backups"><span class="bol">${ic('sync')}</span><span class="tx"><b>Backups</b><small>Recuperar o que foi excluído ou voltar a um dia</small></span>${ic('dir')}</button></div>
@@ -51,6 +52,7 @@ const AC = {
   trava: async () => { if (window.HUB_DEMO) { toast('Saia do usuário de exemplo para usar'); return; } const on = Trava.ler(); if (!on && !(await Trava.pode())) { C.trava = false; render(); toast('Configure uma digital ou um PIN neste aparelho primeiro'); return; } try { if (on) { if (await Trava.desligar()) toast('Bloqueio desligado'); } else { await Trava.ligar(1); toast('Bloqueio ligado neste aparelho'); } } catch { toast('Não deu certo. Tente de novo'); } render(); },
   travaMin: (d) => { Trava.tempo(+d.v); render(); },
   ia: telaIa, backups: () => telaBackups(),
+  gosto: (d) => ({ inicio: telaInicio, menus: () => telaMenus(d.v), prazos: telaPrazos })[d.k](),
   demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), demoSair: () => Demo.sair(Nuvem.raiz()),
   mudar: (d) => { Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, pasta: () => escolherPasta({ pronto: () => { render(); Ajustes.sincronizar(true); } }), fechar: () => fecharCamada(),

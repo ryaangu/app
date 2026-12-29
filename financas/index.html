@@ -864,6 +864,14 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 
 .pop.ajuda-p { width: min(360px, calc(100vw - 24px)); padding: 14px 16px; border-radius: 14px; font-size: 14px; line-height: 1.5; } .ajuda-p p { margin: 0; color: var(--txt); } .ajuda-p p + p { margin-top: 9px; } .ajuda-p b { font-weight: 650; }
 
+/* ícone e cor da categoria */
+.cat-tr { position: relative; border: 0; padding: 0; color: var(--txt); cursor: pointer; } .cat-tr i { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--sup); border: 1px solid var(--borda2); } .cat-tr i .ic { width: 11px !important; height: 11px !important; }
+.cat-nm { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; border: 0; padding: 0; background: none; color: inherit; text-align: left; cursor: pointer; } .cat-nm .tx { flex: 1; }
+.cv { padding: 14px 16px 4px; } .cv .sec { padding-left: 0; } .cv-t { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .cv-t > span:nth-child(2) { flex: 1; min-width: 0; } .cv-t b, .cv-t small { display: block; } .cv-t small { color: var(--txt2); font-size: 13px; }
+.cv-c, .cv-i { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; } .cv-c button, .cv-i button { height: 44px; border: 0; border-radius: 11px; background: none; color: var(--txt); display: grid; place-items: center; cursor: pointer; } .cv-c button::before { content: ''; width: 26px; height: 26px; border-radius: 8px; background: var(--k); } .cv-c .on { box-shadow: inset 0 0 0 2px var(--k); } .cv-i button:hover { background: var(--sup2); } .cv-i .on { background: color-mix(in srgb, var(--c) 30%, var(--sup)); } .cv-i .ic { width: 20px; height: 20px; }
+
+.lq-telas.justo { gap: 4px; grid-template-columns: 1fr 1fr; width: min(520px, calc(100vw - 16px)); } .leque .lq-telas.justo .lq-op { min-height: 38px; padding: 3px 10px 3px 4px; gap: 9px; border-radius: 11px; } .justo .lq-ic { width: 30px; height: 30px; border-radius: 9px; } .justo .lq-ic .ic { width: 17px; height: 17px; } .justo .lq-op b { font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lq-telas.rola { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+
 </style>
 <style>
 /* Seletor de módulos: fica por fora de cada módulo. O botão mostra onde você está; o deck abre embaixo dele. */
@@ -939,6 +947,13 @@ html.travado body > *:not(.trava) { visibility: hidden !important; } .trava { po
 
 /* dentro da moldura (dentro.js): quem mostra módulos, IA, exemplo e versão nova é ela */
 .na-casca :is(.hub, .hub-ia) { display: none !important; } .na-casca .lateral { padding-top: 16px !important; }
+
+/* tela baixa (dividida, ou celular deitado): as peças fixas encolhem e sobra lugar para o conteúdo */
+@media (max-height: 520px) and (max-width: 999px), (max-height: 520px) and (pointer: coarse) {
+  :root { --barra: 48px; --topo: 46px; } .barra a { gap: 0; padding: 4px 0 2px; font-size: 10.5px; } .barra a svg { width: 20px; height: 20px; } .barra .mais { width: 42px; height: 42px; margin-top: -6px; border-radius: 12px; } .barra .mais svg { width: 22px; height: 22px; }
+  .volta, .volta-mod, .mesn { bottom: calc(var(--barra) + 8px) !important; } :is(.volta, .volta-mod, .mesn) button { height: 38px !important; min-height: 0 !important; font-size: 13.5px !important; } .topo h1 { font-size: 17px; } .topo .ib { height: 40px; }
+  .folha { max-height: calc(100dvh - 6px) !important; } .fcab { min-height: 0; padding-top: 8px; padding-bottom: 6px; } .hab { padding-top: 6px; } .perfil { padding-top: 10px; }
+}
 /* teclado de números (teclado.js, só em tela de toque) */
 .teclado { position: fixed; left: 0; right: 0; bottom: 0; z-index: 280; background: var(--sup); border-top: 1px solid var(--linha); box-shadow: var(--sombra-forte); padding: 0 8px calc(8px + env(safe-area-inset-bottom)); animation: tec-sobe .18s ease; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .tec-faixa { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px; max-width: 520px; margin: 0 auto; font-size: 15px; color: var(--txt2); } .tec-faixa b { color: var(--txt); font-weight: 650; white-space: nowrap; } .tec-conta { min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; } .tec-conta i { font-style: normal; color: var(--pri); font-weight: 650; }
@@ -1095,11 +1110,17 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 // Guardadas em localStorage (hub:ajustes) e no OneDrive (hub-config.json, na pasta dos dados); cada configuração tem a sua hora (em), e vence a mais nova de cada uma.
 // iaChave: a chave do Gemini, que o dono pediu para levar a todos os aparelhos. Fica no OneDrive dele; nunca no repositório, no endereço nem inteira na tela. No usuário de exemplo nada disso vale: ajustes próprios, sem chave e sem OneDrive
 (() => {
-  const CHAVE = window.HUB_DEMO ? 'hub:ajustes-demo' : 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', iaModelo: '', iaChave: '', em: {}, upd: '' }; const CAMPOS = Object.keys(PADRAO).filter((k) => !['em', 'upd'].includes(k));
-  const VALE = { tema: ['auto', 'claro', 'escuro'], cor: ["azul", "ardosia", "petroleo", "verde", "terracota", "ameixa"], abrir: ['', 'financas', 'notas'] };
-  const limpo = (x) => { const o = { ...PADRAO }; for (const k in VALE) if (VALE[k].includes(x?.[k])) o[k] = x[k]; if (/^gemini-[\w.-]{1,60}$/.test(x?.iaModelo)) o.iaModelo = x.iaModelo; if (/^[\w.-]{20,200}$/.test(x?.iaChave) && !window.HUB_DEMO) o.iaChave = x.iaChave; o.em = {}; for (const k of CAMPOS) if (typeof x?.em?.[k] === 'string') o.em[k] = x.em[k]; if (typeof x?.upd === 'string') o.upd = x.upd; return o; };
-  const hora = (x, k) => x.em[k] || (['iaChave'].includes(k) ? '' : x.upd); const juntar = (a, b) => { const o = { ...a, em: { ...a.em }, upd: a.upd > b.upd ? a.upd : b.upd }; for (const k of CAMPOS) if (hora(b, k) > hora(a, k)) { o[k] = b[k]; o.em[k] = hora(b, k); } return o; };
+  const CHAVE = window.HUB_DEMO ? 'hub:ajustes-demo' : 'hub:ajustes'; const PADRAO = { tema: 'auto', cor: 'azul', abrir: '', abas: 'alto', iaModelo: '', iaChave: '', cats: {}, inicio: {}, menu: {}, prazos: {}, papeis: {}, em: {}, upd: '' }; const CAMPOS = Object.keys(PADRAO).filter((k) => !['em', 'upd'].includes(k));
+  const VALE = { tema: ['auto', 'claro', 'escuro'], cor: ["azul", "ardosia", "petroleo", "verde", "terracota", "ameixa"], abrir: ['', 'financas', 'notas'], abas: ['alto', 'lado'] };
+  const limpo = (x) => { const o = { ...PADRAO }; for (const k in VALE) if (VALE[k].includes(x?.[k])) o[k] = x[k]; if (/^gemini-[\w.-]{1,60}$/.test(x?.iaModelo)) o.iaModelo = x.iaModelo; if (/^[\w.-]{20,200}$/.test(x?.iaChave) && !window.HUB_DEMO) o.iaChave = x.iaChave; for (const k in limpoObj) o[k] = x?.[k] && typeof x[k] === 'object' && !Array.isArray(x[k]) ? limpoObj[k](x[k]) : {}; o.em = {}; for (const k of CAMPOS) if (typeof x?.em?.[k] === 'string') o.em[k] = x.em[k]; if (typeof x?.upd === 'string') o.upd = x.upd; return o; };
+  const hora = (x, k) => x.em[k] || (['iaChave', 'cats', 'inicio', 'menu', 'prazos', 'papeis'].includes(k) ? '' : x.upd); const juntar = (a, b) => { const o = { ...a, em: { ...a.em }, upd: a.upd > b.upd ? a.upd : b.upd }; for (const k of CAMPOS) if (hora(b, k) > hora(a, k)) { o[k] = b[k]; o.em[k] = hora(b, k); } return o; };
   const igual = (a, b) => CAMPOS.every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k])) && JSON.stringify(a.em) === JSON.stringify(b.em);
+  // o que o dono personalizou; vazio = automático. cats: {categoria: {ic, cor}}; inicio: {atalhos, ordem, fora}; menu: {modulo: {barra, ordem, ver: {tela: true ou false}}}; prazos: {chave: dias}; papeis: {riscos: [quadros], revisao: quadro}
+  const PRAZOS = { fecha: [10, 1, 15], abre: [28, 20, 28], conferir: [7, 1, 90], contas: [3, 0, 30], devem: [15, 1, 120], reajuste: [45, 5, 180] }; // [automático, mínimo, máximo]
+  const txt = (v) => typeof v === 'string' && v.length < 80; const lista = (v) => (Array.isArray(v) ? [...new Set(v.filter(txt))].slice(0, 40) : undefined); const semVazio = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+  const limpoObj = { cats: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => txt(k) && /^\w{1,20}$/.test(v?.ic) && /^#[0-9a-f]{6}$/i.test(v?.cor)).slice(0, 200).map(([k, v]) => [k, { ic: v.ic, cor: v.cor }])), inicio: (x) => semVazio({ atalhos: lista(x.atalhos), ordem: lista(x.ordem), fora: lista(x.fora) }),
+    menu: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => ['financas', 'notas'].includes(k) && v).map(([k, v]) => [k, semVazio({ barra: lista(v.barra), ordem: lista(v.ordem), ver: v.ver && typeof v.ver === 'object' ? Object.fromEntries(Object.entries(v.ver).filter(([t, b]) => txt(t) && typeof b === 'boolean')) : undefined })])),
+    prazos: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => PRAZOS[k] && Number.isInteger(v)).map(([k, v]) => [k, Math.max(PRAZOS[k][1], Math.min(PRAZOS[k][2], v))])), papeis: (x) => semVazio({ riscos: lista(x.riscos), revisao: txt(x.revisao) ? x.revisao : undefined }) };
   let atual = null; const cru = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
   const ler = () => atual || (atual = limpo(cru()));
   const guardar = (x) => { atual = limpo(x); try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* sem armazenamento */ } aplicar(); };
@@ -1126,7 +1147,12 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
     } catch { /* tenta de novo depois */ } finally { ocupado = false; if (denovo) { denovo = false; setTimeout(() => sincronizar(true), 1000); } }
   }
   let tm; const mudar = (p) => { const n = new Date().toISOString(); guardar({ ...ler(), ...p, em: { ...ler().em, ...Object.fromEntries(Object.keys(p).map((k) => [k, n])) }, upd: n }); clearTimeout(tm); tm = setTimeout(() => sincronizar(true), 700); };
-  window.Ajustes = { ler, mudar, aplicar, sincronizar };
+  const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  /** Lista na ordem do dono; o que ele ainda não ordenou fica depois do vizinho de sempre. */
+  const ordenar = (xs, ordem, id = (x) => x) => { if (!ordem?.length) return xs; const r = xs.filter((x) => ordem.includes(id(x))).sort((a, b) => ordem.indexOf(id(a)) - ordem.indexOf(id(b))); xs.forEach((x, i) => { if (r.includes(x)) return; const antes = i ? r.indexOf(xs[i - 1]) : -1; r.splice(antes + 1, 0, x); }); return r; };
+  window.Ajustes = { ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
+    /** Grava só uma parte (cats, prazos…); valor nulo volta ao automático. */
+    parte(k, p) { const o = { ...ler()[k] }; for (const [a, v] of Object.entries(p)) { const c = k === 'cats' ? semAcento(a) : a; if (v === null || v === undefined) delete o[c]; else o[c] = v; } mudar({ [k]: o }); window.dispatchEvent(new Event('hub:ajustes')); } };
   aplicar();
   // primeira vez neste aparelho: aproveita o tema que estava no Finanças
   if (window.HUB_DEMO && !cru()) try { const r = JSON.parse(localStorage.getItem('hub:ajustes')); guardar({ tema: r?.tema, cor: r?.cor }); } catch { /* */ } else if (!cru()) banco('estado').then((e) => { const t = e?.config?.tema; if (!cru() && (t === 'claro' || t === 'escuro')) guardar({ tema: t }); }).catch(() => {});
@@ -1193,6 +1219,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 </script>
 </head>
 <body>
+<script>window.IC_HUB = {"coracao": "<path d=\"M12 20C6 15.5 3.5 12.5 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 3.5-2.5 6.5-8.5 11z\"/>", "halter": "<path d=\"M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10\"/>", "remedio": "<rect x=\"3\" y=\"8.5\" width=\"18\" height=\"7\" rx=\"3.5\" transform=\"rotate(-45 12 12)\"/><path d=\"M9.5 9.5l5 5\"/>", "musica": "<circle cx=\"7\" cy=\"17.5\" r=\"2.5\"/><circle cx=\"17\" cy=\"15.5\" r=\"2.5\"/><path d=\"M9.5 17.5V6l10-2v11.5\"/>", "cafe": "<path d=\"M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3\"/>", "estudo": "<path d=\"M2.5 9.5L12 5l9.5 4.5L12 14z\"/><path d=\"M6.5 11.5V16c3 2.5 8 2.5 11 0v-4.5M21.5 9.5V15\"/>", "idioma": "<path d=\"M4 5h16v11H10l-4 4v-4H4z\"/><path d=\"M8 9h8M8 12h5\"/>", "bike": "<circle cx=\"6\" cy=\"16\" r=\"3.5\"/><circle cx=\"18\" cy=\"16\" r=\"3.5\"/><path d=\"M6 16l4-7h5l3 7M10 9l3 7H6M14 6h2.5\"/>", "lua": "<path d=\"M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z\"/>", "sol": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4\"/>", "gota": "<path d=\"M12 3.5c3.5 4 6 7 6 10.2a6 6 0 0 1-12 0C6 10.5 8.5 7.5 12 3.5z\"/>", "lapis": "<path d=\"M4 20h4L19 9l-4-4L4 16v4z\"/><path d=\"M13.5 6.5l4 4\"/>"};</script>
 <nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="Finanças: trocar de módulo"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg><span>Finanças</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck"><a href="../"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><path d="M256 248L404 332L256 416L108 332Z" fill="#7F92BC" stroke="#7F92BC" stroke-width="36" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 172L404 256L256 340L108 256Z" fill="#AEBBDA" stroke="#AEBBDA" stroke-width="36" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#3B4C72" stroke="#3B4C72" stroke-width="76" stroke-linejoin="round"/><path d="M256 96L404 180L256 264L108 180Z" fill="#DCE3F2" stroke="#DCE3F2" stroke-width="36" stroke-linejoin="round"/></svg><span><b>Início</b><small>O seu dia numa tela só</small></span></a><a href="../financas/" class="on" aria-current="page"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="132" y="118" width="232" height="120" rx="30" fill="#7F92BC" transform="rotate(-9 248 178)"/><rect x="92" y="164" width="328" height="236" rx="44" fill="#C8D2E8"/><rect x="92" y="164" width="328" height="56" rx="28" fill="#AEBBDA"/><rect x="300" y="248" width="120" height="84" rx="28" fill="#8C9DC6"/><circle cx="342" cy="290" r="13" fill="#3B4C72"/></svg><span><b>Finanças</b><small>Saldos, faturas e previsões</small></span></a><a href="../notas/"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><rect x="136" y="104" width="232" height="296" rx="40" fill="#7F92BC" transform="rotate(-9 252 252)"/><path d="M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z" fill="#C8D2E8"/><path d="M312 108L408 204H340A28 28 0 0 1 312 176Z" fill="#8C9DC6"/><rect x="184" y="250" width="176" height="30" rx="15" fill="#3B4C72"/><rect x="184" y="322" width="112" height="30" rx="15" fill="#3B4C72"/></svg><span><b>Notas</b><small>Cartões, quadros e check-ins</small></span></a><a href="../config/"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#3B4C72"/><g fill="#8C9DC6"><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(0 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(45 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(90 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(135 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(180 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(225 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(270 256 256)"/><rect x="226" y="92" width="60" height="92" rx="20" transform="rotate(315 256 256)"/></g><circle cx="256" cy="256" r="122" fill="#C8D2E8"/><circle cx="256" cy="256" r="50" fill="#3B4C72"/></svg><span><b>Configurações</b><small>Tema, cores, conta e dados</small></span></a></div></nav><button type="button" class="hub-ia" aria-label="Abrir a IA" hidden></button>
 <script>
 // Deck de módulos: abre ao passar o mouse; no toque e no teclado, ao acionar o botão.
@@ -3222,6 +3249,13 @@ const ABAS = [
   { id: 'saldos', nome: 'saldos', ic: 'saldos' }, { id: 'totais', nome: 'totais', ic: 'totais' }, null,
   { id: 'economias', nome: 'economias', ic: 'porco' }, { id: 'menu', nome: 'menu', ic: 'menu' },
 ];
+/** Todas as telas: [id, nome, ícone, cor]. A ordem e o que aparece são do dono (Configurações do Hub, Ajustes.menu.financas); sem escolha, o de sempre. */
+const TELAS_FIN = [['saldos', 'Saldos', 'saldos', '#5B8FC9'], ['horizonte', 'Horizonte', 'grade', '#6C7FD0'], ['totais', 'Totais', 'totais', '#D9864F'], ['economias', 'Economias', 'porco', '#2F9F94'], ['lancamentos', 'Lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'Cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'Contas', 'banco', '#4E86B8'], ['devem', 'Quem me deve', 'pessoas', '#C46A9A'], ['repeticoes', 'Repetições', 'repete', '#3E9FA6'], ['orcamento', 'Orçamento', 'alvo', '#D9864F'], ['analise', 'Análise', 'lampada', '#B0903A'], ['plano', 'Plano', 'boia', '#CC6A63'], ['fechamento', 'Fechamento do mês', 'cal', '#6C7FD0'], ['categorias', 'Categorias e tags', 'tag', '#C46A9A'], ['sync', 'Dados e sincronização', 'sync', '#4FA37A'], ['config', 'Configurações', 'config', '#7D92B5']];
+const menuFin = () => window.Ajustes?.ler().menu.financas || {}; const barraFin = () => { const b = (menuFin().barra || []).filter((x) => TELAS_FIN.some((t) => t[0] === x)); return b.length === 3 ? b : ['saldos', 'totais', 'economias']; };
+const abasFin = () => { const [a, b, c] = barraFin().map((id) => { const t = TELAS_FIN.find((x) => x[0] === id); return { id, nome: { cartoes: 'cartões', fechamento: 'fechamento', categorias: 'categorias', sync: 'dados', config: 'ajustes', devem: 'me devem' }[id] || t[1].toLowerCase(), ic: t[2] }; }); return [a, b, null, c, ABAS[4]]; };
+const telasVistas = (de) => { const m = menuFin(); return Ajustes.ordenar(TELAS_FIN, m.ordem, (t) => t[0]).filter((t) => t[0] === 'config' || (m.ver?.[t[0]] ?? !de.includes(t[0]))); };
+const lateralFin = () => { const xs = telasVistas(['repeticoes', 'fechamento', 'categorias']).map((t) => [t[0], t[2], t[1]]); if (menuFin().ordem?.length) return xs; const out = []; for (const x of xs) { if (['lancamentos', 'sync'].includes(x[0]) && out.length) out.push(null); out.push(x); } return out; };
+const deckFin = () => { const b = barraFin(); const so = b.includes('saldos') ? ['horizonte'] : []; return telasVistas(so).filter((t) => !b.includes(t[0])).map((t) => [t[0], t[1].toLowerCase(), t[2], t[3]]); };
 const contasSel = () => (A.ui.contas && A.ui.contas.length ? A.ui.contas : null);
 const rota = () => (location.hash.slice(1) || 'saldos').split('?')[0];
 
@@ -3231,15 +3265,12 @@ function render() {
     cartoes: telaCartoes, contas: telaContas, devem: telaDevem, repeticoes: telaRepeticoes, orcamento: telaOrcamento, categorias: telaCategorias, analise: telaAnalise,
     sync: telaSync, dados: telaSync, previsoes: telaPrevisoes, config: telaConfig, dfc: telaDfc, plano: telaPlano, fechamento: telaFechamento };
   const fn = telas[r] || telaSaldos;
-  const aba = ['horizonte'].includes(r) ? 'saldos' : ['saldos', 'totais', 'economias'].includes(r) ? r : 'menu';
+  const abas = abasFin(); const aba = abas.some((a) => a?.id === r) ? r : r === 'horizonte' && abas.some((a) => a?.id === 'saldos') ? 'saldos' : 'menu';
   document.getElementById('raiz').innerHTML = `${fn()}`;
   if (COM_VISAO.includes(r)) document.getElementById('sinc')?.insertAdjacentHTML('beforebegin', linhaVisao(r));
-  document.getElementById('barra').innerHTML = ABAS.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}"${a.id === 'menu' ? ' data-menu aria-haspopup="dialog"' : ''}>${ic(a.ic)}<span>${a.nome}</span></a>`
+  document.getElementById('barra').innerHTML = abas.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}"${a.id === 'menu' ? ' data-menu aria-haspopup="dialog"' : ''}>${ic(a.ic)}<span>${a.nome}</span></a>`
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
-  const L = [['saldos', 'saldos', 'Saldos'], ['horizonte', 'grade', 'Horizonte'], ['totais', 'totais', 'Totais'], ['economias', 'porco', 'Economias'], null,
-    ['lancamentos', 'lista', 'Lançamentos'], ['cartoes', 'cartao', 'Cartões e faturas'], ['contas', 'banco', 'Contas'], ['devem', 'pessoas', 'Quem me deve'],
-    ['orcamento', 'alvo', 'Orçamento'], ['analise', 'lampada', 'Análise'], ['plano', 'boia', 'Plano'], null,
-    ['sync', 'sync', 'Dados e sincronização'], ['config', 'config', 'Configurações']];
+  const L = lateralFin();
   const pai = { repeticoes: 'lancamentos', dfc: 'totais', categorias: 'analise', dados: 'sync', previsoes: 'config' }[r] || r;
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
     <button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
@@ -3440,18 +3471,12 @@ function telaDfc() {
 
 // ------------------------------------------------------------------ economias / porquinhos
 // ------------------------------------------------------------------ menu
+const MENU_SUB = { lancamentos: 'buscar, filtrar, repetições', cartoes: 'fatura atual, próximas, pagar', contas: 'saldos e saldo inicial', devem: 'compras divididas', orcamento: 'limite por categoria', analise: 'o que merece atenção, categorias', sync: 'OneDrive, Excel, backup', config: 'salário, respiro e previsões' };
 function telaMenu() {
   const it = (h, e, b, s) => `<a href="#${h}"><span class="e">${ic(e)}</span><b>${b}</b><small>${s}</small></a>`;
   return `<header class="topo"><h1 style="padding-left:6px">menu</h1></header><div id="sinc" class="sinc"></div>
     <div class="menu-g">
-      ${it('lancamentos', 'lista', 'Lançamentos', 'buscar, filtrar, repetições')}
-      ${it('cartoes', 'cartao', 'Cartões e faturas', 'fatura atual, próximas, pagar')}
-      ${it('contas', 'banco', 'Contas', 'saldos e saldo inicial')}
-      ${it('devem', 'pessoas', 'Quem me deve', 'compras divididas')}
-      ${it('orcamento', 'alvo', 'Orçamento', 'limite por categoria')}
-      ${it('analise', 'lampada', 'Análise', 'o que merece atenção, categorias')}
-      ${it('sync', 'sync', 'Dados e sincronização', 'OneDrive, Excel, backup')}
-      ${it('config', 'config', 'Configurações', 'salário, respiro e previsões')}
+      ${deckFin().map((x) => it(x[0], x[2], x[1][0].toUpperCase() + x[1].slice(1), MENU_SUB[x[0]] || '')).join('')}
     </div>
     <p class="txt">Os dados ficam neste aparelho e no seu arquivo de sincronização. Nada é enviado para servidores.</p>`;
 }
@@ -3486,12 +3511,12 @@ function telaContas() {
 function telaCategorias() {
   const div = divergencias(A.E);
   const uso = (cat) => A.E.lancamentos.filter((l) => l.categoria === cat).length;
-  const grupo = (g, rot) => `<div class="sec">${rot}</div><div class="lista larga">${categoriasDe(A.E, g === 'entrada' ? 'entrada' : 'saida').map((c) => `<button class="item" data-cat="${esc(c)}" data-g="${g}"><span class="tx"><b>${esc(c)}</b><small>${uso(c)} lançamento(s)</small></span><span class="chev">›</span></button>`).join('')}</div>`;
+  const grupo = (g, rot) => `<div class="sec">${rot}</div><div class="lista larga">${categoriasDe(A.E, g === 'entrada' ? 'entrada' : 'saida').map((c) => `<div class="item"><button type="button" class="cat-ic cat-tr" style="--c:${visualCat(c).cor}" data-cat-ic="${esc(c)}" aria-label="Trocar o ícone de ${esc(c)}">${ic(visualCat(c).ic)}</button><button class="cat-nm" data-cat="${esc(c)}" data-g="${g}"><span class="tx"><b>${esc(c)}</b><small>${uso(c)} lançamento(s)</small></span><span class="chev">›</span></button></div>`).join('')}</div>`;
   const tags = todasTags(A.E);
   return `${topoVoltar('categorias e tags')}
     ${div.length ? `<div class="sec">descrições com categorias diferentes (${div.length})</div><p class="txt">Descrições iguais ou parecidas deveriam ter a mesma categoria. Toque para padronizar com a mais usada.</p>
       <div class="lista larga">${div.slice(0, 30).map((d, i) => `<button class="item" data-div="${i}"><span class="tx"><b>${esc(d.nome)}</b><small>${d.cats.map(([c, n]) => `${esc(c)} (${n})`).join(' · ')}</small></span><span class="btn mini">padronizar</span></button>`).join('')}</div>` : ''}
-    ${grupo('saida', 'categorias de gastos')}${grupo('entrada', 'categorias de entradas')}
+    <p class="txt">Toque no ícone para trocar o desenho e a cor, ou no nome para renomear.</p>${grupo('saida', 'categorias de gastos')}${grupo('entrada', 'categorias de entradas')}
     <div class="acoes"><button class="btn" data-a="nova-cat">Nova categoria</button></div>
     <div class="sec">tags</div>${tags.length ? `<div class="chips">${tags.map((t) => `<a class="chip" href="#lancamentos?q=${encodeURIComponent('#' + t)}" data-tag="${esc(t)}">#${esc(t)}</a>`).join('')}</div>` : '<p class="txt">Sem tags ainda. Use tags para marcar viagens, projetos ou pessoas (ex.: #viagem-rio).</p>'}`;
 }
@@ -3671,10 +3696,19 @@ const CAT_VISUAL = [[/mercado|feira/, 'cesta', '#4FA37A'], [/deliver|restaur|com
   [/transport|carro|moto|veicul/, 'carro', '#4E86B8'], [/eletron|celular|tecnolog/, 'celular', '#6C7FD0'], [/lazer|viage|divers/, 'ingresso', '#C46A9A'], [/\bpet/, 'pata', '#A97C5B'], [/educa|curso|estudo/, 'livro', '#8A75CC'],
   [/vestu|roupa|compras/, 'camisa', '#C77487'], [/assinat|stream/, 'repete', '#3E9FA6'], [/morad|casa|alugu|conta/, 'casa', '#7D92B5'], [/saude|farma|cuidad/, 'cruz', '#CC6A63'], [/encarg|juros|tarifa/, 'porcento', '#9A8F86'], [/impost|taxa/, 'banco', '#8C8F6E'], [/invest|poup/, 'porco', '#2F9F94'], [/salar|renda|entrada|reembols|comiss/, 'entrada', '#4FA37A'], [/present/, 'sacola', '#BB6FB0']];
 const CORES_CAT = ['#5B8FC9', '#4FA37A', '#C46A9A', '#B0903A', '#8A75CC', '#D9864F', '#3E9FA6', '#A97C5B'];
-function visualCat(cat) {
+const visualCat = (cat) => (cat !== SEM_CAT && window.Ajustes?.cat(cat)) || visualAuto(cat); // o que o dono escolheu vem antes do automático
+function visualAuto(cat) {
   if (cat === SEM_CAT) return { ic: 'tag', cor: '#8892A3' };
   const k = norm(cat); const v = CAT_VISUAL.find(([r]) => r.test(k)); if (v) return { ic: v[1], cor: v[2] };
   let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return { ic: 'tag', cor: CORES_CAT[h % CORES_CAT.length] };
+}
+for (const k in window.IC_HUB || {}) IC[k] ||= window.IC_HUB[k]; // desenhos do Notas que faltam aqui (postos pelo build)
+const ICONES_CAT = [['Casa e compras', ['casa', 'cesta', 'talher', 'cafe', 'sacola', 'camisa', 'celular', 'pata']], ['Transporte e lazer', ['carro', 'bomba', 'pino', 'bike', 'ingresso', 'musica', 'foto', 'sol']], ['Saúde e estudo', ['cruz', 'remedio', 'halter', 'coracao', 'livro', 'estudo', 'idioma', 'lampada']], ['Dinheiro', ['cifrao', 'porco', 'banco', 'cartao', 'porcento', 'entrada', 'saida', 'repete']], ['Outros', ['tag', 'pessoas', 'alvo', 'cal', 'gota', 'lua', 'boia', 'grade4']]];
+const CORES_ESC = ['#5B8FC9', '#4E86B8', '#6C7FD0', '#8A75CC', '#BB6FB0', '#C46A9A', '#C77487', '#CC6A63', '#D9864F', '#B0903A', '#8C8F6E', '#4FA37A', '#2F9F94', '#3E9FA6', '#A97C5B', '#7D92B5'];
+/** Janela do ícone e da cor de uma categoria. Vale em todos os módulos e aparelhos (Ajustes.cats); "automático" tira a escolha. */
+function escolherVisual(cat) {
+  let v = visualCat(cat); const el = abrirCamada('', { titulo: esc(cat) }); const corpo = el.querySelector('.fcorpo'); const pinta = () => { const meu = !!Ajustes.cat(cat); const y = corpo.scrollTop; corpo.innerHTML = `<div class="cv" style="--c:${v.cor}"><div class="cv-t"><span class="cat-ic g">${ic(v.ic)}</span><span><b>${esc(cat)}</b><small>${meu ? 'escolhido por você' : 'automático, pelo nome'}</small></span>${meu ? '<button type="button" class="btn mini" data-auto>automático</button>' : ''}</div><div class="cv-c" role="group" aria-label="Cor">${CORES_ESC.map((c, i) => `<button type="button" class="${c.toLowerCase() === v.cor.toLowerCase() ? 'on' : ''}" aria-pressed="${c.toLowerCase() === v.cor.toLowerCase()}" aria-label="Cor ${i + 1}" data-cor="${c}" style="--k:${c}"></button>`).join('')}</div>${ICONES_CAT.map(([n, xs]) => `<div class="sec">${n}</div><div class="cv-i">${xs.filter((k) => IC[k]).map((k) => `<button type="button" class="${k === v.ic ? 'on' : ''}" aria-pressed="${k === v.ic}" aria-label="${k}" data-ico="${k}">${ic(k)}</button>`).join('')}</div>`).join('')}<div class="form-pe"><button type="button" class="btn pri largo" data-ok>pronto</button></div></div>`; corpo.scrollTop = y; };
+  pinta(); corpo.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ok !== undefined) { fecharCamada(); return; } if (b.dataset.auto !== undefined) { Ajustes.parte('cats', { [cat]: null }); v = visualCat(cat); } else { v = { ic: b.dataset.ico || v.ic, cor: b.dataset.cor || v.cor }; Ajustes.parte('cats', { [cat]: v }); } pinta(); });
 }
 const mesNome = (ym) => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' }) + (ym.slice(0, 4) === A.hoje.slice(0, 4) ? '' : ` de ${ym.slice(0, 4)}`);
 const somaV = (L) => arred(L.reduce((a, l) => a + (Number(l.valor) || 0), 0));
@@ -3755,10 +3789,10 @@ function blocoGastos(ym, sel) {
 
 /** Janela de uma categoria: total, comparação, limite, meses e os gastos (editáveis sem sair dela). */
 function abrirGasto(cat, ymIni, sel) {
-  let ym = ymIni; let so = null; const v = visualCat(cat);
+  let ym = ymIni; let so = null; let v = visualCat(cat);
   const mesHoje = ymDe(A.hoje); const fim = ymIni > mesHoje ? ymIni : mesHoje > somaMes(ymIni, 5) ? somaMes(ymIni, 2) : mesHoje;
   const el = abrirViva(() => {
-    const L = gastosDoMes(ym, sel).filter((l) => catDe(l) === cat).sort((a, b) => b.data.localeCompare(a.data)); const total = somaV(L);
+    v = visualCat(cat); const L = gastosDoMes(ym, sel).filter((l) => catDe(l) === cat).sort((a, b) => b.data.localeCompare(a.data)); const total = somaV(L);
     const prim = A.E.lancamentos.reduce((m, l) => (ymDe(l.data) < m ? ymDe(l.data) : m), fim);
     const meses = Array.from({ length: 6 }, (_, i) => somaMes(fim, i - 5)).filter((m) => m >= prim).map((m) => ({ m, v: somaV(gastosDoMes(m, sel).filter((l) => catDe(l) === cat)) }));
     const max = Math.max(1, ...meses.map((x) => x.v)); const o = limiteDe(cat, ym);
@@ -3766,14 +3800,14 @@ function abrirGasto(cat, ymIni, sel) {
     const locais = [...grupos.values()].filter((g) => g.n > 1).sort((a, b) => b.v - a.v).slice(0, 4); if (so && !grupos.has(so)) so = null;
     const lista = so ? L.filter((l) => norm(l.descricao || '') === so) : L;
     const resta = o ? arred(o.valor - total) : 0; const dias = ym === mesHoje ? +fimDoMes(ym).slice(8) - +A.hoje.slice(8) + 1 : 0;
-    return `<div class="gc" style="--c:${v.cor}"><div class="gc-topo"><span class="cat-ic g">${ic(v.ic)}</span><span><small>${mesNome(ym)}${sel ? ' · só as contas filtradas' : ''}</small><b>${brl(total)}</b></span></div>${ritmoHtml(ritmo(ym, cat, sel))}
+    return `<div class="gc" style="--c:${v.cor}"><div class="gc-topo">${cat === SEM_CAT ? `<span class="cat-ic g">${ic(v.ic)}</span>` : `<button type="button" class="cat-ic g cat-tr" data-gic aria-label="Trocar o ícone e a cor">${ic(v.ic)}<i>${ic('lapis')}</i></button>`}<span><small>${mesNome(ym)}${sel ? ' · só as contas filtradas' : ''}</small><b>${brl(total)}</b></span></div>${ritmoHtml(ritmo(ym, cat, sel))}
       ${meses.length > 1 ? `<div class="gc-meses">${meses.map((x) => `<button data-gmes="${x.m}" class="${x.m === ym ? 'on' : ''}" aria-label="${mesCurto(x.m)}: ${brl(x.v)}"><span>${x.v ? curto(x.v) : '—'}</span><i style="height:${x.v ? Math.max(4, (x.v / max) * 84) : 2}px"></i><small>${MESES[+x.m.slice(5) - 1]}</small></button>`).join('')}</div>` : ''}
       ${cat === SEM_CAT ? '<p class="gc-dica">Toque em um gasto para dar uma categoria a ele.</p>' : o ? `<button class="gc-lim" data-glim><span><small>limite do mês</small><b class="${resta < 0 ? 'neg' : ''}">${resta < 0 ? `passou ${brl(-resta)}` : `restam ${brl(resta)}`}</b><small>${brl(total)} de ${brl(o.valor)}${resta > 0 && dias > 0 ? ` · dá ${brl(Math.floor((resta / dias) * 100) / 100)} por dia` : ''}</small></span><span class="trilho${resta < 0 ? ' estourou' : ''}"><i style="width:${Math.min(100, (total / o.valor) * 100)}%"></i></span></button>` : `<button class="btn mini" data-glim>${ic('alvo')} definir limite do mês</button>`}</div>
       ${locais.length ? `<div class="sec">onde se repete</div><div class="faixa-cats solto" style="--c:${v.cor}">${locais.map((g) => `<button data-glocal="${esc(g.k)}" class="${so === g.k ? 'on' : ''}"><span>${esc(g.nome)}</span><b>${g.n}× · ${brl(g.v)}</b></button>`).join('')}</div>` : ''}
       <div class="sec">${lista.length} gasto${lista.length === 1 ? '' : 's'}${so ? ` · ${brl(somaV(lista))}` : ''}</div>${lista.length ? `<div class="lista">${lista.map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : '<p class="txt">Nenhum gasto nesta categoria em ' + mesNome(ym) + '.</p>'}`;
   }, { titulo: esc(cat) });
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-gmes],[data-glocal],[data-glim]'); if (!b) return;
+    const b = e.target.closest('[data-gmes],[data-glocal],[data-glim],[data-gic]'); if (!b) return; if (b.dataset.gic !== undefined) { escolherVisual(cat); return; }
     if (b.dataset.gmes) { ym = b.dataset.gmes; so = null; atualizarVivas(); } else if (b.dataset.glocal) { so = so === b.dataset.glocal ? null : b.dataset.glocal; atualizarVivas(); } else formLimite(cat, ym);
   });
 }
@@ -4108,7 +4142,7 @@ function telaDevem() {
   const col = xs.map(quadro); const n = colunas(); const cs = Array.from({ length: n }, (_, k) => col.filter((_, i) => i % n === k).join('')); return `${topo}${xs.length > 1 ? `<p class="txt" style="padding-top:12px">No total, faltam <b>${brl(tot)}</b>.</p>` : ''}${emColunas(...cs)}`;
 }
 /** Em Saldos, só quando a dívida passa de 15 dias. */
-function avisoDevem() { const lim = addDias(A.hoje, -15); const xs = quemDeve(A.E, A.hoje).filter((x) => x.falta > 0.004 && x.itens.some((i) => i.resta > 0.004 && i.l.data <= lim)); if (!xs.length) return ''; const v = arred(xs.reduce((a, x) => a + x.falta, 0)); return `<button class="aviso" data-ir="#devem"><span class="ico">${ic('pessoas')}</span><span><b>${xs.length === 1 ? `${esc(xs[0].p)} te deve ${brl(v)}` : `${xs.length} pessoas te devem ${brl(v)}`}</b><br>Há mais de 15 dias.</span></button>`; }
+function avisoDevem() { const lim = addDias(A.hoje, -Ajustes.prazo('devem')); const xs = quemDeve(A.E, A.hoje).filter((x) => x.falta > 0.004 && x.itens.some((i) => i.resta > 0.004 && i.l.data <= lim)); if (!xs.length) return ''; const v = arred(xs.reduce((a, x) => a + x.falta, 0)); return `<button class="aviso" data-ir="#devem"><span class="ico">${ic('pessoas')}</span><span><b>${xs.length === 1 ? `${esc(xs[0].p)} te deve ${brl(v)}` : `${xs.length} pessoas te devem ${brl(v)}`}</b><br>Há mais de 15 dias.</span></button>`; }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest?.('[data-dv]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const x = quemDeve(A.E, A.hoje).find((y) => y.p === b.dataset.v); if (!x) return;
   if (b.dataset.dv === 'recebi') abrirForm({ tipo: 'entrada', valor: x.falta, descricao: `${x.p} devolveu`, reembolso: x.p, pago: true });
@@ -4117,7 +4151,7 @@ document.addEventListener('click', async (e) => {
 
 // ------------------------------------------------------------------ contas fixas que subiram (reajustes, no core.js)
 /** Os de até 45 dias que o dono ainda não marcou como vistos (config.reajustes: {chave: valor visto}). */
-const reajustesNovos = () => { const vis = A.E.config.reajustes || {}; const lim = addDias(A.hoje, -45); return reajustes(A.E, A.hoje).filter((x) => x.data >= lim && !(Math.abs((vis[x.k] || 0) - x.para) < 0.01)); };
+const reajustesNovos = () => { const vis = A.E.config.reajustes || {}; const lim = addDias(A.hoje, -Ajustes.prazo('reajuste')); return reajustes(A.E, A.hoje).filter((x) => x.data >= lim && !(Math.abs((vis[x.k] || 0) - x.para) < 0.01)); };
 function avisoReajuste() { const xs = reajustesNovos(); if (!xs.length) return ''; const ano = arred(xs.reduce((a, x) => a + x.ano, 0)); return `<button class="aviso av" data-rj="abrir"><span class="ico">${ic('fluxo')}</span><span><b>${xs.length === 1 ? `${esc(xs[0].nome)} ficou mais caro` : `${xs.length} contas ficaram mais caras`}</b><br>${xs.length === 1 ? `De ${brl(xs[0].de)} para ${brl(xs[0].para)}: ` : ''}${brl(ano)} a mais por ano.</span></button>`; }
 function verReajustes() {
   const falta = (x) => x.serie && x.serie.valor < x.para - 0.004;
@@ -4802,7 +4836,7 @@ document.addEventListener('click', async (e) => {
 //  Fechamento do mês, conferência com o banco e as opções dos lançamentos frequentes
 //  E.config.fechados: { 'aaaa-mm': dia } · E.config.conferido: dia · E.config.frequentes: { nome: { f: posição entre os fixos, o: escondido, n: apelido } }
 // =====================================================================================
-const mesFechar = () => (+A.hoje.slice(8) <= 10 ? somaMes(ymDe(A.hoje), -1) : ymDe(A.hoje));
+const mesFechar = () => (+A.hoje.slice(8) <= Ajustes.prazo('fecha') ? somaMes(ymDe(A.hoje), -1) : ymDe(A.hoje));
 const temGasto = (ym) => A.E.lancamentos.some((l) => ymDe(l.data) === ym && !l.cancelado);
 function telaFechamento() {
   if (!A.ui.fecMes) A.ui.fecMes = mesFechar(); const C = A.C; const ym = A.ui.fecMes; const h = ymDe(A.hoje); const t = totaisMes(C, ym); const L = gastosDoMes(ym); const gastou = somaV(L); const ant = somaMes(ym, -1); const nx = somaMes(ym, 1); const parcial = ym >= h; const res = arred(t.recebido - gastou); const feito = (A.E.config.fechados || {})[ym];
@@ -4829,8 +4863,8 @@ function telaFechamento() {
 /** Avisos de rotina em Saldos: fechamento (até o dia 10) e conferência (a cada 7 dias). */
 function avisosRotina() {
   const out = [avisoReajuste(), avisoDevem()].filter(Boolean); const ant = somaMes(ymDe(A.hoje), -1); const cfg = A.E.config;
-  if (+A.hoje.slice(8) <= 10 && temGasto(ant) && !(cfg.fechados || {})[ant]) out.push(`<button class="aviso" data-fe="abrir" data-v="${ant}"><span class="ico">${ic('cal')}</span><span><b>Fechamento de ${mesNome(ant)}</b><br>Veja como foi o mês e deixe os limites prontos.</span></button>`);
-  const d = cfg.conferido ? -diasAte(cfg.conferido) : null; if (A.C.contas.length && (d === null || d >= 7)) out.push(`<button class="aviso" data-fe="conferir"><span class="ico">${ic('banco')}</span><span><b>Conferir com o banco</b><br>${d === null ? 'Confirme se os saldos do app são os de verdade.' : `A última vez foi há ${d} dias.`}</span></button>`);
+  if (+A.hoje.slice(8) <= Ajustes.prazo('fecha') && temGasto(ant) && !(cfg.fechados || {})[ant]) out.push(`<button class="aviso" data-fe="abrir" data-v="${ant}"><span class="ico">${ic('cal')}</span><span><b>Fechamento de ${mesNome(ant)}</b><br>Veja como foi o mês e deixe os limites prontos.</span></button>`);
+  const d = cfg.conferido ? -diasAte(cfg.conferido) : null; if (A.C.contas.length && (d === null || d >= Ajustes.prazo('conferir'))) out.push(`<button class="aviso" data-fe="conferir"><span class="ico">${ic('banco')}</span><span><b>Conferir com o banco</b><br>${d === null ? 'Confirme se os saldos do app são os de verdade.' : `A última vez foi há ${d} dias.`}</span></button>`);
   return out.length ? `<div class="avisos">${out.join('')}</div>` : '';
 }
 
@@ -5611,7 +5645,8 @@ const Leque = (() => {
   // ---------------------------------------------------------------- celular
   let el = null; let gesto = null; let engole = 0;
   function abrir(mais) {
-    const r = mais.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const rx = Math.min(142, innerWidth / 2 - 40); const ry = 152;
+    const r = mais.getBoundingClientRect(); if (r.top < 270) { abrirMenu(mais, [...TIPO.map(([k, n, i]) => [k, n, i, TIPOS[k].cor]), ['simular', 'posso comprar?', 'sacola', '#7D92B5'], ['print', 'print do banco', 'foto', '#7D92B5'], ...(Voz.tem ? [['voz', 'falar', 'mic', '#7D92B5']] : []), ['mais', 'mais', 'menu', '#7D92B5']], 'Adicionar'); return; } // tela dividida: o arco não cabe
+    const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const rx = Math.min(142, innerWidth / 2 - 40); const ry = 152;
     freq = innerHeight > 600 ? frequentes(4) : [];
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px`;
     el.innerHTML = TIPO.map(([k, n, i], j) => { const a = (162 - j * 36) * Math.PI / 180; return `<button type="button" class="lq" data-k="${k}" style="--x:${(rx * Math.cos(a)).toFixed(1)}px;--y:${(-ry * Math.sin(a) - 18).toFixed(1)}px;--g:${(j - 2) * 14}deg;--d:${j * 22}ms">${azulejo(TIPOS[k].cor, i)}<b>${n}</b></button>`; }).join('')
@@ -5620,22 +5655,23 @@ const Leque = (() => {
   }
   function armar() {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
-    for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+    for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => { if (!e.target.closest?.('.rola')) e.preventDefault(); }, { passive: false });
     el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
     el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
     if (!history.state?.camada) marcarCamada(); navigator.vibrate?.(8);
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
-  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['devem', 'quem me deve', 'pessoas', '#C46A9A'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['plano', 'plano', 'boia', '#CC6A63'], ['fechamento', 'fechamento do mês', 'cal', '#6C7FD0'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
   let faz = null; // o que fazer com a escolha, quando o deck não é de telas
-  function abrirMenu(b, telas = TELAS.map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu', aoEscolher = null) {
+  function abrirMenu(b, telas = deckFin().map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu', aoEscolher = null) {
     const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
     el.innerHTML = `<div class="lq-telas">${telas.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div>${aoEscolher ? '' : `<button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`}`;
     armar(); faz = aoEscolher;
     // sobe do botão ou, se faltar espaço em cima, desce; de lado, encosta onde couber
-    const d = el.querySelector('.lq-telas'); const w = d.offsetWidth; const h = d.offsetHeight; const embaixo = innerHeight - r.bottom; const desce = r.top - 16 < h && embaixo > r.top;
-    d.style.left = `${Math.max(10, Math.min(r.right - 2 - w, innerWidth - w - 10)).toFixed(0)}px`; if (!desce) d.style.bottom = `${(innerHeight - r.top + 8).toFixed(0)}px`; else { d.classList.add('desce'); d.style.top = `${Math.max(8, Math.min(r.bottom + 8, innerHeight - h - 8)).toFixed(0)}px`; d.querySelectorAll('.lq-op').forEach((o, j) => { o.style.setProperty('--d', `${j * 16}ms`); o.style.setProperty('--y', `${-j * 34}px`); }); }
+    const d = el.querySelector('.lq-telas'); const w = d.offsetWidth; const h = d.offsetHeight; const embaixo = innerHeight - r.bottom; let desce = r.top - 16 < h && embaixo > r.top;
+    // não coube (tela dividida ou deitada): linhas mais baixas; se ainda faltar, a lista rola
+    const cabe = Math.max(r.top, embaixo) - 18; if (h > cabe) { d.classList.add('justo'); desce = r.top - 16 < d.offsetHeight && embaixo > r.top; if (d.offsetHeight > cabe) { d.classList.add('rola'); d.style.maxHeight = `${cabe}px`; } }
+    d.style.left = `${Math.max(10, Math.min(r.right - 2 - w, innerWidth - w - 10)).toFixed(0)}px`; if (!desce) d.style.bottom = `${(innerHeight - r.top + 8).toFixed(0)}px`; else { d.classList.add('desce'); d.style.top = `${Math.max(8, Math.min(r.bottom + 8, innerHeight - d.offsetHeight - 8)).toFixed(0)}px`; d.querySelectorAll('.lq-op').forEach((o, j) => { o.style.setProperty('--d', `${j * 16}ms`); o.style.setProperty('--y', `${-j * 34}px`); }); }
   }
   /** O que é menos usado: no toque, um deck saindo do botão; no PC, um menu. itens: [chave, nome, ícone, cor]. */
   function resto(b, itens, aoEscolher) { if (pc()) { const r = b.getBoundingClientRect(); menuHub(itens.map(([k, nome, i]) => [nome, IC[i], () => aoEscolher(k)]), r.left, r.bottom + 6); } else abrirMenu(b, itens, 'Mais', aoEscolher); }
@@ -6380,7 +6416,7 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('.tela') && e.target.closest('.tela') !== pilha[pilha.length - 1]) return;
   const fechar = e.target.closest('[data-fechar]'); if (fechar) { fecharCamada(); return; }
   if (e.target.closest('.tela')) return; // a tela de formulário trata os próprios cliques
-  const b = e.target.closest('[data-a],[data-ir],[data-voltar],[data-mes],[data-hz],[data-dia],[data-editar],[data-editar-conta],[data-editar-cartao],[data-editar-serie],[data-pq],[data-pagar-fatura],[data-acertar-fatura],[data-ver-fatura],[data-gasto],[data-cat],[data-div],[data-exportar],[data-versao],[data-conflito],[data-pontual],[data-fora-desc]');
+  const b = e.target.closest('[data-a],[data-ir],[data-voltar],[data-mes],[data-hz],[data-dia],[data-editar],[data-editar-conta],[data-editar-cartao],[data-editar-serie],[data-pq],[data-pagar-fatura],[data-acertar-fatura],[data-ver-fatura],[data-gasto],[data-cat-ic],[data-cat],[data-div],[data-exportar],[data-versao],[data-conflito],[data-pontual],[data-fora-desc]');
   if (!b || b.matches('input[type=file]')) return;
   const ds = b.dataset;
   if (b.tagName === 'A' && !ds.pq) { if (pilha.length) { const h = b.getAttribute('href'); e.preventDefault(); fecharTudo(); setTimeout(() => irPara(h), 30); } return; }
@@ -6417,7 +6453,8 @@ document.addEventListener('click', async (e) => {
   if (ds.conflito !== undefined) { const cs = (await Banco.ler('conflitos')) || []; const c = cs[+ds.conflito]; if (!c) return;
     await alterar((E, t) => { const lista = E[c.colecao]; const i = lista.findIndex((r) => r.id === c.id); const r = { ...c.perdeu }; if (i >= 0) lista[i] = r; else { lista.push(r); delete E.excluidos[c.id]; } return [r]; }, 'Versão descartada restaurada');
     cs.splice(+ds.conflito, 1); await Banco.gravar('conflitos', cs); render(); return; }
-  if (ds.cat) { const v = await pedirTexto('renomear categoria', { valor: ds.cat, dica: 'Vale para todos os lançamentos e repetições com essa categoria.' }); if (v && v.trim() && v.trim() !== ds.cat) await alterar((E) => { const out = []; for (const l of E.lancamentos) if (l.categoria === ds.cat) { l.categoria = v.trim(); out.push(l); } for (const s of E.series) if (s.categoria === ds.cat) { s.categoria = v.trim(); out.push(s); } return out; }, 'Categoria renomeada'); return; }
+  if (ds.catIc) { escolherVisual(ds.catIc); return; }
+  if (ds.cat) { const v = await pedirTexto('renomear categoria', { valor: ds.cat, dica: 'Vale para todos os lançamentos e repetições com essa categoria.' }); if (v && v.trim() && v.trim() !== ds.cat) await alterar((E) => { const out = []; for (const l of E.lancamentos) if (l.categoria === ds.cat) { l.categoria = v.trim(); out.push(l); } for (const s of E.series) if (s.categoria === ds.cat) { s.categoria = v.trim(); out.push(s); } return out; }, 'Categoria renomeada'); if (v && v.trim() && v.trim() !== ds.cat) levarVisual(ds.cat, v.trim()); return; }
   if (ds.div !== undefined) { const d = divergencias(A.E)[+ds.div]; const [cat, sub] = d.cats[0][0].split(' · '); await alterar((E) => { const out = []; for (const l of E.lancamentos) if (d.ids.includes(l.id)) { l.categoria = cat === '—' ? null : cat; l.subcategoria = sub || null; out.push(l); } return out; }, `"${d.nome}" padronizado como ${d.cats[0][0]}`); return; }
   switch (ds.a) {
     case 'adicionar': abrirAdicionar(); break;
@@ -6547,6 +6584,7 @@ document.addEventListener('visibilitychange', async () => {
   else desenharSinc();
 });
 setInterval(() => { if (document.visibilityState === 'visible' && Nuvem.ativo()) sincronizarNuvem(false); }, 180000);
+window.addEventListener('hub:ajustes', () => { if (A.C) render(); });
 window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizarNuvem(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pilha.length) fecharCamada(); });
 
@@ -6641,6 +6679,9 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 's' || e.key === 'S') { e.preventDefault(); abrirSimular(); }
   else if (e.key === 'h' || e.key === 'H') { A.ui.mes = ymDe(A.hoje); A.ui.rolarHoje = true; irPara('#saldos'); }
 });
+
+/** Troca a categoria de nome em tudo; o ícone escolhido vai junto. */
+const levarVisual = (de, para) => { const v = window.Ajustes?.cat(de); if (v) Ajustes.parte('cats', { [de]: null, [para]: v }); };
 
 async function iniciar() {
   const salvo = await Banco.ler('estado');

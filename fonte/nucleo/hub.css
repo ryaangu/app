@@ -71,3 +71,10 @@ html.travado body > *:not(.trava) { visibility: hidden !important; } .trava { po
 
 /* dentro da moldura (dentro.js): quem mostra módulos, IA, exemplo e versão nova é ela */
 .na-casca :is(.hub, .hub-ia) { display: none !important; } .na-casca .lateral { padding-top: 16px !important; }
+
+/* tela baixa (dividida, ou celular deitado): as peças fixas encolhem e sobra lugar para o conteúdo */
+@media (max-height: 520px) and (max-width: 999px), (max-height: 520px) and (pointer: coarse) {
+  :root { --barra: 48px; --topo: 46px; } .barra a { gap: 0; padding: 4px 0 2px; font-size: 10.5px; } .barra a svg { width: 20px; height: 20px; } .barra .mais { width: 42px; height: 42px; margin-top: -6px; border-radius: 12px; } .barra .mais svg { width: 22px; height: 22px; }
+  .volta, .volta-mod, .mesn { bottom: calc(var(--barra) + 8px) !important; } :is(.volta, .volta-mod, .mesn) button { height: 38px !important; min-height: 0 !important; font-size: 13.5px !important; } .topo h1 { font-size: 17px; } .topo .ib { height: 40px; }
+  .folha { max-height: calc(100dvh - 6px) !important; } .fcab { min-height: 0; padding-top: 8px; padding-bottom: 6px; } .hab { padding-top: 6px; } .perfil { padding-top: 10px; }
+}

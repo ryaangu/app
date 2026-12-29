@@ -117,11 +117,14 @@ const antesPeriodo = (h, ini) => (h.freq === 'mes' ? iniPeriodo(h, addDias(ini, 
 /** Quanto já foi no período do dia d: {v, alvo, ok, p}. */
 function progresso(E, h, d) {
   if (!h.freq) { const v = valorDia(E, h, d); return { v, alvo: h.un ? h.meta : 1, ok: cumpriu(h, v), p: h.un && h.meta ? Math.min(1, v / h.meta) : v ? 1 : 0 }; }
-  const ini = iniPeriodo(h, d); const cs = E.checks.filter((c) => c.h === h.id && c.v && iniPeriodo(h, c.d) === ini); const v = h.un ? cs.reduce((a, c) => a + c.v, 0) : cs.length; const alvo = h.un ? h.alvoP || null : h.vezes || 1; return { v, alvo, ok: alvo ? v >= alvo : v > 0, p: alvo ? Math.min(1, v / alvo) : v ? 1 : 0 };
+  const ini = iniPeriodo(h, d); const cs = E.checks.filter((c) => c.h === h.id && c.v && iniPeriodo(h, c.d) === ini); const v = h.un ? cs.reduce((a, c) => a + c.v, 0) : cs.length; const alvo = h.un ? h.alvoP || null : h.vezes || 1; return { v, alvo, ok: h.max && alvo !== null ? v <= alvo : alvo ? v >= alvo : v > 0, p: alvo ? Math.min(1, v / alvo) : v ? 1 : 0, ...(h.max && alvo !== null ? { max: true, passou: v > alvo } : {}) };
 }
+/** Desde quando o hábito existe: o primeiro registro ou o dia em que foi criado (está no id). Um "no máximo" sem registro só conta a partir daí. */
+const nasceuHabito = (E, h) => { const ts = parseInt(String(h.id).split('-')[1]?.slice(0, 8), 36); const c = ts > 1.6e12 && ts < Date.now() + 864e5 ? isoDe(new Date(ts)) : null; return E.checks.reduce((m, x) => (x.h === h.id && x.v && (!m || x.d < m) ? x.d : m), c) || hojeISO(); };
 const NOME_PER = { sem: 'semana', mes: 'mês' };
 /** Semanas seguidas na meta (a semana atual só conta quando já bateu). */
 function semanasSeguidas(E, h, hoje = hojeISO()) {
+  if (h.freq && h.max) { let ini = iniPeriodo(h, hoje); if (progresso(E, h, ini).passou) return 0; const de = iniPeriodo(h, nasceuHabito(E, h)); let n = 0; for (let i = 0; i < 260; i++) { ini = antesPeriodo(h, ini); if (ini < de || !progresso(E, h, ini).ok) break; n++; } return n; } // o período de agora só conta quando acabar
   if (h.freq) { let ini = iniPeriodo(h, hoje); let n = progresso(E, h, ini).ok ? 1 : 0; for (let i = 0; i < 260; i++) { ini = antesPeriodo(h, ini); if (!progresso(E, h, ini).ok) break; n++; } return n; }
   let seg = inicioSemana(hoje); const alvo = metaDias(E, h); let n = semanaDe(E, h, seg).feitos >= alvo ? 1 : 0;
   for (let i = 0; i < 260; i++) { seg = addDias(seg, -7); if (semanaDe(E, h, seg).feitos < alvo) break; n++; }

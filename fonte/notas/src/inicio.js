@@ -7,7 +7,7 @@ window.addEventListener('hub:mostrou', () => { retomarFecho(); ligarDoFin(); });
 /** A moldura leva um endereço para esta aba, já aberta: o que estiver em janela é gravado e fecha. Devolve true se já tratou. */
 window.abrirEndereco = (h) => { while (pilha.length) fecharCamada(true); if (h === '#novo') { abrirCartao({}); return true; } if (h === '#fechar') { verFecho(mesDoFecho()); return true; } if (h === '#recebido') { receberNoNotas(); return true; } return false; };
 window.addEventListener('pagehide', () => A.salvarAberto?.());
-window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
+window.addEventListener('hub:ajustes', () => { if (A.E && !pilha.length) render(); }); window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizar(); });
 setInterval(() => { if (document.hidden || pilha.length) return; regrasDoDia(); if (Nuvem.ativo()) sincronizar(); }, 120000);
 async function iniciar() {
   try { A.tag = localStorage.getItem('notas:tag') || null; } catch { /* */ }

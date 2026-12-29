@@ -16,10 +16,19 @@ const CAT_VISUAL = [[/mercado|feira/, 'cesta', '#4FA37A'], [/deliver|restaur|com
   [/transport|carro|moto|veicul/, 'carro', '#4E86B8'], [/eletron|celular|tecnolog/, 'celular', '#6C7FD0'], [/lazer|viage|divers/, 'ingresso', '#C46A9A'], [/\bpet/, 'pata', '#A97C5B'], [/educa|curso|estudo/, 'livro', '#8A75CC'],
   [/vestu|roupa|compras/, 'camisa', '#C77487'], [/assinat|stream/, 'repete', '#3E9FA6'], [/morad|casa|alugu|conta/, 'casa', '#7D92B5'], [/saude|farma|cuidad/, 'cruz', '#CC6A63'], [/encarg|juros|tarifa/, 'porcento', '#9A8F86'], [/impost|taxa/, 'banco', '#8C8F6E'], [/invest|poup/, 'porco', '#2F9F94'], [/salar|renda|entrada|reembols|comiss/, 'entrada', '#4FA37A'], [/present/, 'sacola', '#BB6FB0']];
 const CORES_CAT = ['#5B8FC9', '#4FA37A', '#C46A9A', '#B0903A', '#8A75CC', '#D9864F', '#3E9FA6', '#A97C5B'];
-function visualCat(cat) {
+const visualCat = (cat) => (cat !== SEM_CAT && window.Ajustes?.cat(cat)) || visualAuto(cat); // o que o dono escolheu vem antes do automático
+function visualAuto(cat) {
   if (cat === SEM_CAT) return { ic: 'tag', cor: '#8892A3' };
   const k = norm(cat); const v = CAT_VISUAL.find(([r]) => r.test(k)); if (v) return { ic: v[1], cor: v[2] };
   let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; return { ic: 'tag', cor: CORES_CAT[h % CORES_CAT.length] };
+}
+for (const k in window.IC_HUB || {}) IC[k] ||= window.IC_HUB[k]; // desenhos do Notas que faltam aqui (postos pelo build)
+const ICONES_CAT = [['Casa e compras', ['casa', 'cesta', 'talher', 'cafe', 'sacola', 'camisa', 'celular', 'pata']], ['Transporte e lazer', ['carro', 'bomba', 'pino', 'bike', 'ingresso', 'musica', 'foto', 'sol']], ['Saúde e estudo', ['cruz', 'remedio', 'halter', 'coracao', 'livro', 'estudo', 'idioma', 'lampada']], ['Dinheiro', ['cifrao', 'porco', 'banco', 'cartao', 'porcento', 'entrada', 'saida', 'repete']], ['Outros', ['tag', 'pessoas', 'alvo', 'cal', 'gota', 'lua', 'boia', 'grade4']]];
+const CORES_ESC = ['#5B8FC9', '#4E86B8', '#6C7FD0', '#8A75CC', '#BB6FB0', '#C46A9A', '#C77487', '#CC6A63', '#D9864F', '#B0903A', '#8C8F6E', '#4FA37A', '#2F9F94', '#3E9FA6', '#A97C5B', '#7D92B5'];
+/** Janela do ícone e da cor de uma categoria. Vale em todos os módulos e aparelhos (Ajustes.cats); "automático" tira a escolha. */
+function escolherVisual(cat) {
+  let v = visualCat(cat); const el = abrirCamada('', { titulo: esc(cat) }); const corpo = el.querySelector('.fcorpo'); const pinta = () => { const meu = !!Ajustes.cat(cat); const y = corpo.scrollTop; corpo.innerHTML = `<div class="cv" style="--c:${v.cor}"><div class="cv-t"><span class="cat-ic g">${ic(v.ic)}</span><span><b>${esc(cat)}</b><small>${meu ? 'escolhido por você' : 'automático, pelo nome'}</small></span>${meu ? '<button type="button" class="btn mini" data-auto>automático</button>' : ''}</div><div class="cv-c" role="group" aria-label="Cor">${CORES_ESC.map((c, i) => `<button type="button" class="${c.toLowerCase() === v.cor.toLowerCase() ? 'on' : ''}" aria-pressed="${c.toLowerCase() === v.cor.toLowerCase()}" aria-label="Cor ${i + 1}" data-cor="${c}" style="--k:${c}"></button>`).join('')}</div>${ICONES_CAT.map(([n, xs]) => `<div class="sec">${n}</div><div class="cv-i">${xs.filter((k) => IC[k]).map((k) => `<button type="button" class="${k === v.ic ? 'on' : ''}" aria-pressed="${k === v.ic}" aria-label="${k}" data-ico="${k}">${ic(k)}</button>`).join('')}</div>`).join('')}<div class="form-pe"><button type="button" class="btn pri largo" data-ok>pronto</button></div></div>`; corpo.scrollTop = y; };
+  pinta(); corpo.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.ok !== undefined) { fecharCamada(); return; } if (b.dataset.auto !== undefined) { Ajustes.parte('cats', { [cat]: null }); v = visualCat(cat); } else { v = { ic: b.dataset.ico || v.ic, cor: b.dataset.cor || v.cor }; Ajustes.parte('cats', { [cat]: v }); } pinta(); });
 }
 const mesNome = (ym) => new Date(+ym.slice(0, 4), +ym.slice(5) - 1, 1).toLocaleDateString('pt-BR', { month: 'long' }) + (ym.slice(0, 4) === A.hoje.slice(0, 4) ? '' : ` de ${ym.slice(0, 4)}`);
 const somaV = (L) => arred(L.reduce((a, l) => a + (Number(l.valor) || 0), 0));
@@ -100,10 +109,10 @@ function blocoGastos(ym, sel) {
 
 /** Janela de uma categoria: total, comparação, limite, meses e os gastos (editáveis sem sair dela). */
 function abrirGasto(cat, ymIni, sel) {
-  let ym = ymIni; let so = null; const v = visualCat(cat);
+  let ym = ymIni; let so = null; let v = visualCat(cat);
   const mesHoje = ymDe(A.hoje); const fim = ymIni > mesHoje ? ymIni : mesHoje > somaMes(ymIni, 5) ? somaMes(ymIni, 2) : mesHoje;
   const el = abrirViva(() => {
-    const L = gastosDoMes(ym, sel).filter((l) => catDe(l) === cat).sort((a, b) => b.data.localeCompare(a.data)); const total = somaV(L);
+    v = visualCat(cat); const L = gastosDoMes(ym, sel).filter((l) => catDe(l) === cat).sort((a, b) => b.data.localeCompare(a.data)); const total = somaV(L);
     const prim = A.E.lancamentos.reduce((m, l) => (ymDe(l.data) < m ? ymDe(l.data) : m), fim);
     const meses = Array.from({ length: 6 }, (_, i) => somaMes(fim, i - 5)).filter((m) => m >= prim).map((m) => ({ m, v: somaV(gastosDoMes(m, sel).filter((l) => catDe(l) === cat)) }));
     const max = Math.max(1, ...meses.map((x) => x.v)); const o = limiteDe(cat, ym);
@@ -111,14 +120,14 @@ function abrirGasto(cat, ymIni, sel) {
     const locais = [...grupos.values()].filter((g) => g.n > 1).sort((a, b) => b.v - a.v).slice(0, 4); if (so && !grupos.has(so)) so = null;
     const lista = so ? L.filter((l) => norm(l.descricao || '') === so) : L;
     const resta = o ? arred(o.valor - total) : 0; const dias = ym === mesHoje ? +fimDoMes(ym).slice(8) - +A.hoje.slice(8) + 1 : 0;
-    return `<div class="gc" style="--c:${v.cor}"><div class="gc-topo"><span class="cat-ic g">${ic(v.ic)}</span><span><small>${mesNome(ym)}${sel ? ' · só as contas filtradas' : ''}</small><b>${brl(total)}</b></span></div>${ritmoHtml(ritmo(ym, cat, sel))}
+    return `<div class="gc" style="--c:${v.cor}"><div class="gc-topo">${cat === SEM_CAT ? `<span class="cat-ic g">${ic(v.ic)}</span>` : `<button type="button" class="cat-ic g cat-tr" data-gic aria-label="Trocar o ícone e a cor">${ic(v.ic)}<i>${ic('lapis')}</i></button>`}<span><small>${mesNome(ym)}${sel ? ' · só as contas filtradas' : ''}</small><b>${brl(total)}</b></span></div>${ritmoHtml(ritmo(ym, cat, sel))}
       ${meses.length > 1 ? `<div class="gc-meses">${meses.map((x) => `<button data-gmes="${x.m}" class="${x.m === ym ? 'on' : ''}" aria-label="${mesCurto(x.m)}: ${brl(x.v)}"><span>${x.v ? curto(x.v) : '—'}</span><i style="height:${x.v ? Math.max(4, (x.v / max) * 84) : 2}px"></i><small>${MESES[+x.m.slice(5) - 1]}</small></button>`).join('')}</div>` : ''}
       ${cat === SEM_CAT ? '<p class="gc-dica">Toque em um gasto para dar uma categoria a ele.</p>' : o ? `<button class="gc-lim" data-glim><span><small>limite do mês</small><b class="${resta < 0 ? 'neg' : ''}">${resta < 0 ? `passou ${brl(-resta)}` : `restam ${brl(resta)}`}</b><small>${brl(total)} de ${brl(o.valor)}${resta > 0 && dias > 0 ? ` · dá ${brl(Math.floor((resta / dias) * 100) / 100)} por dia` : ''}</small></span><span class="trilho${resta < 0 ? ' estourou' : ''}"><i style="width:${Math.min(100, (total / o.valor) * 100)}%"></i></span></button>` : `<button class="btn mini" data-glim>${ic('alvo')} definir limite do mês</button>`}</div>
       ${locais.length ? `<div class="sec">onde se repete</div><div class="faixa-cats solto" style="--c:${v.cor}">${locais.map((g) => `<button data-glocal="${esc(g.k)}" class="${so === g.k ? 'on' : ''}"><span>${esc(g.nome)}</span><b>${g.n}× · ${brl(g.v)}</b></button>`).join('')}</div>` : ''}
       <div class="sec">${lista.length} gasto${lista.length === 1 ? '' : 's'}${so ? ` · ${brl(somaV(lista))}` : ''}</div>${lista.length ? `<div class="lista">${lista.map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : '<p class="txt">Nenhum gasto nesta categoria em ' + mesNome(ym) + '.</p>'}`;
   }, { titulo: esc(cat) });
   el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-gmes],[data-glocal],[data-glim]'); if (!b) return;
+    const b = e.target.closest('[data-gmes],[data-glocal],[data-glim],[data-gic]'); if (!b) return; if (b.dataset.gic !== undefined) { escolherVisual(cat); return; }
     if (b.dataset.gmes) { ym = b.dataset.gmes; so = null; atualizarVivas(); } else if (b.dataset.glocal) { so = so === b.dataset.glocal ? null : b.dataset.glocal; atualizarVivas(); } else formLimite(cat, ym);
   });
 }

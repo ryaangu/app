@@ -42,7 +42,7 @@ function lerModelo(M) {
     });
     if (habitos.length && m !== 'checkins') av(`${onde}: hábito só entra em quadro de check-ins`); else habitos.forEach(([i, x], k) => {
       const n = s(x.nome, 60); if (!n) return; const p = { semana: 'sem', sem: 'sem', mes: 'mes' }[norm(s(x.periodo))]; const un = s(x.unidade, 14); const meta = num0(x.meta); const ds = SEMANA_ORD.filter((d) => obj(x.dias).map(Number).includes(d)); const tr = s(x.treino) && x.treino !== true ? ids.get(`quadro:${s(x.treino)}`) : null; const ic0 = icone(x, n, true).ic || 'alvo';
-      poe('habitos', { id: i, q: id, nome: n, ic: ic0, cor: corDe(x.cor, 'pri'), un, meta: p ? null : un ? meta : null, passo: un ? num0(x.passo) : null, vezes: ds.length && !p ? ds.length : int(x.vezes, 1, p === 'mes' ? 31 : 7, p ? 1 : 7), ord: k + 1, ...(p ? { freq: p, alvoP: un ? meta : null } : {}), ...(ds.length && !p ? { dias: ds } : {}), ...(x.treino ? { treino: true } : {}), ...(tr ? { qt: tr } : {}) });
+      poe('habitos', { id: i, q: id, nome: n, ic: ic0, cor: corDe(x.cor, 'pri'), un, meta: p ? null : un ? meta : null, passo: un ? num0(x.passo) : null, vezes: ds.length && !p ? ds.length : int(x.vezes, 1, p === 'mes' ? 31 : 7, p ? 1 : 7), ord: k + 1, ...(p ? { freq: p, alvoP: un ? meta : null, ...(x.no_maximo === true ? { max: true } : {}) } : {}), ...(ds.length && !p ? { dias: ds } : {}), ...(x.treino ? { treino: true } : {}), ...(tr ? { qt: tr } : {}) });
     });
     if (exercicios.length && m !== 'treino') av(`${onde}: exercício só entra em quadro de treino`); else exercicios.forEach(([i, x], k) => { const n = s(x.nome, 60); if (n) poe('exercicios', { id: i, q: id, c: col(x.coluna, cols[0]), nome: n, series: int(x.series, 1, 20, 3), reps: s(x.repeticoes, 12) || '10', carga: Math.max(0, num0(x.carga) || 0), ord: k + 1 }); });
     const bs = obj(q.blocos).filter((b) => typeof b === 'object'); if (bs.length && !temBlocos({ m })) { av(`${onde}: bloco só entra em vision board ou página`); continue; }
@@ -85,7 +85,7 @@ Quadro: {"id": "a", "nome": "", "modelo": "", "icone": "", "cor": "", "tags": []
 - id é livre e serve para um item apontar para outro do mesmo arquivo. Tudo é opcional, menos o nome.
 
 Cartão: {"id", "nome", "texto", "lista": ["passo"], "coluna", "data": "2027-01-15" ou "em_dias": 3, "repete": "dia" | "semana" | "mes" | "2_meses" | "3_meses" | "6_meses" | "ano", "tags", "icone", "cor", "capa": "cor da faixa", "depende": ["id de cartão que vem antes"], "ligacoes": ["quadro:a", "cartao:x", "habito:h", "exercicio:e"]}. Use data quando o dia é certo (AAAA-MM-DD); em_dias conta a partir do dia em que eu criar o quadro.
-Hábito: {"id", "nome", "icone", "cor", "unidade": "ml", "meta": 2000, "passo": 250, "periodo": "dia" | "semana" | "mes", "vezes": 3, "dias": [1, 3, 5], "treino": "id do quadro de treino"}. Sem unidade é só marcar feito. passo é quanto cada toque soma.
+Hábito: {"id", "nome", "icone", "cor", "unidade": "ml", "meta": 2000, "passo": 250, "periodo": "dia" | "semana" | "mes", "vezes": 3, "no_maximo": false, "dias": [1, 3, 5], "treino": "id do quadro de treino"}. Sem unidade é só marcar feito. passo é quanto cada toque soma.
 Exercício: {"id", "nome", "coluna": "divisão", "series": 3, "repeticoes": "8-12", "carga": 20}.
 
 Bloco: {"tipo", "nome", "tamanho", "cor", "estampa", "icone", ...}

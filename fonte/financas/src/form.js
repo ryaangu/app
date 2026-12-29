@@ -694,7 +694,7 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('.tela') && e.target.closest('.tela') !== pilha[pilha.length - 1]) return;
   const fechar = e.target.closest('[data-fechar]'); if (fechar) { fecharCamada(); return; }
   if (e.target.closest('.tela')) return; // a tela de formulário trata os próprios cliques
-  const b = e.target.closest('[data-a],[data-ir],[data-voltar],[data-mes],[data-hz],[data-dia],[data-editar],[data-editar-conta],[data-editar-cartao],[data-editar-serie],[data-pq],[data-pagar-fatura],[data-acertar-fatura],[data-ver-fatura],[data-gasto],[data-cat],[data-div],[data-exportar],[data-versao],[data-conflito],[data-pontual],[data-fora-desc]');
+  const b = e.target.closest('[data-a],[data-ir],[data-voltar],[data-mes],[data-hz],[data-dia],[data-editar],[data-editar-conta],[data-editar-cartao],[data-editar-serie],[data-pq],[data-pagar-fatura],[data-acertar-fatura],[data-ver-fatura],[data-gasto],[data-cat-ic],[data-cat],[data-div],[data-exportar],[data-versao],[data-conflito],[data-pontual],[data-fora-desc]');
   if (!b || b.matches('input[type=file]')) return;
   const ds = b.dataset;
   if (b.tagName === 'A' && !ds.pq) { if (pilha.length) { const h = b.getAttribute('href'); e.preventDefault(); fecharTudo(); setTimeout(() => irPara(h), 30); } return; }
@@ -731,7 +731,8 @@ document.addEventListener('click', async (e) => {
   if (ds.conflito !== undefined) { const cs = (await Banco.ler('conflitos')) || []; const c = cs[+ds.conflito]; if (!c) return;
     await alterar((E, t) => { const lista = E[c.colecao]; const i = lista.findIndex((r) => r.id === c.id); const r = { ...c.perdeu }; if (i >= 0) lista[i] = r; else { lista.push(r); delete E.excluidos[c.id]; } return [r]; }, 'Versão descartada restaurada');
     cs.splice(+ds.conflito, 1); await Banco.gravar('conflitos', cs); render(); return; }
-  if (ds.cat) { const v = await pedirTexto('renomear categoria', { valor: ds.cat, dica: 'Vale para todos os lançamentos e repetições com essa categoria.' }); if (v && v.trim() && v.trim() !== ds.cat) await alterar((E) => { const out = []; for (const l of E.lancamentos) if (l.categoria === ds.cat) { l.categoria = v.trim(); out.push(l); } for (const s of E.series) if (s.categoria === ds.cat) { s.categoria = v.trim(); out.push(s); } return out; }, 'Categoria renomeada'); return; }
+  if (ds.catIc) { escolherVisual(ds.catIc); return; }
+  if (ds.cat) { const v = await pedirTexto('renomear categoria', { valor: ds.cat, dica: 'Vale para todos os lançamentos e repetições com essa categoria.' }); if (v && v.trim() && v.trim() !== ds.cat) await alterar((E) => { const out = []; for (const l of E.lancamentos) if (l.categoria === ds.cat) { l.categoria = v.trim(); out.push(l); } for (const s of E.series) if (s.categoria === ds.cat) { s.categoria = v.trim(); out.push(s); } return out; }, 'Categoria renomeada'); if (v && v.trim() && v.trim() !== ds.cat) levarVisual(ds.cat, v.trim()); return; }
   if (ds.div !== undefined) { const d = divergencias(A.E)[+ds.div]; const [cat, sub] = d.cats[0][0].split(' · '); await alterar((E) => { const out = []; for (const l of E.lancamentos) if (d.ids.includes(l.id)) { l.categoria = cat === '—' ? null : cat; l.subcategoria = sub || null; out.push(l); } return out; }, `"${d.nome}" padronizado como ${d.cats[0][0]}`); return; }
   switch (ds.a) {
     case 'adicionar': abrirAdicionar(); break;
@@ -861,6 +862,7 @@ document.addEventListener('visibilitychange', async () => {
   else desenharSinc();
 });
 setInterval(() => { if (document.visibilityState === 'visible' && Nuvem.ativo()) sincronizarNuvem(false); }, 180000);
+window.addEventListener('hub:ajustes', () => { if (A.C) render(); });
 window.addEventListener('online', () => { if (Nuvem.ativo()) sincronizarNuvem(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pilha.length) fecharCamada(); });
 
@@ -955,6 +957,9 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 's' || e.key === 'S') { e.preventDefault(); abrirSimular(); }
   else if (e.key === 'h' || e.key === 'H') { A.ui.mes = ymDe(A.hoje); A.ui.rolarHoje = true; irPara('#saldos'); }
 });
+
+/** Troca a categoria de nome em tudo; o ícone escolhido vai junto. */
+const levarVisual = (de, para) => { const v = window.Ajustes?.cat(de); if (v) Ajustes.parte('cats', { [de]: null, [para]: v }); };
 
 async function iniciar() {
   const salvo = await Banco.ler('estado');

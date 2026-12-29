@@ -14,7 +14,8 @@ const Leque = (() => {
   // ---------------------------------------------------------------- celular
   let el = null; let gesto = null; let engole = 0;
   function abrir(mais) {
-    const r = mais.getBoundingClientRect(); const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const rx = Math.min(142, innerWidth / 2 - 40); const ry = 152;
+    const r = mais.getBoundingClientRect(); if (r.top < 270) { abrirMenu(mais, [...TIPO.map(([k, n, i]) => [k, n, i, TIPOS[k].cor]), ['simular', 'posso comprar?', 'sacola', '#7D92B5'], ['print', 'print do banco', 'foto', '#7D92B5'], ...(Voz.tem ? [['voz', 'falar', 'mic', '#7D92B5']] : []), ['mais', 'mais', 'menu', '#7D92B5']], 'Adicionar'); return; } // tela dividida: o arco não cabe
+    const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const rx = Math.min(142, innerWidth / 2 - 40); const ry = 152;
     freq = innerHeight > 600 ? frequentes(4) : [];
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Adicionar'); el.style.cssText = `--cx:${cx}px;--cy:${cy}px`;
     el.innerHTML = TIPO.map(([k, n, i], j) => { const a = (162 - j * 36) * Math.PI / 180; return `<button type="button" class="lq" data-k="${k}" style="--x:${(rx * Math.cos(a)).toFixed(1)}px;--y:${(-ry * Math.sin(a) - 18).toFixed(1)}px;--g:${(j - 2) * 14}deg;--d:${j * 22}ms">${azulejo(TIPOS[k].cor, i)}<b>${n}</b></button>`; }).join('')
@@ -23,22 +24,23 @@ const Leque = (() => {
   }
   function armar() {
     document.querySelectorAll('.toast').forEach((t) => t.remove());
-    for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+    for (const t of ['touchmove', 'wheel']) el.addEventListener(t, (e) => { if (!e.target.closest?.('.rola')) e.preventDefault(); }, { passive: false });
     el.addEventListener('click', (e) => { e.stopPropagation(); if (Date.now() < engole) return; const k = e.target.closest('[data-k]')?.dataset.k; sair(k === 'x' ? null : k); });
     el.style.zIndex = String(60 + pilha.length * 2); document.body.appendChild(el); pilha.push(el); el._aoFechar = () => { el = null; gesto = null; };
     if (!history.state?.camada) marcarCamada(); navigator.vibrate?.(8);
   }
   // "menu" da barra: as telas num deck que sobe do canto, com o mesmo gesto do "+"
-  const TELAS = [['lancamentos', 'lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'contas', 'banco', '#4E86B8'], ['devem', 'quem me deve', 'pessoas', '#C46A9A'], ['repeticoes', 'repetições', 'repete', '#3E9FA6'], ['orcamento', 'orçamento', 'alvo', '#D9864F'], ['analise', 'análise', 'lampada', '#B0903A'], ['plano', 'plano', 'boia', '#CC6A63'], ['fechamento', 'fechamento do mês', 'cal', '#6C7FD0'], ['categorias', 'categorias e tags', 'tag', '#C46A9A'], ['sync', 'dados e sincronização', 'sync', '#4FA37A'], ['config', 'configurações', 'config', '#7D92B5']];
   let faz = null; // o que fazer com a escolha, quando o deck não é de telas
-  function abrirMenu(b, telas = TELAS.map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu', aoEscolher = null) {
+  function abrirMenu(b, telas = deckFin().map((t) => [`#${t[0]}`, ...t.slice(1)]), rotulo = 'Menu', aoEscolher = null) {
     const r = b.getBoundingClientRect(); const atual = `#${rota()}`; const n = telas.length;
     el = document.createElement('div'); el.className = 'leque'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', rotulo);
     el.innerHTML = `<div class="lq-telas">${telas.map(([k, nome, i, cor], j) => `<button type="button" class="lq-op${k === atual ? ' atual' : ''}" data-k="${k}" style="--c:${cor};--d:${(n - 1 - j) * 16}ms;--g:${(n - 1 - j) * 1.6}deg;--y:${(n - 1 - j) * 34}px">${azulejo(cor, i)}<b>${nome}</b></button>`).join('')}</div>${aoEscolher ? '' : `<button type="button" class="lq-fecha" data-k="x" aria-label="Fechar" style="left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px">${ic('fechar')}<span>fechar</span></button>`}`;
     armar(); faz = aoEscolher;
     // sobe do botão ou, se faltar espaço em cima, desce; de lado, encosta onde couber
-    const d = el.querySelector('.lq-telas'); const w = d.offsetWidth; const h = d.offsetHeight; const embaixo = innerHeight - r.bottom; const desce = r.top - 16 < h && embaixo > r.top;
-    d.style.left = `${Math.max(10, Math.min(r.right - 2 - w, innerWidth - w - 10)).toFixed(0)}px`; if (!desce) d.style.bottom = `${(innerHeight - r.top + 8).toFixed(0)}px`; else { d.classList.add('desce'); d.style.top = `${Math.max(8, Math.min(r.bottom + 8, innerHeight - h - 8)).toFixed(0)}px`; d.querySelectorAll('.lq-op').forEach((o, j) => { o.style.setProperty('--d', `${j * 16}ms`); o.style.setProperty('--y', `${-j * 34}px`); }); }
+    const d = el.querySelector('.lq-telas'); const w = d.offsetWidth; const h = d.offsetHeight; const embaixo = innerHeight - r.bottom; let desce = r.top - 16 < h && embaixo > r.top;
+    // não coube (tela dividida ou deitada): linhas mais baixas; se ainda faltar, a lista rola
+    const cabe = Math.max(r.top, embaixo) - 18; if (h > cabe) { d.classList.add('justo'); desce = r.top - 16 < d.offsetHeight && embaixo > r.top; if (d.offsetHeight > cabe) { d.classList.add('rola'); d.style.maxHeight = `${cabe}px`; } }
+    d.style.left = `${Math.max(10, Math.min(r.right - 2 - w, innerWidth - w - 10)).toFixed(0)}px`; if (!desce) d.style.bottom = `${(innerHeight - r.top + 8).toFixed(0)}px`; else { d.classList.add('desce'); d.style.top = `${Math.max(8, Math.min(r.bottom + 8, innerHeight - d.offsetHeight - 8)).toFixed(0)}px`; d.querySelectorAll('.lq-op').forEach((o, j) => { o.style.setProperty('--d', `${j * 16}ms`); o.style.setProperty('--y', `${-j * 34}px`); }); }
   }
   /** O que é menos usado: no toque, um deck saindo do botão; no PC, um menu. itens: [chave, nome, ícone, cor]. */
   function resto(b, itens, aoEscolher) { if (pc()) { const r = b.getBoundingClientRect(); menuHub(itens.map(([k, nome, i]) => [nome, IC[i], () => aoEscolher(k)]), r.left, r.bottom + 6); } else abrirMenu(b, itens, 'Mais', aoEscolher); }

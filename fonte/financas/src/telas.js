@@ -14,6 +14,13 @@ const ABAS = [
   { id: 'saldos', nome: 'saldos', ic: 'saldos' }, { id: 'totais', nome: 'totais', ic: 'totais' }, null,
   { id: 'economias', nome: 'economias', ic: 'porco' }, { id: 'menu', nome: 'menu', ic: 'menu' },
 ];
+/** Todas as telas: [id, nome, ícone, cor]. A ordem e o que aparece são do dono (Configurações do Hub, Ajustes.menu.financas); sem escolha, o de sempre. */
+const TELAS_FIN = [['saldos', 'Saldos', 'saldos', '#5B8FC9'], ['horizonte', 'Horizonte', 'grade', '#6C7FD0'], ['totais', 'Totais', 'totais', '#D9864F'], ['economias', 'Economias', 'porco', '#2F9F94'], ['lancamentos', 'Lançamentos', 'lista', '#5B8FC9'], ['cartoes', 'Cartões e faturas', 'cartao', '#8A75CC'], ['contas', 'Contas', 'banco', '#4E86B8'], ['devem', 'Quem me deve', 'pessoas', '#C46A9A'], ['repeticoes', 'Repetições', 'repete', '#3E9FA6'], ['orcamento', 'Orçamento', 'alvo', '#D9864F'], ['analise', 'Análise', 'lampada', '#B0903A'], ['plano', 'Plano', 'boia', '#CC6A63'], ['fechamento', 'Fechamento do mês', 'cal', '#6C7FD0'], ['categorias', 'Categorias e tags', 'tag', '#C46A9A'], ['sync', 'Dados e sincronização', 'sync', '#4FA37A'], ['config', 'Configurações', 'config', '#7D92B5']];
+const menuFin = () => window.Ajustes?.ler().menu.financas || {}; const barraFin = () => { const b = (menuFin().barra || []).filter((x) => TELAS_FIN.some((t) => t[0] === x)); return b.length === 3 ? b : ['saldos', 'totais', 'economias']; };
+const abasFin = () => { const [a, b, c] = barraFin().map((id) => { const t = TELAS_FIN.find((x) => x[0] === id); return { id, nome: { cartoes: 'cartões', fechamento: 'fechamento', categorias: 'categorias', sync: 'dados', config: 'ajustes', devem: 'me devem' }[id] || t[1].toLowerCase(), ic: t[2] }; }); return [a, b, null, c, ABAS[4]]; };
+const telasVistas = (de) => { const m = menuFin(); return Ajustes.ordenar(TELAS_FIN, m.ordem, (t) => t[0]).filter((t) => t[0] === 'config' || (m.ver?.[t[0]] ?? !de.includes(t[0]))); };
+const lateralFin = () => { const xs = telasVistas(['repeticoes', 'fechamento', 'categorias']).map((t) => [t[0], t[2], t[1]]); if (menuFin().ordem?.length) return xs; const out = []; for (const x of xs) { if (['lancamentos', 'sync'].includes(x[0]) && out.length) out.push(null); out.push(x); } return out; };
+const deckFin = () => { const b = barraFin(); const so = b.includes('saldos') ? ['horizonte'] : []; return telasVistas(so).filter((t) => !b.includes(t[0])).map((t) => [t[0], t[1].toLowerCase(), t[2], t[3]]); };
 const contasSel = () => (A.ui.contas && A.ui.contas.length ? A.ui.contas : null);
 const rota = () => (location.hash.slice(1) || 'saldos').split('?')[0];
 
@@ -23,15 +30,12 @@ function render() {
     cartoes: telaCartoes, contas: telaContas, devem: telaDevem, repeticoes: telaRepeticoes, orcamento: telaOrcamento, categorias: telaCategorias, analise: telaAnalise,
     sync: telaSync, dados: telaSync, previsoes: telaPrevisoes, config: telaConfig, dfc: telaDfc, plano: telaPlano, fechamento: telaFechamento };
   const fn = telas[r] || telaSaldos;
-  const aba = ['horizonte'].includes(r) ? 'saldos' : ['saldos', 'totais', 'economias'].includes(r) ? r : 'menu';
+  const abas = abasFin(); const aba = abas.some((a) => a?.id === r) ? r : r === 'horizonte' && abas.some((a) => a?.id === 'saldos') ? 'saldos' : 'menu';
   document.getElementById('raiz').innerHTML = `${fn()}`;
   if (COM_VISAO.includes(r)) document.getElementById('sinc')?.insertAdjacentHTML('beforebegin', linhaVisao(r));
-  document.getElementById('barra').innerHTML = ABAS.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}"${a.id === 'menu' ? ' data-menu aria-haspopup="dialog"' : ''}>${ic(a.ic)}<span>${a.nome}</span></a>`
+  document.getElementById('barra').innerHTML = abas.map((a) => a ? `<a href="#${a.id}" class="${a.id === aba ? 'ativo' : ''}"${a.id === 'menu' ? ' data-menu aria-haspopup="dialog"' : ''}>${ic(a.ic)}<span>${a.nome}</span></a>`
     : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`).join('');
-  const L = [['saldos', 'saldos', 'Saldos'], ['horizonte', 'grade', 'Horizonte'], ['totais', 'totais', 'Totais'], ['economias', 'porco', 'Economias'], null,
-    ['lancamentos', 'lista', 'Lançamentos'], ['cartoes', 'cartao', 'Cartões e faturas'], ['contas', 'banco', 'Contas'], ['devem', 'pessoas', 'Quem me deve'],
-    ['orcamento', 'alvo', 'Orçamento'], ['analise', 'lampada', 'Análise'], ['plano', 'boia', 'Plano'], null,
-    ['sync', 'sync', 'Dados e sincronização'], ['config', 'config', 'Configurações']];
+  const L = lateralFin();
   const pai = { repeticoes: 'lancamentos', dfc: 'totais', categorias: 'analise', dados: 'sync', previsoes: 'config' }[r] || r;
   document.getElementById('lateral').innerHTML = `<div class="marca"><span class="logo"></span><b>Finanças</b></div>
     <button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
@@ -232,18 +236,12 @@ function telaDfc() {
 
 // ------------------------------------------------------------------ economias / porquinhos
 // ------------------------------------------------------------------ menu
+const MENU_SUB = { lancamentos: 'buscar, filtrar, repetições', cartoes: 'fatura atual, próximas, pagar', contas: 'saldos e saldo inicial', devem: 'compras divididas', orcamento: 'limite por categoria', analise: 'o que merece atenção, categorias', sync: 'OneDrive, Excel, backup', config: 'salário, respiro e previsões' };
 function telaMenu() {
   const it = (h, e, b, s) => `<a href="#${h}"><span class="e">${ic(e)}</span><b>${b}</b><small>${s}</small></a>`;
   return `<header class="topo"><h1 style="padding-left:6px">menu</h1></header><div id="sinc" class="sinc"></div>
     <div class="menu-g">
-      ${it('lancamentos', 'lista', 'Lançamentos', 'buscar, filtrar, repetições')}
-      ${it('cartoes', 'cartao', 'Cartões e faturas', 'fatura atual, próximas, pagar')}
-      ${it('contas', 'banco', 'Contas', 'saldos e saldo inicial')}
-      ${it('devem', 'pessoas', 'Quem me deve', 'compras divididas')}
-      ${it('orcamento', 'alvo', 'Orçamento', 'limite por categoria')}
-      ${it('analise', 'lampada', 'Análise', 'o que merece atenção, categorias')}
-      ${it('sync', 'sync', 'Dados e sincronização', 'OneDrive, Excel, backup')}
-      ${it('config', 'config', 'Configurações', 'salário, respiro e previsões')}
+      ${deckFin().map((x) => it(x[0], x[2], x[1][0].toUpperCase() + x[1].slice(1), MENU_SUB[x[0]] || '')).join('')}
     </div>
     <p class="txt">Os dados ficam neste aparelho e no seu arquivo de sincronização. Nada é enviado para servidores.</p>`;
 }
@@ -278,12 +276,12 @@ function telaContas() {
 function telaCategorias() {
   const div = divergencias(A.E);
   const uso = (cat) => A.E.lancamentos.filter((l) => l.categoria === cat).length;
-  const grupo = (g, rot) => `<div class="sec">${rot}</div><div class="lista larga">${categoriasDe(A.E, g === 'entrada' ? 'entrada' : 'saida').map((c) => `<button class="item" data-cat="${esc(c)}" data-g="${g}"><span class="tx"><b>${esc(c)}</b><small>${uso(c)} lançamento(s)</small></span><span class="chev">›</span></button>`).join('')}</div>`;
+  const grupo = (g, rot) => `<div class="sec">${rot}</div><div class="lista larga">${categoriasDe(A.E, g === 'entrada' ? 'entrada' : 'saida').map((c) => `<div class="item"><button type="button" class="cat-ic cat-tr" style="--c:${visualCat(c).cor}" data-cat-ic="${esc(c)}" aria-label="Trocar o ícone de ${esc(c)}">${ic(visualCat(c).ic)}</button><button class="cat-nm" data-cat="${esc(c)}" data-g="${g}"><span class="tx"><b>${esc(c)}</b><small>${uso(c)} lançamento(s)</small></span><span class="chev">›</span></button></div>`).join('')}</div>`;
   const tags = todasTags(A.E);
   return `${topoVoltar('categorias e tags')}
     ${div.length ? `<div class="sec">descrições com categorias diferentes (${div.length})</div><p class="txt">Descrições iguais ou parecidas deveriam ter a mesma categoria. Toque para padronizar com a mais usada.</p>
       <div class="lista larga">${div.slice(0, 30).map((d, i) => `<button class="item" data-div="${i}"><span class="tx"><b>${esc(d.nome)}</b><small>${d.cats.map(([c, n]) => `${esc(c)} (${n})`).join(' · ')}</small></span><span class="btn mini">padronizar</span></button>`).join('')}</div>` : ''}
-    ${grupo('saida', 'categorias de gastos')}${grupo('entrada', 'categorias de entradas')}
+    <p class="txt">Toque no ícone para trocar o desenho e a cor, ou no nome para renomear.</p>${grupo('saida', 'categorias de gastos')}${grupo('entrada', 'categorias de entradas')}
     <div class="acoes"><button class="btn" data-a="nova-cat">Nova categoria</button></div>
     <div class="sec">tags</div>${tags.length ? `<div class="chips">${tags.map((t) => `<a class="chip" href="#lancamentos?q=${encodeURIComponent('#' + t)}" data-tag="${esc(t)}">#${esc(t)}</a>`).join('')}</div>` : '<p class="txt">Sem tags ainda. Use tags para marcar viagens, projetos ou pessoas (ex.: #viagem-rio).</p>'}`;
 }

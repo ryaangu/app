@@ -38,7 +38,9 @@ function itensMenu(t) {
 }
 function abrirMenu(t, x, y) {
   if (t.closest('.veu, .pop, .toast, .mhub, .hub, .teclado, input, textarea, [data-pega], .alca, .atalhos, .volta-mod, .sel-barra')) return false; if (A.sel) return false; fecharPop();
-  menuHub(itensMenu(t) || [['Novo cartão', IC.mais, () => AC.adicionar({})], ['Novo quadro', IC.quadros, novoQuadro], ['Buscar', IC.busca, () => { location.hash = 'buscar'; setTimeout(() => document.getElementById('busca')?.focus(), 80); }], ...(itensPassos().length ? [null, ...itensPassos()] : [])], x, y); return true;
+  // no calendário e no Ano, o cartão novo nasce no dia (ou no mês) em que se clicou
+  const mes = t.closest('.an-m[data-mes]')?.dataset.mes; const dia = t.closest('[data-dia]')?.dataset.dia || (/^\d{4}-\d{2}$/.test(mes || '') ? (mes === hojeISO().slice(0, 7) ? hojeISO() : `${mes}-01`) : null);
+  menuHub(itensMenu(t) || [[dia ? `Novo cartão em ${+dia.slice(8)} de ${MESES_LONGOS[+dia.slice(5, 7) - 1]}` : 'Novo cartão', IC.mais, () => (dia ? abrirCartao({ d: dia }) : AC.adicionar({}))], ['Novo quadro', IC.quadros, novoQuadro], ['Buscar', IC.busca, () => { location.hash = 'buscar'; setTimeout(() => document.getElementById('busca')?.focus(), 80); }], ...(itensPassos().length ? [null, ...itensPassos()] : [])], x, y); return true;
 }
 let menuEm = 0; let seg = null; // toque longo: o nosso tempo ou o aviso do Android, o que vier primeiro
 document.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(seg?.t); if (Date.now() - menuEm < 900) return; if (abrirMenu(e.target, e.clientX, e.clientY) && e.pointerType === 'touch') { menuEm = Date.now(); navigator.vibrate?.(12); } });

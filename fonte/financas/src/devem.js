@@ -31,7 +31,7 @@ function telaDevem() {
   const col = xs.map(quadro); const n = colunas(); const cs = Array.from({ length: n }, (_, k) => col.filter((_, i) => i % n === k).join('')); return `${topo}${xs.length > 1 ? `<p class="txt" style="padding-top:12px">No total, faltam <b>${brl(tot)}</b>.</p>` : ''}${emColunas(...cs)}`;
 }
 /** Em Saldos, só quando a dívida passa de 15 dias. */
-function avisoDevem() { const lim = addDias(A.hoje, -15); const xs = quemDeve(A.E, A.hoje).filter((x) => x.falta > 0.004 && x.itens.some((i) => i.resta > 0.004 && i.l.data <= lim)); if (!xs.length) return ''; const v = arred(xs.reduce((a, x) => a + x.falta, 0)); return `<button class="aviso" data-ir="#devem"><span class="ico">${ic('pessoas')}</span><span><b>${xs.length === 1 ? `${esc(xs[0].p)} te deve ${brl(v)}` : `${xs.length} pessoas te devem ${brl(v)}`}</b><br>Há mais de 15 dias.</span></button>`; }
+function avisoDevem() { const lim = addDias(A.hoje, -Ajustes.prazo('devem')); const xs = quemDeve(A.E, A.hoje).filter((x) => x.falta > 0.004 && x.itens.some((i) => i.resta > 0.004 && i.l.data <= lim)); if (!xs.length) return ''; const v = arred(xs.reduce((a, x) => a + x.falta, 0)); return `<button class="aviso" data-ir="#devem"><span class="ico">${ic('pessoas')}</span><span><b>${xs.length === 1 ? `${esc(xs[0].p)} te deve ${brl(v)}` : `${xs.length} pessoas te devem ${brl(v)}`}</b><br>Há mais de 15 dias.</span></button>`; }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest?.('[data-dv]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const x = quemDeve(A.E, A.hoje).find((y) => y.p === b.dataset.v); if (!x) return;
   if (b.dataset.dv === 'recebi') abrirForm({ tipo: 'entrada', valor: x.falta, descricao: `${x.p} devolveu`, reembolso: x.p, pago: true });
@@ -40,7 +40,7 @@ document.addEventListener('click', async (e) => {
 
 // ------------------------------------------------------------------ contas fixas que subiram (reajustes, no core.js)
 /** Os de até 45 dias que o dono ainda não marcou como vistos (config.reajustes: {chave: valor visto}). */
-const reajustesNovos = () => { const vis = A.E.config.reajustes || {}; const lim = addDias(A.hoje, -45); return reajustes(A.E, A.hoje).filter((x) => x.data >= lim && !(Math.abs((vis[x.k] || 0) - x.para) < 0.01)); };
+const reajustesNovos = () => { const vis = A.E.config.reajustes || {}; const lim = addDias(A.hoje, -Ajustes.prazo('reajuste')); return reajustes(A.E, A.hoje).filter((x) => x.data >= lim && !(Math.abs((vis[x.k] || 0) - x.para) < 0.01)); };
 function avisoReajuste() { const xs = reajustesNovos(); if (!xs.length) return ''; const ano = arred(xs.reduce((a, x) => a + x.ano, 0)); return `<button class="aviso av" data-rj="abrir"><span class="ico">${ic('fluxo')}</span><span><b>${xs.length === 1 ? `${esc(xs[0].nome)} ficou mais caro` : `${xs.length} contas ficaram mais caras`}</b><br>${xs.length === 1 ? `De ${brl(xs[0].de)} para ${brl(xs[0].para)}: ` : ''}${brl(ano)} a mais por ano.</span></button>`; }
 function verReajustes() {
   const falta = (x) => x.serie && x.serie.valor < x.para - 0.004;
