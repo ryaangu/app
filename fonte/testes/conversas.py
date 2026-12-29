@@ -1,0 +1,44 @@
+"""Várias conversas com a IA: ao mesmo tempo, salvas, entre módulos e entre aparelhos (OneDrive e Gemini de mentira)."""
+from base import *
+import json, datetime
+async def uma(p, b, c, pg, nome, cf):
+    nuvem = {'v': None, 'n': 0, 'tag': 0}
+    async def graph(r):
+        u = r.request.url
+        if 'hub-conversas.json' in u:
+            if r.request.method == 'PUT':
+                if r.request.headers.get('if-match', str(nuvem['tag'])) != str(nuvem['tag']): await r.fulfill(status=412); return
+                nuvem['v'] = json.loads(r.request.post_data); nuvem['n'] += 1; nuvem['tag'] += 1; await r.fulfill(json={}); return
+            if u.endswith('/content'): await r.fulfill(json=nuvem['v']); return
+            await (r.fulfill(json={'eTag': str(nuvem['tag'])}) if nuvem['v'] else r.fulfill(status=404)); return
+        await r.fulfill(status=404)
+    PO = "(k,v)=>new Promise(ok=>{const r=indexedDB.open('financas',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{const t=r.result.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>{r.result.close();ok()}}})"
+    FALSA = "()=>{window.PED=[];window.SOLTA={};IA.gerar=(c,sinal)=>new Promise((ok,erro)=>{const t=c.contents.filter(x=>x.role==='user').at(-1).parts[0].text;PED.push(JSON.parse(JSON.stringify(c)));const k=/lenta/.test(t)?'lenta':'r';sinal?.addEventListener('abort',()=>erro(new DOMException('','AbortError')));const f=()=>ok({candidates:[{content:{parts:[{text:'Resposta para: '+t.split(']').at(-1).trim()}]}}]});if(k==='lenta')SOLTA.lenta=f;else f()})}"
+    async def prepara(ctx, q, mod):
+        await ctx.route('https://graph.microsoft.com/**', graph); await ctx.route('https://login.microsoftonline.com/**', lambda r: r.fulfill(status=204)); await q.goto(O + 'hub.svg'); await q.evaluate(f"async()=>{{const p={PO}; await p('onedrive',{{access:'t',refresh:'r',expira:Date.now()+3e6,caminho:'p/financas.json',usuario:'x'}}); await p('ia',{{chave:'',modelo:'',notas:true,financas:true}}); localStorage.setItem('hub:ajustes',JSON.stringify({{iaChave:'{'x'*39}',em:{{iaChave:new Date().toISOString()}},upd:new Date().toISOString()}}))}}"); await q.goto(O + mod); await q.wait_for_timeout(1500); await q.evaluate(FALSA)
+    J = pg.evaluate; W = pg.wait_for_timeout; await prepara(c, pg, 'notas/'); cf('chave de teste', await J("()=>!!IA.cfg.chave"))
+    async def diz(t, q=pg): await q.fill('.ia textarea', t); await q.click('.ia-ok'); await q.wait_for_timeout(300)
+    await J("()=>IaChat.abrir()"); await W(300); await diz('pergunta lenta um'); cf('respondendo', await pg.locator('.ia-ps').count() == 1); await pg.click('.fcab .ia-nv'); await W(200); cf('nova começa vazia', await pg.locator('.ia-eu').count() == 0); await diz('segunda pergunta'); cf('a segunda responde com a primeira em aberto', 'segunda pergunta' in await pg.locator('.ia-tx').last.inner_text())
+    await pg.click('.fcab .ia-cv'); await W(400); await pg.screenshot(path=f'{FOTOS}/cv1{nome}.png'); xs = await J("()=>[...document.querySelectorAll('.ia-ci')].map(x=>x.innerText)"); cf('lista as duas', len(xs) == 2 and any('Respondendo' in x for x in xs), xs)
+    await J("()=>SOLTA.lenta()"); await W(400); cf('a primeira chegou sem misturar', await pg.locator('.ia-eu').count() == 1 and await J("()=>IaChat.S.msgs.length") == 2); await pg.locator('.ia-ci button', has_text='lenta').click(); await W(400); cf('abre a primeira', await pg.locator('.ia-eu').inner_text() == 'pergunta lenta um' and 'lenta um' in await pg.locator('.ia-tx').inner_text() and 'lenta' in await pg.locator('.fcab h2').inner_text()); await pg.screenshot(path=f'{FOTOS}/cv2{nome}.png')
+    await W(2500); cf('subiu', nuvem['v'] and len(nuvem['v']['xs']) == 2, nuvem); cf('sem chave nem dado técnico', 'x' * 39 not in json.dumps(nuvem['v']) and 'thoughtSignature' not in json.dumps(nuvem['v']) and 'hist' not in nuvem['v']['xs'][0])
+    # outro aparelho, no Finanças
+    c2 = await b.new_context(viewport=pg.viewport_size, service_workers='block'); await c2.clock.install(time=datetime.datetime(2026, 12, 29, 13, 30, tzinfo=datetime.timezone.utc)); await c2.route('https://fonts.*/**', lambda r: r.abort()); q = await c2.new_page(); await prepara(c2, q, 'notas/'); await q.evaluate("()=>IaChat.verConversas()"); await q.wait_for_timeout(1200); cf('chega no outro', await q.locator('.ia-ci').count() == 2, await q.locator('.ia-cvs').inner_text()); await q.evaluate("()=>{fecharCamada();IaChat.abrir()}"); await q.wait_for_timeout(300); await q.click('.fcab .ia-cv'); await q.wait_for_timeout(300); await q.locator('.ia-ci button', has_text='segunda').first.click(); await q.wait_for_timeout(400); await diz('continuando', q)
+    h = await q.evaluate("()=>PED.at(-1).contents.map(x=>x.role+':'+x.parts[0].text)"); cf('retoma com o que foi dito', len(h) == 3 and h[0].endswith('segunda pergunta') and h[1].startswith('model:') and 'consulte de novo' in h[2], h); await q.wait_for_timeout(2500)
+    await J("()=>Conversas.sincronizar(true)"); await W(900); cf('a continuação volta', await J("()=>Conversas.lista.find(x=>/segunda/.test(x.nome)).msgs.length") == 4)
+    # renomear e excluir
+    await pg.click('.fcab .ia-cv'); await W(300); await pg.locator('.ia-ci', has_text='segunda').locator('[data-c=mais]').click(); await W(200); await pg.locator('.mhub button', has_text='Renomear').click(); await W(300); await pg.fill('.ia-rn input', 'Conversa boa'); await pg.click('.ia-rn .btn'); await W(500); cf('renomeia', await pg.locator('.ia-ci', has_text='Conversa boa').count() == 1)
+    await pg.locator('.ia-ci', has_text='lenta').locator('[data-c=mais]').click(); await W(200); await pg.locator('.mhub button', has_text='Excluir').click(); await W(300); await pg.click('.ia-cf .btn'); await W(2600); cf('exclui', await pg.locator('.ia-ci').count() == 1 and len(nuvem['v']['xs']) == 1 and len(nuvem['v']['fora']) == 1, nuvem['v']); cf('a tela esvazia', await pg.locator('.ia-eu').count() == 0)
+    await q.evaluate("()=>Conversas.sincronizar(true)"); await q.wait_for_timeout(2500); cf('some no outro e não volta', await q.evaluate("()=>Conversas.lista.map(x=>x.nome).join()") == 'Conversa boa' and len(nuvem['v']['xs']) == 1)
+    n = nuvem['n']; await J("()=>Conversas.sincronizar(true)"); await W(1500); cf('não grava à toa', nuvem['n'] == n)
+    # excluir respondendo não ressuscita
+    await J("()=>{while(pilha.length)fecharCamada();IaChat.abrir()}"); await W(400); await diz('outra lenta'); await pg.click('.fcab .ia-cv'); await W(300); await pg.locator('.ia-ci', has_text='outra lenta').locator('[data-c=mais]').click(); await W(200); await pg.locator('.mhub button', has_text='Excluir').click(); await W(300); await pg.click('.ia-cf .btn'); await W(800); cf('excluída respondendo não volta', await pg.locator('.ia-ci').count() == 1)
+    # pastas e arquivo
+    async def opcao(txt, oq): await pg.locator('.ia-ci', has_text=txt).locator('[data-c=mais]').click(); await W(200); await pg.locator('.mhub button', has_text=oq).click(); await W(350)
+    await opcao('Conversa boa', 'Mover para a pasta'); await pg.fill('.ia-rn.so input', 'Carreira'); await pg.click('.ia-rn.so .btn'); await W(500); cf('na pasta', 'Carreira' in await pg.inner_text('.ia-ps2 header') and await pg.locator('.ia-ps2 .ia-ci').count() == 1); await pg.screenshot(path=f'{FOTOS}/cv3{nome}.png')
+    await pg.click('[data-c=abrep]'); cf('recolhe', await pg.locator('.ia-ci').count() == 0); await pg.click('[data-c=abrep]'); await pg.click('[data-c=maisp]'); await W(200); await pg.locator('.mhub button', has_text='Renomear pasta').click(); await W(300); await pg.fill('.ia-rn input', 'Vagas'); await pg.click('.ia-rn .btn'); await W(500); cf('renomeia a pasta', await J("()=>Conversas.lista[0].pasta") == 'Vagas')
+    await opcao('Conversa boa', 'Arquivar'); cf('arquiva', await pg.locator('.ia-ci').count() == 0 and 'Arquivadas · 1' in await pg.inner_text('.ia-cl')); await W(2200); await q.evaluate("()=>Conversas.sincronizar(true)"); await q.wait_for_timeout(900); cf('pasta e arquivo no outro aparelho', await q.evaluate("()=>{const c=Conversas.lista[0];return c.arq&&c.pasta==='Vagas'}"))
+    await pg.click('[data-c=arq]'); await W(200); cf('vê o arquivo', await pg.locator('.ia-ci').count() == 1); await pg.locator('.ia-ci button').first.click(); await W(400); await diz('de volta'); cf('continuar tira do arquivo e fica na pasta', await J("()=>{const c=Conversas.lista[0];return !c.arq&&c.pasta==='Vagas'&&c.nome==='Conversa boa'}"))
+    # do Finanças, abre a do Notas
+    pg = await c.new_page(); J = pg.evaluate; W = pg.wait_for_timeout; await pg.goto(O + 'financas/'); await W(1500); await J("()=>IaChat.verConversas()"); await W(500); cf('vista no Finanças', 'Notas' in await pg.locator('.ia-ci').first.inner_text()); await pg.locator('.ia-ci button').first.click(); await W(3000); cf('abre no Notas', await pg.locator('.ia-eu').count() == 3, pg.url); await c2.close()
+roda(uma)

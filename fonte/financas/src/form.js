@@ -883,10 +883,11 @@ function interpretarTexto(txt) {
   return p;
 }
 /** A moldura leva um endereço para esta aba, já aberta. Devolve true se já tratou. */
-window.abrirEndereco = (h) => { fecharTudo(); if (!/^#(ver=|antecipar$|novo=|abrir=|escrever$)/.test(h)) return false; setTimeout(() => { history.replaceState(history.state, '', location.pathname + h); abrirAtalho(); }, 30); return true; };
+window.abrirEndereco = (h) => { fecharTudo(); if (!/^#(ver=|antecipar$|novo=|abrir=|escrever$|ia$)/.test(h)) return false; setTimeout(() => { history.replaceState(history.state, '', location.pathname + h); abrirAtalho(); }, 30); return true; };
 function abrirAtalho() {
   const v = /^#ver=(.+)$/.exec(location.hash); // um lançamento, vindo do Notas
   if (v) { let id = ''; try { id = decodeURIComponent(v[1]); } catch { /* */ } const l = A.E.lancamentos.find((x) => x.id === id); history.replaceState(history.state, '', location.pathname + '#lancamentos'); render(); if (l) abrirForm(l, { editar: true }); else toast('Este lançamento não está neste aparelho'); return; }
+  if (location.hash === '#ia') { let i = null; try { i = JSON.parse(sessionStorage.getItem('hub:ia') || 'null'); sessionStorage.removeItem('hub:ia'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#saldos'); render(); if (i) IaChat.juntar(i); else IaChat.abrir(); return; } // uma conversa, vinda do Notas
   if (location.hash === '#antecipar') { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:antecipar') || 'null'); sessionStorage.removeItem('hub:antecipar'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#cartoes'); render(); abrirAntecipar(p || {}); return; } // vindo das parcelas a pagar, no Notas
   if (location.hash === '#escrever') { let f = ''; try { f = sessionStorage.getItem('hub:frase') || ''; sessionStorage.removeItem('hub:frase'); } catch { /* */ } history.replaceState(history.state, '', location.pathname + '#saldos'); render(); if (f) linhaEscrita(f); return; } // vindo da busca do Hub
   const ab = /^#abrir=(.+)$/.exec(location.hash); if (ab) { let r = ''; try { r = decodeURIComponent(ab[1]); } catch { /* */ } const id = r.slice(2); const tela = { k: 'cartoes', p: 'economias', c: 'totais' }[r[0]] || 'saldos'; if (r[0] === 'k' && A.E.cartoes.some((c) => c.id === id)) A.ui.cartao = id; if (r[0] === 'p' && A.E.porquinhos.some((p) => p.id === id)) A.ui.pq = id; history.replaceState(history.state, '', `${location.pathname}#${tela}`); render(); if (r[0] === 'c' && id) abrirGasto(id, ymDe(A.hoje)); return; }

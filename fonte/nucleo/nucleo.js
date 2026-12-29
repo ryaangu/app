@@ -196,7 +196,7 @@ const Nuvem = {
   /** Copia os dados para a pasta nova, avisa os outros aparelhos e passa a usar a pasta nova. Nada é apagado da antiga. */
   async mudarPasta(p) {
     const antiga = this.pasta(); const put = async (cam, corpo, novo) => { const r = await this.pedir(`${this.local(cam)}:/content${novo ? '?@microsoft.graph.conflictBehavior=fail' : ''}`, { method: 'PUT', body: corpo, headers: { 'Content-Type': 'application/json' } }); if (!r.ok && !(novo && r.status === 409)) throw new Error(`OneDrive respondeu ${r.status}`); };
-    for (const nome of [(this.cfg.caminho || 'financas.json').split('/').pop(), 'notas.json', 'hub-config.json']) { const r = await this.lerTexto(antiga + '/' + nome); if (r && r.texto.trim() && !(await this.lerTexto(p + '/' + nome))) await put(p + '/' + nome, r.texto, true); }
+    for (const nome of [(this.cfg.caminho || 'financas.json').split('/').pop(), 'notas.json', 'hub-config.json', 'hub-conversas.json']) { const r = await this.lerTexto(antiga + '/' + nome); if (r && r.texto.trim() && !(await this.lerTexto(p + '/' + nome))) await put(p + '/' + nome, r.texto, true); }
     const av = await this.pedir(this.local(p + '/hub-pasta.json')); if (av.ok) { const x = await this.pedir(this.local(p + '/hub-pasta.json'), { method: 'DELETE' }); if (!x.ok) throw new Error(`OneDrive respondeu ${x.status}`); } // voltou para uma pasta antiga
     await put(antiga + '/hub-pasta.json', JSON.stringify({ app: 'hub', pasta: p, quando: agoraISO() }));
     await this.guardarPasta(p);
