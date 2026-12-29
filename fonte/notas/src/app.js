@@ -7,7 +7,14 @@ Nuvem.arquivo = 'notas';
 
 const fotografar = (E) => { const m = new Map(); for (const c of COLECOES) for (const r of E[c]) m.set(r.id, [c, JSON.stringify(r)]); return m; };
 let fila = Promise.resolve();
-const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)));
+const gravarLocal = () => (fila = fila.then(() => Local.gravar('estado', A.E)).then(() => window.Janelas?.avisar('notas')));
+/** Outra janela gravou: junta o que ela tem com o que está aqui. Espera se alguém está digitando ou vendo uma prévia. */
+let esperaJ = null; const digitando = () => document.activeElement?.matches?.('input, textarea, [contenteditable=true]');
+async function deOutraJanela() {
+  clearTimeout(esperaJ); if (A.previa || digitando()) { esperaJ = setTimeout(deOutraJanela, 800); return; } const d = await Local.ler('estado'); if (!d) return; const dela = normalizar(clone(d)); const junto = juntar(A.E, dela);
+  if (assinatura(junto) !== assinatura(A.E)) { A.E = junto; if (!pilha.length) render(); else A.redesenhar = true; } if (assinatura(junto) !== assinatura(dela)) gravarLocal();
+}
+window.addEventListener('hub:janela', (e) => { if (e.detail === 'notas') deOutraJanela(); else if (e.detail === 'financas' && Fin.estado) Fin.carregar(); });
 /** Muda o estado com fn(E): marca sozinho o que mudou (upd), o que saiu (excluidos) e guarda como desfazer. */
 function alterar(fn, msg, { semDesenhar, semDesfazer, refez, ver, semRegras } = {}) {
   if (A.previa) { toast('Isto é só uma prévia. Aplique ou volte antes de mudar'); return; }

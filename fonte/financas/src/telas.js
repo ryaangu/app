@@ -155,20 +155,21 @@ function telaHorizonte() {
   const meses = Array.from({ length: nM }, (_, i) => somaMes(ini, i));
   const serie = saldoDiario(C, `${ini}-01`, fimDoMes(meses[nM - 1]), contasSel());
   const porData = new Map(serie.map((d) => [d.data, d.saldo]));
+  const corH = (v) => corSaldo(v, contasSel()); // dentro do limite da conta: amarelo
   const col = (ym) => {
     const n = diasNoMes(+ym.slice(0, 4), +ym.slice(5));
     let h = `<div class="col"><div class="mh${ym === ymDe(hoje) ? ' atual' : ''}">${mesCurto(ym)}</div>`;
     for (let d = 1; d <= 31; d++) {
       if (d > n) { h += '<div class="lin vz"><span></span><span></span></div>'; continue; }
       const iso = `${ym}-${pad2(d)}`; const s = porData.get(iso) ?? 0;
-      h += `<button class="lin${s < -0.004 ? ' neg' : ''}${iso === hoje ? ' hoje' : ''}" data-dia="${iso}" style="border:0;border-bottom:1px solid var(--linha);padding:0;width:100%;font:inherit;color:inherit;background:none"><span>${d}</span><span>${curto(s)}</span></button>`;
+      h += `<button class="lin${corH(s) ? ` ${corH(s)}` : ''}${iso === hoje ? ' hoje' : ''}" data-dia="${iso}" style="border:0;border-bottom:1px solid var(--linha);padding:0;width:100%;font:inherit;color:inherit;background:none"><span>${d}</span><span>${curto(s)}</span></button>`;
     }
     return h + '</div>';
   };
   const menor = serie.reduce((m, d) => (!m || d.saldo < m.saldo ? d : m), null);
   return `<header class="topo"><button class="ib" data-voltar aria-label="Voltar">${ic('voltar')}</button><h1>horizonte</h1>${pc() ? `<button class="ib" data-hz="-1" aria-label="Meses anteriores">${ic('esq')}</button><button class="ib" data-hz="1" aria-label="Próximos meses">${ic('dir')}</button>` : ''}</header>
     <div id="sinc" class="sinc"></div>
-    <p class="txt" style="padding-top:10px">Saldo previsto no fim de cada dia, somando suas contas. Menor saldo do período: <b class="${menor && menor.saldo < 0 ? 'neg' : ''}">${menor ? brl(menor.saldo) : '—'}</b>${menor ? ` em ${ddmm(menor.data)}` : ''}.</p>
+    <p class="txt" style="padding-top:10px">Saldo previsto no fim de cada dia, somando suas contas. Menor saldo do período: <b class="${menor ? corH(menor.saldo) : ''}">${menor ? brl(menor.saldo) : '—'}</b>${menor ? ` em ${ddmm(menor.data)}${corH(menor.saldo) === 'lim' ? ', dentro do limite da conta' : ''}` : ''}.</p>
     ${graficoPrevisto('horizonte', serie, { sel: contasSel() })}
     <div class="hz" style="grid-template-columns:repeat(${nM},1fr)">${meses.map(col).join('')}</div>`;
 }

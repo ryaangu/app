@@ -843,3 +843,5 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 .vz { display: grid; justify-items: center; gap: 12px; padding: 26px 20px 10px; text-align: center; } .vz-m { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--pri-suave); color: var(--pri); animation: vz 1.6s ease-in-out infinite; } .vz-m .ic { width: 36px; height: 36px; } .vz.parou .vz-m { animation: none; background: var(--sup2); color: var(--txt2); } .vz-t { margin: 6px 0 0; min-height: 3em; font-size: 19px; font-weight: 600; } .vz small { color: var(--txt2); }
 @keyframes vz { 50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--pri) 12%, transparent); } } @media (prefers-reduced-motion: reduce) { .vz-m { animation: none; } }
 @media (max-width: 480px) { .lq-pe { gap: 6px !important; } .lq-pe button { padding-left: 9px !important; padding-right: 10px !important; gap: 5px !important; font-size: 13px !important; } .lq-pe .ic { width: 16px; height: 16px; } }
+
+.hz .lin.lim span:last-child { background: var(--aviso-bg); color: var(--aviso); } .txt b.lim, .vl .lim, .vl.lim, .kpi b.lim, .pv-r.lim > b { color: var(--aviso); }

@@ -30,6 +30,7 @@ function abrirAdicionar(preset = {}, escrever = false) {
 }
 /** Uma linha escrita ou falada vira o formulário preenchido ("posso ..." abre a simulação). */
 function linhaEscrita(v, preset = {}) {
+    if (/\b(reais|real|centavos?|vezes)\b/i.test(v)) v = Voz.escrita(v); // ditado pelo teclado ou pelo sistema
     if (/^\s*posso\b/i.test(v)) { const q = interpretarTexto(v.replace(/^\s*posso\s+(comprar\s+)?/i, '').replace(/\?/g, '')); abrirSimular({ valor: q.valor, descricao: q.descricao, parcelas: q.parcelas, forma: q.tipo === 'cartao' && q.cartao_id ? 'k:' + q.cartao_id : undefined }); return; }
     abrirForm({ ...preset, ...interpretarTexto(v) });
 }
@@ -341,7 +342,7 @@ function abrirDia(iso) {
   const itens = C.todos.filter((l) => (l.tipo === 'cartao' ? l.data : l._dia) === iso || (l.data === iso && l._atrasado));
   const unicos = [...new Map(itens.map((l) => [l.id, l])).values()].sort((a, b) => (TIPOS[b.tipo].sinal || 0) - (TIPOS[a.tipo].sinal || 0));
   const d = saldoDiario(C, iso, iso)[0];
-  return `<div class="resumo"><div class="kpi"><small>saldo no início</small><b>${brl(d.inicial)}</b></div><div class="kpi"><small>saldo no fim do dia</small><b class="${d.saldo < 0 ? 'neg' : ''}">${brl(d.saldo)}</b></div></div>
+  return `<div class="resumo"><div class="kpi"><small>saldo no início</small><b>${brl(d.inicial)}</b></div><div class="kpi"><small>saldo no fim do dia</small><b class="${corSaldo(d.saldo)}">${brl(d.saldo)}</b></div></div>
     ${(() => {
       if (!unicos.length) return `<div class="vazio"><div class="ic">${ic('calendario')}</div>Nada lançado neste dia.</div>`;
       // compras no cartão não saem da conta no dia: entram na fatura (que sai no vencimento)
@@ -521,7 +522,7 @@ function abrirRedistribuir(soReal = !!A.ui.soReal) {
   abrirCamada(`<p class="txt" style="padding-top:12px">Recoloca cada economia que ainda não foi feita na primeira data em que cabe sem o saldo das contas ficar abaixo de ${brl(r.colchao)}: a data original ou o próximo dia de entrada (salário, 13º). Se só cabe parte, guarda a parte e o resto vai para a entrada seguinte. A ordem e os porquinhos não mudam.${r.comPrev ? ` As previsões contam só nos próximos ${r.janela} ${r.janela > 1 ? 'meses' : 'mês'}; daí em diante, vale o que está lançado.` : ''}</p>
     <div class="chips" role="group" aria-label="Contar">${[[false, 'com previsões'], [true, 'só o lançado']].map(([v, n]) => `<button type="button" class="chip${v === soReal ? ' on' : ''}" data-rd-v="${v ? 1 : ''}" aria-pressed="${v === soReal}">${n}</button>`).join('')}</div>
     <div class="lista">
-      <div class="item"><span class="tx"><b>pior saldo</b><small>antes → depois</small></span><span class="vl"><span class="${r.menorAntes.saldo < 0 ? 'neg' : ''}">${brl(r.menorAntes.saldo)}</span> → <b class="${r.menorDepois.saldo < 0 ? 'neg' : 'pos'}">${brl(r.menorDepois.saldo)}</b></span></div>
+      <div class="item"><span class="tx"><b>pior saldo</b><small>antes → depois</small></span><span class="vl"><span class="${corSaldo(r.menorAntes.saldo)}">${brl(r.menorAntes.saldo)}</span> → <b class="${corSaldo(r.menorDepois.saldo) || 'pos'}">${brl(r.menorDepois.saldo)}</b></span></div>
     </div>
     <div class="sec">${mudam.length ? `${mudam.length} de ${r.movs.length} muda${mudam.length > 1 ? 'm' : ''} de data` : r.sobra.length ? 'nada muda de data' : 'todas cabem na data em que estão'}</div><div class="lista">${linhas}</div>
     <div class="form-pe"><button class="btn largo salvar" data-aplicar-rd${mudam.length ? '' : ' disabled'}>Aplicar</button></div>`, { titulo: 'redistribuir economias', ajuda: 'Nada muda até você tocar em Aplicar. Antes, o app guarda uma versão para dar para voltar.' });
@@ -581,7 +582,7 @@ function abrirSimular(p = {}) {
     res.innerHTML = `<div class="veredito ${V[0]}"><span class="ico">${ic(V[1])}</span><span><b>${V[2]}</b>${frase}</span></div>
       <div class="lista">
         ${r.n > 1 ? `<div class="item"><span class="tx"><b>${r.n}× de ${brl(r.parte)}</b><small>${ehCartao ? 'nas próximas faturas' : 'uma por mês'}</small></span><span class="vl">${brl(r.valor)}</span></div>` : ''}
-        <div class="item"><span class="tx"><b>menor saldo</b><small>próximos ${r.meses} meses</small></span><span class="vl"><small class="mut">${brl(r.antes.menor.saldo)} →</small> <b class="${r.depois.menor.saldo < 0 ? 'neg' : ''}">${brl(r.depois.menor.saldo)}</b></span></div>
+        <div class="item"><span class="tx"><b>menor saldo</b><small>próximos ${r.meses} meses</small></span><span class="vl"><small class="mut">${brl(r.antes.menor.saldo)} →</small> <b class="${corSaldo(r.depois.menor.saldo)}">${brl(r.depois.menor.saldo)}</b></span></div>
         <div class="item"><span class="tx"><b>respiro</b><small>quanto daria para guardar</small></span><span class="vl"><small class="mut">${brl(r.antes.respiro)} →</small> <b>${brl(r.depois.respiro)}</b></span></div>
         ${r.quando ? `<div class="item"><span class="tx"><b>quando cabe</b><small>à vista, sem ficar abaixo do colchão</small></span><span class="vl"><b class="pos">${ddmmA(r.quando)}</b></span></div>` : ''}
       </div>

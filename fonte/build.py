@@ -24,12 +24,14 @@ def hub_css(): return ler('nucleo/hub.css') + ler('nucleo/teclado.css') + ler('n
 PRONTO = '<span id="pronto" hidden></span>'
 def ajustes(): return '<link rel="expect" href="#pronto" blocking="render">\n<script>\n' + ler('nucleo/demo.js') + ler('nucleo/trava.js') + ler('nucleo/ajustes.js').replace('__CORES__', json.dumps([c[0] for c in CORES])).replace("__MODULOS__", ', '.join(f"'{m[0]}'" for m in MODULOS if m[0] != 'config')) + ler('nucleo/transicao.js').replace('__ORDEM__', ', '.join(f"'{m[0]}'" for m in MODULOS)) + ler('nucleo/novidade.js') + '</script>'
 
+def abas(): return ler('nucleo/abas.js').replace('__ICO__', json.dumps({i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1) for i in ('hub', 'financas', 'notas', 'config')}, ensure_ascii=False).replace('</', '<\\/'))
+
 def seletor(atual, raiz='../'):
     svg = lambda i: icone(i).replace('<svg ', '<svg aria-hidden="true" ', 1)
     nome = next(n for i, n, *_ in MODULOS if i == atual)
     linha = lambda i, n, c, sub: f'<a href="{raiz + c}"' + (' class="on" aria-current="page"' if i == atual else '') + f'>{svg(i)}<span><b>{n}</b><small>{sub}</small></span></a>'
     return (f'<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="{nome}: trocar de módulo">{svg("hub")}<span>{nome}</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck">'
-        + linha("hub", "Início", "", "O seu dia numa tela só") + ''.join(linha(*m) for m in MODULOS) + '</div></nav>' + ('<button type="button" class="hub-ia" aria-label="Abrir a IA" hidden></button>' if atual in ('notas', 'financas') else '') + '\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + ler('nucleo/arrastar.js') + '</script>')
+        + linha("hub", "Início", "", "O seu dia numa tela só") + ''.join(linha(*m) for m in MODULOS) + '</div></nav>' + ('<button type="button" class="hub-ia" aria-label="Abrir a IA" hidden></button>' if atual in ('notas', 'financas') else '') + '\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + abas() + ler('nucleo/arrastar.js') + '</script>')
 
 def pagina(nome, titulo, raiz, corpo):
     css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler(f'{nome}/style.css')])
@@ -82,7 +84,7 @@ def casa():
 {ler('hub/antes.js')}
 </script>
 <script>
-{ler('nucleo/proprio.js') + ler('nucleo/arrastar.js')}
+{ler('nucleo/proprio.js') + abas() + ler('nucleo/arrastar.js')}
 </script>
 <script>
 const HUB_RAIZ = './'; const EH_PREVIA = false; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {ler('financas/nuvem.json').strip()};

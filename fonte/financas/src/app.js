@@ -79,7 +79,16 @@ function recalcular() {
 }
 /** Quanto de um item é previsão (compra prevista inteira, ou a parte prevista de uma fatura). */
 const partePrevista = (l) => (l.prevista || l._aConfirmar ? Number(l.valor) || 0 : Number(l.previsto) || 0);
-async function gravarLocal() { await Banco.gravar('estado', A.E); }
+/** Cor de um saldo previsto: vermelho só além do limite especial das contas; dentro dele, amarelo. */
+const corSaldo = (v, ids) => (v < -limiteContas(A.E, ids) - 0.004 ? 'neg' : v < -0.004 ? 'lim' : '');
+async function gravarLocal() { await Banco.gravar('estado', A.E); window.Janelas?.avisar('financas'); }
+/** Outra janela gravou: junta o que ela tem com o que está aqui. Espera se alguém está digitando ou vendo uma prévia. */
+let esperaJ = null;
+async function deOutraJanela() {
+  clearTimeout(esperaJ); if (A.previa || A.sincEmCurso || document.activeElement?.matches?.('input, textarea')) { esperaJ = setTimeout(deOutraJanela, 800); return; } const d = await Banco.ler('estado'); if (!d) return; const dela = normalizar(d); const junto = juntar(A.E, dela);
+  if (assinatura(junto) !== assinatura(A.E)) { A.E = junto; recalcular(); render(); } if (assinatura(junto) !== assinatura(dela)) await gravarLocal();
+}
+window.addEventListener('hub:janela', (e) => { if (e.detail === 'financas' && A.E) deOutraJanela(); });
 /**
  * Aplica uma alteração: fn recebe o estado e muda o que precisar.
  * Marca "upd" nos registros devolvidos, materializa repetições, grava, sincroniza e redesenha.
