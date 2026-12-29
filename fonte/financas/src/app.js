@@ -427,6 +427,13 @@ function abrirPop(ancora, html, minLargura = 220, aDireita = false) {
   Object.assign(el.style, { top: `${top}px`, left: `${aDireita || r.left + w > window.innerWidth - 8 ? left : r.left}px` });
   el._t = Date.now(); popAberto = el; return el;
 }
+/** O "?" de uma janela: a explicação num balão ao lado dele, uma ideia por parágrafo. Tocar de novo, fora ou Esc fecha. */
+function abrirAjuda(b, texto) {
+  const ps = texto.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú])/).map((p) => `<p>${esc(p).replace(/^([^:.]{3,14}): /, '<b>$1:</b> ')}</p>`).join('');
+  const el = abrirPop(b, ps, 220, true); el.classList.add('ajuda-p'); el.setAttribute('role', 'note'); el._dono = b; const r = b.getBoundingClientRect(); const h = el.offsetHeight; const w = el.offsetWidth; // a largura do balão só vale depois da classe
+  el.style.left = `${Math.max(8, Math.min(r.right - w + 6, innerWidth - w - 8))}px`; el.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6}px`;
+}
+document.addEventListener('mousedown', (e) => { const b = popAberto?.classList.contains('ajuda-p') && popAberto._dono; if (b && b.contains(e.target)) b._fechou = Date.now(); }, true);
 function emitir(inp) { inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }
 document.addEventListener('mousedown', (e) => {
   if (popAberto && !popAberto.contains(e.target)) { const dono = popAberto._dono; fecharPop(); if (dono && (e.target === dono || dono.contains(e.target))) { e.preventDefault(); return; } }

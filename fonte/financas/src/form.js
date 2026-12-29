@@ -808,7 +808,7 @@ document.addEventListener('click', async (e) => {
     case 'desfazer': await Historico.aplicar(false); break;
     case 'ver-lanc': { const l = A.E.lancamentos.find((x) => x.id === b.dataset.id); document.querySelectorAll('.toast').forEach((t) => t.remove()); if (l) abrirForm(l, { editar: true }); break; }
     case 'refazer': await Historico.aplicar(true); break;
-    case 'ajuda-folha': { const el = b.closest('.veu'); if (el?._ajuda) toast(el._ajuda); break; }
+    case 'ajuda-folha': { const el = b.closest('.veu'); const fechou = Date.now() - (b._fechou || 0) < 500; b._fechou = 0; if (el?._ajuda && !fechou) abrirAjuda(b, el._ajuda); break; } // tocar no "?" com o balão aberto só fecha
     case 'apagar-tudo': if (await confirmar('Apagar todos os dados deste aparelho? O arquivo de sincronização não é apagado.', 'Apagar tudo')) { A.E = vazio(); await Banco.gravar('estado', A.E); await Arquivo.esquecer(); recalcular(); render(); boasVindas(); } break;
     default: break;
   }

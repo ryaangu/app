@@ -845,3 +845,5 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 @media (max-width: 480px) { .lq-pe { gap: 6px !important; } .lq-pe button { padding-left: 9px !important; padding-right: 10px !important; gap: 5px !important; font-size: 13px !important; } .lq-pe .ic { width: 16px; height: 16px; } }
 
 .hz .lin.lim span:last-child { background: var(--aviso-bg); color: var(--aviso); } .txt b.lim, .vl .lim, .vl.lim, .kpi b.lim, .pv-r.lim > b { color: var(--aviso); }
+
+.pop.ajuda-p { width: min(360px, calc(100vw - 24px)); padding: 14px 16px; border-radius: 14px; font-size: 14px; line-height: 1.5; } .ajuda-p p { margin: 0; color: var(--txt); } .ajuda-p p + p { margin-top: 9px; } .ajuda-p b { font-weight: 650; }
