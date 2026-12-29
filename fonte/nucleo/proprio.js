@@ -30,7 +30,7 @@
   // Com CloseWatcher (Chrome do Android) o voltar nem chega ao histórico; sem ele, o passo é desfeito e as telas não ficam sabendo.
   const SOLTO = '.mhub, .pop, .hub.aberto'; let vigia = null; let passo = null; let desfazendo = false;
   const onde = () => window.navigation?.currentEntry?.index; const temSolto = () => !!document.querySelector(SOLTO);
-  const fecharSolto = () => { fechar(true); if (typeof fecharPop === 'function') fecharPop(); document.querySelector('.hub.aberto')?.classList.remove('aberto'); document.querySelector('.hub .hub-b')?.setAttribute('aria-expanded', 'false'); conferir(); };
+  const fecharSolto = () => { fechar(true); if (typeof fecharPop === 'function') fecharPop(); document.querySelector('.hub.aberto')?.classList.remove('aberto'); document.querySelector('.hub .hub-b')?.setAttribute('aria-expanded', 'false'); conferir(); }; window.fecharSolto = () => { if (!temSolto()) return false; fecharSolto(); return true; };
   const conferir = () => {
     if (!temSolto()) { vigia?.destroy(); vigia = null; passo = null; return; }
     if (passo === null) passo = onde() ?? -1;

@@ -42,13 +42,27 @@ window.Casca = (() => {
   function trocarLugar() { const d = document.documentElement; d.classList.toggle('vert', vert()); d.classList.toggle('fixas', vert() && fixas()); ultima = ''; desenhar(); arrumar(); } window.addEventListener('hub:ajustes', () => trocarLugar());
 
   // ---------------------------------------------------------------- histórico: aqui só a conta dos passos (state.c). O "voltar" vai para o quadro em uso; sem nada para voltar nele, o próximo sai do app
-  history.replaceState({ c: 0 }, ''); let prof = 0; let alvo = 0; let espera = null; let tmH = null;
-  const acertar = () => { clearTimeout(tmH); tmH = setTimeout(() => { if (espera !== null) return; if (alvo > prof) { while (prof < alvo) history.pushState({ c: ++prof }, ''); refletir(); } else if (alvo < prof) { espera = alvo; history.go(alvo - prof); } }, 0); };
+  const CARGA = novo(); history.replaceState({ c: 0, s: CARGA }, ''); let prof = 0; let alvo = 0; let espera = null; let tmH = null;
+  const acertar = () => { clearTimeout(tmH); tmH = setTimeout(() => { if (espera !== null) return; if (alvo > prof) { while (prof < alvo) history.pushState({ c: ++prof, s: CARGA }, ''); refletir(); } else if (alvo < prof) { espera = alvo; history.go(alvo - prof); setTimeout(() => { if (espera !== null) { espera = null; prof = history.state?.s === CARGA ? history.state.c : prof; acertar(); } }, 600); } }, 0); };
+  /** Os passos daqui são sempre os do quadro em uso: trocar de aba não deixa passo sobrando, e no começo dele o "voltar" sai do app. */
+  const medir = () => { alvo = F.get(S.at)?.el.contentWindow?.__quadro?.fundo || 0; acertar(); };
   window.addEventListener('popstate', (e) => {
-    if (e.state === null) { const u = location.href; prof++; alvo = prof; history.replaceState({ c: prof }, ''); ir(u); return; } // endereço trocado por fora (atalho do app, favorito)
+    if (e.state === null) { const u = location.href; prof++; alvo = prof; history.replaceState({ c: prof, s: CARGA }, ''); ir(u); return; }
+    if (e.state.s !== CARGA) { prof = alvo = 0; history.go(-(e.state.c || 0) - 1); return; } // passo que sobrou de antes de recarregar: não há mais nada aberto, é para sair // endereço trocado por fora (atalho do app, favorito)
     const c = e.state.c || 0; if (espera !== null && c === espera) { prof = c; espera = null; refletir(); acertar(); return; }
-    const d = c - prof; prof = c; alvo = c; refletir(); if (!d) return; const ok = F.get(S.at)?.el.contentWindow?.__quadro?.voltar(d); if (!ok && d < 0 && c > 0) { alvo = 0; acertar(); }
+    const d = c - prof; prof = c; alvo = c; refletir(); if (!d) return; if (d < 0 && fecharDaMoldura()) { medir(); return; } F.get(S.at)?.el.contentWindow?.__quadro?.voltar(d); medir();
   });
+  /** Busca, conjuntos ou menu da própria moldura, abertos por cima de tudo. */
+  const fecharDaMoldura = () => { if (window.Busca?.aberta) { window.Busca.fechar(); return true; } const b = document.querySelector('.bu [data-x]'); if (b) { b.click(); return true; } return !!window.fecharSolto?.(); };
+  // No toque, quem recebe o "voltar" do aparelho é um CloseWatcher, que existe enquanto houver o que fechar ou para onde voltar: chega antes do histórico e não depende dele. Um aqui e um no quadro em uso, porque o navegador avisa a página que está com o foco. Os passos do histórico continuam como reserva
+  let guardas = []; let ultimoVoltar = 0;
+  function vigiar() {
+    medir();
+    for (const g of guardas) { g.onclose = null; g.destroy(); } guardas = []; if (mouse()) return; const w = F.get(S.at)?.el.contentWindow; const Q = w?.__quadro; if (!Q?.podeVoltar() && !document.querySelector('.bu, .mhub')) return;
+    for (const j of [window, w]) { if (!j?.CloseWatcher || (j === w && !Q)) continue; try { const g = new j.CloseWatcher(); g.onclose = voltarDoAparelho; guardas.push(g); } catch { /* sem ele, fica o histórico */ } }
+  }
+  function voltarDoAparelho() { if (Date.now() - ultimoVoltar > 60) { ultimoVoltar = Date.now(); if (!fecharDaMoldura()) F.get(S.at)?.el.contentWindow?.__quadro?.recuar(); } setTimeout(vigiar, 0); }
+  new MutationObserver(() => vigiar()).observe(document.body, { childList: true });
   const refletir = () => { const u = atual().u; if (!PASSAGEM.test(u)) try { history.replaceState(history.state, '', base + u); } catch { /* */ } };
 
   // ---------------------------------------------------------------- abas
@@ -61,7 +75,7 @@ window.Casca = (() => {
   /** Com a tela dividida, o que se abre entra no lado em uso, no lugar do que estava nele; o outro lado não muda. fora = tela inteira, em outra aba (só quando o dono pede). */
   function ativar(id, foco = true, fora = false) {
     if (!achar(id)) return; if (!fora && noPar(S.at) && !noPar(id)) S.div[S.div.a === S.at ? 'a' : 'b'] = id; const de = atual(); if (de && de.id !== id) de.q = Date.now(); S.at = id; if (mod(atual().u) !== 'financas') try { sessionStorage.removeItem('hub:veio'); } catch { /* */ }
-    arrumar(); desenhar(); gravar(); refletir(); if (foco) F.get(id)?.el.contentWindow?.focus();
+    arrumar(); desenhar(); gravar(); refletir(); vigiar(); if (foco) F.get(id)?.el.contentWindow?.focus();
   }
   /** Link ou botão de um módulo para outro: usa a aba já aberta dele, a última usada. Com a tela dividida, abre no lado em uso: a do outro lado não serve. */
   function ir(url, w) {
@@ -106,7 +120,7 @@ window.Casca = (() => {
   /** Sugestão pronta: o fechamento do Finanças de um lado e a retrospectiva do outro. */
   function sugestoes() { const tem = conjuntos().map((c) => c.n.toLowerCase()); let r = null; try { const w = janelaDe('notas'); r = w?.eval('quadroDeRevisao()'); } catch { /* */ } return [['Fechar o mês', r ? `Fechamento e ${r.nome}` : 'Fechamento e Hoje', { xs: [{ u: 'financas/#fechamento', t: 'Fechamento' }, { u: r ? `notas/#q-${r.id}` : 'notas/#hoje', t: r?.nome || 'Hoje' }], div: [0, 1, 0.5], at: 0 }]].filter((x) => !tem.includes(x[0].toLowerCase())); }
   function telaConjuntos() {
-    const el = document.createElement('div'); el.className = 'bu'; const fecha = () => { el.remove(); vg?.destroy(); focar(); }; let vg = null; if (window.CloseWatcher) try { vg = new window.CloseWatcher(); vg.onclose = () => { vg = null; fecha(); }; } catch { vg = null; }
+    const el = document.createElement('div'); el.className = 'bu'; const fecha = () => { el.remove(); focar(); };
     const pinta = () => { const c = conjuntos(); el.innerHTML = `<div class="bu-c cj" role="dialog" aria-modal="true" aria-label="Conjuntos de abas"><div class="cj-t"><h2>Conjuntos de abas</h2><button type="button" data-x aria-label="Fechar">${SV(D.x)}</button></div><p>Guarde as abas de agora, com a divisão da tela, e abra tudo com um toque.</p><form><input type="text" maxlength="40" placeholder="Nome, como Estudo" aria-label="Nome do conjunto" autocomplete="off"><button type="submit" class="pri">Guardar as abas de agora</button></form><div class="bu-r">${c.map((x) => `<div class="bu-i"><button type="button" class="cj-a" data-abre="${x.id}"><span class="bu-m">${SV(x.div ? D.lado : D.conj)}</span><span><b>${E2(x.n)}</b><small>${E2(x.xs.map((a) => a.t || NOME[mod(a.u)]).join(', '))}</small></span></button><button type="button" class="cj-x" data-tira="${x.id}" aria-label="Excluir ${E2(x.n)}">${SV('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>')}</button></div>`).join('')}${sugestoes().map(([n, s], i) => `<div class="bu-i"><button type="button" class="cj-a" data-sug="${i}"><span class="bu-m">${SV(D.mais)}</span><span><b>${n}</b><small>Sugestão: ${E2(s)}</small></span></button></div>`).join('')}</div></div>`; };
     pinta(); document.body.appendChild(el); if (mouse()) el.querySelector('input').focus(); el.addEventListener('submit', (e) => { e.preventDefault(); const i = el.querySelector('input'); if (!i.value.trim()) { i.focus(); return; } if (guardarConjunto(i.value)) pinta(); });
     el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (e.target === el || b?.dataset.x !== undefined) { fecha(); return; } if (!b) return; const d = b.dataset; if (d.abre) { fecha(); abrirConjunto(d.abre); } else if (d.sug) { const [n, , c] = sugestoes()[+d.sug]; const id = novo(); Ajustes.parte('conj', { [id]: { n, ...c, o: Date.now() } }); fecha(); abrirConjunto(id); } else if (d.tira) { const c = Ajustes.ler().conj[d.tira]; Ajustes.parte('conj', { [d.tira]: null }); pinta(); aviso(`${c.n} excluído`, () => { Ajustes.parte('conj', { [d.tira]: c }); if (el.isConnected) pinta(); }); } }); el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fecha(); } });
@@ -146,8 +160,8 @@ window.Casca = (() => {
   const publico = {
     base, ir, abrir, fechar, janela, conjuntos, abrirConjunto, guardarConjunto, telaConjuntos, janelaDe, focar, levar, recebe: (w) => !!outroLado(w), pecas: { ICO, SV, E2, D }, dividir, juntar, tecla, get lista() { return S; },
     opcoes: (u) => [['Abrir em nova aba', D.aba, () => abrir(u, false, true)], ...(noPar(S.at) ? [] : [['Dividir a tela com isto', D.lado, () => { const a = abrir(u, true); if (a) dividir(a.id); }]]), ...(temJanela() ? [['Abrir em outra janela', D.jan, () => janela(u)]] : [])],
-    foco(w) { window.fecharMenu?.(); const f = doQuadro(w); if (f && f.vis && f.id !== S.at) { atual().q = Date.now(); S.at = f.id; for (const g of F.values()) g.el.classList.toggle('uso', noPar(f.id) && g === f); desenhar(); gravar(); refletir(); } },
-    registrar(w) { const f = doQuadro(w); const a = f && achar(f.id); return { vis: !!f?.vis, y: a?.y || 0, nome: f?.nome || 'Hub', andou: (n) => { if (F.get(f?.id) !== f || !n) return; alvo = Math.max(0, alvo + n); acertar(); }, alto: (sim) => { if (!f || f.alto === sim) return; f.alto = sim; if (f.vis && noPar(f.id) && !document.documentElement.classList.contains('divide')) arrumar(); }, estado: (url, t, ia) => { const x = f && F.get(f.id) === f && achar(f.id); if (!x) return; f.ia = ia; f.el.setAttribute('aria-label', t); const c = url.slice(base.length); if (!PASSAGEM.test(c)) x.u = mod(c) === 'hub' ? '' : c; x.t = t; desenhar(); gravar(); if (x.id === S.at) refletir(); aquecer(); } }; },
+    foco(w) { window.fecharMenu?.(); const f = doQuadro(w); if (f && f.vis && f.id !== S.at) { atual().q = Date.now(); S.at = f.id; for (const g of F.values()) g.el.classList.toggle('uso', noPar(f.id) && g === f); desenhar(); gravar(); refletir(); vigiar(); } },
+    registrar(w) { const f = doQuadro(w); const a = f && achar(f.id); return { vis: !!f?.vis, y: a?.y || 0, nome: f?.nome || 'Hub', andou: () => { if (f && F.get(f.id) === f && f.id === S.at) medir(); }, mudou: () => { if (f && f.id === S.at) vigiar(); }, alto: (sim) => { if (!f || f.alto === sim) return; f.alto = sim; if (f.vis && noPar(f.id) && !document.documentElement.classList.contains('divide')) arrumar(); }, estado: (url, t, ia) => { const x = f && F.get(f.id) === f && achar(f.id); if (!x) return; f.ia = ia; f.el.setAttribute('aria-label', t); const c = url.slice(base.length); if (!PASSAGEM.test(c)) x.u = mod(c) === 'hub' ? '' : c; x.t = t; desenhar(); gravar(); if (x.id === S.at) refletir(); aquecer(); } }; },
   };
   window.Casca = publico; document.documentElement.classList.toggle('vert', vert()); document.documentElement.classList.toggle('fixas', vert() && fixas()); ativar(S.at, false); let era = ''; window.addEventListener('resize', () => { arrumar(); const k = `${deitado()}${larga()}`; if (k !== era) { era = k; trocarLugar(); } });
   window.addEventListener('pagehide', () => { for (const f of F.values()) { try { const a = achar(f.id); if (a) a.y = f.el.contentWindow.scrollY; } catch { /* */ } } gravar(); });
