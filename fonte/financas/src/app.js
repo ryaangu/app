@@ -68,9 +68,9 @@ function recalcular() {
   const v = { soReal: A.ui.soReal, semGuardar: A.ui.aGuardar === false }; let base = A.E;
   // socorro automático: planejado sobre a mesma visão do saldo (as previsões e os valores a guardar também apertam). É só um plano: o saldo mostra a conta real,
   // sem ele; "ver com o socorro" (A.ui.verSocorro, desligado a cada abertura) soma as retiradas e devoluções à projeção
-  A.socorroAuto = []; A.socorroFalta = null; A.socorroSem = null;
+  A.socorroAuto = []; A.socorroFalta = null; A.socorroSem = null; A.atrapalha = null;
   if (A.E.config.socorro?.auto && A.E.config.socorro.ativo !== false) {
-    A.socorroAuto = socorroAutomatico(calcular(comVisao(A.E, v), A.hoje));
+    const Cv = calcular(comVisao(A.E, v), A.hoje); A.socorroAuto = socorroAutomatico(Cv); if (!v.semGuardar && A.socorroAuto.length) A.atrapalha = oQueAtrapalha(Cv);
     for (const l of A.socorroAuto) { l._dia = l.data; l._pago = false; l._atrasado = false; }
     const sem = semVoltar(A.socorroAuto); // sem data para devolver: diz quanto e se é o que vai ser guardado que ocupa o dinheiro
     if (sem >= 0.01) { const g = v.semGuardar ? 0 : temAGuardar(A.E, A.hoje) ? semVoltar(socorroAutomatico(calcular(comVisao(A.E, { ...v, semGuardar: true }), A.hoje))) : sem; const ini = A.socorroAuto[0].data; const ate = addMeses(A.hoje, 12); A.socorroSem = { v: sem, porGuardar: !v.semGuardar && g < sem - 0.004, guardar: arred(A.E.lancamentos.filter((l) => ehAGuardar(A.E, l) && l.data >= ini && l.data <= ate).reduce((a, l) => a + (Number(l.valor) || 0), 0)) }; }
