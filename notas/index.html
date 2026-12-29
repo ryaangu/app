@@ -5205,7 +5205,7 @@ function lerTarefa(frase, hoje = hojeISO()) {
 }
 /** "amanhã · toda semana · #saúde", para a busca mostrar antes de criar. */
 const REP_FRASE = { dia: 'todo dia', sem: 'toda semana', mes: 'todo mês', ano: 'todo ano' };
-function resumoTarefa(frase) { const t = lerTarefa(frase); return { nome: t.nome, sub: [t.d && diaCurto(t.d), t.rep && REP_FRASE[t.rep], ...t.tags.map((x) => `#${x}`)].filter(Boolean).join(' · ') }; }
+function resumoTarefa(frase) { const t = lerTarefa(frase); return { nome: t.nome, d: t.d, sub: [t.d && diaCurto(t.d), t.rep && REP_FRASE[t.rep], ...t.tags.map((x) => `#${x}`)].filter(Boolean).join(' · ') }; }
 function criarDaFrase(frase) { const t = lerTarefa(frase); if (!t.nome) return; const tags = t.tags.map((x) => todasTags(A.E).find((y) => norm(y) === norm(x)) || x); const i = sugerirIcone(t.nome); abrirCartao({ nome: t.nome, d: t.d, rep: t.rep ? repDe(t.rep, t.d) : null, tags, ...(i ? { ic: i.ic, icor: i.icor } : {}), jaGrava: true }); }
 
 const deSessao = (k) => { try { const v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v; } catch { return null; } };
