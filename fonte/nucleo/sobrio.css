@@ -43,3 +43,4 @@ body .lateral .btn.largo { min-height: 34px; padding: 6px 10px; background: var(
 .cartao { background: var(--sup); border: 1px solid var(--linha); } .cartao:hover { border-color: var(--borda2); }
 @media (max-width: 699px) { .mod { padding: 10px !important; } .mod b { font-size: 12.5px !important; letter-spacing: -.01em; } }
 .topo h1::first-letter, .fcab h2::first-letter, .sec > span:first-child::first-letter, .sec > b:first-child::first-letter { text-transform: uppercase; } .sec > span:first-child { display: inline-block; }
+.lq-x { width: 44px; height: 44px; left: calc(var(--cx) - 22px); top: calc(var(--cy) - 22px); border-radius: 10px; box-shadow: none; }
