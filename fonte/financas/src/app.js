@@ -52,7 +52,9 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
 Object.assign(IC, { mic: '<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v2.500"/>' });
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const ICO_TIPO = { entrada: 'entrada', saida: 'saida', transferencia: 'transferir' };
-const marcaTipo = (tipo) => (ICO_TIPO[tipo] ? ic(ICO_TIPO[tipo], 'branco') : (TIPOS[tipo]?.letra || '·'));
+const sobrio = () => document.documentElement.dataset.estilo !== 'classico';
+const ICO_SOBRIO = { diario: 'cesta', economia: 'porco', cartao: 'cartao', fatura: 'cartao', resgate: 'porco', rendimento: 'porcento', ajuste: 'alvo' }; // no sóbrio, desenho no lugar da letra do tipo
+const marcaTipo = (tipo) => (sobrio() && ICO_SOBRIO[tipo] ? ic(ICO_SOBRIO[tipo], 'branco') : ICO_TIPO[tipo] ? ic(ICO_TIPO[tipo], 'branco') : (TIPOS[tipo]?.letra || '·'));
 const bolinha = (tipo, p) => `<span class="bol${p ? ' p' : ''}" style="--c:${TIPOS[tipo]?.cor || 'var(--t-neutro)'}">${marcaTipo(tipo)}</span>`;
 const dotTipo = (tipo) => `<span class="dot" style="--c:${TIPOS[tipo]?.cor}">${marcaTipo(tipo)}</span>`;
 

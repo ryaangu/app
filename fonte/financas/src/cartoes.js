@@ -48,6 +48,8 @@ function linhaTempo(ms, ref, cor, { attr = 'ref', chave = `${A.ui.cartao}|${A.ui
       ${ms.map((x, i) => `<circle class="lt-p ${x.sit}" cx="${P[i][0]}" cy="${P[i][1].toFixed(1)}" r="${x.ref === ref ? 6.5 : 5}"/>`).join('')}</svg></div></div>`;
 }
 
+/** Sóbrio: o número da tela sobe para o alto, uma vez só. Tira de `h` o primeiro título com valor e devolve [título, resto]. */
+function destaque(h) { if (!sobrio()) return ['', h]; let d = ''; const r = h.replace(/<div class="sec">[^<]*<\/div><div class="gt">.*?<\/div>|<div class="ct-h">.*?<\/div>/s, (x) => { d = `<section class="ct-topo">${x}</section>`; return ''; }); return [d, r]; }
 // ------------------------------------------------------------------ tela
 function telaCartoes() {
   const cards = cartoesAtivos(); const topo = topoVoltar('cartões e faturas', `<button class="ib" data-a="novo-cartao" aria-label="Novo cartão">${ic('mais')}</button>`);
@@ -60,7 +62,8 @@ function telaCartoes() {
   const rs = cards.map((c) => [c, resumo(c)]);
   const deck = cards.length > 1 ? `<div class="ct-deck" data-deck="ct"><button class="ct-c tudo${todos ? ' on' : ''}" data-ct="cartao" data-v="*" aria-pressed="${todos}">${ic('cartao')}<b>todos</b><strong>${brl(rs.reduce((a, [c, r]) => a + (c.pagador ? 0 : r.v), 0))}</strong><small>${((n) => `${n} ${n === 1 ? 'cartão' : 'cartões'}`)(cards.filter((c) => !c.pagador).length)}</small></button>${rs.map(([c, r]) => `<button class="ct-c${cid === c.id ? ' on' : ''}" style="--c:${corDoCartao(c.id)}" data-ct="cartao" data-v="${esc(c.id)}" aria-pressed="${cid === c.id}">${ic('cartao')}<b>${esc(nomeCurtoCartao(c.id))}</b><strong>${brl(r.v)}</strong><small class="${r.cls}">${r.t}</small></button>`).join('')}</div>` : '';
   if (!ms.length) return `${topo}<div id="sinc" class="sinc"></div>${deck}<div class="vazio"><div class="ic">${ic('cartao')}</div>Nenhuma compra neste cartão ainda.<br><br><button class="btn pri" data-a="gasto-cartao" data-id="${esc(todos ? cards[0].id : cid)}">${ic('mais')} Adicionar compra</button></div>`;
-  return `${topo}<div id="sinc" class="sinc"></div>${deck}${linhaTempo(ms, ref, corLinha)}${todos ? (blocoFaturas(ref) || '<p class="txt">Nenhuma fatura neste mês.</p>') + (temParcelas() ? `<div class="acoes"><button class="btn" data-a="antecipar">${ic('ordem')} antecipar parcelas</button></div>` : '') : detalheFatura(cid, ref)}`;
+  const [num, corpo] = destaque(todos ? (blocoFaturas(ref) || '<p class="txt">Nenhuma fatura neste mês.</p>') + (temParcelas() ? `<div class="acoes"><button class="btn" data-a="antecipar">${ic('ordem')} antecipar parcelas</button></div>` : '') : detalheFatura(cid, ref));
+  return `${topo}<div id="sinc" class="sinc"></div>${num}${deck}${linhaTempo(ms, ref, corLinha)}${corpo}`;
 }
 /** Cartão que outra pessoa paga: quanto ela já deixou e quanto falta para a próxima fatura. */
 function blocoColchao(cid) {

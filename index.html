@@ -968,6 +968,84 @@ body.escrevendo > :not(.escrita, .toast, script, style) { visibility: hidden; }
 @media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .duas > * > .btn.largo { margin-left: 0; margin-right: 0; min-height: 36px; }
 :root:not([data-estilo="classico"]) main > .btn.largo, :root:not([data-estilo="classico"]) .cols > * > .btn.largo { margin-left: 24px; min-height: 36px; } }
 @media (max-width: 999px), (pointer: coarse) { :root:not([data-estilo="classico"]) :is(main, .duas > *, .cols > *) > .acoes { padding-left: 16px; padding-right: 16px; } }
+:root:not([data-estilo="classico"]) .ct-topo { padding: 14px 16px 2px; }
+:root:not([data-estilo="classico"]) .ct-topo .sec { padding: 0 0 2px !important; }
+:root:not([data-estilo="classico"]) .ct-topo .gt { padding: 0; }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h { flex-direction: column; align-items: flex-start; gap: 2px; }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h span { font-size: 13px; font-weight: 550; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h span::first-letter { text-transform: uppercase; }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h span.neg { color: var(--neg); }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h span.av { color: var(--aviso); }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h strong, :root:not([data-estilo="classico"]) .ct-topo .gt b { font-size: 28px; font-weight: 600; letter-spacing: -.025em; }
+:root:not([data-estilo="classico"]) .ct-c.on strong { display: none; }
+:root:not([data-estilo="classico"]) .ct-deck:has(.tudo.on)[data-deck="ct"] .ct-c strong { display: none; }
+:root:not([data-estilo="classico"]) .ct-c { padding: 10px 12px; align-content: center; }
+:root:not([data-estilo="classico"]) .ct-c strong { margin-top: 6px; font-size: 16px; }
+:root:not([data-estilo="classico"]) .ct-c, :root:not([data-estilo="classico"]) .ct-c.on, :root:not([data-estilo="classico"]) .lt-m { border-width: 1px; }
+:root:not([data-estilo="classico"]) .ct-det { background: none; border: 0; padding-left: 4px; padding-right: 4px; }
+:root:not([data-estilo="classico"]) .lc-cat .dot { display: none; }
+:root:not([data-estilo="classico"]) .dot { width: 20px !important; height: 20px !important; }
+:root:not([data-estilo="classico"]) .chip .dot { width: 16px !important; height: 16px !important; }
+:root:not([data-estilo="classico"]) .chip .dot .ic { width: 100%; height: 100%; }
+:root:not([data-estilo="classico"]) .formula { color: var(--txt2); }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .ct-topo { padding: 16px 24px 0; } }
+:root:not([data-estilo="classico"]) .fech { display: flex; gap: 8px; flex-wrap: wrap; padding: 6px 12px 2px; }
+:root:not([data-estilo="classico"]) .fech .btn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; font-size: 13.5px; font-weight: 500; color: var(--txt); background: none; border: 1px solid var(--linha); }
+:root:not([data-estilo="classico"]) .fech .btn .ic { width: 16px; height: 16px; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .habs.rola { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; overscroll-behavior-x: contain; }
+:root:not([data-estilo="classico"]) .habs.rola::-webkit-scrollbar { display: none; }
+:root:not([data-estilo="classico"]) .habs.rola .hab { flex: 0 0 calc((100% - 8px) / 4.5); }
+:root:not([data-estilo="classico"]) .habs.rola .hab small { margin-top: 0; }
+:root:not([data-estilo="classico"]) .hab:not(.on, .passou) .anel { color: var(--txt2); }
+:root:not([data-estilo="classico"]) .hab:not(.on, .passou) .anel circle:not(.p) { stroke: var(--linha); }
+:root:not([data-estilo="classico"]) .hab.on { background: none; }
+:root:not([data-estilo="classico"]) .hab.on .anel { background: color-mix(in srgb, var(--c) 16%, transparent); border-radius: 50%; }
+:root:not([data-estilo="classico"]) .semana .bol { color: var(--txt2) !important; }
+:root:not([data-estilo="classico"]) .semana .bol .ic { color: inherit; stroke: currentColor; }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .fech { padding: 12px 24px 0; }
+:root:not([data-estilo="classico"]) .casa .fech { padding-left: 14px; }
+:root:not([data-estilo="classico"]) .duas > * > .fech, :root:not([data-estilo="classico"]) .cols > * > .fech { padding-left: 0; } }
+:root:not([data-estilo="classico"]) .prs { display: flex; flex-direction: column; margin: -4px 0; }
+:root:not([data-estilo="classico"]) .pr-b { display: grid; grid-template-columns: 18px 88px minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 8px; margin: 0; border: 0; border-radius: 6px; background: none; color: var(--txt2); font-size: 14px; text-align: left; }
+:root:not([data-estilo="classico"]) .pr-b .ic { width: 16px; height: 16px; }
+:root:not([data-estilo="classico"]) .pr-b b { color: var(--txt); font-weight: 450; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not([data-estilo="classico"]) .pr-b b em { font-style: normal; }
+:root:not([data-estilo="classico"]) .pr-b b.vz { color: var(--mut); }
+:root:not([data-estilo="classico"]) .pr-b:hover, :root:not([data-estilo="classico"]) .pr.ab > .pr-b { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .pr-d { padding: 8px 8px 12px 36px; }
+:root:not([data-estilo="classico"]) .pr-d > .gr > .rot:first-child { display: none; }
+:root:not([data-estilo="classico"]) .pr-m { display: flex; flex-wrap: wrap; gap: 6px; }
+:root:not([data-estilo="classico"]) .pr-m button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 11px; border: 1px solid var(--linha); border-radius: 6px; background: none; color: var(--txt2); font-size: 13.5px; }
+:root:not([data-estilo="classico"]) .pr-m button:hover { background: var(--sup2); color: var(--txt); }
+:root:not([data-estilo="classico"]) .pr-m .ic { width: 15px; height: 15px; }
+:root:not([data-estilo="classico"]) .cm { background: none; border: 0; border-top: 1px solid var(--linha); border-radius: 0; padding-left: 2px; }
+:root:not([data-estilo="classico"]) .grade:not(.notas) { gap: 0 20px; }
+:root:not([data-estilo="classico"]) .qd { border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; background: none; box-shadow: none; min-height: 58px; padding: 8px 4px; }
+:root:not([data-estilo="classico"]) .qd.novo { border: 0; min-height: 44px; font-weight: 500; color: var(--txt2); justify-content: flex-start; }
+:root:not([data-estilo="classico"]) .qd:hover { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .tr-cab, :root:not([data-estilo="classico"]) .ag-b { background: none; border: 0; border-radius: 0; }
+:root:not([data-estilo="classico"]) .tr-cab { margin-bottom: 0; padding-left: 4px; padding-right: 4px; }
+:root:not([data-estilo="classico"]) .ag-b { border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); padding-left: 4px; padding-right: 4px; }
+@media (max-width: 699px) { :root:not([data-estilo="classico"]) .lista.larga { background: none; border: 0; border-radius: 0; }
+:root:not([data-estilo="classico"]) .lista.larga > .semana { padding-left: 4px; padding-right: 4px; } }
+:root:not([data-estilo="classico"]) .an-m { background: none; border: 0; border-top: 1px solid var(--linha); border-radius: 0; padding: 12px 4px; }
+:root:not([data-estilo="classico"]) .an-m.agora { border-top-color: var(--pri); }
+:root:not([data-estilo="classico"]) .an-m h2 { font-size: 14.5px; }
+:root:not([data-estilo="classico"]) .an-e { background: none; padding: 0 2px; font-weight: 450; }
+:root:not([data-estilo="classico"]) .an-e.vira { box-shadow: none; }
+:root:not([data-estilo="classico"]) .an-ms { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+:root:not([data-estilo="classico"]) .an-m { grid-column: span 3; }
+:root:not([data-estilo="classico"]) .an-m.vz:not(:has(.an-a)) { grid-column: span 1; padding: 9px 4px; }
+:root:not([data-estilo="classico"]) .an-m.vz h2 { font-size: 13.5px; font-weight: 450; }
+:root:not([data-estilo="classico"]) .an-m.vz .an-xs { min-height: 0; }
+@media (min-width: 700px) { :root:not([data-estilo="classico"]) .an-ms { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .an-ms { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 20px; } }
+:root:not([data-estilo="classico"]) .colunas .col[data-col] { min-height: 0; }
+:root:not([data-estilo="classico"]) body:has(.fan) .colunas .col[data-col] { min-height: 45vh; }
+:root:not([data-estilo="classico"]) .topo:has(.mm-b) .ib:not(.seta, .mm-b, [aria-pressed="true"]):not(:has(i)) { display: none; }
+:root:not([data-estilo="classico"]) .btn.largo.mg { width: auto !important; min-height: 42px; margin: 10px 16px 12px; padding: 0 18px; font-size: 14px; }
+:root:not([data-estilo="classico"]) .btn.largo.mg:not(.pri) { background: none; border: 1px solid var(--borda2); }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .btn.largo.mg { min-height: 36px; margin-left: 24px; } }
 </style>
 </head>
 <body>
@@ -3135,7 +3213,8 @@ const TELAS_NOTAS = [['hoje', 'sol', 'Hoje', 'hoje', 'cal'], ['calendario', 'cal
 const barraNotas = () => { const m = (Ajustes.ler().menu.notas?.barra || []).filter((x) => TELAS_NOTAS.some((t) => t[0] === x)); const [a, b, c, d] = (m.length === 4 && m.includes('quadros') ? m : ['hoje', 'quadros', 'notas', 'buscar']).map((id) => { const t = TELAS_NOTAS.find((x) => x[0] === id); return [id, id === 'hoje' && m.includes('calendario') ? 'sol' : t[4] || t[1], t[3]]; }); return [a, b, null, c, d]; };
 const lateralNotas = () => { const m = Ajustes.ler().menu.notas || {}; return Ajustes.ordenar(TELAS_NOTAS, m.ordem, (t) => t[0]).filter((t) => (t[0] === 'quadros' || (m.ver?.[t[0]] ?? true)) && (t[0] !== 'arquivo' || A.E.arquivo.length)); };
 /** Check-ins: a linha toda é usada e as linhas ficam parecidas (10 viram 5 e 5, não 8 e 2). */
-function ajustarHabs() { for (const g of document.querySelectorAll('.habs')) { const n = g.children.length; const st = getComputedStyle(g); const w = g.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); if (!n || w <= 0) continue; const cabem = Math.max(1, Math.floor((w + 8) / ((pc() ? 104 : 80) + 8))); g.style.setProperty('--cols', Math.ceil(n / Math.ceil(n / cabem))); } }
+let habsX = 0; // no celular (sóbrio), os check-ins de Hoje e do Início são uma linha que rola de lado: volta ao ponto depois de cada desenho
+function ajustarHabs() { for (const g of document.querySelectorAll('.habs')) { const n = g.children.length; const st = getComputedStyle(g); const w = g.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); if (!n || w <= 0) continue; const cabem = Math.max(1, Math.floor((w + 8) / ((pc() ? 104 : 80) + 8))); g.style.setProperty('--cols', Math.ceil(n / Math.ceil(n / cabem))); const rola = n > cabem && !pc() && sobrio() && !!g.closest('.casa, #raiz[data-r="hoje"]'); g.classList.toggle('rola', rola); if (rola) { g.scrollLeft = habsX; g.onscroll = () => { habsX = g.scrollLeft; }; } } }
 window.addEventListener('resize', () => ajustarHabs());
 function render() {
   if (A.pegando) { A.redesenhar = true; return; } A.redesenhar = false;
@@ -3207,7 +3286,8 @@ function telaQuadros() {
   return topo('Quadros', A.E.quadros.length > 1 ? `<button class="ib" data-a="varios-q" aria-pressed="${!!A.sel?.q}" aria-label="Selecionar vários quadros">${ic('varios')}</button>` : '') + filtro() + gradeQuadros(qs, (q) => `<button class="qd" data-a="ir" data-v="q-${esc(q.id)}">${q.ic ? azulejo(q, 'g') : capa(q) || mini(q.m, q.cols.length)}<span><b>${esc(q.nome)}</b><small>${q.nome === MODELOS[q.m].nome ? '' : MODELOS[q.m].nome + ' · '}${contagem(q)}${((n) => (n ? ` · ${plural(n, 'quadro', 'quadros')} dentro` : ''))(filhosDe(A.E, q.id).length)}${(q.tags || []).map((t) => ` · ${esc(t)}`).join('')}</small></span></button>`) + linkArquivo();
 }
 function telaQuadro(q) {
-  const pai = paiDe(A.E, q); const cab = `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button><button class="bt-ic" data-a="icone-quadro" data-id="${esc(q.id)}" aria-label="Trocar ícone">${azulejo({ ic: iconeQuadro(q), icor: q.icor || '#7D92B5' })}</button>${pai ? `<div class="com-pai"><button class="pai" data-a="ir" data-v="q-${esc(pai.id)}" aria-label="Ir para ${esc(pai.nome)}">${ic('esq')}<span>${esc(pai.nome)}</span></button><h1>${esc(q.nome)}</h1></div>` : `<h1>${esc(q.nome)}</h1>`}${temBlocos(q) ? botoesVisao(q) : SEM_CARTAO.includes(q.m) || !A.E.itens.some((t) => t.q === q.id) ? '' : botaoVarios()}${botaoComent(q)}<button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button></header><div id="sinc" class="sinc"></div>`;
+  const pai = paiDe(A.E, q); const bs = `${temBlocos(q) ? botoesVisao(q) : SEM_CARTAO.includes(q.m) || !A.E.itens.some((t) => t.q === q.id) ? '' : botaoVarios()}${botaoComent(q)}<button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button>`;
+  const cab = `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button><button class="bt-ic" data-a="icone-quadro" data-id="${esc(q.id)}" aria-label="Trocar ícone">${azulejo({ ic: iconeQuadro(q), icor: q.icor || '#7D92B5' })}</button>${pai ? `<div class="com-pai"><button class="pai" data-a="ir" data-v="q-${esc(pai.id)}" aria-label="Ir para ${esc(pai.nome)}">${ic('esq')}<span>${esc(pai.nome)}</span></button><h1>${esc(q.nome)}</h1></div>` : `<h1>${esc(q.nome)}</h1>`}${bs}${maisTopo(bs)}</header><div id="sinc" class="sinc"></div>`;
   if (q.m === 'checkins') return cab + telaCheckins(q);
   if (q.m === 'treino') return cab + telaTreino(q);
   if (q.m === 'cv') return cab + telaCurriculo(q);
@@ -3666,6 +3746,42 @@ function verComentarios(id) {
 }
 function abrirDono(id) { const D = donoDe(A.E, id); if (!D) return; ({ itens: () => AC.abrir({ id }), blocos: () => (D[1].t === 'foto' ? verFoto(D[1]) : editarBloco(D[1])), quadros: () => verComentarios(id), exercicios: () => verExercicio(id), habitos: () => verHabito(id) })[D[0]](); }
 const botaoComent = (q) => { const n = comentariosDe(A.E, q.id).length; return `<button class="ib ib-n" data-a="comentar" data-id="${esc(q.id)}" aria-label="Comentários do quadro${n ? `: ${n}` : ''}">${ic('idioma')}${n ? `<i>${n}</i>` : ''}</button>`; };
+
+// =====================================================================================
+//  Notas, estilo sóbrio: o cartão aberto em linhas (nome da propriedade e valor). Tocar abre as opções ali mesmo, uma por vez; o que está vazio fica em "Adicionar".
+//  As opções são as mesmas do clássico (campoRep, campoTags…). Propriedade nova do cartão entra em `linhas` ou em `mais`
+// =====================================================================================
+const Props = {
+  html(ed, est, novo, qs, q, C) {
+    const h = hojeISO(); const ab = est.ab; const ls = liberaDe(A.E, ed.id).filter((x) => !x.ok); const nc = novo ? 0 : comentariosDe(A.E, ed.id).length; const am = addDias(h, 1); const outra = ed.d && ed.d !== h && ed.d !== am;
+    const linha = (k, i, rot, val, dentro) => `<div class="pr${ab === k ? ' ab' : ''}"><button type="button" class="pr-b" data-f="prop" data-v="${k}" aria-expanded="${ab === k}">${ic(i)}<span>${rot}</span><b class="${val ? '' : 'vz'}">${val || 'vazio'}</b></button>${ab === k ? `<div class="pr-d">${dentro()}</div>` : ''}</div>`;
+    const datas = () => `<div class="chips" role="group" aria-label="Data">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div>`;
+    const dep = depsDe(A.E, ed); const mat = q && MODELOS[q.m].mat; const col = q && q.cols.find((c) => c.id === colDe(q, ed));
+    const linhas = [linha('d', 'cal', 'Data', ed.d ? `<em class="${ed.d < h ? 'neg' : ''}">${esc(diaCurto(ed.d))}</em>` : '', datas),
+      ed.d && (ed.rep || ab === 'rep') ? linha('rep', 'repete', 'Repetir', ed.rep ? esc(txtRep(ed.rep)) : '', () => campoRep(ed)) : '',
+      qs.length ? linha('q', 'quadros', 'Quadro', q ? esc(q.nome) : '', () => chipsDe('Quadro', [[null, 'Nenhum'], ...qs.map((x) => [x.id, x.nome])], ed.q, 'q')) : '',
+      q ? linha('c', 'fluxo', mat ? 'Quadrante' : 'Coluna', esc(col?.nome || ''), () => chipsDe(mat ? 'Quadrante' : 'Coluna', q.cols.map((c) => [c.id, c.nome]), colDe(q, ed), 'c')) : '',
+      ed.tags.length || ab === 'tags' ? linha('tags', 'etiqueta', 'Tags', esc(ed.tags.join(', ')), () => campoTags(ed)) : '',
+      dep.length || ls.length ? linha('dep', 'cadeado', dep.length ? 'Espera' : 'Libera', esc((dep.length ? dep : ls).map((t) => t.nome).join(', ')), () => campoDeps(ed)) : '',
+      ed.liga.length ? linha('liga', 'liga', 'Ligações', ed.liga.length === 1 ? esc(((r) => (r ? txtRef(r) : 'não existe mais'))(verRef(ed.liga[0]))) : plural(ed.liga.length, 'ligação', 'ligações'), () => campoLigas(ed)) : ''].join('');
+    const lista = ed.lista.length ? `<div class="gr"><span class="rot">Lista · ${ed.lista.filter((x) => x.ok).length} de ${ed.lista.length}</span>${ed.lista.map((x, i) => `<div class="li-ed"><button type="button" class="cx${x.ok ? ' on' : ''}" data-f="marca" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar item"><i>${ic('ok')}</i></button><input class="inp" data-k="lista.${i}.t" data-li="${i}" value="${esc(x.t)}" aria-label="Item da lista" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover item">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="item">${ic('mais')} Adicionar item</button></div>` : '';
+    const com = C && (nc || est.com); const mais = [!ed.lista.length && ['item', 'lista', 'Lista'], C && !com && ['coment', 'idioma', 'Comentário'], !ed.tags.length && ab !== 'tags' && ['prop', 'etiqueta', 'Tag', 'tags'], ed.d && !ed.rep && ab !== 'rep' && ['prop', 'repete', 'Repetir', 'rep'], !ed.liga.length && ['lgMais', 'liga', 'Ligação'], !dep.length && !ls.length && ['dpMais', 'cadeado', 'Espera outro'], !ed.capa && ['capa', 'foto', 'Capa'], !ed.anexos.length && ['anexa', 'clipe', 'PDF']].filter(Boolean);
+    return `<div class="prs">${linhas}</div>${campoRico('txt', ed.txt, 'Anotação')}${campoAnexos(ed)}${lista}${com ? C.html() : ''}${mais.length ? `<div class="pr-m" role="group" aria-label="Adicionar ao cartão">${mais.map(([f, i, n, v]) => `<button type="button" data-f="${f}"${v ? ` data-v="${v}"` : ''}>${ic(i)} ${n}</button>`).join('')}</div>` : ''}`;
+  },
+  /** Escolha única fecha a linha; tags, ligações e dias da semana continuam abertos. */
+  mudar(m, est, f) {
+    const fecha = (k) => { const era = m[k]; return (v, b) => { const r = era(v, b); if (r !== false) est.ab = null; return r; }; };
+    return { ...m, d: fecha('d'), q: fecha('q'), c: fecha('c'), rep: (v, b) => { m.rep(v, b); est.ab = v === 'sem' ? 'rep' : null; },
+      prop: (k) => { est.ab = est.ab === k ? null : k; }, coment: () => { est.com = true; setTimeout(() => f().corpo.querySelector('[data-cmt]')?.focus(), 0); } };
+  },
+};
+/** Celular, sóbrio: com três ou mais botões no cabeçalho do quadro, o nome ficaria cortado; eles vão para um menu. Os que mostram algo (comentários, seleção ligada) continuam à vista. */
+const maisTopo = (bs) => (sobrio() && !pc() && bs.split('class="ib').length > 3 ? `<button class="ib mm-b" data-a="mais-quadro" aria-label="Mais opções" aria-haspopup="menu">${ic('pontos')}</button>` : '');
+function menuTopo() {
+  const b = document.querySelector('.topo .mm-b'); if (!b) return; const r = b.getBoundingClientRect();
+  const xs = [...b.parentElement.querySelectorAll('.ib:not(.seta, .mm-b)')].filter((x) => getComputedStyle(x).display === 'none');
+  menuHub(xs.map((x) => [x.getAttribute('aria-label'), x.querySelector('svg').outerHTML, () => document.querySelector(`.topo .ib[data-a="${x.dataset.a}"]`)?.click()]), r.right, r.bottom + 4);
+}
 
 // =====================================================================================
 //  Notas: cartões que se repetem, regras dos quadros e capa
@@ -4360,8 +4476,10 @@ const mesDoFecho = () => { const h = hojeISO(); return +h.slice(8) <= Ajustes.pr
 const fechoDe = (ym) => A.E.itens.find((t) => t.id === `FM-${ym}`);
 /** Do dia 28 ao dia 10 (ou os dias escolhidos em Configurações), se o mês teve movimento e ainda não foi fechado. */
 function precisaFechar() { const d = +hojeISO().slice(8); if (d > Ajustes.prazo('fecha') && d < Ajustes.prazo('abre')) return null; const ym = mesDoFecho(); const tem = A.E.itens.some((t) => (t.feito || '').startsWith(ym)) || A.E.checks.some((c) => c.v && c.d.startsWith(ym)); const guardado = A.E.arquivo.some((a) => a.junto[0][1].id === `FM-${ym}`); return tem && !fechoDe(ym) && !guardado ? ym : null; }
-const avisoFecho = () => avisoAno() + avisoMes();
-const avisoMes = () => { const ym = precisaFechar(); return ym ? `<div class="lista"><button class="item sozinho" data-a="fechar_mes" data-v="${ym}"><span class="bol" style="--c:${cor('cartao')}">${ic('lua')}</span><span class="tx"><b>Fechar ${nomeMes(ym)}</b><small>Dinheiro, pendências, riscos e revisão, em poucos minutos</small></span>${ic('dir')}</button></div>` : ''; };
+/** Aviso de fechamento: linha com a explicação no clássico; no sóbrio, só o botão, um ao lado do outro. */
+const botaoFecho = (a, v, c, i, nome, sub) => (sobrio() ? `<button class="btn" data-a="${a}" data-v="${v}">${ic(i)} ${nome}</button>` : `<div class="lista"><button class="item sozinho" data-a="${a}" data-v="${v}"><span class="bol" style="--c:${cor(c)}">${ic(i)}</span><span class="tx"><b>${nome}</b><small>${sub}</small></span>${ic('dir')}</button></div>`);
+const avisoFecho = () => { const h = avisoAno() + avisoMes(); return h && sobrio() ? `<div class="fech">${h}</div>` : h; };
+const avisoMes = () => { const ym = precisaFechar(); return ym ? botaoFecho('fechar_mes', ym, 'cartao', 'lua', `Fechar ${nomeMes(ym)}`, 'Dinheiro, pendências, riscos e revisão, em poucos minutos') : ''; };
 
 /** Números do mês: feitos, hábitos e treinos, com o mês anterior para comparar. */
 function dadosMes(ym) {
@@ -4509,7 +4627,7 @@ IC.trofeu ||= '<path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0V4zM7.500 5.500H4.
 const anoDoFecho = () => { const h = hojeISO(); return +h.slice(5, 7) >= 11 ? +h.slice(0, 4) : +h.slice(0, 4) - 1; };
 const fechoAnoDe = (y) => A.E.itens.find((t) => t.id === `FA-${y}`);
 const temAno = (y) => A.E.itens.some((t) => (t.feito || '').startsWith(`${y}`)) || A.E.checks.some((c) => c.v && c.d.startsWith(`${y}`));
-function avisoAno() { const md = hojeISO().slice(5); if (md < '12-26' && md > '01-31') return ''; const y = anoDoFecho(); if (!temAno(y) || fechoAnoDe(y) || A.E.arquivo.some((a) => a.junto[0][1].id === `FA-${y}`)) return ''; return `<div class="lista"><button class="item sozinho" data-a="fechar_ano" data-v="${y}"><span class="bol" style="--c:${cor('economia')}">${ic('trofeu')}</span><span class="tx"><b>Fechar ${y}</b><small>Como foi o ano e o que vai para ${y + 1}</small></span>${ic('dir')}</button></div>`; }
+function avisoAno() { const md = hojeISO().slice(5); if (md < '12-26' && md > '01-31') return ''; const y = anoDoFecho(); if (!temAno(y) || fechoAnoDe(y) || A.E.arquivo.some((a) => a.junto[0][1].id === `FA-${y}`)) return ''; return botaoFecho('fechar_ano', y, 'economia', 'trofeu', `Fechar ${y}`, `Como foi o ano e o que vai para ${y + 1}`); }
 /** O ano somando os meses: tarefas e hábitos daqui e, se carregou, o dinheiro do Finanças. */
 function dadosDoAno(y) {
   const h = hojeISO(); const ms = Array.from({ length: 12 }, (_, i) => `${y}-${pad2(i + 1)}`).filter((m) => m <= h.slice(0, 7)); const D = ms.map(dadosMes); const feitos = D.flatMap((d) => d.feitos); const comData = feitos.filter((t) => t.d); const hab = new Map(); for (const d of D) for (const r of d.habitos) if (r.v) { const x = hab.get(r.x.id) || { x: r.x, v: 0, un: r.un }; x.v += r.v; hab.set(r.x.id, x); } for (const x of hab.values()) if (x.x.niv) x.v = juntaChecks(x.x, A.E.checks.filter((c) => c.h === x.x.id && c.v && c.d.startsWith(`${y}-`)));
@@ -5398,7 +5516,7 @@ const focar = (corpo, s) => setTimeout(() => corpo.querySelector(s)?.focus(), 80
 // ------------------------------------------------------------------ cartão / nota (grava sozinho enquanto escreve e ao fechar)
 function abrirCartao(t) {
   const novo = !t.id; const ed = { nome: '', txt: '', lista: [], d: null, q: null, c: null, rep: null, capa: null, dep: [], tags: tagNova(), liga: [], anexos: [], ...clone(t) }; const jaGrava = ed.jaGrava; delete ed.jaGrava; const inicial = novo ? null : JSON.stringify(A.E.itens.find((x) => x.id === t.id)); if (novo) ed.id = uid('N'); if (!ed.lista) ed.lista = []; if (!ed.liga) ed.liga = []; if (!ed.anexos) ed.anexos = []; if (!ed.tags) ed.tags = [];
-  const C = novo ? null : comentarios(ed.id); let sumiu = false; let gravado = jaGrava ? '' : JSON.stringify(ed); let timer = null; let existe = !novo;
+  const C = novo ? null : comentarios(ed.id); let sumiu = false; let gravado = jaGrava ? '' : JSON.stringify(ed); let timer = null; let existe = !novo; const est = { ab: novo && !ed.d && !ed.q ? 'd' : null, com: false };
   const gravar = (fim) => {
     if (sumiu) return; clearTimeout(timer);
     if (JSON.stringify(ed) === gravado) { if (fim) render(); return; }
@@ -5416,18 +5534,18 @@ function abrirCartao(t) {
   };
   const f = formulario(novo ? 'Novo cartão' : 'Cartão', ed, () => {
     const h = hojeISO(); const am = addDias(h, 1); const q = quadroDe(A.E, ed.q); const qs = A.E.quadros.filter((x) => !SEM_CARTAO.includes(x.m)).sort(porOrd); const outra = ed.d && ed.d !== h && ed.d !== am;
-    const ms = novo ? modelosDe('cartao') : []; setTimeout(() => Fotos.mostrar(f.corpo), 0); return `${ms.length ? `<div class="chips" role="group" aria-label="Modelos">${ms.map((m) => `<button type="button" class="chip" data-f="modelo" data-v="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}<button type="button" class="ib" data-f="modelos" aria-label="Organizar modelos">${ic('pontos')}</button></div>` : ''}${ed.capa ? `<button type="button" class="cp-b" data-f="capa" aria-label="Trocar a capa">${capaHtml(ed)}</button>` : ''}<div class="com-ic">${botaoIcone(ed)}<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"></div>${campoRico('txt', ed.txt, 'Anotação')}${campoAnexos(ed)}
+    const ms = novo ? modelosDe('cartao') : []; setTimeout(() => Fotos.mostrar(f.corpo), 0); return `${ms.length ? `<div class="chips" role="group" aria-label="Modelos">${ms.map((m) => `<button type="button" class="chip" data-f="modelo" data-v="${esc(m.id)}">${esc(m.nome)}</button>`).join('')}<button type="button" class="ib" data-f="modelos" aria-label="Organizar modelos">${ic('pontos')}</button></div>` : ''}${ed.capa ? `<button type="button" class="cp-b" data-f="capa" aria-label="Trocar a capa">${capaHtml(ed)}</button>` : ''}<div class="com-ic">${botaoIcone(ed)}<input class="inp tit" data-k="nome" value="${esc(ed.nome)}" placeholder="Título" aria-label="Título" autocomplete="off"></div>${sobrio() ? Props.html(ed, est, novo, qs, q, C) : `${campoRico('txt', ed.txt, 'Anotação')}${campoAnexos(ed)}
       <div class="gr"><span class="rot">Lista</span>${ed.lista.map((x, i) => `<div class="li-ed"><button type="button" class="cx${x.ok ? ' on' : ''}" data-f="marca" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar item"><i>${ic('ok')}</i></button><input class="inp" data-k="lista.${i}.t" data-li="${i}" value="${esc(x.t)}" aria-label="Item da lista" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover item">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="item">${ic('mais')} Adicionar item</button></div>${C ? C.html() : ''}
       <div class="gr" role="group" aria-label="Data"><span class="rot">Data</span><div class="chips">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div></div>${campoRep(ed)}
-      ${qs.length ? chipsDe('Quadro', [[null, 'Nenhum'], ...qs.map((x) => [x.id, x.nome])], ed.q, 'q') : ''}${q ? chipsDe(MODELOS[q.m].mat ? 'Quadrante' : 'Coluna', q.cols.map((c) => [c.id, c.nome]), colDe(q, ed), 'c') : ''}${campoDeps(ed)}${campoLigas(ed)}${campoTags(ed)}
-      <div class="pe"><button type="button" class="btn pri largo" data-a="fechar">${novo ? 'Salvar' : 'Pronto'}</button><div class="lk">${ed.capa ? '' : `<button type="button" class="link" data-f="capa">${ic('foto')} Capa</button>`}${ed.anexos.length ? '' : `<button type="button" class="link" data-f="anexa">${ic('clipe')} Anexar PDF</button>`}${novo ? '' : `<button type="button" class="link" data-f="virarModelo">${ic('nota')} Salvar como modelo</button><button type="button" class="link" data-f="arquivar">${ic('guardar')} Arquivar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir</button>`}</div></div>`;
-  }, { aoFechar: () => { juntarTag(ed); if (!sumiu) C?.guardar(); gravar(true); if (!sumiu && quadroDe(A.E, ed.q)?.regras?.length) { const antes = fotografar(A.E); if (inicial) antes.set(ed.id, ['itens', inicial]); else antes.delete(ed.id); alterar((E) => { aplicarRegras(E, antes); }, 'Uma regra agiu neste cartão', { semRegras: true }); } }, mudar: { ...mudarTags(ed, () => f), ...mudarRep(ed), ...mudarDeps(ed, () => f), c: (v) => { const q = quadroDe(A.E, ed.q); if (colFim(q)?.id === v && !A.E.itens.find((x) => x.id === ed.id)?.ok && avisarTrava(ed)) return; ed.c = v; },
+      ${qs.length ? chipsDe('Quadro', [[null, 'Nenhum'], ...qs.map((x) => [x.id, x.nome])], ed.q, 'q') : ''}${q ? chipsDe(MODELOS[q.m].mat ? 'Quadrante' : 'Coluna', q.cols.map((c) => [c.id, c.nome]), colDe(q, ed), 'c') : ''}${campoDeps(ed)}${campoLigas(ed)}${campoTags(ed)}`}
+      <div class="pe"><button type="button" class="btn pri largo" data-a="fechar">${novo ? 'Salvar' : 'Pronto'}</button><div class="lk">${ed.capa || sobrio() ? '' : `<button type="button" class="link" data-f="capa">${ic('foto')} Capa</button>`}${ed.anexos.length || sobrio() ? '' : `<button type="button" class="link" data-f="anexa">${ic('clipe')} Anexar PDF</button>`}${novo ? '' : `<button type="button" class="link" data-f="virarModelo">${ic('nota')} Salvar como modelo</button><button type="button" class="link" data-f="arquivar">${ic('guardar')} Arquivar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir</button>`}</div></div>`;
+  }, { aoFechar: () => { juntarTag(ed); if (!sumiu) C?.guardar(); gravar(true); if (!sumiu && quadroDe(A.E, ed.q)?.regras?.length) { const antes = fotografar(A.E); if (inicial) antes.set(ed.id, ['itens', inicial]); else antes.delete(ed.id); alterar((E) => { aplicarRegras(E, antes); }, 'Uma regra agiu neste cartão', { semRegras: true }); } }, mudar: Props.mudar({ ...mudarTags(ed, () => f), ...mudarRep(ed), ...mudarDeps(ed, () => f), c: (v) => { const q = quadroDe(A.E, ed.q); if (colFim(q)?.id === v && !A.E.itens.find((x) => x.id === ed.id)?.ok && avisarTrava(ed)) return; ed.c = v; },
     capa: () => { escolherCapa(ed.capa).then((r) => { if (r === undefined) return; f.ler(); ed.capa = r; f.desenhar(); }); return false; }, modelos: () => { verModelos(); return false; }, modelo: (v) => { const m = A.E.modelos.find((x) => x.id === v)?.junto[0][1]; if (!m) return; const { nome, txt, lista, tags, ic: i, icor, capa, liga } = clone(m); Object.assign(ed, { nome, txt: txt || '', lista: lista || [], tags: [...new Set([...ed.tags, ...(tags || [])])], ic: i, icor, capa: capa || null, liga: liga || [], rep: m.rep && ed.d ? repDe(m.rep.f, ed.d) : null }); },
     virarModelo: () => { f.ler(); gravar(); salvarModelo('cartao', ed.id); return false; }, arquivar: () => { f.ler(); gravar(); sumiu = true; fecharCamada(); guardarCartoes([ed.id]); return false; }, ...mudarLigas(ed, () => f), ...mudarIcone(() => f, () => ed), ...mudarAnexos(ed, () => f, () => gravar()),
     marca: (i) => { ed.lista[i].ok = !ed.lista[i].ok; }, tira: (i) => { ed.lista.splice(i, 1); }, item: () => { ed.lista.push({ t: '', ok: false }); setTimeout(() => f.corpo.querySelector(`[data-li="${ed.lista.length - 1}"]`)?.focus(), 0); },
-    d: (v) => { ed.d = v || null; if (!ed.d) ed.rep = null; else if (ed.rep) ed.rep = ed.rep.f === 'sem' ? ed.rep : repDe(repK(ed.rep), ed.d); }, dia: (v, b) => { abrirCalendario(b, ed.d, (d) => { f.ler(); ed.d = d; if (ed.rep && ed.rep.f !== 'sem') ed.rep = repDe(repK(ed.rep), d); f.desenhar(); }); return false; }, q: (v) => { ed.q = v; ed.c = v ? quadroDe(A.E, v).cols[0]?.id : null; },
+    d: (v) => { ed.d = v || null; if (!ed.d) ed.rep = null; else if (ed.rep) ed.rep = ed.rep.f === 'sem' ? ed.rep : repDe(repK(ed.rep), ed.d); }, dia: (v, b) => { abrirCalendario(b, ed.d, (d) => { f.ler(); ed.d = d; est.ab = null; if (ed.rep && ed.rep.f !== 'sem') ed.rep = repDe(repK(ed.rep), d); f.desenhar(); }); return false; }, q: (v) => { ed.q = v; ed.c = v ? quadroDe(A.E, v).cols[0]?.id : null; },
     excluir: () => { sumiu = true; fecharCamada(); alterar((E) => { E.itens = E.itens.filter((x) => x.id !== ed.id); }, 'Cartão excluído'); return false; },
-  }, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else if (inp.dataset.li !== undefined) { const i = +inp.dataset.li; ed.lista.splice(i + 1, 0, { t: '', ok: false }); f.desenhar(); f.corpo.querySelector(`[data-li="${i + 1}"]`).focus(); } else fecharCamada(); } });
+  }, est, () => f), salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else if (inp.dataset.li !== undefined) { const i = +inp.dataset.li; ed.lista.splice(i + 1, 0, { t: '', ok: false }); f.desenhar(); f.corpo.querySelector(`[data-li="${i + 1}"]`).focus(); } else fecharCamada(); } });
   f.corpo.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { f.ler(); gravar(); }, 800); });
   A.salvarAberto = () => { if (pilha.includes(f.el)) { f.ler(); gravar(); } }; C?.ligar(f.corpo);
   if (jaGrava) gravar(); else if (novo) focar(f.corpo, '.tit');
@@ -5607,7 +5725,7 @@ const AC = {
   fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); A.coms?.desenhar(); }, comentar: (d) => verComentarios(d.id), dono: (d) => abrirDono(d.id), entrar: () => Nuvem.entrar(false), sincronizar, onedrive: verOneDrive,
   semana: () => verSemana(), ir: (d) => { location.hash = d.v; }, 'novo-quadro': () => { A.aoCriar = null; novoQuadro(); }, 'icone-quadro': (d) => iconeDoQuadro(quadroDe(A.E, d.id)), ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
   adicionar: (d) => { const q = d.q ? quadroDe(A.E, d.q) : quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : rota() === 'calendario' ? Cal.dia : null }); else if (temBlocos(q)) novoBloco(q.id); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
-  abrir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (t) abrirCartao({ ...t, c: t.q ? colDe(quadroDe(A.E, t.q), t) : null }); },
+  'mais-quadro': () => menuTopo(), abrir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (t) abrirCartao({ ...t, c: t.q ? colDe(quadroDe(A.E, t.q), t) : null }); },
   concluir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (!t || (!t.ok && avisarTrava(t))) return; const ok = !t.ok; if (ok) navigator.vibrate?.(8); alterar((E) => concluir(E, E.itens.find((x) => x.id === d.id), ok), ok ? msgConcluiu(t) : 'Reaberto'); },
   check: (d) => { const h = A.E.habitos.find((x) => x.id === d.id); if (h && treinoDoDia(A.E, h, hojeISO())) verTreinoDoDia(h); else marcarCheck(d.id, hojeISO()); }, 'div-editar': (d) => editarDivisao(quadroAberto(), d.v), 'tr-dias': () => programarTreino(quadroAberto()), 'div-nova': () => editarDivisao(quadroAberto(), null), voltar: () => Caminho.voltar(), varios: () => (A.sel ? Varios.sair() : Varios.entrar()), dia: (d) => marcarCheck(d.id, d.d), habito: (d) => verHabito(d.id), exercicio: (d) => verExercicio(d.id), div: (d) => { A.div[quadroAberto().id] = d.v; render(); },
   iniciar: (d) => { const q = d.q ? quadroDe(A.E, d.q) : quadroAberto(); if (A.treino) { toast(`${A.treino.div} ainda está em andamento`); fazerTreino(A.treino, true); } else iniciarTreino(q, d.v); }, retomar: () => fazerTreino(A.treino, true),

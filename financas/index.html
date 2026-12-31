@@ -1237,6 +1237,84 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 @media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .duas > * > .btn.largo { margin-left: 0; margin-right: 0; min-height: 36px; }
 :root:not([data-estilo="classico"]) main > .btn.largo, :root:not([data-estilo="classico"]) .cols > * > .btn.largo { margin-left: 24px; min-height: 36px; } }
 @media (max-width: 999px), (pointer: coarse) { :root:not([data-estilo="classico"]) :is(main, .duas > *, .cols > *) > .acoes { padding-left: 16px; padding-right: 16px; } }
+:root:not([data-estilo="classico"]) .ct-topo { padding: 14px 16px 2px; }
+:root:not([data-estilo="classico"]) .ct-topo .sec { padding: 0 0 2px !important; }
+:root:not([data-estilo="classico"]) .ct-topo .gt { padding: 0; }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h { flex-direction: column; align-items: flex-start; gap: 2px; }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h span { font-size: 13px; font-weight: 550; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h span::first-letter { text-transform: uppercase; }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h span.neg { color: var(--neg); }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h span.av { color: var(--aviso); }
+:root:not([data-estilo="classico"]) .ct-topo .ct-h strong, :root:not([data-estilo="classico"]) .ct-topo .gt b { font-size: 28px; font-weight: 600; letter-spacing: -.025em; }
+:root:not([data-estilo="classico"]) .ct-c.on strong { display: none; }
+:root:not([data-estilo="classico"]) .ct-deck:has(.tudo.on)[data-deck="ct"] .ct-c strong { display: none; }
+:root:not([data-estilo="classico"]) .ct-c { padding: 10px 12px; align-content: center; }
+:root:not([data-estilo="classico"]) .ct-c strong { margin-top: 6px; font-size: 16px; }
+:root:not([data-estilo="classico"]) .ct-c, :root:not([data-estilo="classico"]) .ct-c.on, :root:not([data-estilo="classico"]) .lt-m { border-width: 1px; }
+:root:not([data-estilo="classico"]) .ct-det { background: none; border: 0; padding-left: 4px; padding-right: 4px; }
+:root:not([data-estilo="classico"]) .lc-cat .dot { display: none; }
+:root:not([data-estilo="classico"]) .dot { width: 20px !important; height: 20px !important; }
+:root:not([data-estilo="classico"]) .chip .dot { width: 16px !important; height: 16px !important; }
+:root:not([data-estilo="classico"]) .chip .dot .ic { width: 100%; height: 100%; }
+:root:not([data-estilo="classico"]) .formula { color: var(--txt2); }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .ct-topo { padding: 16px 24px 0; } }
+:root:not([data-estilo="classico"]) .fech { display: flex; gap: 8px; flex-wrap: wrap; padding: 6px 12px 2px; }
+:root:not([data-estilo="classico"]) .fech .btn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 12px; font-size: 13.5px; font-weight: 500; color: var(--txt); background: none; border: 1px solid var(--linha); }
+:root:not([data-estilo="classico"]) .fech .btn .ic { width: 16px; height: 16px; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .habs.rola { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; overscroll-behavior-x: contain; }
+:root:not([data-estilo="classico"]) .habs.rola::-webkit-scrollbar { display: none; }
+:root:not([data-estilo="classico"]) .habs.rola .hab { flex: 0 0 calc((100% - 8px) / 4.5); }
+:root:not([data-estilo="classico"]) .habs.rola .hab small { margin-top: 0; }
+:root:not([data-estilo="classico"]) .hab:not(.on, .passou) .anel { color: var(--txt2); }
+:root:not([data-estilo="classico"]) .hab:not(.on, .passou) .anel circle:not(.p) { stroke: var(--linha); }
+:root:not([data-estilo="classico"]) .hab.on { background: none; }
+:root:not([data-estilo="classico"]) .hab.on .anel { background: color-mix(in srgb, var(--c) 16%, transparent); border-radius: 50%; }
+:root:not([data-estilo="classico"]) .semana .bol { color: var(--txt2) !important; }
+:root:not([data-estilo="classico"]) .semana .bol .ic { color: inherit; stroke: currentColor; }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .fech { padding: 12px 24px 0; }
+:root:not([data-estilo="classico"]) .casa .fech { padding-left: 14px; }
+:root:not([data-estilo="classico"]) .duas > * > .fech, :root:not([data-estilo="classico"]) .cols > * > .fech { padding-left: 0; } }
+:root:not([data-estilo="classico"]) .prs { display: flex; flex-direction: column; margin: -4px 0; }
+:root:not([data-estilo="classico"]) .pr-b { display: grid; grid-template-columns: 18px 88px minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 8px; margin: 0; border: 0; border-radius: 6px; background: none; color: var(--txt2); font-size: 14px; text-align: left; }
+:root:not([data-estilo="classico"]) .pr-b .ic { width: 16px; height: 16px; }
+:root:not([data-estilo="classico"]) .pr-b b { color: var(--txt); font-weight: 450; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:not([data-estilo="classico"]) .pr-b b em { font-style: normal; }
+:root:not([data-estilo="classico"]) .pr-b b.vz { color: var(--mut); }
+:root:not([data-estilo="classico"]) .pr-b:hover, :root:not([data-estilo="classico"]) .pr.ab > .pr-b { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .pr-d { padding: 8px 8px 12px 36px; }
+:root:not([data-estilo="classico"]) .pr-d > .gr > .rot:first-child { display: none; }
+:root:not([data-estilo="classico"]) .pr-m { display: flex; flex-wrap: wrap; gap: 6px; }
+:root:not([data-estilo="classico"]) .pr-m button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 11px; border: 1px solid var(--linha); border-radius: 6px; background: none; color: var(--txt2); font-size: 13.5px; }
+:root:not([data-estilo="classico"]) .pr-m button:hover { background: var(--sup2); color: var(--txt); }
+:root:not([data-estilo="classico"]) .pr-m .ic { width: 15px; height: 15px; }
+:root:not([data-estilo="classico"]) .cm { background: none; border: 0; border-top: 1px solid var(--linha); border-radius: 0; padding-left: 2px; }
+:root:not([data-estilo="classico"]) .grade:not(.notas) { gap: 0 20px; }
+:root:not([data-estilo="classico"]) .qd { border: 0; border-bottom: 1px solid var(--linha); border-radius: 0; background: none; box-shadow: none; min-height: 58px; padding: 8px 4px; }
+:root:not([data-estilo="classico"]) .qd.novo { border: 0; min-height: 44px; font-weight: 500; color: var(--txt2); justify-content: flex-start; }
+:root:not([data-estilo="classico"]) .qd:hover { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .tr-cab, :root:not([data-estilo="classico"]) .ag-b { background: none; border: 0; border-radius: 0; }
+:root:not([data-estilo="classico"]) .tr-cab { margin-bottom: 0; padding-left: 4px; padding-right: 4px; }
+:root:not([data-estilo="classico"]) .ag-b { border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); padding-left: 4px; padding-right: 4px; }
+@media (max-width: 699px) { :root:not([data-estilo="classico"]) .lista.larga { background: none; border: 0; border-radius: 0; }
+:root:not([data-estilo="classico"]) .lista.larga > .semana { padding-left: 4px; padding-right: 4px; } }
+:root:not([data-estilo="classico"]) .an-m { background: none; border: 0; border-top: 1px solid var(--linha); border-radius: 0; padding: 12px 4px; }
+:root:not([data-estilo="classico"]) .an-m.agora { border-top-color: var(--pri); }
+:root:not([data-estilo="classico"]) .an-m h2 { font-size: 14.5px; }
+:root:not([data-estilo="classico"]) .an-e { background: none; padding: 0 2px; font-weight: 450; }
+:root:not([data-estilo="classico"]) .an-e.vira { box-shadow: none; }
+:root:not([data-estilo="classico"]) .an-ms { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+:root:not([data-estilo="classico"]) .an-m { grid-column: span 3; }
+:root:not([data-estilo="classico"]) .an-m.vz:not(:has(.an-a)) { grid-column: span 1; padding: 9px 4px; }
+:root:not([data-estilo="classico"]) .an-m.vz h2 { font-size: 13.5px; font-weight: 450; }
+:root:not([data-estilo="classico"]) .an-m.vz .an-xs { min-height: 0; }
+@media (min-width: 700px) { :root:not([data-estilo="classico"]) .an-ms { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .an-ms { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 20px; } }
+:root:not([data-estilo="classico"]) .colunas .col[data-col] { min-height: 0; }
+:root:not([data-estilo="classico"]) body:has(.fan) .colunas .col[data-col] { min-height: 45vh; }
+:root:not([data-estilo="classico"]) .topo:has(.mm-b) .ib:not(.seta, .mm-b, [aria-pressed="true"]):not(:has(i)) { display: none; }
+:root:not([data-estilo="classico"]) .btn.largo.mg { width: auto !important; min-height: 42px; margin: 10px 16px 12px; padding: 0 18px; font-size: 14px; }
+:root:not([data-estilo="classico"]) .btn.largo.mg:not(.pri) { background: none; border: 1px solid var(--borda2); }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .btn.largo.mg { min-height: 36px; margin-left: 24px; } }
 </style>
 <link rel="expect" href="#pronto" blocking="render">
 <script>
@@ -3159,7 +3237,9 @@ painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" wid
 Object.assign(IC, { mic: '<rect x="9" y="3.500" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v2.500"/>' });
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const ICO_TIPO = { entrada: 'entrada', saida: 'saida', transferencia: 'transferir' };
-const marcaTipo = (tipo) => (ICO_TIPO[tipo] ? ic(ICO_TIPO[tipo], 'branco') : (TIPOS[tipo]?.letra || '·'));
+const sobrio = () => document.documentElement.dataset.estilo !== 'classico';
+const ICO_SOBRIO = { diario: 'cesta', economia: 'porco', cartao: 'cartao', fatura: 'cartao', resgate: 'porco', rendimento: 'porcento', ajuste: 'alvo' }; // no sóbrio, desenho no lugar da letra do tipo
+const marcaTipo = (tipo) => (sobrio() && ICO_SOBRIO[tipo] ? ic(ICO_SOBRIO[tipo], 'branco') : ICO_TIPO[tipo] ? ic(ICO_TIPO[tipo], 'branco') : (TIPOS[tipo]?.letra || '·'));
 const bolinha = (tipo, p) => `<span class="bol${p ? ' p' : ''}" style="--c:${TIPOS[tipo]?.cor || 'var(--t-neutro)'}">${marcaTipo(tipo)}</span>`;
 const dotTipo = (tipo) => `<span class="dot" style="--c:${TIPOS[tipo]?.cor}">${marcaTipo(tipo)}</span>`;
 
@@ -3885,15 +3965,16 @@ function telaTotais() {
   const gastoCat = Object.fromEntries(cats.map((c) => [c.categoria, c.valor]));
   const mov = [['entrada', t.entradas], ['saida', t.saidas], ['diario', t.diarios], ['economia', t.economias], ['cartao', t.cartao]];
   const mapa = mapaGastos(ym);
+  const conta = (letras, palavras) => (sobrio() ? `<span class="formula">${palavras}</span>` : letras);
   const calculos = `<div class="sec">Cálculos do mês</div>
     <div class="lista">
-      <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b><span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span></span>
+      <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b>${conta(`<span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span>`, `entradas menos tudo o que sai${t.previsao ? ', com a previsão' : ''}`)}</span>
         <span class="vl"><b class="${t.performance < 0 ? 'neg' : t.performance > 0 ? 'pos' : ''}">${brl(t.performance)}</b><small>${t.performance > 0.004 ? 'sobrando' : t.performance < -0.004 ? 'faltando' : 'zerado'}</small></span></button>
       <a class="calc" href="#economias" style="color:inherit;text-decoration:none"><span class="tx"><b>economizado</b><span class="formula">${dotTipo('economia')}<span class="trilho"><i style="width:${Math.max(0, Math.min(100, pctEco))}%"></i></span>${dotTipo('entrada')}</span></span>
         <span class="vl"><b>${pctEco}%</b><small>${t.guardado > 0 ? brl(t.guardado) + ' guardados' : 'nada guardado'}${t.aGuardar > 0.004 ? ` · ${brl(t.aGuardar)} a guardar` : ''}</small></span></a>
-      <button class="calc" data-a="explicar" data-k="custo"><span class="tx"><b>custo de vida</b><span class="formula">${dotTipo('saida')}+${dotTipo('diario')}+${dotTipo('cartao')}${t.previsao ? '+ previsão' : ''}</span></span>
+      <button class="calc" data-a="explicar" data-k="custo"><span class="tx"><b>custo de vida</b>${conta(`<span class="formula">${dotTipo('saida')}+${dotTipo('diario')}+${dotTipo('cartao')}${t.previsao ? '+ previsão' : ''}</span>`, `saídas, diários e cartão${t.previsao ? ', com a previsão' : ''}`)}</span>
         <span class="vl"><b>${brl(t.custoVida)}</b><small>${t.entradas ? Math.round((t.custoVida / t.entradas) * 100) + '% das entradas' : ''}</small></span></button>
-      <button class="calc" data-a="explicar" data-k="diario"><span class="tx"><b>diário médio</b><span class="formula">${dotTipo('diario')} / ${t.diasPassados} dias</span></span>
+      <button class="calc" data-a="explicar" data-k="diario"><span class="tx"><b>diário médio</b>${conta(`<span class="formula">${dotTipo('diario')} / ${t.diasPassados} dias</span>`, `média de ${t.diasPassados} dia${t.diasPassados === 1 ? '' : 's'}`)}</span>
         <span class="vl"><b>${brl(t.diarioMedio)}</b><small>últimos 90 dias: ${brl(t.mediaDiaria)}/dia</small></span></button>
     </div>`;
   const movimentos = `<div class="sec">Movimentações do mês</div>
@@ -4798,6 +4879,8 @@ function linhaTempo(ms, ref, cor, { attr = 'ref', chave = `${A.ui.cartao}|${A.ui
       ${ms.map((x, i) => `<circle class="lt-p ${x.sit}" cx="${P[i][0]}" cy="${P[i][1].toFixed(1)}" r="${x.ref === ref ? 6.5 : 5}"/>`).join('')}</svg></div></div>`;
 }
 
+/** Sóbrio: o número da tela sobe para o alto, uma vez só. Tira de `h` o primeiro título com valor e devolve [título, resto]. */
+function destaque(h) { if (!sobrio()) return ['', h]; let d = ''; const r = h.replace(/<div class="sec">[^<]*<\/div><div class="gt">.*?<\/div>|<div class="ct-h">.*?<\/div>/s, (x) => { d = `<section class="ct-topo">${x}</section>`; return ''; }); return [d, r]; }
 // ------------------------------------------------------------------ tela
 function telaCartoes() {
   const cards = cartoesAtivos(); const topo = topoVoltar('cartões e faturas', `<button class="ib" data-a="novo-cartao" aria-label="Novo cartão">${ic('mais')}</button>`);
@@ -4810,7 +4893,8 @@ function telaCartoes() {
   const rs = cards.map((c) => [c, resumo(c)]);
   const deck = cards.length > 1 ? `<div class="ct-deck" data-deck="ct"><button class="ct-c tudo${todos ? ' on' : ''}" data-ct="cartao" data-v="*" aria-pressed="${todos}">${ic('cartao')}<b>todos</b><strong>${brl(rs.reduce((a, [c, r]) => a + (c.pagador ? 0 : r.v), 0))}</strong><small>${((n) => `${n} ${n === 1 ? 'cartão' : 'cartões'}`)(cards.filter((c) => !c.pagador).length)}</small></button>${rs.map(([c, r]) => `<button class="ct-c${cid === c.id ? ' on' : ''}" style="--c:${corDoCartao(c.id)}" data-ct="cartao" data-v="${esc(c.id)}" aria-pressed="${cid === c.id}">${ic('cartao')}<b>${esc(nomeCurtoCartao(c.id))}</b><strong>${brl(r.v)}</strong><small class="${r.cls}">${r.t}</small></button>`).join('')}</div>` : '';
   if (!ms.length) return `${topo}<div id="sinc" class="sinc"></div>${deck}<div class="vazio"><div class="ic">${ic('cartao')}</div>Nenhuma compra neste cartão ainda.<br><br><button class="btn pri" data-a="gasto-cartao" data-id="${esc(todos ? cards[0].id : cid)}">${ic('mais')} Adicionar compra</button></div>`;
-  return `${topo}<div id="sinc" class="sinc"></div>${deck}${linhaTempo(ms, ref, corLinha)}${todos ? (blocoFaturas(ref) || '<p class="txt">Nenhuma fatura neste mês.</p>') + (temParcelas() ? `<div class="acoes"><button class="btn" data-a="antecipar">${ic('ordem')} antecipar parcelas</button></div>` : '') : detalheFatura(cid, ref)}`;
+  const [num, corpo] = destaque(todos ? (blocoFaturas(ref) || '<p class="txt">Nenhuma fatura neste mês.</p>') + (temParcelas() ? `<div class="acoes"><button class="btn" data-a="antecipar">${ic('ordem')} antecipar parcelas</button></div>` : '') : detalheFatura(cid, ref));
+  return `${topo}<div id="sinc" class="sinc"></div>${num}${deck}${linhaTempo(ms, ref, corLinha)}${corpo}`;
 }
 /** Cartão que outra pessoa paga: quanto ela já deixou e quanto falta para a próxima fatura. */
 function blocoColchao(cid) {
@@ -4902,7 +4986,7 @@ function telaEconomias() {
   const atras = C.todos.filter((l) => l._atrasado && l.tipo === 'economia' && !l.virtual && ids.includes(l.porquinho_id)); const totAtras = somaV(atras);
   const aviso = atras.length ? `<div class="avisos"><button class="aviso av" data-ir="#lancamentos?f=atrasados&tipo=economia"><span class="ico">${ic('relogio')}</span><span><b>${brl(totAtras)} ainda não guardados</b>, de ${atras.length} economia${atras.length > 1 ? 's' : ''} atrasada${atras.length > 1 ? 's' : ''}. Só entram no total quando você marcar como pagas.</span></button></div>` : '';
   const linha = ms.length > 1 ? linhaTempo(ms, A.ui.pqRef, todos ? '#2F9F94' : cores[A.ui.pq], { attr: 'pqref', chave: `pq:${A.ui.pq}|${A.ui.pqRef}`, oque: 'guardado' }) : '';
-  return `${topo}${deck}${linha}${aviso}${montar()}`;
+  const [num, corpo] = destaque(montar()); return `${topo}${num}${deck}${linha}${aviso}${corpo}`;
   function montar() { const p = todos ? resumoPqs(pqs, cores, total) : detalhePq(pqs.find((x) => x.id === A.ui.pq), cores[A.ui.pq]); const [avisos, ano] = blocosEconomias(); const n = colunas(); return n === 3 ? (pc() ? principalELado : emColunas)(p, avisos, ano) : pc() ? principalELado(p, avisos + ano) : emColunas(p, avisos + ano); }
 }
 /** "Com valores a guardar": quanto fica com o que já está agendado no próximo mês que tem algo. */

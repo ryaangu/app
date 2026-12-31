@@ -190,15 +190,16 @@ function telaTotais() {
   const gastoCat = Object.fromEntries(cats.map((c) => [c.categoria, c.valor]));
   const mov = [['entrada', t.entradas], ['saida', t.saidas], ['diario', t.diarios], ['economia', t.economias], ['cartao', t.cartao]];
   const mapa = mapaGastos(ym);
+  const conta = (letras, palavras) => (sobrio() ? `<span class="formula">${palavras}</span>` : letras);
   const calculos = `<div class="sec">Cálculos do mês</div>
     <div class="lista">
-      <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b><span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span></span>
+      <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b>${conta(`<span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span>`, `entradas menos tudo o que sai${t.previsao ? ', com a previsão' : ''}`)}</span>
         <span class="vl"><b class="${t.performance < 0 ? 'neg' : t.performance > 0 ? 'pos' : ''}">${brl(t.performance)}</b><small>${t.performance > 0.004 ? 'sobrando' : t.performance < -0.004 ? 'faltando' : 'zerado'}</small></span></button>
       <a class="calc" href="#economias" style="color:inherit;text-decoration:none"><span class="tx"><b>economizado</b><span class="formula">${dotTipo('economia')}<span class="trilho"><i style="width:${Math.max(0, Math.min(100, pctEco))}%"></i></span>${dotTipo('entrada')}</span></span>
         <span class="vl"><b>${pctEco}%</b><small>${t.guardado > 0 ? brl(t.guardado) + ' guardados' : 'nada guardado'}${t.aGuardar > 0.004 ? ` · ${brl(t.aGuardar)} a guardar` : ''}</small></span></a>
-      <button class="calc" data-a="explicar" data-k="custo"><span class="tx"><b>custo de vida</b><span class="formula">${dotTipo('saida')}+${dotTipo('diario')}+${dotTipo('cartao')}${t.previsao ? '+ previsão' : ''}</span></span>
+      <button class="calc" data-a="explicar" data-k="custo"><span class="tx"><b>custo de vida</b>${conta(`<span class="formula">${dotTipo('saida')}+${dotTipo('diario')}+${dotTipo('cartao')}${t.previsao ? '+ previsão' : ''}</span>`, `saídas, diários e cartão${t.previsao ? ', com a previsão' : ''}`)}</span>
         <span class="vl"><b>${brl(t.custoVida)}</b><small>${t.entradas ? Math.round((t.custoVida / t.entradas) * 100) + '% das entradas' : ''}</small></span></button>
-      <button class="calc" data-a="explicar" data-k="diario"><span class="tx"><b>diário médio</b><span class="formula">${dotTipo('diario')} / ${t.diasPassados} dias</span></span>
+      <button class="calc" data-a="explicar" data-k="diario"><span class="tx"><b>diário médio</b>${conta(`<span class="formula">${dotTipo('diario')} / ${t.diasPassados} dias</span>`, `média de ${t.diasPassados} dia${t.diasPassados === 1 ? '' : 's'}`)}</span>
         <span class="vl"><b>${brl(t.diarioMedio)}</b><small>últimos 90 dias: ${brl(t.mediaDiaria)}/dia</small></span></button>
     </div>`;
   const movimentos = `<div class="sec">Movimentações do mês</div>
