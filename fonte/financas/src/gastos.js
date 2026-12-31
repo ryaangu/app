@@ -73,7 +73,7 @@ function ladrilhar(vals, W, H) {
 }
 function mapaGastos(ym) {
   const L = gastosDoMes(ym); const cats = agruparCats(L); const total = somaV(L);
-  const cab = `<div class="sec">gastos de ${mesNome(ym)}</div>`;
+  const cab = `<div class="sec">Gastos de ${mesNome(ym)}</div>`;
   if (!cats.length) return `${cab}<p class="txt">Nenhum gasto neste mês.</p>`;
   const n = colunas(); const larg = pc() ? larguraUtil() - 48 - (n - 1) * (n === 3 ? 428 : 412) : (larguraUtil() - 12) / n - 12; // largura da coluna do mapa
   let vis = cats.filter((c, i) => i < (larg >= 760 ? 7 : 5) && c.p >= 0.05); let resto = cats.slice(vis.length);
@@ -123,7 +123,7 @@ function abrirGasto(cat, ymIni, sel) {
     return `<div class="gc" style="--c:${v.cor}"><div class="gc-topo">${cat === SEM_CAT ? `<span class="cat-ic g">${ic(v.ic)}</span>` : `<button type="button" class="cat-ic g cat-tr" data-gic aria-label="Trocar o ícone e a cor">${ic(v.ic)}<i>${ic('lapis')}</i></button>`}<span><small>${mesNome(ym)}${sel ? ' · só as contas filtradas' : ''}</small><b>${brl(total)}</b></span></div>${ritmoHtml(ritmo(ym, cat, sel))}
       ${meses.length > 1 ? `<div class="gc-meses">${meses.map((x) => `<button data-gmes="${x.m}" class="${x.m === ym ? 'on' : ''}" aria-label="${mesCurto(x.m)}: ${brl(x.v)}"><span>${x.v ? curto(x.v) : '—'}</span><i style="height:${x.v ? Math.max(4, (x.v / max) * 84) : 2}px"></i><small>${MESES[+x.m.slice(5) - 1]}</small></button>`).join('')}</div>` : ''}
       ${cat === SEM_CAT ? '<p class="gc-dica">Toque em um gasto para dar uma categoria a ele.</p>' : o ? `<button class="gc-lim" data-glim><span><small>limite do mês</small><b class="${resta < 0 ? 'neg' : ''}">${resta < 0 ? `passou ${brl(-resta)}` : `restam ${brl(resta)}`}</b><small>${brl(total)} de ${brl(o.valor)}${resta > 0 && dias > 0 ? ` · dá ${brl(Math.floor((resta / dias) * 100) / 100)} por dia` : ''}</small></span><span class="trilho${resta < 0 ? ' estourou' : ''}"><i style="width:${Math.min(100, (total / o.valor) * 100)}%"></i></span></button>` : `<button class="btn mini" data-glim>${ic('alvo')} definir limite do mês</button>`}</div>
-      ${locais.length ? `<div class="sec">onde se repete</div><div class="faixa-cats solto" style="--c:${v.cor}">${locais.map((g) => `<button data-glocal="${esc(g.k)}" class="${so === g.k ? 'on' : ''}"><span>${esc(g.nome)}</span><b>${g.n}× · ${brl(g.v)}</b></button>`).join('')}</div>` : ''}
+      ${locais.length ? `<div class="sec">Onde se repete</div><div class="faixa-cats solto" style="--c:${v.cor}">${locais.map((g) => `<button data-glocal="${esc(g.k)}" class="${so === g.k ? 'on' : ''}"><span>${esc(g.nome)}</span><b>${g.n}× · ${brl(g.v)}</b></button>`).join('')}</div>` : ''}
       <div class="sec">${lista.length} gasto${lista.length === 1 ? '' : 's'}${so ? ` · ${brl(somaV(lista))}` : ''}</div>${lista.length ? `<div class="lista">${lista.map((l) => linhaLanc(l, { mostrarData: true })).join('')}</div>` : '<p class="txt">Nenhum gasto nesta categoria em ' + mesNome(ym) + '.</p>'}`;
   }, { titulo: esc(cat) });
   el.addEventListener('click', (e) => {

@@ -3,7 +3,35 @@ Compila o Finanças (sem mudar o fonte dele), põe o seletor por fora, monta o N
 """
 import shutil, json, pathlib, re, subprocess, sys, time
 F = pathlib.Path(__file__).resolve().parent; RAIZ = F.parent; N = F / 'nucleo'
-ler = lambda p: (F / p).read_text(encoding='utf-8')
+# Dois estilos, sóbrio (padrão) e clássico (data-estilo="classico" no <html>): cantos e pesos de letra viram variáveis, e o resto da diferença está em nucleo/sobrio.css. No CSS se escreve o número do clássico
+RAIOS = lambda n: 10 if n >= 16 else 8 if n >= 12 else 6 if n >= 7 else n
+PESOS = {550: 500, 600: 500, 650: 600, 680: 600, 700: 600, 750: 600, 800: 700}
+def medidas(css):
+    css = re.sub(r'(border-radius:\s*)([^;}]+)', lambda m: m[0] if '%' in m[2] or '999' in m[2] else m[1] + re.sub(r'(?<![\w.-])(\d+(?:\.\d+)?)px', lambda n: f"var(--r{float(n[1]):g})".replace('.', '_') if float(n[1]) >= 7 else n[0], m[2]), css)
+    return re.sub(r'(font:\s*|font-weight:\s*)(\d{3})\b', lambda m: m[1] + (f'var(--w{m[2]})' if int(m[2]) in PESOS else m[2]), css)
+def ler(p): t = (F / p).read_text(encoding='utf-8'); return medidas(t) if p.endswith('.css') and p not in ('notas/src/aparencia.css', 'nucleo/sobrio.css') else t
+def css_estilos():
+    """Os valores das variáveis nos dois estilos e as regras do sóbrio, cada uma só com ele ligado."""
+    tudo = ''.join(ler(str(x.relative_to(F))) for x in F.rglob('*.css') if 'dist' not in x.parts); rs = sorted({float(x.replace('_', '.')) for x in re.findall(r'var\(--r([\d_]+)\)', tudo)})
+    nome = lambda n: f'{n:g}'.replace('.', '_'); val = lambda f, w: ' '.join(f'--r{nome(n)}: {f(n):g}px;' for n in rs) + ' ' + ' '.join(f'--w{k}: {w(k)};' for k in PESOS); so = ':root:not([data-estilo="classico"])'
+    def partes(s):
+        n = 0; a = ''; out = []
+        for c in s:
+            n += (c in '([') - (c in ')]')
+            if c == ',' and not n: out.append(a); a = ''
+            else: a += c
+        return out + [a]
+    um = lambda x: f':where({so}) {x[2:]}' if x.startswith('~ ') else so + x[5:] if x.startswith(':root') else f'{so} {x}'
+    def escopo(css):
+        out = []; i = 0
+        while i < len(css):
+            a = css.find('{', i)
+            if a < 0: break
+            sel = css[i:a].strip(); n = 1; j = a + 1
+            while n: n += (css[j] == '{') - (css[j] == '}'); j += 1
+            corpo = css[a + 1:j - 1]; out.append(f'{sel} {{ {escopo(corpo)} }}' if sel.startswith('@media') else f'{sel} {{{corpo}}}' if sel[0] == '@' else ', '.join(um(x.strip()) for x in partes(sel)) + f' {{{corpo}}}'); i = j
+        return '\n'.join(out)
+    return f':root {{ {val(lambda n: n, lambda k: k)} }}\n{so} {{ {val(RAIOS, PESOS.get)} }}\n' + escopo(re.sub(r'/\*.*?\*/', '', ler('nucleo/sobrio.css'), flags=re.S)) + '\n'
 MODULOS = [('financas', 'Finanças', 'financas/', 'Saldos, faturas e previsões'), ('notas', 'Notas', 'notas/', 'Cartões, quadros e check-ins'),
            ('config', 'Configurações', 'config/', 'Tema, cores, conta e dados')]
 # cor de destaque: (chave, nome, no claro, no escuro); a azul é a de cores.css
@@ -41,7 +69,7 @@ def pagina(nome, titulo, raiz, corpo):
     pag = notas(); cab = pag[:pag.index('<style>')].replace('<title>Notas</title>', f'<title>{titulo}</title>').replace('"../', f'"{raiz}')
     return f'''{cab}<style>
 {css}
-</style>
+{css_estilos()}</style>
 </head>
 <body>
 {corpo}
@@ -79,7 +107,7 @@ def casa():
     return f'''{cab}<style>
 {css_notas()}
 {ler('hub/style.css')}
-</style>
+{css_estilos()}</style>
 </head>
 <body>
 <div class="app"><main id="raiz"></main></div>
@@ -118,7 +146,7 @@ def notas(exemplo=False):
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
 {css}
-</style>
+{css_estilos()}</style>
 </head>
 <body>
 {seletor('notas')}
@@ -142,7 +170,7 @@ def casca():
 {ler('nucleo/nucleo.css')}
 {hub_css()}
 {ler('casca/style.css')}
-</style>
+{css_estilos()}</style>
 </head>
 <body>
 <div class="abas"><div id="abas-l" role="tablist" aria-label="Abas"></div><div class="abas-f" id="abas-f"><button type="button" data-k="fixa" hidden></button><button type="button" data-k="busca" aria-label="Buscar no Hub (Ctrl+K)"></button><button type="button" data-k="div"></button><button type="button" data-k="ia" aria-label="Abrir a IA" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l1.700 5.300L18 11l-5.300 1.700L11 18l-1.700-5.300L4 11l5.300-1.700z"/><path d="M18.500 16.500v4M16.500 18.500h4"/></svg></button></div></div>
@@ -167,8 +195,8 @@ def conferir():
 def main():
     subprocess.run([sys.executable, str(F / 'financas/build.py')], check=True)
     d = F / 'financas/dist'; fin = (d / 'index.html').read_text(encoding='utf-8')
-    assert fin.count('<body>') == 1 and fin.count('</style>\n</head>') == 1
-    fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + hub_css() + '</style>\n' + ajustes() + '\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + ler('nucleo/ligar.js') + '</script>')
+    assert fin.count('<body>') == 1 and fin.count('</style>\n</head>') == 1; k = fin.index('</style>\n</head>'); fin = medidas(fin[:k]) + fin[k:]
+    fin = fin.replace('</style>\n</head>', '</style>\n<style>\n' + hub_css() + css_estilos() + '</style>\n' + ajustes() + '\n</head>').replace('<body>', '<body>\n' + seletor('financas') + '\n<script>\n' + ler('nucleo/hub.js') + ler('nucleo/ligar.js') + '</script>')
     assert fin.count('const ONEDRIVE_PADRAO = {') == 1; fin = fin.replace('const ONEDRIVE_PADRAO = {', 'const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {')  # usuário de exemplo não sincroniza
     nu = ler('nucleo/nucleo.js'); bl = nu[nu.index('const IC = {'):nu.index('const ic = ')]; ics = {k: re.search(r"\b%s: '(<[^']*)'" % k, bl).group(1) for k in ('coracao', 'halter', 'remedio', 'musica', 'cafe', 'estudo', 'idioma', 'bike', 'lua', 'sol', 'gota', 'lapis')}
     fin = fin.replace('<body>', '<body>\n<script>window.IC_HUB = ' + json.dumps(ics) + ';</script>', 1)

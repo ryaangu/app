@@ -358,8 +358,8 @@ function abrirDia(iso) {
       // compras no cartão não saem da conta no dia: entram na fatura (que sai no vencimento)
       const conta = unicos.filter((l) => l.tipo !== 'cartao'); const cart = unicos.filter((l) => l.tipo === 'cartao');
       const efeito = arred(d.saldo - d.inicial);
-      return `${conta.length ? `<div class="sec">mexem no saldo · ${efeito >= 0 ? '+' : '−'}${brl(Math.abs(efeito))}</div><div class="lista">${conta.map((l) => linhaLanc(l)).join('')}</div>` : ''}
-        ${cart.length ? `<div class="sec">compras no cartão · vão para a fatura</div><div class="lista">${cart.map((l) => linhaLanc(l)).join('')}</div>` : ''}`;
+      return `${conta.length ? `<div class="sec">Mexem no saldo · ${efeito >= 0 ? '+' : '−'}${brl(Math.abs(efeito))}</div><div class="lista">${conta.map((l) => linhaLanc(l)).join('')}</div>` : ''}
+        ${cart.length ? `<div class="sec">Compras no cartão · vão para a fatura</div><div class="lista">${cart.map((l) => linhaLanc(l)).join('')}</div>` : ''}`;
     })()}
     ${iso === A.hoje && A.C.todos.some((l) => l._atrasado) ? '<p class="txt">Itens atrasados (de dias anteriores, ainda não pagos) contam hoje.</p>' : ''}
     <div class="form-pe"><button class="btn pri largo" data-a="add-dia">adicionar em ${ddmm(iso)}</button></div>`;
@@ -535,7 +535,7 @@ function verAtrapalha() { if (soOlhar()) return;
   const pinta = () => {
     const m = r.medir(on); const soma = arred(r.itens.filter((x) => on.has(x.l.id)).reduce((a, x) => a + x.valor, 0)); const lin = (n, a, z, cls = '') => `<div class="item"><span class="tx"><b>${n}</b></span><span class="vl"><small class="mut">${a} →</small> <b class="${cls}">${z}</b></span></div>`;
     const mostra = todos ? ajudam : ajudam.filter((x) => r.usar.has(x.l.id)); c.innerHTML = `<p class="txt" style="padding-top:12px"><b>${brl(m0.sem)}</b> do que o socorro tira não têm data para voltar, porque o dinheiro vai para ${mostra.length === 1 && !todos ? 'este valor' : 'estes valores'} a guardar:</p><div class="lista">${mostra.map((x) => `<label class="item"><input type="checkbox" data-id="${esc(x.l.id)}"${on.has(x.l.id) ? ' checked' : ''}><span class="tx"><b>${esc(x.l.descricao || 'Guardar')}</b><small>${ddmmA(x.l.data)} · ${esc(nomePq(x.l.porquinho_id))}</small></span><span class="vl">${brl(x.valor)}</span></label>`).join('')}</div>${todos ? '' : `<button type="button" class="link-p" data-outros>ver outros que também ajudam (${ajudam.length - r.usar.size})</button>`}
-      <div class="sec">se você não guardar os marcados</div><div class="lista">${lin('tirar dos porquinhos', brl(m0.retira), brl(m.retira))}${lin('fica sem devolver', brl(m0.sem), brl(m.sem), m.sem < 0.01 ? 'pos' : 'neg')}${m.volta ? lin('termina de devolver', m0.volta && m0.sem < 0.01 ? ddmmA(m0.volta) : 'sem data', m.sem < 0.01 ? ddmmA(m.volta) : 'só uma parte') : ''}</div>
+      <div class="sec">Se você não guardar os marcados</div><div class="lista">${lin('tirar dos porquinhos', brl(m0.retira), brl(m.retira))}${lin('fica sem devolver', brl(m0.sem), brl(m.sem), m.sem < 0.01 ? 'pos' : 'neg')}${m.volta ? lin('termina de devolver', m0.volta && m0.sem < 0.01 ? ddmmA(m0.volta) : 'sem data', m.sem < 0.01 ? ddmmA(m.volta) : 'só uma parte') : ''}</div>
       <p class="txt">O dinheiro que iria para guardar repõe primeiro o que saiu dos porquinhos.</p><div class="form-pe"><button class="btn largo salvar" data-congela${on.size ? '' : ' disabled'}>${on.size ? `Congelar ${on.size === 1 ? 'este' : `os ${on.size}`} (${brl(soma)})` : 'Marque algum'}</button></div>`;
   }; pinta();
   c.addEventListener('change', (e) => { const id = e.target.dataset.id; if (!id) return; if (e.target.checked) on.add(id); else on.delete(id); pinta(); });

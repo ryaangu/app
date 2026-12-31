@@ -10,6 +10,7 @@ const ir = (href, icone, t, sub) => `<a class="item sozinho" href="${href}">${ic
 function render() {
   const on = Nuvem.ativo(); const p = C.perfil; const pasta = Nuvem.cfg ? Nuvem.pasta() : '';
   const tela = `<h2 class="sec">Aparência</h2><div class="lista">
+      ${opcoes('Estilo', 'estilo', [['sobrio', 'Sóbrio'], ['classico', 'Clássico']])}
       ${opcoes('Tema', 'tema', [['auto', 'Automático', ic('tela')], ['claro', 'Claro', ic('sol')], ['escuro', 'Escuro', ic('lua')]])}
       ${opcoes('Cor de destaque', 'cor', [...CORES_HUB.map(([k, n]) => [k, n, `<i class="cor" data-amostra="${k}"></i>`]), corLivre()])}</div>
     ${window.NA_CASCA && parent.innerWidth >= 1000 && matchMedia('(pointer: fine)').matches ? `<h2 class="sec">Abas no PC</h2><div class="lista">${opcoes('Abas no PC', 'abas', [['alto', 'No alto'], ['lado', 'Na lateral']], true)}</div>` : ''}

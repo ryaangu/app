@@ -44,7 +44,7 @@ function itensMenu(t) {
   if ((el = no('[data-v^="q-"], a[href^="#q-"]'))) { const q = quadroDe(E, (el.dataset.v || el.getAttribute('href').slice(1)).slice(2)); if (q) return menuQuadro(q); }
   const q = quadroDe(E, no('[data-q]')?.dataset.q) || quadroAberto(); if (!q) return null;
   if ((el = no('[data-col]'))) { const c = el.dataset.col; const i = q.cols.findIndex((x) => x.id === c); const anda = (n) => alterar((E2) => { const x = quadroDe(E2, q.id); const [k] = x.cols.splice(i, 1); x.cols.splice(i + n, 0, k); }, 'Coluna movida'); const livre = !MODELOS[q.m].mat;
-    return [['Novo cartão aqui', IC.mais, () => abrirCartao({ q: q.id, c })], ...(livre && i > 0 ? [['Mover coluna para antes', IC.esq, () => anda(-1)]] : []), ...(livre && i < q.cols.length - 1 ? [['Mover coluna para depois', IC.dir, () => anda(1)]] : []), ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]]; }
+    return [['Novo cartão aqui', IC.mais, () => abrirCartao({ q: q.id, c })], ...(q.m === 'treino' ? [] : [['Cor da coluna', IC.paleta, () => corDaColuna(q, c)]]), ...(livre && i > 0 ? [['Mover coluna para antes', IC.esq, () => anda(-1)]] : []), ...(livre && i < q.cols.length - 1 ? [['Mover coluna para depois', IC.dir, () => anda(1)]] : []), ['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]]; }
   return [['Ajustar quadro', IC.ajustes, () => ajustarQuadro(q.id)]];
 }
 function abrirMenu(t, x, y) {

@@ -40,7 +40,7 @@ function linhaProximo(l) {
 }
 function blocoProximos(sel) {
   const L = proximos(sel); const soma = (s) => arred(L.filter((l) => !l._deles && TIPOS[l.tipo].sinal === s && !(A.ui.aGuardar === false && ehAGuardar(A.E, l))).reduce((a, l) => a + (Number(l.valor) || 0), 0)); const sai = soma(-1); const entra = soma(1);
-  if (!L.length) return `<div class="sec">próximos 7 dias</div><div class="px-vazio">${ic('ok')} Nada para pagar ou receber.</div>`;
+  if (!L.length) return `<div class="sec">Próximos 7 dias</div><div class="px-vazio">${ic('ok')} Nada para pagar ou receber.</div>`;
   const lim = A.ui.pxTudo ? L.length : colunas() > 1 ? 5 : 3; const vis = L.slice(0, L.length === lim + 1 ? lim + 1 : lim);
   return `<div class="sec px-sec"><span>próximos 7 dias</span><span>${[sai ? `saem ${brl(sai)}` : '', entra ? `entram ${brl(entra)}` : ''].filter(Boolean).join(' · ')}</span></div><div class="lista px">${vis.map(linhaProximo).join('')}
     ${L.length > vis.length ? `<button class="item lc-mais" data-a="px-tudo">ver mais ${L.length - vis.length}</button>` : ''}</div>`;

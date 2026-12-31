@@ -108,7 +108,7 @@ function telaSaldos() {
   const [de, ate] = recorteDias(dias, ym);
   const lista = `${largo ? `<div class="dias-cab pcx"><span>dia</span>${COLS_PC.map((t) => `<span class="ct">${dotTipo(t)}<span class="ctx">${{ entrada: "entradas", saida: "saídas", diario: "diários", economia: "economias", cartao: "cartão", fatura: "faturas" }[t]}</span></span>`).join('')}<span>saldos</span></div>` : `<div class="dias-cab"><span>dia</span><button class="sel-tipo" data-a="col-tipo">${col !== 'todos' ? dotTipo(col) : ''}${COLS[col]} ${ic('baixo', 'mini')}</button><span class="x">entradas</span><span class="x">saídas</span><span>saldos</span></div>`}
     <div class="dias">${linhas.slice(de, ate).join('')}${ate - de < dias.length ? `<button class="item lc-mais" data-a="mes-todo">ver ${MESES_LONGOS[+ym.slice(5) - 1]} inteiro</button>` : ''}</div>`;
-  const grafico = `<div class="sec">saldo previsto · próximos 3 meses</div>${graficoPrevisto('saldos', proj, { sel })}`;
+  const grafico = `<div class="sec">Saldo previsto · próximos 3 meses</div>${graficoPrevisto('saldos', proj, { sel })}`;
   return `${pc() ? `<header class="topo"><button class="ib" data-a="ir-hoje" aria-label="Ir para hoje"><span class="cal-ic">${+hoje.slice(8)}</span></button>
       ${navMes('mes', ym)}<a class="ib" href="#horizonte" aria-label="Horizonte de saldos">${ic('grade')}</a></header>` : ''}
     <div id="sinc" class="sinc"></div>
@@ -190,7 +190,7 @@ function telaTotais() {
   const gastoCat = Object.fromEntries(cats.map((c) => [c.categoria, c.valor]));
   const mov = [['entrada', t.entradas], ['saida', t.saidas], ['diario', t.diarios], ['economia', t.economias], ['cartao', t.cartao]];
   const mapa = mapaGastos(ym);
-  const calculos = `<div class="sec">cálculos do mês</div>
+  const calculos = `<div class="sec">Cálculos do mês</div>
     <div class="lista">
       <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b><span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span></span>
         <span class="vl"><b class="${t.performance < 0 ? 'neg' : t.performance > 0 ? 'pos' : ''}">${brl(t.performance)}</b><small>${t.performance > 0.004 ? 'sobrando' : t.performance < -0.004 ? 'faltando' : 'zerado'}</small></span></button>
@@ -201,11 +201,11 @@ function telaTotais() {
       <button class="calc" data-a="explicar" data-k="diario"><span class="tx"><b>diário médio</b><span class="formula">${dotTipo('diario')} / ${t.diasPassados} dias</span></span>
         <span class="vl"><b>${brl(t.diarioMedio)}</b><small>últimos 90 dias: ${brl(t.mediaDiaria)}/dia</small></span></button>
     </div>`;
-  const movimentos = `<div class="sec">movimentações do mês</div>
+  const movimentos = `<div class="sec">Movimentações do mês</div>
     <div class="lista">${mov.map(([tp, v]) => `<a class="item" href="#lancamentos?tipo=${tp}&mes=${ym}">${bolinha(tp, true)}<span class="tx"><b>${TIPOS[tp].plural}</b></span><span class="vl">${brl(v)}</span></a>`).join('')}
       ${t.rendimentos ? `<a class="item" href="#lancamentos?tipo=rendimento&mes=${ym}">${bolinha('rendimento', true)}<span class="tx"><b>rendimentos</b></span><span class="vl pos">${brl(t.rendimentos)}</span></a>` : ''}
       <a class="item" href="#lancamentos?mes=${ym}"><span class="bol p" style="--c:var(--txt2)">${ic('lista')}</span><span class="tx"><b>ver todas</b></span><span class="chev">›</span></a></div>`;
-  const previsto = `${t.previsao ? `<div class="sec">previsto para o resto do mês</div><div class="lista">
+  const previsto = `${t.previsao ? `<div class="sec">Previsto para o resto do mês</div><div class="lista">
       ${t.prevDiario ? `<div class="item">${bolinha('diario', true)}<span class="tx"><b>diários previstos</b><small>média de ${brl(t.mediaDiaria)} por dia × ${t.diasRestantes} dia(s)</small></span><span class="vl">${brl(t.prevDiario)}</span></div>` : ''}
       ${t.prevCartao ? `<div class="item">${bolinha('cartao', true)}<span class="tx"><b>compras previstas no cartão</b><small>média dos últimos 90 dias, sem parcelas nem repetições</small></span><span class="vl">${brl(t.prevCartao)}</span></div>` : ''}
       ${t.prevOrcamento ? `<div class="item">${ic('alvo')}<span class="tx"><b>orçamento ainda a gastar</b><small>orçado − lançado em cada categoria</small></span><span class="vl">${brl(t.prevOrcamento)}</span></div>` : ''}
@@ -282,11 +282,11 @@ function telaCategorias() {
   const grupo = (g, rot) => `<div class="sec">${rot}</div><div class="lista larga">${categoriasDe(A.E, g === 'entrada' ? 'entrada' : 'saida').map((c) => `<div class="item"><button type="button" class="cat-ic cat-tr" style="--c:${visualCat(c).cor}" data-cat-ic="${esc(c)}" aria-label="Trocar o ícone de ${esc(c)}">${ic(visualCat(c).ic)}</button><button class="cat-nm" data-cat="${esc(c)}" data-g="${g}"><span class="tx"><b>${esc(c)}</b><small>${uso(c)} lançamento(s)</small></span><span class="chev">›</span></button></div>`).join('')}</div>`;
   const tags = todasTags(A.E);
   return `${topoVoltar('categorias e tags')}
-    ${div.length ? `<div class="sec">descrições com categorias diferentes (${div.length})</div><p class="txt">Descrições iguais ou parecidas deveriam ter a mesma categoria. Toque para padronizar com a mais usada.</p>
+    ${div.length ? `<div class="sec">Descrições com categorias diferentes (${div.length})</div><p class="txt">Descrições iguais ou parecidas deveriam ter a mesma categoria. Toque para padronizar com a mais usada.</p>
       <div class="lista larga">${div.slice(0, 30).map((d, i) => `<button class="item" data-div="${i}"><span class="tx"><b>${esc(d.nome)}</b><small>${d.cats.map(([c, n]) => `${esc(c)} (${n})`).join(' · ')}</small></span><span class="btn mini">padronizar</span></button>`).join('')}</div>` : ''}
     <p class="txt">Toque no ícone para trocar o desenho e a cor, ou no nome para renomear.</p>${grupo('saida', 'categorias de gastos')}${grupo('entrada', 'categorias de entradas')}
     <div class="acoes"><button class="btn" data-a="nova-cat">Nova categoria</button></div>
-    <div class="sec">tags</div>${tags.length ? `<div class="chips">${tags.map((t) => `<a class="chip" href="#lancamentos?q=${encodeURIComponent('#' + t)}" data-tag="${esc(t)}">#${esc(t)}</a>`).join('')}</div>` : '<p class="txt">Sem tags ainda. Use tags para marcar viagens, projetos ou pessoas (ex.: #viagem-rio).</p>'}`;
+    <div class="sec">Tags</div>${tags.length ? `<div class="chips">${tags.map((t) => `<a class="chip" href="#lancamentos?q=${encodeURIComponent('#' + t)}" data-tag="${esc(t)}">#${esc(t)}</a>`).join('')}</div>` : '<p class="txt">Sem tags ainda. Use tags para marcar viagens, projetos ou pessoas (ex.: #viagem-rio).</p>'}`;
 }
 
 // ------------------------------------------------------------------ análise
@@ -327,7 +327,7 @@ function telaAnalise() {
   const faseHtml = `<div class="fases">${FASES.map(([n], i) => `<div class="fase${i === fz.n ? ' atual' : i < fz.n ? ' feita' : ''}"><i>${i < fz.n ? ic('ok') : i + 1}</i><span>${n}</span></div>`).join('')}</div>
     <p class="txt"><b>Você está em: ${FASES[fz.n][0]}.</b> ${passo}</p>`;
   return `${topoVoltar('análise', `<a class="btn mini" href="#categorias" style="margin-left:auto">${ic('tag')} categorias e tags</a>`)}
-    ${emColunas(`<div class="sec">sua fase</div>${faseHtml}`, `<div class="sec">o que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link === 'reajustes' ? `<button class="aviso ${cor[c]}" data-rj="abrir"><span><b>${ti}</b><br>${tx}</span></button>` : link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`)}`;
+    ${emColunas(`<div class="sec">Sua fase</div>${faseHtml}`, `<div class="sec">O que merece atenção</div><div class="avisos">${achados.map(([c, ti, tx, link]) => link === 'reajustes' ? `<button class="aviso ${cor[c]}" data-rj="abrir"><span><b>${ti}</b><br>${tx}</span></button>` : link.startsWith('gasto:') ? `<button class="aviso ${cor[c]}" data-gasto="${esc(link.slice(6))}" data-ym="${ym}"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></button>` : `<a class="aviso ${cor[c]}" href="${link}" style="color:inherit;text-decoration:none"><span><b>${esc(ti)}</b><br>${esc(tx)}</span></a>`).join('')}</div>`)}`;
 }
 
 // ------------------------------------------------------------------ sincronizar
@@ -354,14 +354,14 @@ function telaSync() {
           <p>Use o mesmo caminho de arquivo do PC (a pasta OneDrive\\financas-novo vira <b>financas-novo/financas.json</b>) para PC e celular usarem o mesmo arquivo.</p></details>`;
   const onde = `    <p class="txt" style="padding-top:12px">${Nuvem.ativo() ? 'Seus dados ficam neste aparelho e no <b>financas.json</b> do seu OneDrive, sincronizados sozinhos. Cada aparelho junta o arquivo com o que tem: o que foi alterado por último vence, e exclusões são respeitadas.' : 'Seus dados ficam neste aparelho e num arquivo <b>financas.json</b> na sua pasta do OneDrive. Cada aparelho junta o arquivo com o que tem: o que foi alterado por último vence, e exclusões são respeitadas.'}</p>
     ${Nuvem.podeUsar() || Nuvem.configurado() ? `<div class="sec">OneDrive automático</div>${odHtml}` : ''}
-    ${fs && !Nuvem.ativo() ? `<div class="sec">arquivo neste computador</div>
+    ${fs && !Nuvem.ativo() ? `<div class="sec">Arquivo neste computador</div>
       ${h ? `<div class="lista"><div class="item">${ic('arquivo')}<span class="tx"><b>${esc(h.name || 'financas.json')}</b><small>${A.sinc.estado === 'reconectar' ? 'precisa de permissão de novo (o navegador pede a cada vez que abre)' : 'conectado: cada alteração é gravada no arquivo'}</small></span></div></div>
         <div class="acoes"><button class="btn pri" data-a="${A.sinc.estado === 'reconectar' ? 'reconectar' : 'sinc-agora'}">${A.sinc.estado === 'reconectar' ? 'Reconectar' : 'Sincronizar agora'}</button><button class="btn perigo" data-a="esquecer-arquivo">Desconectar</button></div>`
       : `<div class="acoes"><button class="btn" data-a="arq-existente">Usar arquivo existente</button><button class="btn" data-a="arq-novo">Criar financas.json</button></div>`}` : ''}
     <p class="txt">Última sincronização: <b>${ult}</b>${A.sinc.pendente ? ' · <b class="av">há alterações ainda não enviadas</b>' : ''}.</p>`;
   return topoVoltar('dados e sincronização') + emColunas(onde, `${blocoDados(Nuvem.ativo() || (Arquivo.suportaGravar && Arquivo.handle))}
-    <details class="como"><summary>Conflitos e versões guardadas</summary><div class="sec">conflitos resolvidos</div><div id="conflitos"><p class="txt">Carregando…</p></div>
-    <div class="sec">versões guardadas neste aparelho</div><div id="versoes"><p class="txt">Carregando…</p></div></details>`);
+    <details class="como"><summary>Conflitos e versões guardadas</summary><div class="sec">Conflitos resolvidos</div><div id="conflitos"><p class="txt">Carregando…</p></div>
+    <div class="sec">Versões guardadas neste aparelho</div><div id="versoes"><p class="txt">Carregando…</p></div></details>`);
 }
 async function preencherSync() {
   const cs = (await Banco.ler('conflitos')) || []; A.conflitosNovos = 0; desenharSinc();
@@ -408,12 +408,12 @@ function telaPrevisoes() {
       <label class="check"><input type="checkbox" name="previsao_diario"${c.previsao_diario !== 'nenhuma' ? ' checked' : ''}> Prever diários</label>
       <label class="check"><input type="checkbox" name="previsao_cartao"${c.previsao_cartao !== false ? ' checked' : ''}> Prever compras no cartão</label>
       <label class="check"><input type="checkbox" name="orcamento_na_projecao"${c.orcamento_na_projecao !== false ? ' checked' : ''}> Mês com orçamento: nas categorias com limite, usar o que falta gastar no lugar da média</label>
-      <div class="sec" style="padding-left:0">quanto prever por mês</div>
+      <div class="sec" style="padding-left:0">Quanto prever por mês</div>
       <div class="prev-lista">${linha('diario', 'Diários', 'diario', Mc.calcD)}${cartoes.map((k) => linha(k.id, k.nome, 'cartao', Mc.calcC[k.id] || 0)).join('')}</div>
-      ${catsOrd.length ? `<div class="sec" style="padding-left:0">categorias fora da média</div><p class="mut" style="margin:0">Gastos que não são seus ou não se repetem (ex.: compras para a família reembolsadas).</p>
+      ${catsOrd.length ? `<div class="sec" style="padding-left:0">Categorias fora da média</div><p class="mut" style="margin:0">Gastos que não são seus ou não se repetem (ex.: compras para a família reembolsadas).</p>
         <div class="chips">${catsOrd.map(([k, v]) => `<label class="chip chk${M.excl.includes(k) ? ' on' : ''}"><input type="checkbox" name="excl" value="${esc(k)}"${M.excl.includes(k) ? ' checked' : ''} hidden>${esc(k)} <small>${curto(v)}</small></label>`).join('')}</div>` : ''}
       <button class="btn pri largo">Salvar previsões</button></form>`;
-  const maiores = `${cands.length ? `<div class="sec">maiores gastos dos últimos ${M.janela} dias</div><p class="txt">Tire da média o que não vai se repetir (<b>pontual</b>) ou o que não é gasto seu, como compras para a família que são devolvidas (<b>fora da média</b>).</p>
+  const maiores = `${cands.length ? `<div class="sec">Maiores gastos dos últimos ${M.janela} dias</div><p class="txt">Tire da média o que não vai se repetir (<b>pontual</b>) ou o que não é gasto seu, como compras para a família que são devolvidas (<b>fora da média</b>).</p>
       <div class="lista">${cands.map(({ k, ls, total }) => { const l = ls[0]; const fora = M.exclD.includes(k);
         return `<div class="item">${bolinha(l.tipo)}<span class="tx"><b>${esc(l.descricao)}${ls.length > 1 ? ` <span class="mut" style="font-weight:500">× ${ls.length}</span>` : ''}</b><small>${ls.length > 1 ? `${ls.length} vezes desde ${ddmm(ls.map((x) => x.data).sort()[0])}` : `${ddmm(l.data)} · ${esc(ondeDe(l))}`}${l.categoria ? ' · ' + esc(l.categoria) : ''}</small></span><span class="vl">${brl(total)}</span>
         ${ls.length > 1 ? `<button class="btn mini${fora ? ' pri' : ''}" data-fora-desc="${esc(k)}">${fora ? 'fora da média' : 'tirar da média'}</button>` : `<button class="btn mini${l.pontual ? ' pri' : ''}" data-pontual="${esc(l.id)}">${l.pontual ? 'pontual' : 'é pontual?'}</button>`}</div>`; }).join('')}</div>` : ''}`;

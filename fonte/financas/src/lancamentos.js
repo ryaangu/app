@@ -125,7 +125,7 @@ function abrirFiltros() {
       + bloco('categoria', lista(cats, f.cats).map((c) => marca(f.cats.includes(c), `data-lc="cats" data-v="${esc(c)}"`, `${ic(visualCat(c).ic)}${esc(c)} <b>${cats.get(c) || 0}</b>`)).join(''))
       + bloco('conta, cartão ou porquinho', lista(onde, f.onde).map((o) => marca(f.onde.includes(o), `data-lc="onde" data-v="${esc(o)}"`, `${ic({ c: 'cartao', p: 'porco', b: 'banco' }[o[0]])}${esc(ondeNome(o))}`)).join(''))
       + bloco('tags', lista(tags, f.tags).map((t) => marca(f.tags.includes(t), `data-lc="tags" data-v="${esc(t)}"`, `#${esc(t)}`)).join(''))
-      + `<div class="sec">valor</div><div class="fs lc-valor"><label>de<input data-lval="min" inputmode="decimal" placeholder="R$" value="${esc(f.min)}"></label><label>até<input data-lval="max" inputmode="decimal" placeholder="R$" value="${esc(f.max)}"></label></div>
+      + `<div class="sec">Valor</div><div class="fs lc-valor"><label>de<input data-lval="min" inputmode="decimal" placeholder="R$" value="${esc(f.min)}"></label><label>até<input data-lval="max" inputmode="decimal" placeholder="R$" value="${esc(f.max)}"></label></div>
       <div class="form-pe lc-pe"><button class="btn" data-lc="limpar">Limpar</button><button class="btn pri" data-fechar>${rotVer()}</button></div>`;
   }, { titulo: 'filtros' });
   el.classList.add('lc-filtros');

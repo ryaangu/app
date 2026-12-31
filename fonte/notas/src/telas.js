@@ -2,6 +2,8 @@
 //  Notas: telas
 // =====================================================================================
 const CORES = { pri: 'var(--pri)', entrada: 'var(--t-entrada)', saida: 'var(--t-saida)', diario: 'var(--t-diario)', economia: 'var(--t-economia)', cartao: 'var(--t-cartao)' };
+/** Classe e estilo de uma coluna: a cor que o dono escolheu (cor da lista ou #RRGGBB), 'nenhuma', ou a automática (quadrantes e a coluna de concluído). */
+const pintaCol = (c, i, mat) => (c.cor === 'nenhuma' ? ['', ''] : c.cor ? ['ccor', ` style="--t:${cor(c.cor)}"`] : [mat ? `m${i}` : c.fim ? 'm0' : '', '']);
 const cor = (c) => CORES[c] || (/^#[0-9A-F]{6}$/i.test(c || '') ? c : CORES.pri);
 const rota = () => { const r = location.hash.slice(1).split('?')[0]; return r.startsWith('q-') && quadroDe(A.E, r.slice(2)) ? r : ['hoje', 'quadros', 'notas', 'buscar', 'calendario', 'ano', 'arquivo'].includes(r) ? r : 'hoje'; };
 const quadroAberto = () => { const r = rota(); return r.startsWith('q-') ? quadroDe(A.E, r.slice(2)) : null; };
@@ -84,7 +86,7 @@ function telaQuadro(q) {
   if (temBlocos(q)) return cab + telaVisao(q);
   const mat = MODELOS[q.m].mat; const xs = A.E.itens.filter((t) => t.q === q.id).sort(porOrd);
   return cab + `<div class="${mat ? 'matriz' : 'colunas'}">${q.cols.map((c, i) => { const ys = xs.filter((t) => colDe(q, t) === c.id); const lim = c.fim && !A.todosFeitos ? ys.slice().sort((a, b) => ((a.feito || '') < (b.feito || '') ? 1 : -1)).slice(0, 15) : ys;
-    return `<section class="col ${mat ? 'm' + i : c.fim ? 'm0' : ''}" data-col="${esc(c.id)}"><h2>${c.ic ? `<span class="ict">${ic(c.ic)}</span>` : ''}${esc(c.nome)}${ys.length ? ` · ${ys.length}` : ''}</h2>${lim.map((t) => cartao(t)).join('')}${lim.length < ys.length ? `<button class="add" data-a="ver-feitos">Ver todos (${ys.length})</button>` : ''}${c.fim && ys.filter((t) => t.ok).length > 2 ? `<button class="add" data-a="arq-feitos" data-c="${esc(c.id)}">${ic('guardar')} Arquivar concluídos</button>` : ''}<button class="add" data-a="adicionar" data-c="${esc(c.id)}">${ic('mais')} Adicionar</button></section>`; }).join('')}</div>`;
+    return `<section class="col ${pintaCol(c, i, mat)[0]}"${pintaCol(c, i, mat)[1]} data-col="${esc(c.id)}"><h2>${c.ic ? `<span class="ict">${ic(c.ic)}</span>` : ''}${esc(c.nome)}${ys.length ? ` · ${ys.length}` : ''}</h2>${lim.map((t) => cartao(t)).join('')}${lim.length < ys.length ? `<button class="add" data-a="ver-feitos">Ver todos (${ys.length})</button>` : ''}${c.fim && ys.filter((t) => t.ok).length > 2 ? `<button class="add" data-a="arq-feitos" data-c="${esc(c.id)}">${ic('guardar')} Arquivar concluídos</button>` : ''}<button class="add" data-a="adicionar" data-c="${esc(c.id)}">${ic('mais')} Adicionar</button></section>`; }).join('')}</div>`;
 }
 const cartao = (t) => { const d = detalhe(t); return `<div class="cartao${t.ok ? ' feito' : ''}${A.sel?.has(t.id) ? ' sel' : ''}${t.capa ? ' cc' : ''}" data-cartao="${esc(t.id)}">${capaHtml(t)}${ehTarefa(A.E, t) ? caixa(t) : ''}<button class="tx" data-a="abrir" data-id="${esc(t.id)}"><b>${iconinho(t)}${esc(t.nome)}</b>${d ? `<small>${d}</small>` : ''}</button></div>`; };
 

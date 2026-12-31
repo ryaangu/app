@@ -22,7 +22,7 @@ function quadrosFaturas(fs) {
 }
 function blocoFaturas(ym) {
   const fs = A.C.faturas.filter((f) => f.ref === ym && f.total > 0.004); if (!fs.length) return ''; const soMeus = fs.filter((f) => !f.deles); const meus = soMeus.length ? soMeus : fs; const tot = arred(meus.reduce((a, f) => a + f.total, 0)); const falta = arred(meus.reduce((a, f) => a + Math.max(0, f.devedor), 0));
-  return `<div class="sec">faturas de ${mesNome(ym)}</div><div class="gt"><b>${brl(tot)}</b><span class="ritmo ${falta > 0.004 ? '' : 'menos'}">${falta > 0.004 ? (falta < tot - 0.004 ? `falta pagar ${brl(falta)}` : fs.every((f) => f.situacao === 'aberta') ? `${brl(meus.reduce((a, f) => a + f.real, 0))} já lançado` : 'nada pago ainda') : 'tudo pago'}</span></div>${quadrosFaturas(fs)}`;
+  return `<div class="sec">Faturas de ${mesNome(ym)}</div><div class="gt"><b>${brl(tot)}</b><span class="ritmo ${falta > 0.004 ? '' : 'menos'}">${falta > 0.004 ? (falta < tot - 0.004 ? `falta pagar ${brl(falta)}` : fs.every((f) => f.situacao === 'aberta') ? `${brl(meus.reduce((a, f) => a + f.real, 0))} já lançado` : 'nada pago ainda') : 'tudo pago'}</span></div>${quadrosFaturas(fs)}`;
 }
 
 // ------------------------------------------------------------------ linha do tempo
@@ -88,8 +88,8 @@ function pecasFatura(f, cid, ref, so) {
   const ord = (a, b) => b.data.localeCompare(a.data); const vis = (so ? lanc.filter((l) => catDe(l) === so) : lanc).sort(ord); const linhas = (ls) => ls.map((l) => linhaLanc(l, { mostrarData: true })).join('');
   return { compras: `${cats.length > 1 ? `<div class="faixa-fat">${faixaGastos(cats, (c) => `data-fcat="${esc(c.categoria)}"`, so)}</div>` : ''}
     <div class="sec">${so ? `${esc(so)} · ` : ''}${vis.length} compra${vis.length === 1 ? '' : 's'}${so ? ` · ${brl(somaV(vis))}` : ''}</div>${vis.length || f.pagamentos.length ? `<div class="lista">${so ? '' : linhas(f.pagamentos)}${linhas(vis)}</div>` : '<p class="txt">Nenhuma compra lançada ainda.</p>'}`,
-    confirmar: f.aConfirmar > 0.004 ? `<div class="sec">a confirmar · ${brl(f.aConfirmar)}</div><p class="txt">Repetições que devem cair nesta fatura. Quando aparecerem no app do banco, clique em "a confirmar" (no celular, arraste para a direita) e passam para lançado.</p><div class="acoes" style="padding:0 16px 10px"><button class="btn mini" data-a="confirmar-fatura" data-id="${esc(cid)}" data-ref="${ref}">${ic('ok')} confirmar todas</button></div><div class="lista prevs">${linhas(f.compras.filter((l) => l._aConfirmar).sort(ord))}</div>` : '',
-    previsto: f.previsto - f.aConfirmar > 0.004 ? `<div class="sec">previsto pela média · ${brl(f.previsto - f.aConfirmar)}</div><p class="txt">Estimativa pela média de gastos; some quando as compras de verdade forem lançadas. <a href="#previsoes">Ajustar</a></p><div class="lista prevs">${linhas(f.compras.filter((l) => l.prevista).sort(ord))}</div>` : '' };
+    confirmar: f.aConfirmar > 0.004 ? `<div class="sec">A confirmar · ${brl(f.aConfirmar)}</div><p class="txt">Repetições que devem cair nesta fatura. Quando aparecerem no app do banco, clique em "a confirmar" (no celular, arraste para a direita) e passam para lançado.</p><div class="acoes" style="padding:0 16px 10px"><button class="btn mini" data-a="confirmar-fatura" data-id="${esc(cid)}" data-ref="${ref}">${ic('ok')} confirmar todas</button></div><div class="lista prevs">${linhas(f.compras.filter((l) => l._aConfirmar).sort(ord))}</div>` : '',
+    previsto: f.previsto - f.aConfirmar > 0.004 ? `<div class="sec">Previsto pela média · ${brl(f.previsto - f.aConfirmar)}</div><p class="txt">Estimativa pela média de gastos; some quando as compras de verdade forem lançadas. <a href="#previsoes">Ajustar</a></p><div class="lista prevs">${linhas(f.compras.filter((l) => l.prevista).sort(ord))}</div>` : '' };
 }
 /** Depois de cada desenho: a linha do tempo volta para onde estava ou centraliza o mês escolhido. */
 let ltVisto = ''; let ltX = 0; let deckX = 0; let deckDe = '';

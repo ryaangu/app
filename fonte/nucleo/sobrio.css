@@ -1,0 +1,45 @@
+/* Estilo sóbrio, o padrão: grafite neutro, linhas finas, uma cor de destaque. O build põe ":root:not([data-estilo="classico"])" na frente de cada regra; escreva os seletores normalmente; com "~ " no começo, a regra não ganha força e cede às mais específicas.
+   Cantos e pesos de letra não entram aqui: o build troca os números de todo o CSS por variáveis (--r12, --w650), com um valor por estilo */
+:root { --fonte-disp: var(--fonte); --raio: 8px; --sombra: none; --bg: #FAFAFA; --sup: #FFFFFF; --sup2: #F3F3F4; --linha: #E7E7E9; --borda2: #D8D8DC; --txt: #1D1E21; --txt2: #5E6169; --mut: #7E828B; --sombra-forte: 0 8px 28px rgba(0,0,0,.14), 0 0 0 1px rgba(0,0,0,.05); }
+:root:not([data-cor]) { --pri: #3A5BD0; --foco: #3A5BD0; }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) { --bg: #121315; --sup: #18191C; --sup2: #212226; --linha: #27292D; --borda2: #35373D; --txt: #E8E9EB; --txt2: #A0A3AB; --mut: #7C8089; --pri-txt: #111214; --sombra: none; --sombra-forte: 0 12px 32px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.05); } :root:not([data-tema="claro"]):not([data-cor]) { --pri: #8AA0F2; --foco: #8AA0F2; } }
+:root[data-tema="escuro"] { --bg: #121315; --sup: #18191C; --sup2: #212226; --linha: #27292D; --borda2: #35373D; --txt: #E8E9EB; --txt2: #A0A3AB; --mut: #7C8089; --pri-txt: #111214; --sombra: none; --sombra-forte: 0 12px 32px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.05); }
+:root[data-tema="escuro"]:not([data-cor]) { --pri: #8AA0F2; --foco: #8AA0F2; }
+body { --pri-suave: color-mix(in srgb, var(--pri) 13%, var(--sup)); }
+~ .ic { stroke-width: 1.6; }
+/* navegação */
+body .lateral { background: var(--bg); padding: 14px 10px; gap: 10px; } body .lateral nav { gap: 1px; } body .lateral nav a { padding: 6px 9px; gap: 10px; font-size: 13.5px; font-weight: 450; border-radius: 6px; } body .lateral nav a .ic { width: 17px; height: 17px; } body .lateral nav a.ativo { background: var(--sup2); color: var(--txt); font-weight: 550; } body .lateral nav a.ativo .ic { color: var(--pri); }
+body .lateral .btn.largo { min-height: 34px; padding: 6px 10px; background: var(--sup); border: 1px solid var(--borda2); color: var(--txt); font-size: 13.5px; font-weight: 550; justify-content: flex-start; } body .lateral .btn.largo .ic { color: var(--pri); width: 17px; height: 17px; } body .lateral .btn.largo:hover { background: var(--sup2); filter: none; }
+.pst-l { font-size: 12px !important; font-weight: 550 !important; color: var(--mut) !important; }
+.topo { background: var(--bg) !important; } .topo h1 { font-weight: 600; letter-spacing: -.015em; }
+.barra .mais { width: 44px; height: 44px; margin-top: 0; border-radius: 10px; box-shadow: none; } .barra .mais .ic { width: 22px; height: 22px; } .barra a { font-weight: 500 !important; } .barra a.ativo::before { display: none; } .barra { background: var(--bg) !important; }
+/* títulos de grupo, iguais nos módulos */
+.sec, div.sec, h2.sec { text-transform: none !important; letter-spacing: 0 !important; font-size: 13px !important; font-weight: 550 !important; color: var(--txt2); } .sec.neg { color: var(--neg); }
+.dias-cab, .dias-cab *, .tabela th { text-transform: none !important; letter-spacing: 0 !important; }
+/* ícones sem quadradinho colorido */
+.bol, .ini-at .ic-b, .aviso .ico, .cat-ic, .bt-ic .cat-ic { background: none !important; } .bol { width: 28px; height: 28px; } .topo .bt-ic { width: 28px !important; } .cat-ic { box-shadow: none !important; }
+.dot { background: none !important; }
+/* cartões e detalhes: só o que pede ação tem cor */
+.tx b { font-weight: 500; } .tx small .tag, .tag { color: var(--txt2) !important; font-weight: 450; } .lgs, .lgs .ic { color: var(--txt2) !important; font-weight: 450; }
+.cx i { border-width: 1.5px; border-radius: 5px; width: 18px; height: 18px; } .cx i .ic { width: 12px; height: 12px; } .feito .tx b { font-weight: 450; }
+.lista > .item, .lista .item { min-height: 50px; }
+/* kanban: a cor da coluna continua, mais leve; é escolhida em cada quadro */
+.col[data-col] { padding: 10px 8px; gap: 6px; } .colunas .col[data-col] { background: color-mix(in srgb, var(--sup2) 55%, var(--bg)); } .col[data-col]:is(.m0, .m1, .m2, .m3, .ccor) { background: color-mix(in srgb, var(--t) 11%, var(--bg)); } .col[data-col] h2 { font-size: 13.5px; } .cartao { border-radius: 6px !important; box-shadow: none !important; } .col .add { font-size: 13.5px !important; font-weight: 450 !important; color: var(--mut) !important; }
+/* botões */
+.btn, .chip { font-weight: 500; } .btn.pri { font-weight: 550; } .volta button, .volta-mod button, .volta-mod, .volta { box-shadow: none; } .volta { box-shadow: var(--sombra-forte) !important; border-radius: 8px !important; }
+/* Início */
+.casa .mods { gap: 8px; } .mod { background: none; border-radius: 8px; padding: 10px 12px !important; } .mod > svg:first-child { width: 28px !important; height: 28px !important; filter: saturate(.55); } .mod b { font-size: 14px !important; font-weight: 550 !important; } .foto { width: 40px !important; height: 40px !important; background: var(--sup2); color: var(--txt2); font-size: 15px !important; font-weight: 550 !important; } .quem h1 { font-weight: 600 !important; } .frase { border-radius: 8px; min-height: 44px; } .frase .ic { color: var(--mut); }
+.hab { background: none; border-color: var(--linha); } .hab b { font-weight: 500; } .anel svg:first-child circle { stroke-width: 2px; }
+/* Finanças */
+.ini { background: none !important; border: 1px solid var(--linha) !important; box-shadow: none !important; } .ini strong { font-weight: 600 !important; letter-spacing: -.025em; } .ini-2 button { background: none !important; border: 1px solid var(--linha) !important; } .ini-2 b { font-weight: 550 !important; }
+.ini-at button > :first-child, .ini-at a > :first-child { background: none !important; border: 1px solid var(--linha) !important; color: var(--txt2) !important; border-radius: 8px !important; width: 44px !important; height: 44px !important; } .ini-at { font-weight: 500; } .ini-at * { font-weight: 450 !important; }
+.aviso { border-left-width: 1px !important; border-left-color: var(--linha) !important; background: none !important; } .aviso.pos .ico { color: var(--pos); }
+.lista, .dias, .pv, .gastos-mini { box-shadow: none !important; } .dia .s, .dia .c { font-weight: 450; } .dia .s { font-weight: 500; } .calc b, .calc .vl b { font-weight: 550; }
+.mapa .bl { border-radius: 4px !important; filter: saturate(.75); } .gt strong, .gt > b { font-weight: 600 !important; }
+/* moldura */
+.aba { border-radius: 6px 6px 0 0 !important; } .aba-b { font-weight: 450 !important; } .aba.on .aba-b { font-weight: 550 !important; } .aba-b svg { filter: saturate(.5); } .abas { background: var(--bg) !important; } .aba.on { background: var(--sup2) !important; border-color: transparent !important; }
+@media (min-width: 1000px) and (pointer: fine) { .topo { height: 54px !important; } .topo h1 { font-size: 18px !important; } .lista .item { min-height: 44px; } .btn { min-height: 36px; font-size: 13.5px; } .chip { min-height: 32px; font-size: 13.5px; } .cx { width: 42px; height: 42px; } .tx { padding-top: 7px; padding-bottom: 7px; } }
+.aba-n { background: var(--bg) !important; } .lgs.trv, .lgs.trv .ic { color: var(--aviso) !important; }
+.cartao { background: var(--sup); border: 1px solid var(--linha); } .cartao:hover { border-color: var(--borda2); }
+@media (max-width: 699px) { .mod { padding: 10px !important; } .mod b { font-size: 12.5px !important; letter-spacing: -.01em; } }
+.topo h1::first-letter, .fcab h2::first-letter, .sec > span:first-child::first-letter, .sec > b:first-child::first-letter { text-transform: uppercase; } .sec > span:first-child { display: inline-block; }
