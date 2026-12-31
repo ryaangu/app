@@ -94,6 +94,7 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && arrasto) { e.stopImmediatePropagation(); arrasto.soltar(false); engolirClique(); } }, true);
 // toque: o menu já abriu e o dedo não soltou; andou, vira arrasto
 let dedo = null;
+document.addEventListener('touchstart', (e) => { if (dedo && e.touches.length === 1) { const g = dedo; dedo = null; g.soltar(false); } }, { passive: true, capture: true }); // dedo novo com um arrasto ainda aberto: o aviso de soltar se perdeu, e a rolagem ficaria presa
 document.addEventListener('touchmove', (e) => {
   if (dedo) { e.preventDefault(); e.stopImmediatePropagation(); const p = e.touches[0]; dedo.x = p.clientX; dedo.y = p.clientY; return; }
   if (!seg || menuEm <= seg.em || e.touches.length !== 1) return; e.stopImmediatePropagation(); if (!e.cancelable) return; e.preventDefault(); const p = e.touches[0]; if (Math.hypot(p.clientX - seg.x, p.clientY - seg.y) < 9) return; const R = regraDe(seg.alvo); if (!R || !R.el.isConnected) return; window.fecharMenu(); dedo = pegar(R, seg.x, seg.y); dedo.x = p.clientX; dedo.y = p.clientY;

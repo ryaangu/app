@@ -57,7 +57,7 @@ function abrirMenu(t, x, y) {
 }
 let menuEm = 0; let seg = null; // toque longo: o nosso tempo ou o aviso do Android, o que vier primeiro
 document.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(seg?.t); if (Date.now() - menuEm < 900) return; if (abrirMenu(e.target, e.clientX, e.clientY) && e.pointerType === 'touch') { menuEm = Date.now(); navigator.vibrate?.(12); } });
-document.addEventListener('touchstart', (e) => { clearTimeout(seg?.t); if (e.touches.length !== 1) return; const p = e.touches[0]; const alvo = e.target; seg = { em: Date.now(), alvo, x: p.clientX, y: p.clientY, t: setTimeout(() => { if (abrirMenu(alvo, p.clientX, p.clientY)) { menuEm = Date.now(); navigator.vibrate?.(12); } }, 480) }; }, { passive: true });
+document.addEventListener('touchstart', (e) => { clearTimeout(seg?.t); seg = null; if (e.touches.length !== 1) return; const p = e.touches[0]; const alvo = e.target; seg = { em: Date.now(), alvo, x: p.clientX, y: p.clientY, t: setTimeout(() => { if (abrirMenu(alvo, p.clientX, p.clientY)) { menuEm = Date.now(); navigator.vibrate?.(12); } }, 480) }; }, { passive: true });
 document.addEventListener('touchmove', (e) => { const p = e.touches[0]; if (seg && Math.hypot(p.clientX - seg.x, p.clientY - seg.y) > 10) clearTimeout(seg.t); }, { passive: true });
 // ao soltar o dedo depois do toque longo, o clique não pode acionar o que está embaixo
 let livreEm = 0; for (const ev of ['touchend', 'touchcancel']) document.addEventListener(ev, () => { clearTimeout(seg?.t); if (seg && menuEm > seg.em) livreEm = Date.now() + 350; }, { passive: true });
