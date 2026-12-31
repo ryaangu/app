@@ -36,7 +36,7 @@ function gradeQuadros(todos, tile) {
 }
 /** Lateral do PC: as pastas recolhem do mesmo jeito. */
 function lateralQuadros(link1) {
-  const link = (q, n = 0) => (n ? link1(q).replace('class="', `style="--nv:${Math.min(3, n)}" class="dentro `) : link1(q)) + filhosDe(A.E, q.id).map((x) => link(x, n + 1)).join('');
+  const link = (q, n = 0) => { const fs = filhosDe(A.E, q.id); const f = Pastas.fechadas.has(`q:${q.id}`); const h = n ? link1(q).replace('class="', `style="--nv:${Math.min(3, n)}" class="dentro `) : link1(q); return !fs.length ? h : h.replace(/<\/a>$/, `<button type="button" class="dn-b${f ? ' fechada' : ''}" data-recolhe="${esc(q.id)}" aria-expanded="${!f}" aria-label="${f ? 'Mostrar' : 'Esconder'} o que está dentro de ${esc(q.nome)}">${ic('baixo')}</button></a>`) + (f ? '' : fs.map((x) => link(x, n + 1)).join('')); };
   const gs = Pastas.grupos(soltos(A.E.quadros.slice().sort(porOrd))); if (!gs.some(([n]) => n)) return gs.flatMap(([, xs]) => xs.map((q) => link(q))).join('');
   return gs.map(([n, xs]) => { const f = Pastas.fechadas.has(n || '-'); return `<div class="pst-w" data-p="${esc(n)}"><button class="pst-l${f ? ' fechada' : ''}" data-a="pasta" data-v="${esc(n || '-')}" data-p="${esc(n)}" aria-expanded="${!f}"><span>${esc(n || 'Sem pasta')}</span>${f ? `<small>${xs.length}</small>` : ''}${ic('baixo')}</button>${n ? `<button class="pst-e" data-a="pasta-editar" data-v="${esc(n)}" aria-label="Editar a pasta ${esc(n)}">${ic('pontos')}</button>` : ''}</div>${f ? '' : xs.map((q) => link(q)).join('')}`; }).join('');
 }
@@ -61,3 +61,6 @@ function moverParaPasta(q) {
   const vai = () => { f.ler(); juntarPasta(ed); fecharCamada(); if ((ed.pasta || null) !== (q.pasta || null)) Pastas.por([q.id], ed.pasta, ed.pasta ? `Movido para ${ed.pasta}` : 'Tirado da pasta'); };
 }
 const AC_PASTA = { pasta: (d) => Pastas.abrir(d.v), 'pasta-nova': () => editarPasta(null), 'pasta-editar': (d) => editarPasta(d.v) };
+
+// a setinha fica dentro do link da página: recolhe sem abrir. Vem antes de quem trata os links
+window.addEventListener('click', (e) => { const b = e.target.closest?.('[data-recolhe]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); const id = b.dataset.recolhe; Pastas.abrir(`q:${id}`); document.querySelector(`[data-recolhe="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); }, true);
