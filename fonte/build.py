@@ -33,7 +33,7 @@ def seletor(atual, raiz='../'):
     nome = next(n for i, n, *_ in MODULOS if i == atual)
     linha = lambda i, n, c, sub: f'<a href="{raiz + c}"' + (' class="on" aria-current="page"' if i == atual else '') + f'>{svg(i)}<span><b>{n}</b><small>{sub}</small></span></a>'
     return (f'<nav class="hub" aria-label="Módulos"><button type="button" class="hub-b" aria-expanded="false" aria-label="{nome}: trocar de módulo">{svg("hub")}<span>{nome}</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="hub-deck">'
-        + linha("hub", "Início", "", "O seu dia numa tela só") + ''.join(linha(*m) for m in MODULOS) + '</div></nav>' + ('<button type="button" class="hub-ia" aria-label="Abrir a IA" hidden></button>' if atual in ('notas', 'financas') else '') + '\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + abas() + ler('nucleo/paleta.js') + ler('nucleo/arrastar.js') + ler('nucleo/ia-solta.js') + '</script>')
+        + linha("hub", "Início", "", "O seu dia numa tela só") + ''.join(linha(*m) for m in MODULOS) + '</div></nav>' + ('<button type="button" class="hub-ia" aria-label="Abrir a IA" hidden></button>' if atual in ('notas', 'financas') else '') + '\n<script>\n' + ler('nucleo/seletor.js') + ler('nucleo/proprio.js') + abas() + ler('nucleo/paleta.js') + ler('nucleo/arrastar.js') + ler('nucleo/encaixe.js') + ler('nucleo/ia-solta.js') + '</script>')
 
 def pagina(nome, titulo, raiz, corpo):
     css = '\n'.join([ler('nucleo/cores.css'), ler('nucleo/nucleo.css'), hub_css(), ler(f'{nome}/style.css')])
@@ -48,7 +48,7 @@ def pagina(nome, titulo, raiz, corpo):
 <script>
 const HUB_RAIZ = '{raiz or './'}'; const VERSAO_HUB = '{time.strftime('%d/%m às %H:%M', time.gmtime(time.time() - 10800))}'; const CORES_HUB = {json.dumps([c[:2] for c in CORES], ensure_ascii=False)}; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {ler('financas/nuvem.json').strip()};
 const MODULOS = {mods};
-{'' if nome == 'config' else ler('nucleo/proprio.js') + ler('nucleo/paleta.js') + ler('nucleo/arrastar.js')}
+{'' if nome == 'config' else ler('nucleo/proprio.js') + ler('nucleo/paleta.js') + ler('nucleo/arrastar.js')}{ler('nucleo/encaixe.js')}
 {ler('nucleo/nucleo.js')}
 {ler('nucleo/pasta.js') + ler('nucleo/ia.js') + ler('config/backup.js').replace('/*__DADOS__*/', ler('notas/src/dados.js')).replace('/*__CORE__*/', ler('financas/src/core.js')) if nome == 'config' else ''}
 {ler('demo/financas.js')}
@@ -87,7 +87,7 @@ def casa():
 {ler('hub/antes.js')}
 </script>
 <script>
-{ler('nucleo/proprio.js') + abas() + ler('nucleo/paleta.js') + ler('nucleo/arrastar.js') + ler('nucleo/ia-solta.js')}
+{ler('nucleo/proprio.js') + abas() + ler('nucleo/paleta.js') + ler('nucleo/arrastar.js') + ler('nucleo/encaixe.js') + ler('nucleo/ia-solta.js')}
 </script>
 <script>
 const HUB_RAIZ = './'; const EH_PREVIA = false; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {ler('financas/nuvem.json').strip()};
