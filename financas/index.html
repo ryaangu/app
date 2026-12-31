@@ -1315,6 +1315,64 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 :root:not([data-estilo="classico"]) .btn.largo.mg { width: auto !important; min-height: 42px; margin: 10px 16px 12px; padding: 0 18px; font-size: 14px; }
 :root:not([data-estilo="classico"]) .btn.largo.mg:not(.pri) { background: none; border: 1px solid var(--borda2); }
 @media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .btn.largo.mg { min-height: 36px; margin-left: 24px; } }
+:root:not([data-estilo="classico"]) .ct-c { background: none; border-color: var(--linha); }
+:root:not([data-estilo="classico"]) .ct-c .ic { color: color-mix(in srgb, var(--c) 78%, var(--txt)); }
+:root:not([data-estilo="classico"]) .ct-c small { color: var(--txt2); }
+:root:not([data-estilo="classico"]) .ct-c.on { background: var(--sup2); border-color: var(--borda2); }
+:root:not([data-estilo="classico"]) .ct-c:hover { border-color: var(--borda2); }
+:root:not([data-estilo="classico"]) .fq-q, :root:not([data-estilo="classico"]) .fq-q.paga { background: none; border: 1px solid var(--linha); min-height: 104px; }
+:root:not([data-estilo="classico"]) .fq-q:hover { background: var(--sup2) !important; }
+:root:not([data-estilo="classico"]) .fq-q .fq-dia { background: color-mix(in srgb, var(--c) 24%, var(--sup)); }
+:root:not([data-estilo="classico"]) .fq-n small:not(.neg, .av, .pos), :root:not([data-estilo="classico"]) .fq-p { color: var(--txt2); }
+:root:not([data-estilo="classico"]) .fq-b { border: 1px solid var(--borda2); }
+:root:not([data-estilo="classico"]) .lt-m { background: none; }
+:root:not([data-estilo="classico"]) .lt-m.on { background: var(--sup2); border-color: var(--borda2); }
+:root:not([data-estilo="classico"]) .ct-a.curta > .btn:nth-child(n+3):not(.ct-mais) { display: none; }
+:root:not([data-estilo="classico"]) .ct-mais { width: 42px; padding: 0 !important; justify-content: center; }
+:root:not([data-estilo="classico"]) .nr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 2px 16px 10px; font-size: 14px; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .nr > b { flex: 0 0 auto; font-size: 20px; font-weight: 600; letter-spacing: -.02em; color: var(--txt); }
+:root:not([data-estilo="classico"]) .nr > b.pos { color: var(--pos); }
+:root:not([data-estilo="classico"]) .nr > b.neg { color: var(--neg); }
+:root:not([data-estilo="classico"]) .nr > span { flex: 0 1 auto; min-width: 0; }
+:root:not([data-estilo="classico"]) .nr-q { min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--pri); font-size: 13.5px; }
+:root:not([data-estilo="classico"]) .nr-p { padding-top: 0; }
+:root:not([data-estilo="classico"]) .dobs { margin: 14px 12px 0; border-top: 1px solid var(--linha); }
+:root:not([data-estilo="classico"]) .dob { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--linha); background: none; color: var(--txt); font-size: 14.5px; text-align: left; }
+:root:not([data-estilo="classico"]) .dob > span { flex: 1; font-weight: 500; }
+:root:not([data-estilo="classico"]) .dob > b { font-weight: 500; color: var(--txt2); font-size: 14px; }
+:root:not([data-estilo="classico"]) .dob .ic { width: 16px; height: 16px; color: var(--mut); transition: transform .15s; }
+:root:not([data-estilo="classico"]) .dob[aria-expanded="true"] .ic { transform: rotate(180deg); }
+:root:not([data-estilo="classico"]) .dob-c { padding: 4px 0 12px; border-bottom: 1px solid var(--linha); }
+:root:not([data-estilo="classico"]) .dob-c .lista { margin-left: 0; margin-right: 0; }
+:root:not([data-estilo="classico"]) .abr { animation: sob-abre .16s ease-out; }
+@keyframes sob-abre { from { opacity: 0; transform: translateY(-4px); } }
+:root:not([data-estilo="classico"]) .mov-f { position: fixed; z-index: 30; margin: 0; pointer-events: none; background: var(--bg); }
+:root:not([data-estilo="classico"]) .perfil { flex-wrap: nowrap; gap: 12px; margin-bottom: 8px; }
+:root:not([data-estilo="classico"]) .perfil .mods { flex: none; flex-wrap: nowrap; gap: 2px; padding: 0; margin: 0; }
+:root:not([data-estilo="classico"]) .perfil .mod { padding: 9px !important; }
+:root:not([data-estilo="classico"]) .perfil .mod span { display: none; }
+:root:not([data-estilo="classico"]) .dia-r { margin: 0; padding: 4px 16px 8px; font-size: 15px; line-height: 1.45; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .dia-r b { font-weight: 550; color: var(--txt); }
+:root:not([data-estilo="classico"]) .dia-r b.neg { color: var(--neg); }
+@media (max-width: 699px) { :root:not([data-estilo="classico"]) .perfil:has(> .btn) { flex-wrap: wrap; }
+:root:not([data-estilo="classico"]) .perfil:has(> .btn) .mods { order: 3; width: calc(100% - 46px); margin: -6px 0 -4px 46px; } }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .casa .duas > * > .fech, :root:not([data-estilo="classico"]) .casa .cols > * > .fech { padding-left: 14px; }
+:root:not([data-estilo="classico"]) .dia-r { padding: 4px 24px 6px; }
+:root:not([data-estilo="classico"]) .nr { padding-left: 2px; } }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .lista .item { min-height: 42px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .tx { padding-top: 3px; padding-bottom: 3px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .sec { padding-top: 16px !important; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .qd { min-height: 46px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .dob { min-height: 42px; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .lista .item { min-height: 60px; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .tx { padding-top: 12px; padding-bottom: 12px; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .sec { padding-top: 34px !important; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .qd { min-height: 68px; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .dob { min-height: 58px; }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"])[data-dens="compacto"] .lista .item { min-height: 34px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .cx { width: 38px; height: 34px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .tx { padding-top: 2px; padding-bottom: 2px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .dia { min-height: 0; padding-top: 2px; padding-bottom: 2px; } }
 </style>
 <link rel="expect" href="#pronto" blocking="render">
 <script>
@@ -1440,11 +1498,12 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
     prazos: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => PRAZOS[k] && Number.isInteger(v)).map(([k, v]) => [k, Math.max(PRAZOS[k][1], Math.min(PRAZOS[k][2], v))])), papeis: (x) => semVazio({ riscos: lista(x.riscos), revisao: txt(x.revisao) ? x.revisao : undefined }),
     // conjuntos de abas: {id: {n: nome, xs: [{u: endereço, t: título}], div: [posição, posição, proporção] ou null, at: posição, o: ordem}}
     conj: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => txt(k) && txt(v?.n) && v.n && Array.isArray(v.xs) && v.xs.length && v.xs.every((a) => typeof a?.u === 'string' && /^((financas|notas|config)\/)?(#[^\s<>"]{0,200})?$/.test(a.u))).slice(0, 20).map(([k, v]) => { const xs = v.xs.slice(0, 14).map((a) => ({ u: a.u, t: String(a.t || '').slice(0, 80) })); const i = (n) => Number.isInteger(n) && n >= 0 && n < xs.length; return [k, { n: v.n, xs, div: Array.isArray(v.div) && i(v.div[0]) && i(v.div[1]) && v.div[0] !== v.div[1] ? [v.div[0], v.div[1], Math.max(0.1, Math.min(0.9, +v.div[2] || 0.5))] : null, at: i(v.at) ? v.at : 0, o: +v.o || 0 }]; })) };
+  const DENS = ['compacto', 'confortavel']; const dens = (v) => { try { if (v !== undefined) { if (DENS.includes(v)) localStorage.setItem('hub:dens', v); else localStorage.removeItem('hub:dens'); aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } const x = localStorage.getItem('hub:dens'); return DENS.includes(x) ? x : ''; } catch { return ''; } }; // altura das linhas (sóbrio), só deste aparelho
   let atual = null; const cru = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
   const ler = () => atual || (atual = limpo(cru()));
   const guardar = (x) => { atual = limpo(x); try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* sem armazenamento */ } aplicar(); };
   function aplicar() {
-    const a = ler(); const d = document.documentElement.dataset; if (a.tema === 'auto') delete d.tema; else d.tema = a.tema; if (a.cor === 'azul') delete d.cor; else d.cor = a.cor[0] === '#' ? 'livre' : a.cor; if (a.estilo === 'classico') d.estilo = 'classico'; else delete d.estilo; const st = document.documentElement.style; if (a.cor[0] === '#') { const [c, e] = tons(a.cor); st.setProperty('--livre-c', c); st.setProperty('--livre-e', e); }
+    const a = ler(); const d = document.documentElement.dataset; if (a.tema === 'auto') delete d.tema; else d.tema = a.tema; if (a.cor === 'azul') delete d.cor; else d.cor = a.cor[0] === '#' ? 'livre' : a.cor; if (a.estilo === 'classico') d.estilo = 'classico'; else delete d.estilo; const dn = dens(); if (dn) d.dens = dn; else delete d.dens; const st = document.documentElement.style; if (a.cor[0] === '#') { const [c, e] = tons(a.cor); st.setProperty('--livre-c', c); st.setProperty('--livre-e', e); }
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = (a.tema === 'auto' ? m.media.includes('dark') : a.tema === 'escuro') ? (d.estilo ? '#161D26' : '#121315') : d.estilo ? '#FFFFFF' : '#FAFAFA'; }); // barra do celular
   }
   const banco = (k) => new Promise((ok, erro) => { const r = indexedDB.open('financas', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => erro(r.error); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => { r.result.close(); ok(q.result); }; q.onerror = () => erro(q.error); }; });
@@ -1469,13 +1528,13 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   /** Lista na ordem do dono; o que ele ainda não ordenou fica depois do vizinho de sempre. */
   const ordenar = (xs, ordem, id = (x) => x) => { if (!ordem?.length) return xs; const r = xs.filter((x) => ordem.includes(id(x))).sort((a, b) => ordem.indexOf(id(a)) - ordem.indexOf(id(b))); xs.forEach((x, i) => { if (r.includes(x)) return; const antes = i ? r.indexOf(xs[i - 1]) : -1; r.splice(antes + 1, 0, x); }); return r; };
-  window.Ajustes = { hsl, hex, tons, tomCartao, contraste, mistura, ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
+  window.Ajustes = { dens, hsl, hex, tons, tomCartao, contraste, mistura, ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
     /** Grava só uma parte (cats, prazos…); valor nulo volta ao automático. */
     parte(k, p) { const o = { ...ler()[k] }; for (const [a, v] of Object.entries(p)) { const c = k === 'cats' ? semAcento(a) : a; if (v === null || v === undefined) delete o[c]; else o[c] = v; } mudar({ [k]: o }); window.dispatchEvent(new Event('hub:ajustes')); } };
   aplicar();
   // primeira vez neste aparelho: aproveita o tema que estava no Finanças
   if (window.HUB_DEMO && !cru()) try { const r = JSON.parse(localStorage.getItem('hub:ajustes')); guardar({ tema: r?.tema, cor: r?.cor }); } catch { /* */ } else if (!cru()) banco('estado').then((e) => { const t = e?.config?.tema; if (!cru() && (t === 'claro' || t === 'escuro')) guardar({ tema: t }); }).catch(() => {});
-  window.addEventListener('storage', (e) => { if (e.key === CHAVE) { atual = null; aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } });
+  window.addEventListener('storage', (e) => { if (e.key === CHAVE || e.key === 'hub:dens') { atual = null; aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } });
   window.addEventListener('pageshow', (e) => { if (e.persisted) { atual = null; aplicar(); } });
   setTimeout(sincronizar, 3000); setTimeout(sincronizar, 9000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(sincronizar, 1500); });
 })();
@@ -3919,12 +3978,12 @@ function avisosHtml(C) {
   const auto = !!A.E.config.socorro?.auto; const falta = auto && A.socorroFalta;
   // guardar e ficar negativo: antes de tirar dos porquinhos, o caminho é mudar a data do que vai ser guardado
   const vermelho = A.ui.aGuardar !== false && temAGuardar(A.E, A.hoje) && saldoDiario(C, A.hoje, addMeses(A.hoje, 3)).some((d) => d.saldo < -0.004); const rd = so.precisa || vermelho ? redistribuirEconomias(C) : null;
-  if (rd && rd.mudou && rd.menorAntes.saldo < -0.004 && rd.menorDepois.saldo > rd.menorAntes.saldo + 0.01) out.push(`<button class="aviso av" data-a="redistribuir"><span class="ico">${ic('porco')}</span><span><b>O que você vai guardar</b> deixa o saldo negativo (pior: ${brl(rd.menorAntes.saldo)} em ${ddmmA(rd.menorAntes.data)}). Toque para guardar nas próximas entradas: o pior saldo fica em ${brl(rd.menorDepois.saldo)}.</span></button>`);
-  if (falta && !(rd?.mudou && rd.menorDepois.saldo > -0.004)) out.push(`<button class="aviso neg" data-ir="#economias"><span class="ico">${ic('boia')}</span><span><b>O socorro automático não cobre tudo:</b> ${A.socorroAuto.length ? 'mesmo com o plano, ' : 'os porquinhos não têm saldo, e '}o saldo chega a ${brl(falta.pior.saldo)} em ${ddmm(falta.pior.data)}. Faltam ${brl(falta.falta)}.</span></button>`);
-  if (so.precisa && so.coberto > 0) out.push(`<button class="aviso neg" data-ir="#economias"><span class="ico">${ic('boia')}</span><span><b>Socorro:</b> o saldo ${so.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmm(so.retirada)}. ${so.falta ? 'Os porquinhos cobrem parte' : 'Dá para cobrir'} com ${so.etapas.filter((e) => e.coberto > 0).map((e) => `${brl(e.coberto)} em ${ddmm(e.data)}`).join(' + ')}${so.devolucao ? ` e devolver em ${ddmm(so.devolucao)}` : ''}${so.falta ? `; ainda faltam ${brl(so.falta)}` : ''}.</span></button>`);
+  if (rd && rd.mudou && rd.menorAntes.saldo < -0.004 && rd.menorDepois.saldo > rd.menorAntes.saldo + 0.01) out.push(`<button class="aviso av" data-a="redistribuir"><span class="ico">${ic('porco')}</span><span>${sobrio() ? `<b>O que você vai guardar deixa o saldo em ${brl(rd.menorAntes.saldo)}</b><br>Em ${ddmmA(rd.menorAntes.data)}. Redistribuindo, o pior fica em ${brl(rd.menorDepois.saldo)}.` : `<b>O que você vai guardar</b> deixa o saldo negativo (pior: ${brl(rd.menorAntes.saldo)} em ${ddmmA(rd.menorAntes.data)}). Toque para guardar nas próximas entradas: o pior saldo fica em ${brl(rd.menorDepois.saldo)}.`}</span></button>`);
+  if (falta && !(rd?.mudou && rd.menorDepois.saldo > -0.004)) out.push(`<button class="aviso neg" data-ir="#economias"><span class="ico">${ic('boia')}</span><span>${sobrio() ? `<b>O socorro não cobre ${brl(falta.falta)}</b><br>O saldo chega a ${brl(falta.pior.saldo)} em ${ddmm(falta.pior.data)}.` : `<b>O socorro automático não cobre tudo:</b> ${A.socorroAuto.length ? 'mesmo com o plano, ' : 'os porquinhos não têm saldo, e '}o saldo chega a ${brl(falta.pior.saldo)} em ${ddmm(falta.pior.data)}. Faltam ${brl(falta.falta)}.`}</span></button>`);
+  if (so.precisa && so.coberto > 0) out.push(`<button class="aviso neg" data-ir="#economias"><span class="ico">${ic('boia')}</span><span>${sobrio() ? `<b>O saldo ${so.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmm(so.retirada)}</b><br>${so.falta ? `Os porquinhos cobrem parte; faltam ${brl(so.falta)}.` : `Dá para cobrir com ${brl(so.coberto)} dos porquinhos${so.devolucao ? ` e devolver em ${ddmm(so.devolucao)}` : ''}.`}` : `<b>Socorro:</b> o saldo ${so.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmm(so.retirada)}. ${so.falta ? 'Os porquinhos cobrem parte' : 'Dá para cobrir'} com ${so.etapas.filter((e) => e.coberto > 0).map((e) => `${brl(e.coberto)} em ${ddmm(e.data)}`).join(' + ')}${so.devolucao ? ` e devolver em ${ddmm(so.devolucao)}` : ''}${so.falta ? `; ainda faltam ${brl(so.falta)}` : ''}.`}</span></button>`);
   else if (so.precisa) out.push(`<button class="aviso neg" data-ir="#horizonte"><span class="ico">${ic('alerta')}</span><span><b>O saldo ${so.limite ? 'passa do limite da conta' : 'fica negativo'} em ${ddmm(so.retirada)}</b> (pior: ${brl(so.pior.saldo)} em ${ddmm(so.pior.data)}).</span></button>`);
   const rs = respiro(C);
-  if (rs.valor > 0) out.push(`<button class="aviso pos" data-a="guardar-respiro"><span class="ico">${ic('fluxo')}</span><span><b>Respiro:</b> dá para guardar ${brl(rs.valor)} ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses${A.ui.aGuardar === false && temAGuardar(A.E, A.hoje) ? ', sem contar o que já está agendado' : ''}. ${textoPartes(partesRespiro(C, rs.valor))}</span></button>`);
+  if (rs.valor > 0) out.push(`<button class="aviso pos" data-a="guardar-respiro"><span class="ico">${ic('fluxo')}</span><span>${sobrio() ? `<b>Dá para guardar ${brl(rs.valor)}${rs.ehHoje ? '' : ` a partir de ${ddmm(rs.data)}`}</b><br>${A.ui.aGuardar === false && temAGuardar(A.E, A.hoje) ? 'Sem contar o que já está agendado.' : ((P) => (P.length > 1 ? P.map((x) => `${brl(x.valor)} em ${esc(nomePq(x.id))}`).join(', ') : `Sem ficar abaixo de ${brl(rs.colchao)} em ${rs.meses} meses.`))(partesRespiro(C, rs.valor))}` : `<b>Respiro:</b> dá para guardar ${brl(rs.valor)} ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses${A.ui.aGuardar === false && temAGuardar(A.E, A.hoje) ? ', sem contar o que já está agendado' : ''}. ${textoPartes(partesRespiro(C, rs.valor))}`}</span></button>`);
   return out.length ? `<div class="avisos">${out.join('')}</div>` : '';
 }
 
@@ -3989,6 +4048,8 @@ function telaTotais() {
   const acoes = `${orc.filter((o) => !gastoCat[o.categoria]).length ? `<p class="txt">Orçado sem gastos ainda: ${orc.filter((o) => !gastoCat[o.categoria]).map((o) => `${esc(o.categoria)} (${brl(o.valor)})`).join(', ')}.</p>` : ''}
     <div class="acoes"><button class="btn mini" data-fe="abrir" data-v="${ym}">Fechamento</button><a class="btn mini" href="#orcamento">Orçamento</a><a class="btn mini" href="#dfc">Mês a mês (DFC)</a><a class="btn mini" href="#analise">Análise</a></div>`;
   const n = colunas(); const faturas = blocoFaturas(ym);
+  if (n === 1 && sobrio()) { const miolo = (h) => h.replace(/^\s*<div class="sec">[^<]*<\/div>/, ''); // celular: só o número de cada grupo; toca e abre
+    return `<div id="sinc" class="sinc"></div>${mapa}<div class="dobs">${dobra('calc', 'Cálculos do mês', `<span class="${t.performance < 0 ? 'neg' : 'pos'}">${brl(t.performance)}</span>`, miolo(calculos))}${dobra('mov', 'Movimentações', `entraram ${brl(t.entradas)}`, miolo(movimentos))}${t.previsao ? dobra('prev', 'Previsto até o fim do mês', brl(t.previsao), miolo(previsto)) : ''}</div>${faturas}${acoes}`; }
   return `${pc() ? `<header class="topo"><button class="ib" data-a="tot-hoje" aria-label="Mês atual"><span class="cal-ic">${+A.hoje.slice(8)}</span></button>${navMes('totMes', ym)}<a class="ib" href="#dfc" aria-label="Mês a mês">${ic('grade')}</a></header>` : ''}
     <div id="sinc" class="sinc"></div>
     ${n === 1 ? mapa + calculos + movimentos + previsto + faturas + acoes : n === 3 ? (pc() ? principalELado : emColunas)(mapa + previsto, calculos + movimentos, faturas + acoes) : pc() ? principalELado(mapa + calculos + movimentos + previsto, faturas + acoes) : emColunas(mapa + calculos + previsto, faturas + movimentos + acoes)}`;
@@ -4893,7 +4954,7 @@ function telaCartoes() {
   const rs = cards.map((c) => [c, resumo(c)]);
   const deck = cards.length > 1 ? `<div class="ct-deck" data-deck="ct"><button class="ct-c tudo${todos ? ' on' : ''}" data-ct="cartao" data-v="*" aria-pressed="${todos}">${ic('cartao')}<b>todos</b><strong>${brl(rs.reduce((a, [c, r]) => a + (c.pagador ? 0 : r.v), 0))}</strong><small>${((n) => `${n} ${n === 1 ? 'cartão' : 'cartões'}`)(cards.filter((c) => !c.pagador).length)}</small></button>${rs.map(([c, r]) => `<button class="ct-c${cid === c.id ? ' on' : ''}" style="--c:${corDoCartao(c.id)}" data-ct="cartao" data-v="${esc(c.id)}" aria-pressed="${cid === c.id}">${ic('cartao')}<b>${esc(nomeCurtoCartao(c.id))}</b><strong>${brl(r.v)}</strong><small class="${r.cls}">${r.t}</small></button>`).join('')}</div>` : '';
   if (!ms.length) return `${topo}<div id="sinc" class="sinc"></div>${deck}<div class="vazio"><div class="ic">${ic('cartao')}</div>Nenhuma compra neste cartão ainda.<br><br><button class="btn pri" data-a="gasto-cartao" data-id="${esc(todos ? cards[0].id : cid)}">${ic('mais')} Adicionar compra</button></div>`;
-  const [num, corpo] = destaque(todos ? (blocoFaturas(ref) || '<p class="txt">Nenhuma fatura neste mês.</p>') + (temParcelas() ? `<div class="acoes"><button class="btn" data-a="antecipar">${ic('ordem')} antecipar parcelas</button></div>` : '') : detalheFatura(cid, ref));
+  const [num, corpo] = destaque(todos ? (blocoFaturas(ref) || '<p class="txt">Nenhuma fatura neste mês.</p>') + (temParcelas() ? `<div class="acoes"><button class="btn" data-a="antecipar">${ic('ordem')} antecipar parcelas</button></div>` : '') : acoesCurtas(detalheFatura(cid, ref)));
   return `${topo}<div id="sinc" class="sinc"></div>${num}${deck}${linhaTempo(ms, ref, corLinha)}${corpo}`;
 }
 /** Cartão que outra pessoa paga: quanto ela já deixou e quanto falta para a próxima fatura. */
@@ -4986,7 +5047,7 @@ function telaEconomias() {
   const atras = C.todos.filter((l) => l._atrasado && l.tipo === 'economia' && !l.virtual && ids.includes(l.porquinho_id)); const totAtras = somaV(atras);
   const aviso = atras.length ? `<div class="avisos"><button class="aviso av" data-ir="#lancamentos?f=atrasados&tipo=economia"><span class="ico">${ic('relogio')}</span><span><b>${brl(totAtras)} ainda não guardados</b>, de ${atras.length} economia${atras.length > 1 ? 's' : ''} atrasada${atras.length > 1 ? 's' : ''}. Só entram no total quando você marcar como pagas.</span></button></div>` : '';
   const linha = ms.length > 1 ? linhaTempo(ms, A.ui.pqRef, todos ? '#2F9F94' : cores[A.ui.pq], { attr: 'pqref', chave: `pq:${A.ui.pq}|${A.ui.pqRef}`, oque: 'guardado' }) : '';
-  const [num, corpo] = destaque(montar()); return `${topo}${num}${deck}${linha}${aviso}${corpo}`;
+  const [num, corpo] = destaque(acoesCurtas(montar())); return `${topo}${num}${deck}${linha}${aviso}${corpo}`;
   function montar() { const p = todos ? resumoPqs(pqs, cores, total) : detalhePq(pqs.find((x) => x.id === A.ui.pq), cores[A.ui.pq]); const [avisos, ano] = blocosEconomias(); const n = colunas(); return n === 3 ? (pc() ? principalELado : emColunas)(p, avisos, ano) : pc() ? principalELado(p, avisos + ano) : emColunas(p, avisos + ano); }
 }
 /** "Com valores a guardar": quanto fica com o que já está agendado no próximo mês que tem algo. */
@@ -4994,7 +5055,7 @@ function linhaAgendado(ids, guardado) { const g = agendadoPorquinhos(A.C, ids)[0
 function linhasMes(ids, ym) {
   const L = movsPq(ids, ym); const s = (t, pago) => somaV(L.filter((l) => l.tipo === t && !!l._pago === pago)); const lin = (r, v, cls = '') => `<div><span>${r}</span><b class="${cls}">${v}</b></div>`;
   const g = s('economia', true); const r = s('resgate', true); const j = arred(s('rendimento', true) + L.filter((l) => l.tipo === 'ajuste' && l._pago && !l.inicial).reduce((a, l) => a + (l._efeito || 0), 0)); const falta = s('economia', false);
-  const h = `${g ? lin('guardado', brl(g)) : ''}${r ? lin('resgatado', brl(r)) : ''}${Math.abs(j) > 0.004 ? lin('rendimentos e ajustes', brlSinal(j), j > 0 ? 'pos' : '') : ''}${falta ? lin('a guardar', brl(falta)) : ''}`;
+  const h = `${g ? lin(sobrio() ? 'guardado no mês' : 'guardado', brl(g)) : ''}${r ? lin('resgatado', brl(r)) : ''}${Math.abs(j) > 0.004 ? lin('rendimentos e ajustes', brlSinal(j), j > 0 ? 'pos' : '') : ''}${falta ? lin('a guardar', brl(falta)) : ''}`;
   return h || lin('movimentos', 'nenhum');
 }
 function resumoPqs(pqs, cores, total) {
@@ -5015,6 +5076,7 @@ function detalhePq(p, cor) {
 function blocosEconomias() {
   const C = A.C; const ano = A.hoje.slice(0, 4); const mesesAno = Array.from({ length: 12 }, (_, i) => `${ano}-${pad2(i + 1)}`); const tm = mesesAno.map((m) => totaisMes(C, m));
   const so = A.E.config.socorro?.auto ? { precisa: false } : socorro(C); const rs = respiro(C);
+  if (sobrio()) return [blocosCurtos(C, so, rs), anoEconomias(ano, mesesAno, tm)];
   const bloco = [];
   if (A.E.config.socorro?.auto) {
     const ap = A.socorroAuto || [];
@@ -5032,8 +5094,32 @@ function blocosEconomias() {
   }
   if (rs.valor > 0) bloco.push(`<div class="sec">Respiro para guardar</div><p class="txt">Dá para guardar <b class="pos">${brl(rs.valor)}</b> ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses (menor saldo previsto: ${brl(rs.menor)} em ${ddmm(rs.quando)}).${partesRespiro(C, rs.valor).length > 1 ? ` ${textoPartes(partesRespiro(C, rs.valor)).replace(' Toque para guardar.', '')}` : ''}</p>
     <div class="acoes"><button class="btn pri" data-a="guardar-respiro">Guardar ${brl(rs.valor)}</button></div>`);
-  return [bloco.join(''), `<div class="sec">Economizado por mês em ${ano}</div>
-    <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = Math.round(t.economizado * 100); return t.recebido || t.guardado ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.guardado)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>`];
+  return [bloco.join(''), anoEconomias(ano, mesesAno, tm)];
+}
+const anoEconomias = (ano, mesesAno, tm) => `<div class="sec">Economizado por mês em ${ano}</div>
+    <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = Math.round(t.economizado * 100); return t.recebido || t.guardado ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.guardado)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>`;
+
+
+/** Os mesmos blocos no sóbrio: um número, uma linha e o "por quê". O que falta cobrir e o que não tem data para voltar ficam sempre à vista. */
+function blocosCurtos(C, so, rs) {
+  const out = []; const auto = A.E.config.socorro?.auto; const neg = (v) => `<b class="neg">${brl(v)}</b>`;
+  if (auto) {
+    const ap = A.socorroAuto || []; const tira = ap.filter((l) => l.tipo === 'resgate'); const volta = ap.filter((l) => l.tipo !== 'resgate'); const f = A.socorroFalta;
+    const como = `${A.ui.soReal ? 'Planejado só sobre o que está <b>lançado</b>, sem as previsões.' : 'Planejado sobre o saldo <b>com previsões</b>: antecipa também o que você costuma gastar.'} No dia, toque em "Fiz no banco" no aviso da tela de Saldos.`;
+    if (ap.length) out.push(`${numero('soc', 'Socorro automático', brl(somaV(tira)), '', `${tira.length ? `em ${tira.length} retirada${tira.length > 1 ? 's' : ''}, a partir de ${ddmmA(tira[0].data)}` : 'só devoluções'}${volta.length ? `; última devolução em ${ddmmA(volta[volta.length - 1].data)}` : ''}`, como)}<div class="lista">${primeiras('soc', ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })), 3)}</div>${A.socorroSem ? `<p class="txt">${textoSemVoltar()}</p>` : ''}${A.atrapalha ? `<button class="btn largo" data-a="atrapalha">${ic('porco')} Ver o que impede a devolução</button>` : ''}`);
+    else if (!f) out.push(`<div class="sec">Socorro automático</div><p class="txt">Nenhum aperto nos próximos 3 meses.</p>`);
+    if (f) out.push(`${ap.length ? '' : '<div class="sec">Socorro automático</div>'}<p class="txt">${ap.length ? 'Mesmo com o plano, faltam' : 'Os porquinhos não cobrem: faltam'} ${neg(f.falta)}. O saldo chega a ${neg(f.pior.saldo)} em ${ddmm(f.pior.data)}.</p>`);
+  }
+  const rd = redistribuirEconomias(C);
+  if (rd.pend.length) { const mal = rd.menorAntes.saldo < rd.colchao - 0.004 && (rd.mudou || somaV(rd.sobra) > 0.004); const n = rd.pend.length;
+    out.push(`${numero('prog', 'Economias programadas', brl(rd.totalPend), '', mal ? `${n} por fazer; o saldo chega a ${neg(rd.menorAntes.saldo)} em ${ddmmA(rd.menorAntes.data)}` : `${n} por fazer, ${n > 1 ? 'cabem' : 'cabe'} no saldo`)}${mal ? `<button class="btn ${rd.mudou ? 'pri ' : ''}largo" data-a="redistribuir">${ic('porco')} ${rd.mudou ? 'Redistribuir sem ficar negativo' : 'Ver o que não cabe'}</button>` : ''}`); }
+  if (so.precisa) {
+    const et = so.etapas.filter((e) => e.coberto > 0); const pq = `O saldo das contas ${so.limite ? `passa do limite (${brl(so.folga)})` : `fica abaixo de ${brl(so.folga)}`} em <b>${ddmm(so.retirada)}</b>; o pior é ${neg(so.pior.saldo)}, em ${ddmm(so.pior.data)}.${so.coberto ? ` Retira só quando e quanto falta: ${et.map((e) => `<b>${brl(e.coberto)}</b> em ${ddmm(e.data)}`).join(', ')}, proporcional ao saldo de cada porquinho.` : ''}`;
+    out.push(`${numero('ajuda', 'Socorro dos porquinhos', so.coberto ? brl(so.coberto) : brl(so.pior.saldo), so.coberto ? '' : 'neg', so.coberto ? `a retirar a partir de ${ddmm(so.retirada)}; ${so.devolucao ? `volta em ${ddmm(so.devolucao)}` : '<b>sem data para devolver</b>'}` : `em ${ddmm(so.pior.data)}, e os porquinhos não têm saldo para ajudar`, pq)}${so.falta ? `<p class="txt">Ainda faltam ${neg(so.falta)}.</p>` : ''}${so.coberto ? '<div class="acoes"><button class="btn pri" data-a="socorro">Programar socorro</button></div>' : ''}`);
+  }
+  if (rs.valor > 0) { const P = partesRespiro(C, rs.valor);
+    out.push(`${numero('resp', 'Respiro para guardar', brl(rs.valor), 'pos', rs.ehHoje ? 'dá para guardar hoje' : `dá para guardar a partir de ${ddmm(rs.data)}`, `O saldo não fica abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses: o menor previsto é ${brl(rs.menor)}, em ${ddmm(rs.quando)}.${P.length > 1 ? ` ${textoPartes(P).replace(' Toque para guardar.', '')}` : ''}`)}<div class="acoes"><button class="btn pri" data-a="guardar-respiro">Guardar</button></div>`); }
+  return out.join('');
 }
 
 // =====================================================================================
@@ -5119,6 +5205,42 @@ function frequentes(n = 4, { todos = false } = {}) {
     return { k, fixo: !!cfg[k]?.f, oculto: !!cfg[k]?.o, original: u.descricao, peso: ls.reduce((a, l) => a + (diasAte(l.data) > -30 ? 2 : 1) * (diaSemana(l.data) === ds ? 2.5 : 1), 0) + (cfg[k]?.f ? 1e9 - cfg[k].f * 1e6 : 0), nome, categoria: u.categoria, preset: { tipo, descricao: nome, categoria: u.categoria || null, ...(tipo === 'cartao' ? { cartao_id: cartao } : { conta_id: conta || A.C.principal }), ...(fixo ? { valor: v3[0] } : {}) } };
   }).filter((x) => x.preset.tipo !== 'cartao' || cartoesAtivos().some((c) => c.id === x.preset.cartao_id)).sort((a, b) => b.peso - a.peso).slice(0, n);
 }
+
+// =====================================================================================
+//  Estilo sóbrio: grupos que abrem ao tocar, número com uma linha curta e "por quê", e só as ações principais à vista
+//  O que fica aberto é de cada aparelho (fin:abre)
+// =====================================================================================
+const Abre = { xs: new Set((() => { try { return JSON.parse(localStorage.getItem('fin:abre')) || []; } catch { return []; } })()), tem: (k) => Abre.xs.has(k),
+  troca(k) { if (!Abre.xs.delete(k)) Abre.xs.add(k); try { localStorage.setItem('fin:abre', JSON.stringify([...Abre.xs])); } catch { /* */ } Abre.agora = k; render(); Abre.agora = null; }, abr: (k) => (Abre.agora === k ? ' abr' : '') }; // abr: só o que acabou de abrir se anima, não cada desenho da tela
+/** Grupo que começa fechado, com o número que o resume no próprio título. */
+const dobra = (k, titulo, valor, corpo) => { const on = Abre.tem(k); return `<button class="dob" data-abre="${k}" aria-expanded="${on}"><span>${titulo}</span><b>${valor}</b>${ic('baixo', 'mini')}</button>${on ? `<div class="dob-c${Abre.abr(k)}">${corpo}</div>` : ''}`; };
+/** Título, número, uma linha e, se houver explicação, o "por quê". */
+const numero = (k, titulo, v, cls, linha, porque = '') => { const on = Abre.tem(`p:${k}`); return `<div class="sec">${titulo}</div><div class="nr"><b class="${cls}">${v}</b><span>${linha}</span>${porque ? `<button class="nr-q" data-abre="p:${k}" aria-expanded="${on}">${on ? 'fechar' : 'por quê'}</button>` : ''}</div>${porque && on ? `<p class="txt nr-p${Abre.abr(`p:${k}`)}">${porque}</p>` : ''}`; };
+/** As `n` primeiras linhas; o resto, ao tocar. */
+const primeiras = (k, xs, n) => { const on = Abre.tem(`l:${k}`); return xs.length <= n + 1 ? xs.join('') : `${(on ? xs : xs.slice(0, n)).join('')}<button class="item lc-mais" data-abre="l:${k}">${on ? 'mostrar menos' : `ver mais ${xs.length - n}`}</button>`; };
+/** Com quatro ações ou mais, ficam duas à vista (nucleo/sobrio.css) e o resto vai para "mais". */
+const acoesCurtas = (h) => (sobrio() ? h.replace(/<div class="ct-a">([\s\S]*?)<\/div>/, (t, d) => (d.split('<button').length > 4 ? `<div class="ct-a curta">${d}<button class="btn ct-mais" data-mais-acoes aria-label="Mais ações" aria-haspopup="menu">${ic('pontos')}</button></div>` : t)) : h);
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('[data-abre]'); if (a) { Abre.troca(a.dataset.abre); return; }
+  const b = e.target.closest?.('[data-mais-acoes]'); if (!b) return; const r = b.getBoundingClientRect(); const xs = [...b.parentElement.querySelectorAll('.btn:not(.ct-mais)')].slice(2);
+  menuHub(xs.map((x) => [x.textContent.trim(), x.querySelector('svg')?.innerHTML || '', () => x.click()]), r.right - 200, r.bottom + 6);
+});
+
+// Movimento curto (sóbrio): ao concluir algo, a linha sai marcada e as de baixo sobem para o lugar dela. Só desenho: os dados mudam na hora, sem esperar a animação. Respeita "reduzir movimento".
+const Mov = {
+  parado: () => !sobrio() || matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate,
+  chave: (e) => e.dataset.editar || e.dataset.cartao || e.querySelector('.tx[data-id]')?.dataset.id || (e.classList.contains('sec') ? `s:${e.textContent.replace(/[\d·]/g, '').trim()}` : ''),
+  onde() { const m = new Map(); for (const e of document.querySelectorAll('#raiz :is(.item, .cartao, .sec)')) { const r = e.getBoundingClientRect(); if (r.bottom < -80 || r.top > innerHeight + 200 || !r.width) continue; const k = Mov.chave(e); if (k && !m.has(k)) m.set(k, [e, r]); } return m; },
+  /** id: o que está sendo concluído (sai marcado); fn: a mudança, que redesenha a tela. */
+  troca(id, fn) {
+    if (Mov.parado()) return fn(); const antes = Mov.onde(); const x = antes.get(id); const fan = x && x[0].cloneNode(true); const r = fn();
+    if (pilha.length) return r;
+    const depois = Mov.onde();
+    for (const [k, [e, n]] of depois) { const a = antes.get(k)?.[1]; if (!a) continue; const dx = a.left - n.left; const dy = a.top - n.top; if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || Math.hypot(dx, dy) > 700) continue; e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .7, .3, 1)' }); }
+    if (fan && !depois.has(id)) { const b = x[1]; fan.classList.add('feito', 'mov-f'); fan.setAttribute('aria-hidden', 'true'); fan.inert = true; fan.querySelector('.cx')?.classList.add('on'); Object.assign(fan.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); document.body.appendChild(fan); const fim = () => fan.remove(); fan.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0, transform: 'translateX(14px)' }], { duration: 260, easing: 'ease-in' }).onfinish = fim; setTimeout(fim, 500); }
+    return r;
+  },
+};
 
 // =====================================================================================
 //  Saldo previsto: uma barra por semana com o menor saldo dela (para cima, azul; para baixo, falta dinheiro).
@@ -7096,7 +7218,7 @@ document.addEventListener('click', async (e) => {
     case 'visao': if (popAberto) fecharPop(); else abrirVisao(b); break;
     case 'ocultar': alternarOculto(); break;
     case 'sinc-estado': toast(b.dataset.txt || 'Sincronização'); break;
-    case 'px-ok': await marcarFeito(ds.id); break;
+    case 'px-ok': await Mov.troca(ds.id, () => marcarFeito(ds.id)); break;
     case 'px-tudo': A.ui.pxTudo = true; render(); break;
     case 'mes-todo': A.ui.mesTodo = A.ui.mes; render(); break;
     case 'gastos-outras': A.ui.gastosOutras = !A.ui.gastosOutras; render(); break;

@@ -25,11 +25,12 @@
     prazos: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => PRAZOS[k] && Number.isInteger(v)).map(([k, v]) => [k, Math.max(PRAZOS[k][1], Math.min(PRAZOS[k][2], v))])), papeis: (x) => semVazio({ riscos: lista(x.riscos), revisao: txt(x.revisao) ? x.revisao : undefined }),
     // conjuntos de abas: {id: {n: nome, xs: [{u: endereço, t: título}], div: [posição, posição, proporção] ou null, at: posição, o: ordem}}
     conj: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => txt(k) && txt(v?.n) && v.n && Array.isArray(v.xs) && v.xs.length && v.xs.every((a) => typeof a?.u === 'string' && /^((financas|notas|config)\/)?(#[^\s<>"]{0,200})?$/.test(a.u))).slice(0, 20).map(([k, v]) => { const xs = v.xs.slice(0, 14).map((a) => ({ u: a.u, t: String(a.t || '').slice(0, 80) })); const i = (n) => Number.isInteger(n) && n >= 0 && n < xs.length; return [k, { n: v.n, xs, div: Array.isArray(v.div) && i(v.div[0]) && i(v.div[1]) && v.div[0] !== v.div[1] ? [v.div[0], v.div[1], Math.max(0.1, Math.min(0.9, +v.div[2] || 0.5))] : null, at: i(v.at) ? v.at : 0, o: +v.o || 0 }]; })) };
+  const DENS = ['compacto', 'confortavel']; const dens = (v) => { try { if (v !== undefined) { if (DENS.includes(v)) localStorage.setItem('hub:dens', v); else localStorage.removeItem('hub:dens'); aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } const x = localStorage.getItem('hub:dens'); return DENS.includes(x) ? x : ''; } catch { return ''; } }; // altura das linhas (sóbrio), só deste aparelho
   let atual = null; const cru = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
   const ler = () => atual || (atual = limpo(cru()));
   const guardar = (x) => { atual = limpo(x); try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* sem armazenamento */ } aplicar(); };
   function aplicar() {
-    const a = ler(); const d = document.documentElement.dataset; if (a.tema === 'auto') delete d.tema; else d.tema = a.tema; if (a.cor === 'azul') delete d.cor; else d.cor = a.cor[0] === '#' ? 'livre' : a.cor; if (a.estilo === 'classico') d.estilo = 'classico'; else delete d.estilo; const st = document.documentElement.style; if (a.cor[0] === '#') { const [c, e] = tons(a.cor); st.setProperty('--livre-c', c); st.setProperty('--livre-e', e); }
+    const a = ler(); const d = document.documentElement.dataset; if (a.tema === 'auto') delete d.tema; else d.tema = a.tema; if (a.cor === 'azul') delete d.cor; else d.cor = a.cor[0] === '#' ? 'livre' : a.cor; if (a.estilo === 'classico') d.estilo = 'classico'; else delete d.estilo; const dn = dens(); if (dn) d.dens = dn; else delete d.dens; const st = document.documentElement.style; if (a.cor[0] === '#') { const [c, e] = tons(a.cor); st.setProperty('--livre-c', c); st.setProperty('--livre-e', e); }
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = (a.tema === 'auto' ? m.media.includes('dark') : a.tema === 'escuro') ? (d.estilo ? '#161D26' : '#121315') : d.estilo ? '#FFFFFF' : '#FAFAFA'; }); // barra do celular
   }
   const banco = (k) => new Promise((ok, erro) => { const r = indexedDB.open('financas', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => erro(r.error); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => { r.result.close(); ok(q.result); }; q.onerror = () => erro(q.error); }; });
@@ -54,13 +55,13 @@
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   /** Lista na ordem do dono; o que ele ainda não ordenou fica depois do vizinho de sempre. */
   const ordenar = (xs, ordem, id = (x) => x) => { if (!ordem?.length) return xs; const r = xs.filter((x) => ordem.includes(id(x))).sort((a, b) => ordem.indexOf(id(a)) - ordem.indexOf(id(b))); xs.forEach((x, i) => { if (r.includes(x)) return; const antes = i ? r.indexOf(xs[i - 1]) : -1; r.splice(antes + 1, 0, x); }); return r; };
-  window.Ajustes = { hsl, hex, tons, tomCartao, contraste, mistura, ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
+  window.Ajustes = { dens, hsl, hex, tons, tomCartao, contraste, mistura, ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
     /** Grava só uma parte (cats, prazos…); valor nulo volta ao automático. */
     parte(k, p) { const o = { ...ler()[k] }; for (const [a, v] of Object.entries(p)) { const c = k === 'cats' ? semAcento(a) : a; if (v === null || v === undefined) delete o[c]; else o[c] = v; } mudar({ [k]: o }); window.dispatchEvent(new Event('hub:ajustes')); } };
   aplicar();
   // primeira vez neste aparelho: aproveita o tema que estava no Finanças
   if (window.HUB_DEMO && !cru()) try { const r = JSON.parse(localStorage.getItem('hub:ajustes')); guardar({ tema: r?.tema, cor: r?.cor }); } catch { /* */ } else if (!cru()) banco('estado').then((e) => { const t = e?.config?.tema; if (!cru() && (t === 'claro' || t === 'escuro')) guardar({ tema: t }); }).catch(() => {});
-  window.addEventListener('storage', (e) => { if (e.key === CHAVE) { atual = null; aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } });
+  window.addEventListener('storage', (e) => { if (e.key === CHAVE || e.key === 'hub:dens') { atual = null; aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } });
   window.addEventListener('pageshow', (e) => { if (e.persisted) { atual = null; aplicar(); } });
   setTimeout(sincronizar, 3000); setTimeout(sincronizar, 9000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(sincronizar, 1500); });
 })();

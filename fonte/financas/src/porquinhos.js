@@ -31,7 +31,7 @@ function telaEconomias() {
   const atras = C.todos.filter((l) => l._atrasado && l.tipo === 'economia' && !l.virtual && ids.includes(l.porquinho_id)); const totAtras = somaV(atras);
   const aviso = atras.length ? `<div class="avisos"><button class="aviso av" data-ir="#lancamentos?f=atrasados&tipo=economia"><span class="ico">${ic('relogio')}</span><span><b>${brl(totAtras)} ainda não guardados</b>, de ${atras.length} economia${atras.length > 1 ? 's' : ''} atrasada${atras.length > 1 ? 's' : ''}. Só entram no total quando você marcar como pagas.</span></button></div>` : '';
   const linha = ms.length > 1 ? linhaTempo(ms, A.ui.pqRef, todos ? '#2F9F94' : cores[A.ui.pq], { attr: 'pqref', chave: `pq:${A.ui.pq}|${A.ui.pqRef}`, oque: 'guardado' }) : '';
-  const [num, corpo] = destaque(montar()); return `${topo}${num}${deck}${linha}${aviso}${corpo}`;
+  const [num, corpo] = destaque(acoesCurtas(montar())); return `${topo}${num}${deck}${linha}${aviso}${corpo}`;
   function montar() { const p = todos ? resumoPqs(pqs, cores, total) : detalhePq(pqs.find((x) => x.id === A.ui.pq), cores[A.ui.pq]); const [avisos, ano] = blocosEconomias(); const n = colunas(); return n === 3 ? (pc() ? principalELado : emColunas)(p, avisos, ano) : pc() ? principalELado(p, avisos + ano) : emColunas(p, avisos + ano); }
 }
 /** "Com valores a guardar": quanto fica com o que já está agendado no próximo mês que tem algo. */
@@ -39,7 +39,7 @@ function linhaAgendado(ids, guardado) { const g = agendadoPorquinhos(A.C, ids)[0
 function linhasMes(ids, ym) {
   const L = movsPq(ids, ym); const s = (t, pago) => somaV(L.filter((l) => l.tipo === t && !!l._pago === pago)); const lin = (r, v, cls = '') => `<div><span>${r}</span><b class="${cls}">${v}</b></div>`;
   const g = s('economia', true); const r = s('resgate', true); const j = arred(s('rendimento', true) + L.filter((l) => l.tipo === 'ajuste' && l._pago && !l.inicial).reduce((a, l) => a + (l._efeito || 0), 0)); const falta = s('economia', false);
-  const h = `${g ? lin('guardado', brl(g)) : ''}${r ? lin('resgatado', brl(r)) : ''}${Math.abs(j) > 0.004 ? lin('rendimentos e ajustes', brlSinal(j), j > 0 ? 'pos' : '') : ''}${falta ? lin('a guardar', brl(falta)) : ''}`;
+  const h = `${g ? lin(sobrio() ? 'guardado no mês' : 'guardado', brl(g)) : ''}${r ? lin('resgatado', brl(r)) : ''}${Math.abs(j) > 0.004 ? lin('rendimentos e ajustes', brlSinal(j), j > 0 ? 'pos' : '') : ''}${falta ? lin('a guardar', brl(falta)) : ''}`;
   return h || lin('movimentos', 'nenhum');
 }
 function resumoPqs(pqs, cores, total) {
@@ -60,6 +60,7 @@ function detalhePq(p, cor) {
 function blocosEconomias() {
   const C = A.C; const ano = A.hoje.slice(0, 4); const mesesAno = Array.from({ length: 12 }, (_, i) => `${ano}-${pad2(i + 1)}`); const tm = mesesAno.map((m) => totaisMes(C, m));
   const so = A.E.config.socorro?.auto ? { precisa: false } : socorro(C); const rs = respiro(C);
+  if (sobrio()) return [blocosCurtos(C, so, rs), anoEconomias(ano, mesesAno, tm)];
   const bloco = [];
   if (A.E.config.socorro?.auto) {
     const ap = A.socorroAuto || [];
@@ -77,6 +78,30 @@ function blocosEconomias() {
   }
   if (rs.valor > 0) bloco.push(`<div class="sec">Respiro para guardar</div><p class="txt">Dá para guardar <b class="pos">${brl(rs.valor)}</b> ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses (menor saldo previsto: ${brl(rs.menor)} em ${ddmm(rs.quando)}).${partesRespiro(C, rs.valor).length > 1 ? ` ${textoPartes(partesRespiro(C, rs.valor)).replace(' Toque para guardar.', '')}` : ''}</p>
     <div class="acoes"><button class="btn pri" data-a="guardar-respiro">Guardar ${brl(rs.valor)}</button></div>`);
-  return [bloco.join(''), `<div class="sec">Economizado por mês em ${ano}</div>
-    <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = Math.round(t.economizado * 100); return t.recebido || t.guardado ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.guardado)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>`];
+  return [bloco.join(''), anoEconomias(ano, mesesAno, tm)];
+}
+const anoEconomias = (ano, mesesAno, tm) => `<div class="sec">Economizado por mês em ${ano}</div>
+    <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = Math.round(t.economizado * 100); return t.recebido || t.guardado ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.guardado)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>`;
+
+
+/** Os mesmos blocos no sóbrio: um número, uma linha e o "por quê". O que falta cobrir e o que não tem data para voltar ficam sempre à vista. */
+function blocosCurtos(C, so, rs) {
+  const out = []; const auto = A.E.config.socorro?.auto; const neg = (v) => `<b class="neg">${brl(v)}</b>`;
+  if (auto) {
+    const ap = A.socorroAuto || []; const tira = ap.filter((l) => l.tipo === 'resgate'); const volta = ap.filter((l) => l.tipo !== 'resgate'); const f = A.socorroFalta;
+    const como = `${A.ui.soReal ? 'Planejado só sobre o que está <b>lançado</b>, sem as previsões.' : 'Planejado sobre o saldo <b>com previsões</b>: antecipa também o que você costuma gastar.'} No dia, toque em "Fiz no banco" no aviso da tela de Saldos.`;
+    if (ap.length) out.push(`${numero('soc', 'Socorro automático', brl(somaV(tira)), '', `${tira.length ? `em ${tira.length} retirada${tira.length > 1 ? 's' : ''}, a partir de ${ddmmA(tira[0].data)}` : 'só devoluções'}${volta.length ? `; última devolução em ${ddmmA(volta[volta.length - 1].data)}` : ''}`, como)}<div class="lista">${primeiras('soc', ap.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })), 3)}</div>${A.socorroSem ? `<p class="txt">${textoSemVoltar()}</p>` : ''}${A.atrapalha ? `<button class="btn largo" data-a="atrapalha">${ic('porco')} Ver o que impede a devolução</button>` : ''}`);
+    else if (!f) out.push(`<div class="sec">Socorro automático</div><p class="txt">Nenhum aperto nos próximos 3 meses.</p>`);
+    if (f) out.push(`${ap.length ? '' : '<div class="sec">Socorro automático</div>'}<p class="txt">${ap.length ? 'Mesmo com o plano, faltam' : 'Os porquinhos não cobrem: faltam'} ${neg(f.falta)}. O saldo chega a ${neg(f.pior.saldo)} em ${ddmm(f.pior.data)}.</p>`);
+  }
+  const rd = redistribuirEconomias(C);
+  if (rd.pend.length) { const mal = rd.menorAntes.saldo < rd.colchao - 0.004 && (rd.mudou || somaV(rd.sobra) > 0.004); const n = rd.pend.length;
+    out.push(`${numero('prog', 'Economias programadas', brl(rd.totalPend), '', mal ? `${n} por fazer; o saldo chega a ${neg(rd.menorAntes.saldo)} em ${ddmmA(rd.menorAntes.data)}` : `${n} por fazer, ${n > 1 ? 'cabem' : 'cabe'} no saldo`)}${mal ? `<button class="btn ${rd.mudou ? 'pri ' : ''}largo" data-a="redistribuir">${ic('porco')} ${rd.mudou ? 'Redistribuir sem ficar negativo' : 'Ver o que não cabe'}</button>` : ''}`); }
+  if (so.precisa) {
+    const et = so.etapas.filter((e) => e.coberto > 0); const pq = `O saldo das contas ${so.limite ? `passa do limite (${brl(so.folga)})` : `fica abaixo de ${brl(so.folga)}`} em <b>${ddmm(so.retirada)}</b>; o pior é ${neg(so.pior.saldo)}, em ${ddmm(so.pior.data)}.${so.coberto ? ` Retira só quando e quanto falta: ${et.map((e) => `<b>${brl(e.coberto)}</b> em ${ddmm(e.data)}`).join(', ')}, proporcional ao saldo de cada porquinho.` : ''}`;
+    out.push(`${numero('ajuda', 'Socorro dos porquinhos', so.coberto ? brl(so.coberto) : brl(so.pior.saldo), so.coberto ? '' : 'neg', so.coberto ? `a retirar a partir de ${ddmm(so.retirada)}; ${so.devolucao ? `volta em ${ddmm(so.devolucao)}` : '<b>sem data para devolver</b>'}` : `em ${ddmm(so.pior.data)}, e os porquinhos não têm saldo para ajudar`, pq)}${so.falta ? `<p class="txt">Ainda faltam ${neg(so.falta)}.</p>` : ''}${so.coberto ? '<div class="acoes"><button class="btn pri" data-a="socorro">Programar socorro</button></div>' : ''}`);
+  }
+  if (rs.valor > 0) { const P = partesRespiro(C, rs.valor);
+    out.push(`${numero('resp', 'Respiro para guardar', brl(rs.valor), 'pos', rs.ehHoje ? 'dá para guardar hoje' : `dá para guardar a partir de ${ddmm(rs.data)}`, `O saldo não fica abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses: o menor previsto é ${brl(rs.menor)}, em ${ddmm(rs.quando)}.${P.length > 1 ? ` ${textoPartes(P).replace(' Toque para guardar.', '')}` : ''}`)}<div class="acoes"><button class="btn pri" data-a="guardar-respiro">Guardar</button></div>`); }
+  return out.join('');
 }

@@ -738,7 +738,7 @@ document.addEventListener('click', async (e) => {
     case 'visao': if (popAberto) fecharPop(); else abrirVisao(b); break;
     case 'ocultar': alternarOculto(); break;
     case 'sinc-estado': toast(b.dataset.txt || 'Sincronização'); break;
-    case 'px-ok': await marcarFeito(ds.id); break;
+    case 'px-ok': await Mov.troca(ds.id, () => marcarFeito(ds.id)); break;
     case 'px-tudo': A.ui.pxTudo = true; render(); break;
     case 'mes-todo': A.ui.mesTodo = A.ui.mes; render(); break;
     case 'gastos-outras': A.ui.gastosOutras = !A.ui.gastosOutras; render(); break;

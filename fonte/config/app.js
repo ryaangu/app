@@ -11,6 +11,7 @@ function render() {
   const on = Nuvem.ativo(); const p = C.perfil; const pasta = Nuvem.cfg ? Nuvem.pasta() : '';
   const tela = `<h2 class="sec">Aparência</h2><div class="lista">
       ${opcoes('Estilo', 'estilo', [['sobrio', 'Sóbrio'], ['classico', 'Clássico']])}
+      ${Ajustes.ler().estilo === 'classico' ? '' : `<div class="linha" role="group" aria-label="Altura das linhas"><span class="rot">Altura das linhas, neste aparelho</span><div class="chips">${[['compacto', 'Compacta'], ['', 'Normal'], ['confortavel', 'Confortável']].map(([v, r]) => `<button class="chip${Ajustes.dens() === v ? ' on' : ''}" aria-pressed="${Ajustes.dens() === v}" data-a="dens" data-v="${v}">${r}</button>`).join('')}</div></div>`}
       ${opcoes('Tema', 'tema', [['auto', 'Automático', ic('tela')], ['claro', 'Claro', ic('sol')], ['escuro', 'Escuro', ic('lua')]])}
       ${opcoes('Cor de destaque', 'cor', [...CORES_HUB.map(([k, n]) => [k, n, `<i class="cor" data-amostra="${k}"></i>`]), corLivre()])}</div>
     ${window.NA_CASCA && parent.innerWidth >= 1000 && matchMedia('(pointer: fine)').matches ? `<h2 class="sec">Abas no PC</h2><div class="lista">${opcoes('Abas no PC', 'abas', [['alto', 'No alto'], ['lado', 'Na lateral']], true)}</div>` : ''}
@@ -58,7 +59,7 @@ const AC = {
   ia: telaIa, backups: () => telaBackups(),
   gosto: (d) => ({ inicio: telaInicio, menus: () => telaMenus(d.v), prazos: telaPrazos })[d.k](),
   demo: () => Demo.entrar(Nuvem.raiz(), financasExemplo()), demoSair: () => Demo.sair(Nuvem.raiz()),
-  mudar: async (d) => { if (d.k === 'cor' && (d.v === 'livre' || d.v[0] === '#')) { const v = await escolherCorLivre({ titulo: 'Cor de destaque', cor: d.v[0] === '#' ? d.v : '#C2557A', amostra: amostraCor }); if (v) { Ajustes.mudar({ cor: v }); render(); } return; } Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
+  dens: (d) => { Ajustes.dens(d.v); render(); }, mudar: async (d) => { if (d.k === 'cor' && (d.v === 'livre' || d.v[0] === '#')) { const v = await escolherCorLivre({ titulo: 'Cor de destaque', cor: d.v[0] === '#' ? d.v : '#C2557A', amostra: amostraCor }); if (v) { Ajustes.mudar({ cor: v }); render(); } return; } Ajustes.mudar({ [d.k]: d.v }); render(); document.querySelector(`[data-k="${d.k}"][data-v="${d.v}"]`)?.focus({ preventScroll: true }); },
   entrar: () => Nuvem.entrar(false), sair: async () => { if (await sairDaConta()) { C.perfil = null; render(); } }, atualizar, pasta: () => escolherPasta({ pronto: () => { render(); Ajustes.sincronizar(true); } }), fechar: () => fecharCamada(),
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) AC[b.dataset.a]?.(b.dataset); });

@@ -131,11 +131,12 @@
     prazos: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => PRAZOS[k] && Number.isInteger(v)).map(([k, v]) => [k, Math.max(PRAZOS[k][1], Math.min(PRAZOS[k][2], v))])), papeis: (x) => semVazio({ riscos: lista(x.riscos), revisao: txt(x.revisao) ? x.revisao : undefined }),
     // conjuntos de abas: {id: {n: nome, xs: [{u: endereço, t: título}], div: [posição, posição, proporção] ou null, at: posição, o: ordem}}
     conj: (x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => txt(k) && txt(v?.n) && v.n && Array.isArray(v.xs) && v.xs.length && v.xs.every((a) => typeof a?.u === 'string' && /^((financas|notas|config)\/)?(#[^\s<>"]{0,200})?$/.test(a.u))).slice(0, 20).map(([k, v]) => { const xs = v.xs.slice(0, 14).map((a) => ({ u: a.u, t: String(a.t || '').slice(0, 80) })); const i = (n) => Number.isInteger(n) && n >= 0 && n < xs.length; return [k, { n: v.n, xs, div: Array.isArray(v.div) && i(v.div[0]) && i(v.div[1]) && v.div[0] !== v.div[1] ? [v.div[0], v.div[1], Math.max(0.1, Math.min(0.9, +v.div[2] || 0.5))] : null, at: i(v.at) ? v.at : 0, o: +v.o || 0 }]; })) };
+  const DENS = ['compacto', 'confortavel']; const dens = (v) => { try { if (v !== undefined) { if (DENS.includes(v)) localStorage.setItem('hub:dens', v); else localStorage.removeItem('hub:dens'); aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } const x = localStorage.getItem('hub:dens'); return DENS.includes(x) ? x : ''; } catch { return ''; } }; // altura das linhas (sóbrio), só deste aparelho
   let atual = null; const cru = () => { try { return JSON.parse(localStorage.getItem(CHAVE)); } catch { return null; } };
   const ler = () => atual || (atual = limpo(cru()));
   const guardar = (x) => { atual = limpo(x); try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* sem armazenamento */ } aplicar(); };
   function aplicar() {
-    const a = ler(); const d = document.documentElement.dataset; if (a.tema === 'auto') delete d.tema; else d.tema = a.tema; if (a.cor === 'azul') delete d.cor; else d.cor = a.cor[0] === '#' ? 'livre' : a.cor; if (a.estilo === 'classico') d.estilo = 'classico'; else delete d.estilo; const st = document.documentElement.style; if (a.cor[0] === '#') { const [c, e] = tons(a.cor); st.setProperty('--livre-c', c); st.setProperty('--livre-e', e); }
+    const a = ler(); const d = document.documentElement.dataset; if (a.tema === 'auto') delete d.tema; else d.tema = a.tema; if (a.cor === 'azul') delete d.cor; else d.cor = a.cor[0] === '#' ? 'livre' : a.cor; if (a.estilo === 'classico') d.estilo = 'classico'; else delete d.estilo; const dn = dens(); if (dn) d.dens = dn; else delete d.dens; const st = document.documentElement.style; if (a.cor[0] === '#') { const [c, e] = tons(a.cor); st.setProperty('--livre-c', c); st.setProperty('--livre-e', e); }
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = (a.tema === 'auto' ? m.media.includes('dark') : a.tema === 'escuro') ? (d.estilo ? '#161D26' : '#121315') : d.estilo ? '#FFFFFF' : '#FAFAFA'; }); // barra do celular
   }
   const banco = (k) => new Promise((ok, erro) => { const r = indexedDB.open('financas', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => erro(r.error); r.onsuccess = () => { const q = r.result.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => { r.result.close(); ok(q.result); }; q.onerror = () => erro(q.error); }; });
@@ -160,13 +161,13 @@
   const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   /** Lista na ordem do dono; o que ele ainda não ordenou fica depois do vizinho de sempre. */
   const ordenar = (xs, ordem, id = (x) => x) => { if (!ordem?.length) return xs; const r = xs.filter((x) => ordem.includes(id(x))).sort((a, b) => ordem.indexOf(id(a)) - ordem.indexOf(id(b))); xs.forEach((x, i) => { if (r.includes(x)) return; const antes = i ? r.indexOf(xs[i - 1]) : -1; r.splice(antes + 1, 0, x); }); return r; };
-  window.Ajustes = { hsl, hex, tons, tomCartao, contraste, mistura, ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
+  window.Ajustes = { dens, hsl, hex, tons, tomCartao, contraste, mistura, ler, mudar, aplicar, sincronizar, PRAZOS, ordenar, prazo: (k) => ler().prazos[k] ?? PRAZOS[k][0], cat: (n) => ler().cats[semAcento(n)] || null,
     /** Grava só uma parte (cats, prazos…); valor nulo volta ao automático. */
     parte(k, p) { const o = { ...ler()[k] }; for (const [a, v] of Object.entries(p)) { const c = k === 'cats' ? semAcento(a) : a; if (v === null || v === undefined) delete o[c]; else o[c] = v; } mudar({ [k]: o }); window.dispatchEvent(new Event('hub:ajustes')); } };
   aplicar();
   // primeira vez neste aparelho: aproveita o tema que estava no Finanças
   if (window.HUB_DEMO && !cru()) try { const r = JSON.parse(localStorage.getItem('hub:ajustes')); guardar({ tema: r?.tema, cor: r?.cor }); } catch { /* */ } else if (!cru()) banco('estado').then((e) => { const t = e?.config?.tema; if (!cru() && (t === 'claro' || t === 'escuro')) guardar({ tema: t }); }).catch(() => {});
-  window.addEventListener('storage', (e) => { if (e.key === CHAVE) { atual = null; aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } });
+  window.addEventListener('storage', (e) => { if (e.key === CHAVE || e.key === 'hub:dens') { atual = null; aplicar(); window.dispatchEvent(new Event('hub:ajustes')); } });
   window.addEventListener('pageshow', (e) => { if (e.persisted) { atual = null; aplicar(); } });
   setTimeout(sincronizar, 3000); setTimeout(sincronizar, 9000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(sincronizar, 1500); });
 })();
@@ -1030,6 +1031,64 @@ body.escrevendo > :not(.escrita, .toast, script, style) { visibility: hidden; }
 :root:not([data-estilo="classico"]) .btn.largo.mg { width: auto !important; min-height: 42px; margin: 10px 16px 12px; padding: 0 18px; font-size: 14px; }
 :root:not([data-estilo="classico"]) .btn.largo.mg:not(.pri) { background: none; border: 1px solid var(--borda2); }
 @media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .btn.largo.mg { min-height: 36px; margin-left: 24px; } }
+:root:not([data-estilo="classico"]) .ct-c { background: none; border-color: var(--linha); }
+:root:not([data-estilo="classico"]) .ct-c .ic { color: color-mix(in srgb, var(--c) 78%, var(--txt)); }
+:root:not([data-estilo="classico"]) .ct-c small { color: var(--txt2); }
+:root:not([data-estilo="classico"]) .ct-c.on { background: var(--sup2); border-color: var(--borda2); }
+:root:not([data-estilo="classico"]) .ct-c:hover { border-color: var(--borda2); }
+:root:not([data-estilo="classico"]) .fq-q, :root:not([data-estilo="classico"]) .fq-q.paga { background: none; border: 1px solid var(--linha); min-height: 104px; }
+:root:not([data-estilo="classico"]) .fq-q:hover { background: var(--sup2) !important; }
+:root:not([data-estilo="classico"]) .fq-q .fq-dia { background: color-mix(in srgb, var(--c) 24%, var(--sup)); }
+:root:not([data-estilo="classico"]) .fq-n small:not(.neg, .av, .pos), :root:not([data-estilo="classico"]) .fq-p { color: var(--txt2); }
+:root:not([data-estilo="classico"]) .fq-b { border: 1px solid var(--borda2); }
+:root:not([data-estilo="classico"]) .lt-m { background: none; }
+:root:not([data-estilo="classico"]) .lt-m.on { background: var(--sup2); border-color: var(--borda2); }
+:root:not([data-estilo="classico"]) .ct-a.curta > .btn:nth-child(n+3):not(.ct-mais) { display: none; }
+:root:not([data-estilo="classico"]) .ct-mais { width: 42px; padding: 0 !important; justify-content: center; }
+:root:not([data-estilo="classico"]) .nr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 2px 16px 10px; font-size: 14px; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .nr > b { flex: 0 0 auto; font-size: 20px; font-weight: 600; letter-spacing: -.02em; color: var(--txt); }
+:root:not([data-estilo="classico"]) .nr > b.pos { color: var(--pos); }
+:root:not([data-estilo="classico"]) .nr > b.neg { color: var(--neg); }
+:root:not([data-estilo="classico"]) .nr > span { flex: 0 1 auto; min-width: 0; }
+:root:not([data-estilo="classico"]) .nr-q { min-height: 32px; padding: 0 2px; border: 0; background: none; color: var(--pri); font-size: 13.5px; }
+:root:not([data-estilo="classico"]) .nr-p { padding-top: 0; }
+:root:not([data-estilo="classico"]) .dobs { margin: 14px 12px 0; border-top: 1px solid var(--linha); }
+:root:not([data-estilo="classico"]) .dob { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--linha); background: none; color: var(--txt); font-size: 14.5px; text-align: left; }
+:root:not([data-estilo="classico"]) .dob > span { flex: 1; font-weight: 500; }
+:root:not([data-estilo="classico"]) .dob > b { font-weight: 500; color: var(--txt2); font-size: 14px; }
+:root:not([data-estilo="classico"]) .dob .ic { width: 16px; height: 16px; color: var(--mut); transition: transform .15s; }
+:root:not([data-estilo="classico"]) .dob[aria-expanded="true"] .ic { transform: rotate(180deg); }
+:root:not([data-estilo="classico"]) .dob-c { padding: 4px 0 12px; border-bottom: 1px solid var(--linha); }
+:root:not([data-estilo="classico"]) .dob-c .lista { margin-left: 0; margin-right: 0; }
+:root:not([data-estilo="classico"]) .abr { animation: sob-abre .16s ease-out; }
+@keyframes sob-abre { from { opacity: 0; transform: translateY(-4px); } }
+:root:not([data-estilo="classico"]) .mov-f { position: fixed; z-index: 30; margin: 0; pointer-events: none; background: var(--bg); }
+:root:not([data-estilo="classico"]) .perfil { flex-wrap: nowrap; gap: 12px; margin-bottom: 8px; }
+:root:not([data-estilo="classico"]) .perfil .mods { flex: none; flex-wrap: nowrap; gap: 2px; padding: 0; margin: 0; }
+:root:not([data-estilo="classico"]) .perfil .mod { padding: 9px !important; }
+:root:not([data-estilo="classico"]) .perfil .mod span { display: none; }
+:root:not([data-estilo="classico"]) .dia-r { margin: 0; padding: 4px 16px 8px; font-size: 15px; line-height: 1.45; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .dia-r b { font-weight: 550; color: var(--txt); }
+:root:not([data-estilo="classico"]) .dia-r b.neg { color: var(--neg); }
+@media (max-width: 699px) { :root:not([data-estilo="classico"]) .perfil:has(> .btn) { flex-wrap: wrap; }
+:root:not([data-estilo="classico"]) .perfil:has(> .btn) .mods { order: 3; width: calc(100% - 46px); margin: -6px 0 -4px 46px; } }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .casa .duas > * > .fech, :root:not([data-estilo="classico"]) .casa .cols > * > .fech { padding-left: 14px; }
+:root:not([data-estilo="classico"]) .dia-r { padding: 4px 24px 6px; }
+:root:not([data-estilo="classico"]) .nr { padding-left: 2px; } }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .lista .item { min-height: 42px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .tx { padding-top: 3px; padding-bottom: 3px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .sec { padding-top: 16px !important; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .qd { min-height: 46px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .dob { min-height: 42px; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .lista .item { min-height: 60px; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .tx { padding-top: 12px; padding-bottom: 12px; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .sec { padding-top: 34px !important; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .qd { min-height: 68px; }
+:root:not([data-estilo="classico"])[data-dens="confortavel"] .dob { min-height: 58px; }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"])[data-dens="compacto"] .lista .item { min-height: 34px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .cx { width: 38px; height: 34px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .tx { padding-top: 2px; padding-bottom: 2px; }
+:root:not([data-estilo="classico"])[data-dens="compacto"] .dia { min-height: 0; padding-top: 2px; padding-bottom: 2px; } }
 </style>
 </head>
 <body>
@@ -3749,7 +3808,7 @@ const botaoComent = (q) => { const n = comentariosDe(A.E, q.id).length; return `
 const Props = {
   html(ed, est, novo, qs, q, C) {
     const h = hojeISO(); const ab = est.ab; const ls = liberaDe(A.E, ed.id).filter((x) => !x.ok); const nc = novo ? 0 : comentariosDe(A.E, ed.id).length; const am = addDias(h, 1); const outra = ed.d && ed.d !== h && ed.d !== am;
-    const linha = (k, i, rot, val, dentro) => `<div class="pr${ab === k ? ' ab' : ''}"><button type="button" class="pr-b" data-f="prop" data-v="${k}" aria-expanded="${ab === k}">${ic(i)}<span>${rot}</span><b class="${val ? '' : 'vz'}">${val || 'vazio'}</b></button>${ab === k ? `<div class="pr-d">${dentro()}</div>` : ''}</div>`;
+    const linha = (k, i, rot, val, dentro) => `<div class="pr${ab === k ? ' ab' : ''}"><button type="button" class="pr-b" data-f="prop" data-v="${k}" aria-expanded="${ab === k}">${ic(i)}<span>${rot}</span><b class="${val ? '' : 'vz'}">${val || 'vazio'}</b></button>${ab === k ? `<div class="pr-d${est.agora === k ? ' abr' : ''}">${dentro()}</div>` : ''}</div>`;
     const datas = () => `<div class="chips" role="group" aria-label="Data">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div>`;
     const dep = depsDe(A.E, ed); const mat = q && MODELOS[q.m].mat; const col = q && q.cols.find((c) => c.id === colDe(q, ed));
     const linhas = [linha('d', 'cal', 'Data', ed.d ? `<em class="${ed.d < h ? 'neg' : ''}">${esc(diaCurto(ed.d))}</em>` : '', datas),
@@ -3761,13 +3820,13 @@ const Props = {
       ed.liga.length ? linha('liga', 'liga', 'Ligações', ed.liga.length === 1 ? esc(((r) => (r ? txtRef(r) : 'não existe mais'))(verRef(ed.liga[0]))) : plural(ed.liga.length, 'ligação', 'ligações'), () => campoLigas(ed)) : ''].join('');
     const lista = ed.lista.length ? `<div class="gr"><span class="rot">Lista · ${ed.lista.filter((x) => x.ok).length} de ${ed.lista.length}</span>${ed.lista.map((x, i) => `<div class="li-ed"><button type="button" class="cx${x.ok ? ' on' : ''}" data-f="marca" data-v="${i}" aria-pressed="${!!x.ok}" aria-label="Marcar item"><i>${ic('ok')}</i></button><input class="inp" data-k="lista.${i}.t" data-li="${i}" value="${esc(x.t)}" aria-label="Item da lista" autocomplete="off"><button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover item">${ic('fechar')}</button></div>`).join('')}<button type="button" class="link" data-f="item">${ic('mais')} Adicionar item</button></div>` : '';
     const com = C && (nc || est.com); const mais = [!ed.lista.length && ['item', 'lista', 'Lista'], C && !com && ['coment', 'idioma', 'Comentário'], !ed.tags.length && ab !== 'tags' && ['prop', 'etiqueta', 'Tag', 'tags'], ed.d && !ed.rep && ab !== 'rep' && ['prop', 'repete', 'Repetir', 'rep'], !ed.liga.length && ['lgMais', 'liga', 'Ligação'], !dep.length && !ls.length && ['dpMais', 'cadeado', 'Espera outro'], !ed.capa && ['capa', 'foto', 'Capa'], !ed.anexos.length && ['anexa', 'clipe', 'PDF']].filter(Boolean);
-    return `<div class="prs">${linhas}</div>${campoRico('txt', ed.txt, 'Anotação')}${campoAnexos(ed)}${lista}${com ? C.html() : ''}${mais.length ? `<div class="pr-m" role="group" aria-label="Adicionar ao cartão">${mais.map(([f, i, n, v]) => `<button type="button" data-f="${f}"${v ? ` data-v="${v}"` : ''}>${ic(i)} ${n}</button>`).join('')}</div>` : ''}`;
+    est.agora = null; return `<div class="prs">${linhas}</div>${campoRico('txt', ed.txt, 'Anotação')}${campoAnexos(ed)}${lista}${com ? C.html() : ''}${mais.length ? `<div class="pr-m" role="group" aria-label="Adicionar ao cartão">${mais.map(([f, i, n, v]) => `<button type="button" data-f="${f}"${v ? ` data-v="${v}"` : ''}>${ic(i)} ${n}</button>`).join('')}</div>` : ''}`;
   },
   /** Escolha única fecha a linha; tags, ligações e dias da semana continuam abertos. */
   mudar(m, est, f) {
     const fecha = (k) => { const era = m[k]; return (v, b) => { const r = era(v, b); if (r !== false) est.ab = null; return r; }; };
     return { ...m, d: fecha('d'), q: fecha('q'), c: fecha('c'), rep: (v, b) => { m.rep(v, b); est.ab = v === 'sem' ? 'rep' : null; },
-      prop: (k) => { est.ab = est.ab === k ? null : k; }, coment: () => { est.com = true; setTimeout(() => f().corpo.querySelector('[data-cmt]')?.focus(), 0); } };
+      prop: (k) => { est.ab = est.ab === k ? null : k; est.agora = est.ab; }, coment: () => { est.com = true; setTimeout(() => f().corpo.querySelector('[data-cmt]')?.focus(), 0); } };
   },
 };
 /** Celular, sóbrio: com três ou mais botões no cabeçalho do quadro, o nome ficaria cortado; eles vão para um menu. Os que mostram algo (comentários, seleção ligada) continuam à vista. */
@@ -3775,8 +3834,24 @@ const maisTopo = (bs) => (sobrio() && !pc() && bs.split('class="ib').length > 3 
 function menuTopo() {
   const b = document.querySelector('.topo .mm-b'); if (!b) return; const r = b.getBoundingClientRect();
   const xs = [...b.parentElement.querySelectorAll('.ib:not(.seta, .mm-b)')].filter((x) => getComputedStyle(x).display === 'none');
-  menuHub(xs.map((x) => [x.getAttribute('aria-label'), x.querySelector('svg').outerHTML, () => document.querySelector(`.topo .ib[data-a="${x.dataset.a}"]`)?.click()]), r.right, r.bottom + 4);
+  menuHub(xs.map((x) => [x.getAttribute('aria-label'), x.querySelector('svg').innerHTML, () => document.querySelector(`.topo .ib[data-a="${x.dataset.a}"]`)?.click()]), r.right, r.bottom + 4);
 }
+
+// Movimento curto (sóbrio): ao concluir algo, a linha sai marcada e as de baixo sobem para o lugar dela. Só desenho: os dados mudam na hora, sem esperar a animação. Respeita "reduzir movimento".
+const Mov = {
+  parado: () => !sobrio() || matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate,
+  chave: (e) => e.dataset.editar || e.dataset.cartao || e.querySelector('.tx[data-id]')?.dataset.id || (e.classList.contains('sec') ? `s:${e.textContent.replace(/[\d·]/g, '').trim()}` : ''),
+  onde() { const m = new Map(); for (const e of document.querySelectorAll('#raiz :is(.item, .cartao, .sec)')) { const r = e.getBoundingClientRect(); if (r.bottom < -80 || r.top > innerHeight + 200 || !r.width) continue; const k = Mov.chave(e); if (k && !m.has(k)) m.set(k, [e, r]); } return m; },
+  /** id: o que está sendo concluído (sai marcado); fn: a mudança, que redesenha a tela. */
+  troca(id, fn) {
+    if (Mov.parado()) return fn(); const antes = Mov.onde(); const x = antes.get(id); const fan = x && x[0].cloneNode(true); const r = fn();
+    if (pilha.length) return r;
+    const depois = Mov.onde();
+    for (const [k, [e, n]] of depois) { const a = antes.get(k)?.[1]; if (!a) continue; const dx = a.left - n.left; const dy = a.top - n.top; if ((Math.abs(dx) < 2 && Math.abs(dy) < 2) || Math.hypot(dx, dy) > 700) continue; e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .7, .3, 1)' }); }
+    if (fan && !depois.has(id)) { const b = x[1]; fan.classList.add('feito', 'mov-f'); fan.setAttribute('aria-hidden', 'true'); fan.inert = true; fan.querySelector('.cx')?.classList.add('on'); Object.assign(fan.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` }); document.body.appendChild(fan); const fim = () => fan.remove(); fan.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0, transform: 'translateX(14px)' }], { duration: 260, easing: 'ease-in' }).onfinish = fim; setTimeout(fim, 500); }
+    return r;
+  },
+};
 
 // =====================================================================================
 //  Notas: cartões que se repetem, regras dos quadros e capa
@@ -5721,7 +5796,7 @@ const AC = {
   semana: () => verSemana(), ir: (d) => { location.hash = d.v; }, 'novo-quadro': () => { A.aoCriar = null; novoQuadro(); }, 'icone-quadro': (d) => iconeDoQuadro(quadroDe(A.E, d.id)), ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
   adicionar: (d) => { const q = d.q ? quadroDe(A.E, d.q) : quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : rota() === 'calendario' ? Cal.dia : null }); else if (temBlocos(q)) novoBloco(q.id); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },
   'mais-quadro': () => menuTopo(), abrir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (t) abrirCartao({ ...t, c: t.q ? colDe(quadroDe(A.E, t.q), t) : null }); },
-  concluir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (!t || (!t.ok && avisarTrava(t))) return; const ok = !t.ok; if (ok) navigator.vibrate?.(8); alterar((E) => concluir(E, E.itens.find((x) => x.id === d.id), ok), ok ? msgConcluiu(t) : 'Reaberto'); },
+  concluir: (d) => { const t = A.E.itens.find((x) => x.id === d.id); if (!t || (!t.ok && avisarTrava(t))) return; const ok = !t.ok; if (ok) navigator.vibrate?.(8); Mov.troca(d.id, () => alterar((E) => concluir(E, E.itens.find((x) => x.id === d.id), ok), ok ? msgConcluiu(t) : 'Reaberto')); },
   check: (d) => { const h = A.E.habitos.find((x) => x.id === d.id); if (h && treinoDoDia(A.E, h, hojeISO())) verTreinoDoDia(h); else marcarCheck(d.id, hojeISO()); }, 'div-editar': (d) => editarDivisao(quadroAberto(), d.v), 'tr-dias': () => programarTreino(quadroAberto()), 'div-nova': () => editarDivisao(quadroAberto(), null), voltar: () => Caminho.voltar(), varios: () => (A.sel ? Varios.sair() : Varios.entrar()), dia: (d) => marcarCheck(d.id, d.d), habito: (d) => verHabito(d.id), exercicio: (d) => verExercicio(d.id), div: (d) => { A.div[quadroAberto().id] = d.v; render(); },
   iniciar: (d) => { const q = d.q ? quadroDe(A.E, d.q) : quadroAberto(); if (A.treino) { toast(`${A.treino.div} ainda está em andamento`); fazerTreino(A.treino, true); } else iniciarTreino(q, d.v); }, retomar: () => fazerTreino(A.treino, true),
   sessao: (d) => { const s = A.E.sessoes.find((x) => x.id === d.id); fazerTreino({ ...clone(s), ex: s.ex.map((x) => ({ e: x.e, nome: x.nome, s: x.s.map((y) => ({ r: num(y[0]), k: y[1] ? num(y[1]).replace(/\./g, '') : '', ok: true })) })) }, false); },
