@@ -15,6 +15,7 @@ function guardarPastas(xs) {
 const idsDe = (z, sel, f) => [...z.querySelectorAll(sel)].map(f).filter(Boolean);
 /** Cada regra: elemento tocado → {el, zona (onde pode cair), item (os vizinhos), modo: 'lista' | 'linha' | 'grade', salvar(zona)} ou nada. */
 const REGRAS = [
+  (t) => { const el = t.closest('.lateral a.dentro'); return el && { el, zona: 'nav', item: '.nada', modo: 'grade', salvar: () => render() }; },
   (t, q) => { const el = !t.closest('.bl .cartao') && t.closest('.visao > .bl[data-bloco]'); return el && { el, zona: '.visao', item: '.bl[data-bloco]', modo: 'grade', salvar: (z) => reordenar('blocos', idsDe(z, '.bl[data-bloco]', (x) => x.dataset.bloco), (b) => b.q === q.id) }; },
   (t, q0) => { const el = t.closest('[data-col] > .cartao'); return el && { el, zona: '[data-col]', item: '.cartao', modo: 'lista', rolar: '.colunas', salvar: (z) => {
     const id = el.dataset.cartao; const c = z.dataset.col; let p = el.nextElementSibling; while (p && !p.dataset.cartao) p = p.nextElementSibling; const prox = p?.dataset.cartao; const q = quadroDe(A.E, z.closest('[data-q]')?.dataset.q) || q0; const t0 = A.E.itens.find((x) => x.id === id); const mudou = t0.q !== q.id || colDe(q, t0) !== c; if (mudou && colFim(q)?.id === c && !t0.ok && avisarTrava(t0)) { render(); return; }
@@ -33,7 +34,7 @@ const REGRAS = [
   (t) => { const el = t.closest('#raiz .grade > .qd[data-v^="q-"]'); return el && { el, zona: el.closest('.pst') ? '.pst' : '.grade', destino: '.grade', outra: !!el.closest('.pst'), item: '.qd[data-v^="q-"]', modo: 'grade', salvar: () => guardarPastas([...document.querySelectorAll('#raiz .qd[data-v^="q-"]')].map((x) => [x.dataset.v.slice(2), x.closest('[data-pasta]')?.dataset.pasta || ''])) }; },
   (t) => { const el = t.closest('.lateral a[href^="#q-"]:not(.dentro)'); return el && { el, zona: 'nav', item: 'a[href^="#q-"]:not(.dentro), .pst-w', modo: 'lista', salvar: (z) => { let p = z.querySelector('.pst-w')?.dataset.p || ''; const xs = []; const tem = !!z.querySelector('.pst-w'); for (const n of z.children) { if (n.matches('.pst-w')) p = n.dataset.p; else if (n.matches('a[href^="#q-"]:not(.dentro)')) { const id = n.getAttribute('href').slice(3); xs.push([id, tem ? p : quadroDe(A.E, id).pasta || '']); } } guardarPastas(xs); } }; },
 ];
-const regraDe = (t) => { if (!t?.closest || pilha.length || A.sel || t.closest('.cx, .ob, .alca, .add, .d7, .atalhos, .veu, input, textarea')) return null; const q = quadroAberto(); for (const f of REGRAS) { const r = f(t, q); if (r) return { ...r, ia: itemIa(t) }; } const ia = itemIa(t); const el = ia && t.closest('.item, .nota, .hab, .cl-e, .an-e, .bl'); return el ? { el, ia, zona: '#raiz', item: '.nada', modo: 'grade', salvar: () => render() } : null; }; // o que não muda de lugar ainda pode ir para a IA
+const regraDe = (t) => { if (!t?.closest || pilha.length || A.sel || t.closest('.cx, .ob, .alca, .add, .d7, .atalhos, .veu, input, textarea')) return null; const q = quadroAberto(); for (const f of REGRAS) { const r = f(t, q); if (r) { const v = r.el.dataset.v || r.el.getAttribute('href')?.slice(1); return { ...r, ia: itemIa(t), ...(v?.startsWith('q-') ? { abre: new URL(`${HUB_RAIZ}notas/#${v}`, location.href.split('#')[0]).href } : {}) }; } } const ia = itemIa(t); const el = ia && t.closest('.item, .nota, .hab, .cl-e, .an-e, .bl'); return el ? { el, ia, zona: '#raiz', item: '.nada', modo: 'grade', salvar: () => render() } : null; }; // o que não muda de lugar ainda pode ir para a IA
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 /** Muda o DOM e desliza quem saiu do lugar. */
 function deslizar(sel, fn) {
@@ -49,6 +50,7 @@ function pegar(R, x, y) {
   const passo = () => {
     if (!g.vivo) return; fan.style.transform = `translate(${g.x - (x - r.left)}px, ${g.y - (y - r.top)}px)${R.modo === 'lista' ? ' rotate(1.2deg)' : ''}`;
     if (window.IaSolta.mover(g.x, g.y)) { requestAnimationFrame(passo); return; }
+    if (R.abre) { const naLat = el.closest('.lateral')?.getBoundingClientRect(); if (window.encostar?.('mover', g.x, g.y, R.abre, naLat ? naLat.right : 0)) { requestAnimationFrame(passo); return; } }
     const topo = 110; const pe = innerHeight - (pc() ? 50 : 120); const v = g.y < topo ? g.y - topo : g.y > pe ? g.y - pe : 0; if (v && R.modo !== 'linha') scrollBy(0, v / 7);
     if (rol) { const b = rol.getBoundingClientRect(); const m = Math.min(70, b.width * 0.16); const hx = g.x < b.left + m ? g.x - b.left - m : g.x > b.right - m ? g.x - b.right + m : 0; if (hx) rol.scrollLeft += hx / 5; }
     if (Date.now() - trocou > 190) {
@@ -60,7 +62,7 @@ function pegar(R, x, y) {
     }
     requestAnimationFrame(passo);
   };
-  g.soltar = (valeu) => { if (!g.vivo) return; g.vivo = false; arrasto = null; A.pegando = false; fan.remove(); el.classList.remove('pego'); rol?.classList.remove('rolando'); document.querySelectorAll('.col.alvo').forEach((c) => c.classList.remove('alvo')); const naIa = valeu ? window.IaSolta.soltar() : window.IaSolta.sair(); if (valeu && !naIa) R.salvar(g.zona); else render(); };
+  g.soltar = (valeu) => { if (!g.vivo) return; g.vivo = false; arrasto = null; A.pegando = false; fan.remove(); el.classList.remove('pego'); rol?.classList.remove('rolando'); document.querySelectorAll('.col.alvo').forEach((c) => c.classList.remove('alvo')); const naIa = valeu ? window.IaSolta.soltar() : window.IaSolta.sair(); const dividiu = R.abre && window.encostar?.(valeu && !naIa ? 'soltar' : 'sair', 0, 0, R.abre); if (valeu && !naIa && !dividiu) R.salvar(g.zona); else render(); };
   if (R.ia) window.IaSolta.mostrar(R.ia); passo(); return g;
 }
 /**
@@ -84,7 +86,7 @@ let semClique = 0; const engolirClique = () => { semClique = Date.now() + 120; }
 document.addEventListener('click', (e) => { if (Date.now() < semClique) { semClique = 0; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 document.addEventListener('pointerdown', (e) => {
   if (e.button || !e.target.closest) return; const canto = e.target.closest('.alca'); if (canto) { e.preventDefault(); puxarCanto(e, canto.closest('.bl')); return; }
-  const pega = e.target.closest('[data-pega]'); if (!pega && e.pointerType !== 'mouse') return; const R = pega ? { ...REGRAS[0](pega, quadroAberto()) } : regraDe(e.target); if (!R) return; if (pega) e.preventDefault(); let g = pega ? pegar(R, e.clientX, e.clientY) : null;
+  const pega = e.target.closest('[data-pega]'); if (!pega && e.pointerType !== 'mouse') return; const R = pega ? { ...REGRAS[1](pega, quadroAberto()) } : regraDe(e.target); if (!R) return; if (pega) e.preventDefault(); let g = pega ? pegar(R, e.clientX, e.clientY) : null;
   const mover = (ev) => { if (ev.pointerId !== e.pointerId) return; if (!g) { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 6) return; if (!R.el.isConnected) { fim(); return; } g = pegar(R, e.clientX, e.clientY); } g.x = ev.clientX; g.y = ev.clientY; };
   const soltar = (ev) => { if (ev.pointerId !== e.pointerId) return; fim(); if (g?.vivo) { engolirClique(); g.soltar(ev.type === 'pointerup'); } }; const fim = () => { for (const [k, f] of [['pointermove', mover], ['pointerup', soltar], ['pointercancel', soltar]]) window.removeEventListener(k, f); };
   for (const [k, f] of [['pointermove', mover], ['pointerup', soltar], ['pointercancel', soltar]]) window.addEventListener(k, f);

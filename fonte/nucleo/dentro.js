@@ -26,7 +26,7 @@
   });
   Object.defineProperty(window, 'navigation', { configurable: true, value: { get currentEntry() { return { index: i, url: location.href }; }, entries: () => xs.map((x, k) => ({ index: k, url: x.u })), activation: null, addEventListener: () => {} } });
   // ---- conversa com a moldura
-  window.irModulo = (u) => C.ir(abs(u), window);
+  window.irModulo = (u) => C.ir(abs(u), window); window.encostar = (fase, x, y, u, livre) => C.encostar(window, fase, x, y, u, livre);
   window.__quadro = {
     mostrar(sim) { if (vis === sim) return; vis = sim; document.dispatchEvent(new Event('visibilitychange')); if (sim) window.dispatchEvent(new Event('hub:mostrou')); }, voltar: (n) => (n < 0 && window.fecharSolto?.() ? 'solto' : vai(n)), podeVoltar, recuar, get fundo() { return i; },
     get receber() { return window.Receber; },

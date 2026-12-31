@@ -56,7 +56,7 @@
   });
   Object.defineProperty(window, 'navigation', { configurable: true, value: { get currentEntry() { return { index: i, url: location.href }; }, entries: () => xs.map((x, k) => ({ index: k, url: x.u })), activation: null, addEventListener: () => {} } });
   // ---- conversa com a moldura
-  window.irModulo = (u) => C.ir(abs(u), window);
+  window.irModulo = (u) => C.ir(abs(u), window); window.encostar = (fase, x, y, u, livre) => C.encostar(window, fase, x, y, u, livre);
   window.__quadro = {
     mostrar(sim) { if (vis === sim) return; vis = sim; document.dispatchEvent(new Event('visibilitychange')); if (sim) window.dispatchEvent(new Event('hub:mostrou')); }, voltar: (n) => (n < 0 && window.fecharSolto?.() ? 'solto' : vai(n)), podeVoltar, recuar, get fundo() { return i; },
     get receber() { return window.Receber; },
@@ -763,6 +763,12 @@ window.Casca = (() => {
     const l = L; L = null; l?.el.remove(); if (fase === 'soltar' && l?.ok) { Rc.soltar(l.x, l.y, d); navigator.vibrate?.(10); } else Rc.sair();
   }
 
+  /** Um quadro (ou outro link) arrastado de dentro de um módulo até um dos lados: divide a tela com ele. Já dividida, abre no outro lado. Só lado a lado e com mouse; no toque, "Dividir a tela com isto", no menu. */
+  let E = null; function encostar(w, fase, x, y, u, livre) {
+    const f = doQuadro(w); const fora = () => { if (E) guia.hidden = true; E = null; }; if (!f || !mouse() || !deitado()) return false; const par = noPar(f.id) && noPar(S.at);
+    if (fase === 'mover') { const r = f.el.getBoundingClientRect(); const X = r.left + x; const Y = r.top + y; const a = area.getBoundingClientRect(); let z = null; if (Y > a.top && Y < a.bottom) { if (par) { const eA = S.div.a === f.id; if (x < 0 || x > r.width) z = eA ? 'depois' : 'antes'; } else if (livre) { const k = (X - r.left - livre) / (r.width - livre); z = k > 0 && k < 0.35 ? 'antes' : k > 0.65 ? 'depois' : null; } else z = x < 70 ? 'antes' : x > r.width - 70 ? 'depois' : null; } if (!z) { fora(); return false; } E = { z, par }; guia.hidden = false; guia.className = z; guia.firstElementChild.textContent = par ? 'Abrir deste lado' : z === 'antes' ? 'Dividir: à esquerda' : 'Dividir: à direita'; return true; }
+    const g = E; fora(); if (fase !== 'soltar' || !g) return false; const c = new URL(u, base).href.slice(base.length); const a = S.xs.find((t) => t.u === c && t.id !== f.id && !noPar(t.id)) || abrir(u, true); if (!a) return true; if (g.par) { S.div[g.z === 'antes' ? 'a' : 'b'] = a.id; ativar(a.id); } else dividir(a.id, g.z === 'depois'); return true;
+  }
   faixa.addEventListener('click', (e) => { const x = e.target.closest('.aba-x'); const d = e.target.closest('.aba'); if (x) fechar(d.dataset.aba); else if (d) ativar(d.dataset.aba); else if (e.target.closest('.aba-n')) menuNova(e.target.closest('.aba-n')); });
   faixa.addEventListener('auxclick', (e) => { const d = e.target.closest('.aba'); if (e.button === 1 && d) { e.preventDefault(); fechar(d.dataset.aba); } }); faixa.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
   document.addEventListener('contextmenu', (e) => { const d = e.target.closest('.aba'); e.preventDefault(); if (d && !P) menuAba(d.dataset.aba, e.clientX, e.clientY); });
@@ -786,7 +792,7 @@ window.Casca = (() => {
 
   function tecla(e) { if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { window.Busca.abrir(); return true; } if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !/^Digit[1-9]$/.test(e.code)) return false; const a = S.xs[+e.code.slice(5) - 1]; if (a) ativar(a.id); return !!a; }
   const publico = {
-    base, ir, abrir, fechar, janela, conjuntos, abrirConjunto, guardarConjunto, telaConjuntos, janelaDe, focar, levar, recebe: (w) => !!outroLado(w), pecas: { ICO, SV, E2, D }, dividir, juntar, tecla, get lista() { return S; },
+    base, ir, abrir, fechar, janela, conjuntos, abrirConjunto, guardarConjunto, telaConjuntos, janelaDe, focar, levar, encostar, recebe: (w) => !!outroLado(w), pecas: { ICO, SV, E2, D }, dividir, juntar, tecla, get lista() { return S; },
     opcoes: (u) => [['Abrir em nova aba', D.aba, () => abrir(u, false, true)], ...(noPar(S.at) ? [] : [['Dividir a tela com isto', D.lado, () => { const a = abrir(u, true); if (a) dividir(a.id); }]]), ...(temJanela() ? [['Abrir em outra janela', D.jan, () => janela(u)]] : [])],
     foco(w) { window.fecharMenu?.(); const f = doQuadro(w); if (f && f.vis && f.id !== S.at) { atual().q = Date.now(); S.at = f.id; for (const g of F.values()) g.el.classList.toggle('uso', noPar(f.id) && g === f); desenhar(); gravar(); refletir(); vigiar(); } },
     registrar(w) { const f = doQuadro(w); const a = f && achar(f.id); return { vis: !!f?.vis, y: a?.y || 0, nome: f?.nome || 'Hub', cheia: (sim) => { if (!f || !!f.cheia === sim) return; f.cheia = sim; arrumar(); }, andou: () => { if (f && F.get(f.id) === f && f.id === S.at) medir(); }, mudou: () => { if (f && f.id === S.at) vigiar(); }, alto: (sim) => { if (!f || f.alto === sim) return; f.alto = sim; if (f.vis && noPar(f.id) && !document.documentElement.classList.contains('divide')) arrumar(); }, estado: (url, t, ia) => { const x = f && F.get(f.id) === f && achar(f.id); if (!x) return; f.ia = ia; f.el.setAttribute('aria-label', t); const c = url.slice(base.length); if (!PASSAGEM.test(c)) x.u = mod(c) === 'hub' ? '' : c; x.t = t; desenhar(); gravar(); if (x.id === S.at) refletir(); aquecer(); } }; },
