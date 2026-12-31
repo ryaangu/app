@@ -66,7 +66,7 @@ label:has(input[type="checkbox"]), label:has(input[type="radio"]), summary { cur
 
 /* bloqueio com a digital (trava.js) */
 html.travado body > *:not(.trava) { visibility: hidden !important; } .trava { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: var(--bg); color: var(--txt); text-align: center; }
-.trava svg { width: 52px; height: 52px; fill: none; stroke: var(--pri); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .trava h2 { margin: 4px 0 0; font: 650 20px var(--fonte, inherit); } .trava small { max-width: 320px; color: var(--txt2); font-size: 14px; line-height: 1.45; } .trava p { margin: 0; min-height: 20px; color: var(--neg); font-size: 14px; }
+.trava svg { width: 52px; height: 52px; fill: none; stroke: var(--pri); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .trava h2 { margin: 4px 0 0; font: 650 20px var(--fonte, inherit); } .trava small { max-width: 320px; color: var(--txt2); font-size: 14px; line-height: 1.45; } .trava .dc { display: none; } .trava p { margin: 0; min-height: 20px; color: var(--neg); font-size: 14px; }
 .trava button { width: min(300px, 100%); min-height: 50px; border: 0; border-radius: 13px; background: var(--pri); color: var(--sobre-pri, #fff); font: 600 16px var(--fonte, inherit); cursor: pointer; } .trava button.ruim { background: var(--neg); } .trava button.vz { min-height: 44px; background: none; color: var(--txt2); font-size: 14px; }
 
 /* dentro da moldura (dentro.js): quem mostra módulos, IA, exemplo e versão nova é ela */

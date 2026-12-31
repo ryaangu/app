@@ -89,7 +89,7 @@
   async function apagar() { for (const n of ['financas', 'notas']) await new Promise((ok) => { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => ok(); }); localStorage.removeItem(K); location.replace(window.Casca?.base || new URL(document.querySelector('.hub .hub-deck a')?.getAttribute('href') || './', location.href.split(/[?#]/)[0]).href); }
   function cobrir() {
     if (el) return; el = document.createElement('div'); el.className = 'trava'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Hub bloqueado');
-    const tela = (sair) => { el.innerHTML = sair ? '<h2>Apagar os dados deste aparelho?</h2><small>Você entra de novo na conta e tudo volta do OneDrive. O que ainda não tinha sincronizado se perde.</small><p role="status"></p><button type="button" class="ruim" data-t="apagar">Apagar e entrar de novo</button><button type="button" class="vz" data-t="volta">Cancelar</button>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2.500"/></svg><h2>Hub bloqueado</h2><p role="status"></p><button type="button" data-t="abrir">Desbloquear</button><button type="button" class="vz" data-t="sair">Não consigo abrir</button>'; el.querySelector('button').focus({ preventScroll: true }); };
+    const tela = (sair) => { el.innerHTML = sair ? '<h2>Apagar os dados deste aparelho?</h2><small>Você entra de novo na conta e tudo volta do OneDrive. O que ainda não tinha sincronizado se perde.</small><p role="status"></p><button type="button" class="ruim" data-t="apagar">Apagar e entrar de novo</button><button type="button" class="vz" data-t="volta">Cancelar</button>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500M12 14.500v2.500"/></svg><h2>Hub bloqueado</h2><small class="dc">Use a digital ou o PIN deste aparelho</small><p role="status"></p><button type="button" data-t="abrir">Desbloquear</button><button type="button" class="vz" data-t="sair">Não consigo abrir</button>'; el.querySelector('button').focus({ preventScroll: true }); };
     el.addEventListener('click', (e) => { const k = e.target.closest('button')?.dataset.t; e.stopPropagation(); if (k === 'abrir') tentar(); else if (k === 'sair') tela(true); else if (k === 'volta') tela(); else if (k === 'apagar') apagar(); }); document.body.appendChild(el); tela(); if (!document.hidden) tentar(true);
   }
   const travar = () => { if (window.NA_CASCA) return; doc.classList.add('travado'); if (document.body) cobrir(); else document.addEventListener('DOMContentLoaded', cobrir); };
@@ -385,7 +385,7 @@ label:has(input[type="checkbox"]), label:has(input[type="radio"]), summary { cur
 
 /* bloqueio com a digital (trava.js) */
 html.travado body > *:not(.trava) { visibility: hidden !important; } .trava { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; background: var(--bg); color: var(--txt); text-align: center; }
-.trava svg { width: 52px; height: 52px; fill: none; stroke: var(--pri); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .trava h2 { margin: 4px 0 0; font: var(--w650) 20px var(--fonte, inherit); } .trava small { max-width: 320px; color: var(--txt2); font-size: 14px; line-height: 1.45; } .trava p { margin: 0; min-height: 20px; color: var(--neg); font-size: 14px; }
+.trava svg { width: 52px; height: 52px; fill: none; stroke: var(--pri); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .trava h2 { margin: 4px 0 0; font: var(--w650) 20px var(--fonte, inherit); } .trava small { max-width: 320px; color: var(--txt2); font-size: 14px; line-height: 1.45; } .trava .dc { display: none; } .trava p { margin: 0; min-height: 20px; color: var(--neg); font-size: 14px; }
 .trava button { width: min(300px, 100%); min-height: 50px; border: 0; border-radius: var(--r13); background: var(--pri); color: var(--sobre-pri, #fff); font: var(--w600) 16px var(--fonte, inherit); cursor: pointer; } .trava button.ruim { background: var(--neg); } .trava button.vz { min-height: 44px; background: none; color: var(--txt2); font-size: 14px; }
 
 /* dentro da moldura (dentro.js): quem mostra módulos, IA, exemplo e versão nova é ela */
@@ -943,6 +943,31 @@ body.escrevendo > :not(.escrita, .toast, script, style) { visibility: hidden; }
 @media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .volta .vt-ir .ic path, :root:not([data-estilo="classico"]) .volta-mod svg path { d: path("M19 12H5M11 6l-6 6 6 6"); } }
 :root:not([data-estilo="classico"]) .lista:not(.larga) > .item.conq { padding-left: 38px; }
 :root:not([data-estilo="classico"]) .lista > .add.conq { padding-left: 36px; }
+:root:not([data-estilo="classico"]) .trava { gap: 6px; padding: 24px 24px calc(28px + env(safe-area-inset-bottom)); justify-content: flex-end; }
+:root:not([data-estilo="classico"]) .trava > :first-child { margin-top: auto; }
+:root:not([data-estilo="classico"]) .trava p { margin: 6px 0 auto; font-size: 13.5px; }
+:root:not([data-estilo="classico"]) .trava svg { width: 24px; height: 24px; box-sizing: content-box; padding: 14px; margin-bottom: 14px; border-radius: 12px; background: var(--sup2); stroke: var(--txt2); }
+:root:not([data-estilo="classico"]) .trava h2 { margin: 0; font-size: 18px; letter-spacing: -.015em; }
+:root:not([data-estilo="classico"]) .trava small, :root:not([data-estilo="classico"]) .trava .dc { display: block; font-size: 14px; }
+:root:not([data-estilo="classico"]) .trava button { width: min(340px, 100%); min-height: 46px; border-radius: 8px; color: var(--pri-txt); font-size: 14.5px; font-weight: 550; }
+:root:not([data-estilo="classico"]) .trava button.ruim { color: #fff; background: #B93A2B; }
+:root:not([data-estilo="classico"]) .trava button.vz { min-height: 42px; color: var(--txt2); font-size: 13.5px; font-weight: 450; }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .trava { justify-content: center; }
+:root:not([data-estilo="classico"]) .trava > :first-child { margin-top: 0; }
+:root:not([data-estilo="classico"]) .trava p { margin: 2px 0 6px; }
+:root:not([data-estilo="classico"]) .trava button { width: 260px; min-height: 40px; }
+:root:not([data-estilo="classico"]) .trava button.vz { min-height: 36px; } }
+:root:not([data-estilo="classico"]) :is(.folha, .tela) .lista:not(.larga) > .item, :root:not([data-estilo="classico"]) :is(.folha, .tela) .lista:not(.larga) > .calc { padding-left: 14px; padding-right: 14px; }
+:root:not([data-estilo="classico"]) :is(.folha, .tela) .lista:not(.larga) > .item > .cx:first-child { margin-left: -14px; }
+:root:not([data-estilo="classico"]) .lq-telas .ic-b, :root:not([data-estilo="classico"]) .lq-telas button > :is(i, span):first-child:has(.ic) { background: none !important; }
+:root:not([data-estilo="classico"]) main > .btn.largo, :root:not([data-estilo="classico"]) .duas > * > .btn.largo, :root:not([data-estilo="classico"]) .cols > * > .btn.largo { width: auto; max-width: calc(100% - 32px); min-height: 42px; margin: 4px 16px 10px; padding: 0 16px; font-size: 14px; }
+:root:not([data-estilo="classico"]) :is(main, .duas > *, .cols > *) > .btn.pri.largo { background: var(--pri-suave); border-color: transparent; color: var(--pri); }
+:root:not([data-estilo="classico"]) :is(main, .duas > *, .cols > *) > .btn.pri.largo:hover { filter: none; background: color-mix(in srgb, var(--pri) 20%, var(--sup)); }
+:root:not([data-estilo="classico"]) .barras { background: none; border: 0; padding-left: 4px !important; padding-right: 4px !important; }
+:root:not([data-estilo="classico"]) .tag.auto { background: none; padding: 0; color: var(--txt2) !important; }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .duas > * > .btn.largo { margin-left: 0; margin-right: 0; min-height: 36px; }
+:root:not([data-estilo="classico"]) main > .btn.largo, :root:not([data-estilo="classico"]) .cols > * > .btn.largo { margin-left: 24px; min-height: 36px; } }
+@media (max-width: 999px), (pointer: coarse) { :root:not([data-estilo="classico"]) :is(main, .duas > *, .cols > *) > .acoes { padding-left: 16px; padding-right: 16px; } }
 </style>
 </head>
 <body>

@@ -41,7 +41,7 @@ html = f'''<!doctype html>
 (dist / 'index.html').write_text(html)
 (dist / 'manifest.webmanifest').write_text(json.dumps({
   "name": "Finanças", "short_name": "Finanças", "start_url": "./", "scope": "./", "display": "standalone",
-  "background_color": "#EEF1F6", "theme_color": "#3B4C72", "lang": "pt-BR",
+  "background_color": "#121315", "theme_color": "#121315", "lang": "pt-BR",
   "icons": [{"src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}],
   "shortcuts": [{"name": "Novo diário", "short_name": "Diário", "url": "./#novo=diario"}, {"name": "Gasto no cartão", "short_name": "Cartão", "url": "./#novo=cartao"},
                 {"name": "Nova entrada", "short_name": "Entrada", "url": "./#novo=entrada"}, {"name": "Posso comprar?", "short_name": "Posso comprar?", "url": "./#novo=simular"}]}, ensure_ascii=False, indent=1))
