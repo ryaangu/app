@@ -39,3 +39,6 @@ textarea.inp { flex: none; }
 .fa .sm-n { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); } .fa .sm-n > div { min-width: 0; padding: 10px; } .fa .sm-n strong { font-size: 16.500px; white-space: nowrap; }
 
 @media (min-width: 1000px) and (pointer: fine) { .an-b { padding: 0 24px; } }
+/* quadro guardado dentro de uma página */
+.lateral nav a.dentro { margin-left: calc(var(--nv, 1) * 18px); padding: 6px 10px; font-size: 13.500px; } .com-pai { flex: 1; min-width: 0; } .com-pai h1 { margin: 0; } .pai { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; min-height: 28px; margin: 0 0 -2px -5px; padding: 0 6px 0 0; border: 0; border-radius: 7px; background: none; color: var(--txt2); font: 550 13px var(--fonte); cursor: pointer; } .pai span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pai .ic { flex: none; width: 16px; height: 16px; }
+@media (hover: hover) { .pai:hover { color: var(--pri); } }

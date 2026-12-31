@@ -189,7 +189,7 @@ function editarBloco(b) {
   } });
   C?.ligar(f.corpo); if (novo && !b.ref) focar(f.corpo, '[data-k=nome]');
 }
-const tirarBloco = (id) => alterar((E) => { E.blocos = E.blocos.filter((x) => x.id !== id); }, 'Tirado do quadro');
+const tirarBloco = (id) => { const b = A.E.blocos.find((x) => x.id === id); const q = b?.t === 'quadro' && quadroDe(A.E, b.ref?.slice(2)); const era = q && paiDe(A.E, q); alterar((E) => { E.blocos = E.blocos.filter((x) => x.id !== id); }, era && era.id === b.q && A.E.blocos.filter((x) => x.q === b.q && x.t === 'quadro' && x.ref === b.ref).length === 1 ? `${q.nome} voltou para a lista de quadros` : 'Tirado do quadro'); };
 const mudarTam = (id, tam) => alterar((E) => { const b = E.blocos.find((x) => x.id === id); const ks = Object.keys(tamanhosDe(b)); b.tam = tam || ks[(ks.indexOf(tamStr(b)) + 1) % ks.length]; });
 function andarBloco(id, n) { alterar((E) => { const b = E.blocos.find((x) => x.id === id); const xs = blocosDe(E, b.q); const i = xs.indexOf(b); const j = i + n; if (j < 0 || j >= xs.length) return; xs.splice(i, 1); xs.splice(j, 0, b); xs.forEach((x, k) => { x.ord = k + 1; }); }, 'Mudou de lugar'); }
 function verFoto(b) {
