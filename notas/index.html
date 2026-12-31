@@ -1122,6 +1122,19 @@ body.escrevendo > :not(.escrita, .toast, script, style) { visibility: hidden; }
 :root:not([data-estilo="classico"]) .vazio br + br { display: none; }
 :root:not([data-estilo="classico"]) .vazio > .ic, :root:not([data-estilo="classico"]) .vz-i { width: 44px; height: 44px; margin: 0; border: 0; border-radius: 10px; background: var(--sup2); color: var(--txt2); display: grid; place-items: center; }
 :root:not([data-estilo="classico"]) .vazio > .ic svg, :root:not([data-estilo="classico"]) .vz-i .ic { width: 20px !important; height: 20px !important; }
+:root:not([data-estilo="classico"]) .pils:has(.pl-r) { flex-direction: column; flex-wrap: nowrap; gap: 0; padding: 8px 12px 2px; }
+:root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil { display: grid; width: 100%; justify-content: start; text-align: left; grid-template-columns: 18px 88px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 42px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font-size: 14.5px; font-weight: 450; }
+:root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil:hover { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .pl-r { font-style: normal; font-weight: 400; font-size: 14px; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil > .ic { width: 16px; height: 16px; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil.cat > .ic { color: color-mix(in srgb, var(--c) 70%, var(--txt)); }
+:root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil.falta > span { color: var(--mut); }
+:root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil.liga:not(.on) > .ic { opacity: 1; }
+:root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil.liga.on > .ic { color: var(--pos); }
+:root:not([data-estilo="classico"]) .f-ex { padding: 8px 16px 0; }
+:root:not([data-estilo="classico"]) .valor { border-bottom: 0; padding-bottom: 6px; }
+:root:not([data-estilo="classico"]) .f-parc { margin-left: 16px; margin-right: 16px; background: none; border: 1px solid var(--linha); }
+@media (max-height: 640px) { :root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil { min-height: 38px; } }
 </style>
 </head>
 <body>
