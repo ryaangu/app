@@ -880,6 +880,69 @@ body.escrevendo > :not(.escrita, .toast, script, style) { visibility: hidden; }
 :root:not([data-estilo="classico"]) .topo h1::first-letter, :root:not([data-estilo="classico"]) .fcab h2::first-letter, :root:not([data-estilo="classico"]) .sec > span:first-child::first-letter, :root:not([data-estilo="classico"]) .sec > b:first-child::first-letter { text-transform: uppercase; }
 :root:not([data-estilo="classico"]) .sec > span:first-child { display: inline-block; }
 :root:not([data-estilo="classico"]) .lq-x { width: 44px; height: 44px; left: calc(var(--cx) - 22px); top: calc(var(--cy) - 22px); border-radius: 10px; box-shadow: none; }
+:root:not([data-estilo="classico"]) .mt { display: flex; align-items: center; gap: 4px 12px; overflow: hidden; }
+:root:not([data-estilo="classico"]) .mt > * { flex: none; }
+:root:not([data-estilo="classico"]) .mt .ond, :root:not([data-estilo="classico"]) .mt .tgs { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root:not([data-estilo="classico"]) .mt .ic { width: 14px; height: 14px; }
+:root:not([data-estilo="classico"]) .mt .hj { color: var(--txt); font-weight: 500; }
+:root:not([data-estilo="classico"]) .tx small .mt { padding-top: 1px; }
+:root:not([data-estilo="classico"]) .lista:not(.larga) { background: none; border: 0; border-radius: 0; }
+:root:not([data-estilo="classico"]) .lista:not(.larga) > .item, :root:not([data-estilo="classico"]) .lista:not(.larga) > .calc { padding-left: 4px; padding-right: 4px; }
+:root:not([data-estilo="classico"]) .lista:not(.larga) > .item > .cx:first-child { margin-left: -10px; }
+:root:not([data-estilo="classico"]) .lista .txt { padding-left: 4px; }
+:root:not([data-estilo="classico"]) .sec { padding-top: 26px !important; }
+:root:not([data-estilo="classico"]) .duas > * > .sec:first-child, :root:not([data-estilo="classico"]) .cols > * > .sec:first-child, :root:not([data-estilo="classico"]) main > .sec:first-of-type { padding-top: 14px !important; }
+:root:not([data-estilo="classico"]) .avisos .aviso, :root:not([data-estilo="classico"]) .aviso { border: 0 !important; border-top: 1px solid var(--linha) !important; border-radius: 0 !important; margin: 0; }
+:root:not([data-estilo="classico"]) .avisos .aviso:first-child { border-top: 0 !important; }
+:root:not([data-estilo="classico"]) .ini { border: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+:root:not([data-estilo="classico"]) .ini-2 button { border: 0 !important; border-radius: 0 !important; padding-left: 0 !important; }
+:root:not([data-estilo="classico"]) .ini-2 button + button { border-left: 1px solid var(--linha) !important; padding-left: 16px !important; }
+:root:not([data-estilo="classico"]) .ini-at button > :first-child, :root:not([data-estilo="classico"]) .ini-at a > :first-child { border: 0 !important; background: var(--sup2) !important; }
+:root:not([data-estilo="classico"]) .pv, :root:not([data-estilo="classico"]) .gastos-mini { background: none !important; border: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+:root:not([data-estilo="classico"]) .hab { border: 0 !important; }
+:root:not([data-estilo="classico"]) .din button { padding-left: 4px !important; }
+:root:not([data-estilo="classico"]) .din button + button { padding-left: 16px !important; }
+:root:not([data-estilo="classico"]) .vs-bt { border-color: transparent !important; background: none !important; padding-left: 4px !important; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .dias .c > .mut:only-child { visibility: hidden; }
+:root:not([data-estilo="classico"]) .dias-cab.pcx .ct > .dot { display: none; }
+:root:not([data-estilo="classico"]) .dias { border-left: 0 !important; border-right: 0 !important; border-radius: 0 !important; background: none !important; }
+:root:not([data-estilo="classico"]) .chip.on { background: var(--pri-suave); border-color: color-mix(in srgb, var(--pri) 45%, transparent); color: var(--pri); }
+:root:not([data-estilo="classico"]) .chip.on .ic { color: inherit; }
+:root:not([data-estilo="classico"]) .filtro .chip, :root:not([data-estilo="classico"]) .filtro .chip.on { border-color: transparent; }
+:root:not([data-estilo="classico"]) .filtro .chip:not(.on) { background: none; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .filtro .chip.on { background: var(--sup2); color: var(--txt); }
+:root:not([data-estilo="classico"]) .casa .mods { display: flex; gap: 4px 6px; flex-wrap: wrap; padding-left: 10px; padding-right: 10px; }
+:root:not([data-estilo="classico"]) .mod { flex: none !important; flex-direction: row !important; align-items: center !important; gap: 9px !important; border: 0 !important; padding: 6px 8px !important; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .mod > svg:first-child { width: 22px !important; height: 22px !important; }
+:root:not([data-estilo="classico"]) .mod small { display: none !important; }
+:root:not([data-estilo="classico"]) .mod b { font-size: 13.5px !important; }
+:root:not([data-estilo="classico"]) .mod:hover { background: var(--sup2); }
+@media (max-width: 999px), (pointer: coarse) { :root:not([data-estilo="classico"]) body:is(.tem-mes, .tem-volta, .com-volta-mod)::after { content: ''; position: fixed; z-index: 28; left: 0; right: 0; bottom: calc(var(--barra) + env(safe-area-inset-bottom)); height: 40px; background: var(--bg); border-top: 1px solid var(--linha); }
+:root:not([data-estilo="classico"]) body:has(.lc-barra)::after, :root:not([data-estilo="classico"]) body:has(input:focus)::after, :root:not([data-estilo="classico"]) body.com-previa::after, :root:not([data-estilo="classico"]) body:has(.sel-barra)::after { display: none; }
+:root:not([data-estilo="classico"]) body:is(.tem-mes, .tem-volta, .com-volta-mod) .barra { border-top-color: transparent; }
+:root:not([data-estilo="classico"]) .mesn, :root:not([data-estilo="classico"]) .volta, :root:not([data-estilo="classico"]) .volta-mod { bottom: calc(var(--barra) + env(safe-area-inset-bottom)) !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; animation: none; }
+:root:not([data-estilo="classico"]) .mesn { left: 4px; }
+:root:not([data-estilo="classico"]) .volta, :root:not([data-estilo="classico"]) .volta-mod { right: 4px; }
+:root:not([data-estilo="classico"]) .mesn button, :root:not([data-estilo="classico"]) .volta button, :root:not([data-estilo="classico"]) .volta-mod button { height: 40px !important; font-size: 13.5px !important; font-weight: 500 !important; }
+:root:not([data-estilo="classico"]) .mesn .ic, :root:not([data-estilo="classico"]) .volta .ic, :root:not([data-estilo="classico"]) .volta-mod svg { width: 17px; height: 17px; color: var(--txt2); stroke: currentColor; }
+:root:not([data-estilo="classico"]) .volta .vt-mais { border-right: 0 !important; width: 36px; }
+:root:not([data-estilo="classico"]) .tem-volta .app, :root:not([data-estilo="classico"]) .tem-mes .app, :root:not([data-estilo="classico"]) .com-volta-mod .app { padding-bottom: calc(var(--barra) + 56px + env(safe-area-inset-bottom)); }
+:root:not([data-estilo="classico"]) .tem-volta .toast:not(.centro), :root:not([data-estilo="classico"]) .tem-mes .toast:not(.centro), :root:not([data-estilo="classico"]) body.com-volta-mod:not(:has(.veu, .tela)) .toast { bottom: calc(var(--barra) + 52px + env(safe-area-inset-bottom)); } }
+@media (max-height: 230px) { :root:not([data-estilo="classico"]) body::after { display: none !important; } }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .volta, :root:not([data-estilo="classico"]) .volta-mod { top: 9px; right: auto !important; bottom: auto !important; left: 260px; border: 0 !important; border-radius: 6px !important; background: none !important; box-shadow: none !important; animation: none; }
+:root:not([data-estilo="classico"]) .volta span, :root:not([data-estilo="classico"]) .volta-mod span { display: none; }
+:root:not([data-estilo="classico"]) .volta button, :root:not([data-estilo="classico"]) .volta-mod button { width: 34px !important; height: 36px !important; padding: 0 !important; justify-content: center; border: 0 !important; border-radius: 6px; }
+:root:not([data-estilo="classico"]) .volta .ic, :root:not([data-estilo="classico"]) .volta-mod svg { color: var(--txt2); stroke: currentColor; }
+:root:not([data-estilo="classico"]) .volta button:hover, :root:not([data-estilo="classico"]) .volta-mod button:hover { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .volta { flex-direction: row-reverse; }
+:root:not([data-estilo="classico"]) .volta .vt-mais { width: 24px !important; }
+:root:not([data-estilo="classico"]) .volta .vt-mais .ic { width: 14px; height: 14px; transform: rotate(180deg); }
+:root:not([data-estilo="classico"]) .tem-volta .topo, :root:not([data-estilo="classico"]) .com-volta-mod .topo { padding-left: 54px !important; }
+:root:not([data-estilo="classico"]) body:has(.vt-mais) .topo { padding-left: 78px !important; }
+:root:not([data-estilo="classico"]) .tem-volta .app, :root:not([data-estilo="classico"]) .com-volta-mod .app { padding-bottom: 32px; } }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .volta .vt-ir .ic path, :root:not([data-estilo="classico"]) .volta-mod svg path { d: path("M19 12H5M11 6l-6 6 6 6"); } }
+:root:not([data-estilo="classico"]) .lista:not(.larga) > .item.conq { padding-left: 38px; }
+:root:not([data-estilo="classico"]) .lista > .add.conq { padding-left: 36px; }
 </style>
 </head>
 <body>
@@ -3071,7 +3134,15 @@ const topo = (t, extra = '') => `<header class="topo"><h1>${esc(t)}</h1>${extra}
 const filtro = () => { const ts = todasTags(A.E); if (!ts.length) return ''; const b = (v, r) => `<button class="chip${(A.tag || '') === v ? ' on' : ''}" aria-pressed="${(A.tag || '') === v}" data-a="tag" data-v="${esc(v)}">${esc(r)}</button>`;
   return `<div class="chips filtro" role="group" aria-label="Filtrar por tag">${b('', 'Tudo')}${ts.map((t) => b(t, t)).join('')}<button class="ib" data-a="tags" aria-label="Editar tags">${ic('etiqueta')}</button></div>`; };
 const caixa = (t) => { const tv = !t.ok && travas(A.E, t).length; return `<button class="cx${t.ok ? ' on' : ''}${tv ? ' tv' : ''}" data-a="concluir" data-id="${esc(t.id)}" aria-pressed="${!!t.ok}" aria-label="${t.ok ? 'Reabrir' : tv ? 'Espera outro cartão' : 'Concluir'}: ${esc(t.nome)}"><i>${ic(tv ? 'cadeado' : 'ok')}</i></button>`; };
+const sobrio = () => Ajustes.ler().estilo !== 'classico';
+/** No sóbrio, o cartão mostra só o essencial, em contadores: o resto está a um toque. No clássico, por extenso (detalhe). */
+function resumo(t, comQuadro) {
+  const q = comQuadro && quadroDe(A.E, t.q); const l = t.lista || []; const n = (t.liga || []).map(verRef).filter(Boolean).length; const tg = t.tags || []; const conta = (i, v, r) => `<span class="lgs" role="img" aria-label="${r}">${ic(i)} ${v}</span>`; const h = hojeISO();
+  const xs = [t.d && `<span class="${!t.ok && t.d < h ? 'neg' : !t.ok && t.d === h ? 'hj' : ''}">${diaCurto(t.d)}${t.rep && !t.ok ? ` <span class="lgs" role="img" aria-label="${esc(txtRep(t.rep))}">${ic('repete')}</span>` : ''}</span>`, seloDep(t), q && `<span class="ond">${esc(q.nome)}</span>`, tg.length && `<span class="tgs">${esc(tg.slice(0, 2).join(', '))}${tg.length > 2 ? ` +${tg.length - 2}` : ''}</span>`, l.length && conta('lista', `${l.filter((x) => x.ok).length}/${l.length}`, `${l.filter((x) => x.ok).length} de ${l.length} na lista`), n && conta('liga', n, plural(n, 'ligação', 'ligações')), seloAnexo(t), seloComent(t.id)].filter(Boolean);
+  return xs.length ? `<span class="mt">${xs.join('')}</span>` : '';
+}
 function detalhe(t, comQuadro) {
+  if (sobrio()) return resumo(t, comQuadro);
   const q = comQuadro && quadroDe(A.E, t.q); const l = t.lista || []; const atras = t.d && !t.ok && t.d < hojeISO();
   return [t.d && `<span class="${atras ? 'neg' : ''}">${diaCurto(t.d)}</span>`, t.rep && !t.ok && `<span class="lgs">${ic('repete')} ${txtRep(t.rep)}</span>`, seloDep(t), q && esc(q.nome), ...(t.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, ...(t.liga || []).map(verRef).filter(Boolean).map((r) => `<span class="lgs">${ic('liga')} ${esc(r.espera ? r.nome : txtRef(r))}</span>`), seloAnexo(t), seloComent(t.id), !l.length && t.txt && t.nome !== t.txt && esc(semMarcas(t.txt).slice(0, 90))].filter(Boolean).join(' · ');
 }

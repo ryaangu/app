@@ -39,7 +39,15 @@ const topo = (t, extra = '') => `<header class="topo"><h1>${esc(t)}</h1>${extra}
 const filtro = () => { const ts = todasTags(A.E); if (!ts.length) return ''; const b = (v, r) => `<button class="chip${(A.tag || '') === v ? ' on' : ''}" aria-pressed="${(A.tag || '') === v}" data-a="tag" data-v="${esc(v)}">${esc(r)}</button>`;
   return `<div class="chips filtro" role="group" aria-label="Filtrar por tag">${b('', 'Tudo')}${ts.map((t) => b(t, t)).join('')}<button class="ib" data-a="tags" aria-label="Editar tags">${ic('etiqueta')}</button></div>`; };
 const caixa = (t) => { const tv = !t.ok && travas(A.E, t).length; return `<button class="cx${t.ok ? ' on' : ''}${tv ? ' tv' : ''}" data-a="concluir" data-id="${esc(t.id)}" aria-pressed="${!!t.ok}" aria-label="${t.ok ? 'Reabrir' : tv ? 'Espera outro cartão' : 'Concluir'}: ${esc(t.nome)}"><i>${ic(tv ? 'cadeado' : 'ok')}</i></button>`; };
+const sobrio = () => Ajustes.ler().estilo !== 'classico';
+/** No sóbrio, o cartão mostra só o essencial, em contadores: o resto está a um toque. No clássico, por extenso (detalhe). */
+function resumo(t, comQuadro) {
+  const q = comQuadro && quadroDe(A.E, t.q); const l = t.lista || []; const n = (t.liga || []).map(verRef).filter(Boolean).length; const tg = t.tags || []; const conta = (i, v, r) => `<span class="lgs" role="img" aria-label="${r}">${ic(i)} ${v}</span>`; const h = hojeISO();
+  const xs = [t.d && `<span class="${!t.ok && t.d < h ? 'neg' : !t.ok && t.d === h ? 'hj' : ''}">${diaCurto(t.d)}${t.rep && !t.ok ? ` <span class="lgs" role="img" aria-label="${esc(txtRep(t.rep))}">${ic('repete')}</span>` : ''}</span>`, seloDep(t), q && `<span class="ond">${esc(q.nome)}</span>`, tg.length && `<span class="tgs">${esc(tg.slice(0, 2).join(', '))}${tg.length > 2 ? ` +${tg.length - 2}` : ''}</span>`, l.length && conta('lista', `${l.filter((x) => x.ok).length}/${l.length}`, `${l.filter((x) => x.ok).length} de ${l.length} na lista`), n && conta('liga', n, plural(n, 'ligação', 'ligações')), seloAnexo(t), seloComent(t.id)].filter(Boolean);
+  return xs.length ? `<span class="mt">${xs.join('')}</span>` : '';
+}
 function detalhe(t, comQuadro) {
+  if (sobrio()) return resumo(t, comQuadro);
   const q = comQuadro && quadroDe(A.E, t.q); const l = t.lista || []; const atras = t.d && !t.ok && t.d < hojeISO();
   return [t.d && `<span class="${atras ? 'neg' : ''}">${diaCurto(t.d)}</span>`, t.rep && !t.ok && `<span class="lgs">${ic('repete')} ${txtRep(t.rep)}</span>`, seloDep(t), q && esc(q.nome), ...(t.tags || []).map((x) => `<span class="tag">${esc(x)}</span>`), l.length && `${l.filter((x) => x.ok).length} de ${l.length} na lista`, ...(t.liga || []).map(verRef).filter(Boolean).map((r) => `<span class="lgs">${ic('liga')} ${esc(r.espera ? r.nome : txtRef(r))}</span>`), seloAnexo(t), seloComent(t.id), !l.length && t.txt && t.nome !== t.txt && esc(semMarcas(t.txt).slice(0, 90))].filter(Boolean).join(' · ');
 }

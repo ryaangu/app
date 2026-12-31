@@ -44,3 +44,38 @@ body .lateral .btn.largo { min-height: 34px; padding: 6px 10px; background: var(
 @media (max-width: 699px) { .mod { padding: 10px !important; } .mod b { font-size: 12.5px !important; letter-spacing: -.01em; } }
 .topo h1::first-letter, .fcab h2::first-letter, .sec > span:first-child::first-letter, .sec > b:first-child::first-letter { text-transform: uppercase; } .sec > span:first-child { display: inline-block; }
 .lq-x { width: 44px; height: 44px; left: calc(var(--cx) - 22px); top: calc(var(--cy) - 22px); border-radius: 10px; box-shadow: none; }
+
+/* ---- respiro: uma camada só, nada por cima do conteúdo ---- */
+/* linha de detalhes do cartão */
+.mt { display: flex; align-items: center; gap: 4px 12px; overflow: hidden; } .mt > * { flex: none; } .mt .ond, .mt .tgs { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .mt .ic { width: 14px; height: 14px; } .mt .hj { color: var(--txt); font-weight: 500; } .tx small .mt { padding-top: 1px; }
+/* listas são linhas, não caixas */
+.lista:not(.larga) { background: none; border: 0; border-radius: 0; } .lista:not(.larga) > .item, .lista:not(.larga) > .calc { padding-left: 4px; padding-right: 4px; } .lista:not(.larga) > .item > .cx:first-child { margin-left: -10px; } .lista .txt { padding-left: 4px; }
+.sec { padding-top: 26px !important; } .duas > * > .sec:first-child, .cols > * > .sec:first-child, main > .sec:first-of-type { padding-top: 14px !important; }
+.avisos .aviso, .aviso { border: 0 !important; border-top: 1px solid var(--linha) !important; border-radius: 0 !important; margin: 0; } .avisos .aviso:first-child { border-top: 0 !important; }
+.ini { border: 0 !important; padding-left: 4px !important; padding-right: 4px !important; } .ini-2 button { border: 0 !important; border-radius: 0 !important; padding-left: 0 !important; } .ini-2 button + button { border-left: 1px solid var(--linha) !important; padding-left: 16px !important; }
+.ini-at button > :first-child, .ini-at a > :first-child { border: 0 !important; background: var(--sup2) !important; }
+.pv, .gastos-mini { background: none !important; border: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+.hab { border: 0 !important; } .din button { padding-left: 4px !important; } .din button + button { padding-left: 16px !important; }
+.vs-bt { border-color: transparent !important; background: none !important; padding-left: 4px !important; color: var(--txt2); }
+/* tabela de saldos: célula vazia é vazia */
+.dias .c > .mut:only-child { visibility: hidden; } .dias-cab.pcx .ct > .dot { display: none; } .dias { border-left: 0 !important; border-right: 0 !important; border-radius: 0 !important; background: none !important; }
+/* escolha feita: leve, sem bloco cheio de cor */
+.chip.on { background: var(--pri-suave); border-color: color-mix(in srgb, var(--pri) 45%, transparent); color: var(--pri); } .chip.on .ic { color: inherit; } .filtro .chip, .filtro .chip.on { border-color: transparent; } .filtro .chip:not(.on) { background: none; color: var(--txt2); } .filtro .chip.on { background: var(--sup2); color: var(--txt); }
+/* módulos no Início: uma linha */
+.casa .mods { display: flex; gap: 4px 6px; flex-wrap: wrap; padding-left: 10px; padding-right: 10px; } .mod { flex: none !important; flex-direction: row !important; align-items: center !important; gap: 9px !important; border: 0 !important; padding: 6px 8px !important; color: var(--txt2); } .mod > svg:first-child { width: 22px !important; height: 22px !important; } .mod small { display: none !important; } .mod b { font-size: 13.5px !important; } .mod:hover { background: var(--sup2); }
+/* celular: mês e voltar numa faixa presa à barra, em vez de botões soltos por cima da tela */
+@media (max-width: 999px), (pointer: coarse) {
+  body:is(.tem-mes, .tem-volta, .com-volta-mod)::after { content: ''; position: fixed; z-index: 28; left: 0; right: 0; bottom: calc(var(--barra) + env(safe-area-inset-bottom)); height: 40px; background: var(--bg); border-top: 1px solid var(--linha); }
+  body:has(.lc-barra)::after, body:has(input:focus)::after, body.com-previa::after, body:has(.sel-barra)::after { display: none; } body:is(.tem-mes, .tem-volta, .com-volta-mod) .barra { border-top-color: transparent; }
+  .mesn, .volta, .volta-mod { bottom: calc(var(--barra) + env(safe-area-inset-bottom)) !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; animation: none; } .mesn { left: 4px; } .volta, .volta-mod { right: 4px; }
+  .mesn button, .volta button, .volta-mod button { height: 40px !important; font-size: 13.5px !important; font-weight: 500 !important; } .mesn .ic, .volta .ic, .volta-mod svg { width: 17px; height: 17px; color: var(--txt2); stroke: currentColor; } .volta .vt-mais { border-right: 0 !important; width: 36px; }
+  .tem-volta .app, .tem-mes .app, .com-volta-mod .app { padding-bottom: calc(var(--barra) + 56px + env(safe-area-inset-bottom)); } .tem-volta .toast:not(.centro), .tem-mes .toast:not(.centro), body.com-volta-mod:not(:has(.veu, .tela)) .toast { bottom: calc(var(--barra) + 52px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 230px) { body::after { display: none !important; } }
+/* PC: voltar é uma seta no cabeçalho, com o nome na dica */
+@media (min-width: 1000px) and (pointer: fine) {
+  .volta, .volta-mod { top: 9px; right: auto !important; bottom: auto !important; left: 260px; border: 0 !important; border-radius: 6px !important; background: none !important; box-shadow: none !important; animation: none; } .volta span, .volta-mod span { display: none; } .volta button, .volta-mod button { width: 34px !important; height: 36px !important; padding: 0 !important; justify-content: center; border: 0 !important; border-radius: 6px; } .volta .ic, .volta-mod svg { color: var(--txt2); stroke: currentColor; } .volta button:hover, .volta-mod button:hover { background: var(--sup2); } .volta { flex-direction: row-reverse; } .volta .vt-mais { width: 24px !important; } .volta .vt-mais .ic { width: 14px; height: 14px; transform: rotate(180deg); }
+  .tem-volta .topo, .com-volta-mod .topo { padding-left: 54px !important; } body:has(.vt-mais) .topo { padding-left: 78px !important; } .tem-volta .app, .com-volta-mod .app { padding-bottom: 32px; }
+}
+@media (min-width: 1000px) and (pointer: fine) { .volta .vt-ir .ic path, .volta-mod svg path { d: path("M19 12H5M11 6l-6 6 6 6"); } }
+.lista:not(.larga) > .item.conq { padding-left: 38px; } .lista > .add.conq { padding-left: 36px; }

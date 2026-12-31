@@ -602,6 +602,69 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 :root:not([data-estilo="classico"]) .topo h1::first-letter, :root:not([data-estilo="classico"]) .fcab h2::first-letter, :root:not([data-estilo="classico"]) .sec > span:first-child::first-letter, :root:not([data-estilo="classico"]) .sec > b:first-child::first-letter { text-transform: uppercase; }
 :root:not([data-estilo="classico"]) .sec > span:first-child { display: inline-block; }
 :root:not([data-estilo="classico"]) .lq-x { width: 44px; height: 44px; left: calc(var(--cx) - 22px); top: calc(var(--cy) - 22px); border-radius: 10px; box-shadow: none; }
+:root:not([data-estilo="classico"]) .mt { display: flex; align-items: center; gap: 4px 12px; overflow: hidden; }
+:root:not([data-estilo="classico"]) .mt > * { flex: none; }
+:root:not([data-estilo="classico"]) .mt .ond, :root:not([data-estilo="classico"]) .mt .tgs { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root:not([data-estilo="classico"]) .mt .ic { width: 14px; height: 14px; }
+:root:not([data-estilo="classico"]) .mt .hj { color: var(--txt); font-weight: 500; }
+:root:not([data-estilo="classico"]) .tx small .mt { padding-top: 1px; }
+:root:not([data-estilo="classico"]) .lista:not(.larga) { background: none; border: 0; border-radius: 0; }
+:root:not([data-estilo="classico"]) .lista:not(.larga) > .item, :root:not([data-estilo="classico"]) .lista:not(.larga) > .calc { padding-left: 4px; padding-right: 4px; }
+:root:not([data-estilo="classico"]) .lista:not(.larga) > .item > .cx:first-child { margin-left: -10px; }
+:root:not([data-estilo="classico"]) .lista .txt { padding-left: 4px; }
+:root:not([data-estilo="classico"]) .sec { padding-top: 26px !important; }
+:root:not([data-estilo="classico"]) .duas > * > .sec:first-child, :root:not([data-estilo="classico"]) .cols > * > .sec:first-child, :root:not([data-estilo="classico"]) main > .sec:first-of-type { padding-top: 14px !important; }
+:root:not([data-estilo="classico"]) .avisos .aviso, :root:not([data-estilo="classico"]) .aviso { border: 0 !important; border-top: 1px solid var(--linha) !important; border-radius: 0 !important; margin: 0; }
+:root:not([data-estilo="classico"]) .avisos .aviso:first-child { border-top: 0 !important; }
+:root:not([data-estilo="classico"]) .ini { border: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+:root:not([data-estilo="classico"]) .ini-2 button { border: 0 !important; border-radius: 0 !important; padding-left: 0 !important; }
+:root:not([data-estilo="classico"]) .ini-2 button + button { border-left: 1px solid var(--linha) !important; padding-left: 16px !important; }
+:root:not([data-estilo="classico"]) .ini-at button > :first-child, :root:not([data-estilo="classico"]) .ini-at a > :first-child { border: 0 !important; background: var(--sup2) !important; }
+:root:not([data-estilo="classico"]) .pv, :root:not([data-estilo="classico"]) .gastos-mini { background: none !important; border: 0 !important; padding-left: 4px !important; padding-right: 4px !important; }
+:root:not([data-estilo="classico"]) .hab { border: 0 !important; }
+:root:not([data-estilo="classico"]) .din button { padding-left: 4px !important; }
+:root:not([data-estilo="classico"]) .din button + button { padding-left: 16px !important; }
+:root:not([data-estilo="classico"]) .vs-bt { border-color: transparent !important; background: none !important; padding-left: 4px !important; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .dias .c > .mut:only-child { visibility: hidden; }
+:root:not([data-estilo="classico"]) .dias-cab.pcx .ct > .dot { display: none; }
+:root:not([data-estilo="classico"]) .dias { border-left: 0 !important; border-right: 0 !important; border-radius: 0 !important; background: none !important; }
+:root:not([data-estilo="classico"]) .chip.on { background: var(--pri-suave); border-color: color-mix(in srgb, var(--pri) 45%, transparent); color: var(--pri); }
+:root:not([data-estilo="classico"]) .chip.on .ic { color: inherit; }
+:root:not([data-estilo="classico"]) .filtro .chip, :root:not([data-estilo="classico"]) .filtro .chip.on { border-color: transparent; }
+:root:not([data-estilo="classico"]) .filtro .chip:not(.on) { background: none; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .filtro .chip.on { background: var(--sup2); color: var(--txt); }
+:root:not([data-estilo="classico"]) .casa .mods { display: flex; gap: 4px 6px; flex-wrap: wrap; padding-left: 10px; padding-right: 10px; }
+:root:not([data-estilo="classico"]) .mod { flex: none !important; flex-direction: row !important; align-items: center !important; gap: 9px !important; border: 0 !important; padding: 6px 8px !important; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .mod > svg:first-child { width: 22px !important; height: 22px !important; }
+:root:not([data-estilo="classico"]) .mod small { display: none !important; }
+:root:not([data-estilo="classico"]) .mod b { font-size: 13.5px !important; }
+:root:not([data-estilo="classico"]) .mod:hover { background: var(--sup2); }
+@media (max-width: 999px), (pointer: coarse) { :root:not([data-estilo="classico"]) body:is(.tem-mes, .tem-volta, .com-volta-mod)::after { content: ''; position: fixed; z-index: 28; left: 0; right: 0; bottom: calc(var(--barra) + env(safe-area-inset-bottom)); height: 40px; background: var(--bg); border-top: 1px solid var(--linha); }
+:root:not([data-estilo="classico"]) body:has(.lc-barra)::after, :root:not([data-estilo="classico"]) body:has(input:focus)::after, :root:not([data-estilo="classico"]) body.com-previa::after, :root:not([data-estilo="classico"]) body:has(.sel-barra)::after { display: none; }
+:root:not([data-estilo="classico"]) body:is(.tem-mes, .tem-volta, .com-volta-mod) .barra { border-top-color: transparent; }
+:root:not([data-estilo="classico"]) .mesn, :root:not([data-estilo="classico"]) .volta, :root:not([data-estilo="classico"]) .volta-mod { bottom: calc(var(--barra) + env(safe-area-inset-bottom)) !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; animation: none; }
+:root:not([data-estilo="classico"]) .mesn { left: 4px; }
+:root:not([data-estilo="classico"]) .volta, :root:not([data-estilo="classico"]) .volta-mod { right: 4px; }
+:root:not([data-estilo="classico"]) .mesn button, :root:not([data-estilo="classico"]) .volta button, :root:not([data-estilo="classico"]) .volta-mod button { height: 40px !important; font-size: 13.5px !important; font-weight: 500 !important; }
+:root:not([data-estilo="classico"]) .mesn .ic, :root:not([data-estilo="classico"]) .volta .ic, :root:not([data-estilo="classico"]) .volta-mod svg { width: 17px; height: 17px; color: var(--txt2); stroke: currentColor; }
+:root:not([data-estilo="classico"]) .volta .vt-mais { border-right: 0 !important; width: 36px; }
+:root:not([data-estilo="classico"]) .tem-volta .app, :root:not([data-estilo="classico"]) .tem-mes .app, :root:not([data-estilo="classico"]) .com-volta-mod .app { padding-bottom: calc(var(--barra) + 56px + env(safe-area-inset-bottom)); }
+:root:not([data-estilo="classico"]) .tem-volta .toast:not(.centro), :root:not([data-estilo="classico"]) .tem-mes .toast:not(.centro), :root:not([data-estilo="classico"]) body.com-volta-mod:not(:has(.veu, .tela)) .toast { bottom: calc(var(--barra) + 52px + env(safe-area-inset-bottom)); } }
+@media (max-height: 230px) { :root:not([data-estilo="classico"]) body::after { display: none !important; } }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .volta, :root:not([data-estilo="classico"]) .volta-mod { top: 9px; right: auto !important; bottom: auto !important; left: 260px; border: 0 !important; border-radius: 6px !important; background: none !important; box-shadow: none !important; animation: none; }
+:root:not([data-estilo="classico"]) .volta span, :root:not([data-estilo="classico"]) .volta-mod span { display: none; }
+:root:not([data-estilo="classico"]) .volta button, :root:not([data-estilo="classico"]) .volta-mod button { width: 34px !important; height: 36px !important; padding: 0 !important; justify-content: center; border: 0 !important; border-radius: 6px; }
+:root:not([data-estilo="classico"]) .volta .ic, :root:not([data-estilo="classico"]) .volta-mod svg { color: var(--txt2); stroke: currentColor; }
+:root:not([data-estilo="classico"]) .volta button:hover, :root:not([data-estilo="classico"]) .volta-mod button:hover { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .volta { flex-direction: row-reverse; }
+:root:not([data-estilo="classico"]) .volta .vt-mais { width: 24px !important; }
+:root:not([data-estilo="classico"]) .volta .vt-mais .ic { width: 14px; height: 14px; transform: rotate(180deg); }
+:root:not([data-estilo="classico"]) .tem-volta .topo, :root:not([data-estilo="classico"]) .com-volta-mod .topo { padding-left: 54px !important; }
+:root:not([data-estilo="classico"]) body:has(.vt-mais) .topo { padding-left: 78px !important; }
+:root:not([data-estilo="classico"]) .tem-volta .app, :root:not([data-estilo="classico"]) .com-volta-mod .app { padding-bottom: 32px; } }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .volta .vt-ir .ic path, :root:not([data-estilo="classico"]) .volta-mod svg path { d: path("M19 12H5M11 6l-6 6 6 6"); } }
+:root:not([data-estilo="classico"]) .lista:not(.larga) > .item.conq { padding-left: 38px; }
+:root:not([data-estilo="classico"]) .lista > .add.conq { padding-left: 36px; }
 </style>
 </head>
 <body>
@@ -859,7 +922,7 @@ window.IaSolta = (() => {
 </script>
 <main id="cfg"></main>
 <script>
-const HUB_RAIZ = '../'; const VERSAO_HUB = '31/12 às 01:28'; const CORES_HUB = [["azul", "Azul"], ["ardosia", "Ardósia"], ["petroleo", "Petróleo"], ["verde", "Verde"], ["terracota", "Terracota"], ["ameixa", "Ameixa"]]; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
+const HUB_RAIZ = '../'; const VERSAO_HUB = '31/12 às 01:49'; const CORES_HUB = [["azul", "Azul"], ["ardosia", "Ardósia"], ["petroleo", "Petróleo"], ["verde", "Verde"], ["terracota", "Terracota"], ["ameixa", "Ameixa"]]; const ONEDRIVE_PADRAO = window.HUB_DEMO ? null : {"clientId":"929958b4-fa55-4abe-914a-bc3b69fd759c","caminho":"financas-novo/financas.json","autoridade":"consumers"};
 const MODULOS = [{"i": "financas", "n": "Finanças", "c": "financas/", "sub": "Saldos, faturas e previsões", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"132\" y=\"118\" width=\"232\" height=\"120\" rx=\"30\" fill=\"#7F92BC\" transform=\"rotate(-9 248 178)\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"236\" rx=\"44\" fill=\"#C8D2E8\"/><rect x=\"92\" y=\"164\" width=\"328\" height=\"56\" rx=\"28\" fill=\"#AEBBDA\"/><rect x=\"300\" y=\"248\" width=\"120\" height=\"84\" rx=\"28\" fill=\"#8C9DC6\"/><circle cx=\"342\" cy=\"290\" r=\"13\" fill=\"#3B4C72\"/></svg>"}, {"i": "notas", "n": "Notas", "c": "notas/", "sub": "Cartões, quadros e check-ins", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><rect x=\"136\" y=\"104\" width=\"232\" height=\"296\" rx=\"40\" fill=\"#7F92BC\" transform=\"rotate(-9 252 252)\"/><path d=\"M180 108H312L408 204V372A44 44 0 0 1 364 416H180A44 44 0 0 1 136 372V152A44 44 0 0 1 180 108Z\" fill=\"#C8D2E8\"/><path d=\"M312 108L408 204H340A28 28 0 0 1 312 176Z\" fill=\"#8C9DC6\"/><rect x=\"184\" y=\"250\" width=\"176\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/><rect x=\"184\" y=\"322\" width=\"112\" height=\"30\" rx=\"15\" fill=\"#3B4C72\"/></svg>"}, {"i": "config", "n": "Configurações", "c": "config/", "sub": "Tema, cores, conta e dados", "ic": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><rect width=\"512\" height=\"512\" rx=\"112\" fill=\"#3B4C72\"/><g fill=\"#8C9DC6\"><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(0 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(45 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(90 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(135 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(180 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(225 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(270 256 256)\"/><rect x=\"226\" y=\"92\" width=\"60\" height=\"92\" rx=\"20\" transform=\"rotate(315 256 256)\"/></g><circle cx=\"256\" cy=\"256\" r=\"122\" fill=\"#C8D2E8\"/><circle cx=\"256\" cy=\"256\" r=\"50\" fill=\"#3B4C72\"/></svg>"}];
 // Encaixe: a tela fica preenchida do mesmo jeito em qualquer aparelho. Roda sozinho depois de cada desenho, antes de aparecer.
 // 1) Grade: as linhas dividem os itens por igual (5 em 3 colunas = 3 + 2) e cada linha vai até a borda. 2) Mural de blocos: o vão ao lado de um bloco é preenchido por ele (só na tela; o tamanho gravado não muda).
