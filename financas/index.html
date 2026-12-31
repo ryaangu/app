@@ -1373,6 +1373,39 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 :root:not([data-estilo="classico"])[data-dens="compacto"] .cx { width: 38px; height: 34px; }
 :root:not([data-estilo="classico"])[data-dens="compacto"] .tx { padding-top: 2px; padding-bottom: 2px; }
 :root:not([data-estilo="classico"])[data-dens="compacto"] .dia { min-height: 0; padding-top: 2px; padding-bottom: 2px; } }
+:root:not([data-estilo="classico"]) .gls { margin-top: 6px; }
+:root:not([data-estilo="classico"]) .gl { align-items: center; }
+:root:not([data-estilo="classico"]) .gl-i { flex: none; width: 34px; display: grid; place-items: center; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .gl-i .ic { width: 18px; height: 18px; }
+:root:not([data-estilo="classico"]) .gl-b { display: block; height: 5px; margin: 6px 0 2px; border-radius: 3px; background: var(--sup2); overflow: hidden; }
+:root:not([data-estilo="classico"]) .gl-b i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--pri) 72%, var(--sup)); }
+:root:not([data-estilo="classico"]) .gl-b i.est { background: var(--neg); }
+:root:not([data-estilo="classico"]) .gl .vl { text-align: right; }
+:root:not([data-estilo="classico"]) .gl .vl b { display: block; font-weight: 500; }
+:root:not([data-estilo="classico"]) .gl .vl small { font-size: 12.5px; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .gl .tx small.neg { color: var(--neg); }
+:root:not([data-estilo="classico"]) .ini-at.dois { display: flex; gap: 8px; }
+:root:not([data-estilo="classico"]) .ini-at.dois button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 40px; padding: 0 13px; border: 1px solid var(--borda2); border-radius: 6px; background: none; }
+:root:not([data-estilo="classico"]) .ini-at.dois button > span { width: auto !important; height: auto !important; padding: 0; background: none !important; border: 0; box-shadow: none; }
+:root:not([data-estilo="classico"]) .barra a span::first-letter { text-transform: uppercase; }
+:root:not([data-estilo="classico"]) .ini-at.dois button .ic { width: 17px; height: 17px; }
+:root:not([data-estilo="classico"]) .ini-at.dois button small { font-size: 14px; margin: 0; }
+:root:not([data-estilo="classico"]) .ini-at.dois button:hover { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .px-vazio { background: none; border: 0; padding-left: 4px; }
+:root:not([data-estilo="classico"]) .cl-e { background: var(--sup2); font-weight: 450; }
+:root:not([data-estilo="classico"]) .cl-e .ic { color: var(--txt2); }
+:root:not([data-estilo="classico"]) .cl-e.k-contas .ic { color: var(--aviso); }
+:root:not([data-estilo="classico"]) .cl-e.vira { background: none; box-shadow: inset 0 0 0 1px var(--linha); color: var(--txt2); }
+:root:not([data-estilo="classico"]) .cl-p i { --c: var(--txt2) !important; }
+:root:not([data-estilo="classico"]) .cl-p i.k-contas { --c: var(--aviso) !important; }
+:root:not([data-estilo="classico"]) .cl-d.sel .cl-p i { --c: var(--pri-txt) !important; }
+:root:not([data-estilo="classico"]) .cl-l .cx.nt { color: var(--txt2) !important; }
+:root:not([data-estilo="classico"]) .cl-d.fora { background: none; }
+:root:not([data-estilo="classico"]) .vazio { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 12px; padding: 44px 24px; text-align: center; font-size: 14.5px; line-height: 1.5; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .vazio p { width: auto; max-width: 44ch; margin: 0; }
+:root:not([data-estilo="classico"]) .vazio br + br { display: none; }
+:root:not([data-estilo="classico"]) .vazio > .ic, :root:not([data-estilo="classico"]) .vz-i { width: 44px; height: 44px; margin: 0; border: 0; border-radius: 10px; background: var(--sup2); color: var(--txt2); display: grid; place-items: center; }
+:root:not([data-estilo="classico"]) .vazio > .ic svg, :root:not([data-estilo="classico"]) .vz-i .ic { width: 20px !important; height: 20px !important; }
 </style>
 <link rel="expect" href="#pronto" blocking="render">
 <script>
@@ -4027,7 +4060,7 @@ function telaTotais() {
   const conta = (letras, palavras) => (sobrio() ? `<span class="formula">${palavras}</span>` : letras);
   const calculos = `<div class="sec">Cálculos do mês</div>
     <div class="lista">
-      <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b>${conta(`<span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span>`, `entradas menos tudo o que sai${t.previsao ? ', com a previsão' : ''}`)}</span>
+      <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>${sobrio() ? 'sobra do mês' : 'performance'}</b>${conta(`<span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span>`, `entradas menos tudo o que sai${t.previsao ? ', com a previsão' : ''}`)}</span>
         <span class="vl"><b class="${t.performance < 0 ? 'neg' : t.performance > 0 ? 'pos' : ''}">${brl(t.performance)}</b><small>${t.performance > 0.004 ? 'sobrando' : t.performance < -0.004 ? 'faltando' : 'zerado'}</small></span></button>
       <a class="calc" href="#economias" style="color:inherit;text-decoration:none"><span class="tx"><b>economizado</b><span class="formula">${dotTipo('economia')}<span class="trilho"><i style="width:${Math.max(0, Math.min(100, pctEco))}%"></i></span>${dotTipo('entrada')}</span></span>
         <span class="vl"><b>${pctEco}%</b><small>${t.guardado > 0 ? brl(t.guardado) + ' guardados' : 'nada guardado'}${t.aGuardar > 0.004 ? ` · ${brl(t.aGuardar)} a guardar` : ''}</small></span></a>
@@ -4067,7 +4100,7 @@ function telaDfc() {
   return `${topoVoltar('mês a mês', pc() ? navMes('totMes', fim) : '')}
     <p class="txt" style="padding-top:10px">Os ${meses.length} meses até ${mesCurto(fim)}, pelo dia de cada lançamento (cartão pela data da compra). Valores resumidos (mil = milhares de reais).</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th></th>${meses.map((m) => `<th class="n">${mesCurto(m)}</th>`).join('')}</tr></thead><tbody>
-      ${lin('Entradas', 'entradas')}${lin('Saídas', 'saidas')}${lin('Diários', 'diarios')}${lin('Cartão', 'cartao')}${lin('Economias (líquido)', 'economias')}${lin('Previsão de diários', 'previsao')}${lin('Performance', 'performance', 'tot')}
+      ${lin('Entradas', 'entradas')}${lin('Saídas', 'saidas')}${lin('Diários', 'diarios')}${lin('Cartão', 'cartao')}${lin('Economias (líquido)', 'economias')}${lin('Previsão de diários', 'previsao')}${lin(sobrio() ? 'Sobra do mês' : 'Performance', 'performance', 'tot')}
       <tr><td colspan="${meses.length + 1}" style="color:var(--mut);font-size:12px;padding-top:16px">gastos por categoria (saídas + diários + cartão)</td></tr>
       ${catsOrd.map(([c, v]) => `<tr><td>${esc(c)}</td>${v.map((x) => `<td class="n">${x ? curto(x) : '—'}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>`;
@@ -4356,10 +4389,17 @@ function ladrilhar(vals, W, H) {
   }
   return out;
 }
+/** No sóbrio, o mapa vira lista: uma cor só, barra pelo maior gasto e, onde há limite, a marca dele. */
+function listaGastos(cats, ym) {
+  const maior = cats[0].valor || 1; const n = 6; const on = !!A.ui.gastosOutras; const cabe = cats.length <= n + 1; const vis = cabe || on ? cats : cats.slice(0, n); const resto = cats.slice(n);
+  const linha = (c) => { const o = limiteDe(c.categoria, ym); const est = o && c.valor > o.valor; return `<button class="item gl" data-gasto="${esc(c.categoria)}" data-ym="${ym}"><span class="gl-i">${ic(visualCat(c.categoria).ic)}</span><span class="tx"><b>${esc(c.categoria)}</b><span class="gl-b"><i${est ? ' class="est"' : ''} style="width:${Math.max(1.5, (c.valor / maior) * 100)}%"></i></span>${o ? `<small class="${est ? 'neg' : ''}">${est ? `${brl(arred(c.valor - o.valor))} acima do limite` : `limite de ${brl(o.valor)}`}</small>` : ''}</span><span class="vl"><b>${brl(c.valor)}</b><small>${pctTxt(c.p)}</small></span></button>`; };
+  return `<div class="lista gls">${vis.map(linha).join('')}${cabe ? '' : `<button class="item lc-mais" data-a="gastos-outras" aria-expanded="${on}">${on ? 'mostrar menos' : `outras ${resto.length} · ${brl(arred(resto.reduce((a, c) => a + c.valor, 0)))}`}</button>`}</div>`;
+}
 function mapaGastos(ym) {
   const L = gastosDoMes(ym); const cats = agruparCats(L); const total = somaV(L);
   const cab = `<div class="sec">Gastos de ${mesNome(ym)}</div>`;
   if (!cats.length) return `${cab}<p class="txt">Nenhum gasto neste mês.</p>`;
+  if (sobrio()) return `${cab}<div class="gt"><b>${brl(total)}</b>${ritmoHtml(ritmo(ym))}</div>${listaGastos(cats, ym)}`;
   const n = colunas(); const larg = pc() ? larguraUtil() - 48 - (n - 1) * (n === 3 ? 428 : 412) : (larguraUtil() - 12) / n - 12; // largura da coluna do mapa
   let vis = cats.filter((c, i) => i < (larg >= 760 ? 7 : 5) && c.p >= 0.05); let resto = cats.slice(vis.length);
   if (resto.length === 1) { vis = cats; resto = []; }
@@ -5179,10 +5219,10 @@ function blocoInicio(ym, dias, sel) {
   const nota = uso.uso > 0.004 ? `usando ${brl(uso.uso)} do limite, restam ${brl(uso.resta)}` : Math.abs(comPend - real) > 0.01 ? `${brl(comPend)} contando o que está pendente` : 'nada pendente até hoje';
   const colch = arred(C.contas.filter((c) => !sel || sel.includes(c.id)).reduce((a, c) => a + C.guardadoConta(c.id), 0));
   const at = (a, i, r, cls = '') => `<button class="${cls}" ${a}><span>${ic(i)}</span><small>${r}</small></button>`;
-  return `<section class="ini"><small class="ini-t">saldo hoje${dd.feitoHoje ? `<em>${ic('chama')}${dd.seq > 1 ? `${dd.seq} dias seguidos` : 'diário em dia'}</em>` : ''}</small><strong class="${cor(real)}">${brl(real)}${botaoCopiar('o saldo')}</strong><span class="ini-n">${nota}${colch > 0.004 ? `<br>fora daqui: ${brl(colch)} de colchão` : ''}</span>
+  return `<section class="ini"><small class="ini-t">saldo hoje${dd.feitoHoje ? `<em>${ic('chama')}${dd.seq > 1 ? `${dd.seq} dias seguidos` : 'diário em dia'}</em>` : ''}</small><strong class="${cor(real)}">${brl(real)}${botaoCopiar('o saldo')}</strong><span class="ini-n">${nota}${colch > 0.004 ? `<br>${sobrio() ? 'Fora' : 'fora'} daqui: ${brl(colch)} de colchão` : ''}</span>
       <div class="ini-2"><button data-dia="${fim.data}"><small>fim de ${MESES_LONGOS[+ym.slice(5) - 1]}</small><b class="${cor(fim.saldo)}">${brl(fim.saldo)}</b><span data-dica="em ${ddmm(menor.data)}">menor: ${brl(menor.saldo)}</span></button>
         <button data-a="explicar" data-k="livre"><small>livre por dia</small><b class="${lv.valor <= 0 ? 'neg' : ''}">${brl(lv.valor)}</b><span>${lv.gastoHoje ? `hoje já gastou ${brl(lv.gastoHoje)}` : lv.valor > 0 ? 'até o fim do mês' : `aperto em ${ddmm(lv.menor.data)}`}</span></button></div></section>
-    <div class="ini-at">${at('data-a="lancar-diario"', 'cesta', 'diário')}${at('data-a="simular"', 'sacola', 'posso comprar?')}${at('data-ir="#lancamentos"', 'lista', 'lançamentos')}${dd.feitoHoje ? at('data-ir="#cartoes"', 'cartao', 'cartões') : at('data-a="nao-gastei"', 'ok', 'não gastei')}</div>`;
+    ${sobrio() ? `<div class="ini-at dois">${at('data-a="simular"', 'sacola', 'posso comprar?')}${dd.feitoHoje ? '' : at('data-a="nao-gastei"', 'ok', 'não gastei')}</div>` : `<div class="ini-at">${at('data-a="lancar-diario"', 'cesta', 'diário')}${at('data-a="simular"', 'sacola', 'posso comprar?')}${at('data-ir="#lancamentos"', 'lista', 'lançamentos')}${dd.feitoHoje ? at('data-ir="#cartoes"', 'cartao', 'cartões') : at('data-a="nao-gastei"', 'ok', 'não gastei')}</div>`}`;
 }
 /** No toque, o mês atual começa em ontem: mais 7 dias no celular, 13 no tablet. */
 function recorteDias(dias, ym) {
@@ -5225,6 +5265,14 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest?.('[data-mais-acoes]'); if (!b) return; const r = b.getBoundingClientRect(); const xs = [...b.parentElement.querySelectorAll('.btn:not(.ct-mais)')].slice(2);
   menuHub(xs.map((x) => [x.textContent.trim(), x.querySelector('svg')?.innerHTML || '', () => x.click()]), r.right - 200, r.bottom + 6);
 });
+/** O Finanças nasceu com rótulos em minúsculas; no sóbrio eles seguem o resto do Hub. Só rótulo do app: nome dado pelo dono (cartão, conta, porquinho, categoria, pessoa) fica como ele escreveu. */
+const Maius = {
+  SEL: '.btn, .link-p, .chip, .ini-at small, .ini-t, .ini-2 small, .ini-2 span, .ini-n, .barra a span, .lq > small, .lq span, .lq-op b, .lq-fecha span, .lq-deck b, .calc .tx > b, .lista a.item .tx > b, .item.lc-mais, .ct-ls span, .ct-topo span, .f-tipo span, .fcab h2, .fform h2, .topo h1, .sec, .mhub span, .vs-l, .volta span, .pr-m button, .opc b, .ct-c.tudo b, .ct-det span, .ad-t b, .fase span, .nr-q, .barra-h span, .lc-bt, .lc-bt span, .lc-chip, .lc-res span, .dias-cab button, .dias-cab span, .prev-fixo span, .fq-n small, .vs-bt span, .pl-topo small, .pl-topo span, .pv-r span, .tx > small',
+  nomes() { const E = A?.E; if (!E) return new Set(); if (Maius.de !== E.lancamentos || Maius.n !== E.lancamentos.length) { Maius.de = E.lancamentos; Maius.n = E.lancamentos.length; Maius.x = new Set([...E.contas, ...E.cartoes, ...E.porquinhos, ...(E.categorias || [])].flatMap((c) => [c?.nome || c, c?.nome && nomeCurtoCartao(c.id)]).concat(E.lancamentos.flatMap((l) => [l.categoria, l.reembolso, ...(l.tags || [])])).filter((v) => typeof v === 'string').map((v) => v.trim())); } return Maius.x; },
+  um(e) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() && n.parentElement.closest('svg, input, select, textarea, [data-nome]') === null ? 1 : 3) }); const n = w.nextNode(); if (!n) return; const v = n.nodeValue; const m = v.match(/^\s*(\p{Ll})/u); if (!m) return; const t = v.trim(); const xs = Maius.nomes(); Maius.tipos ||= new Set(Object.values(TIPOS).flatMap((x) => [x.nome, x.plural])); if (!Maius.tipos.has(t) && (xs.has(t) || xs.has(e.textContent.trim()) || xs.has(t.split(' · ')[0]))) return; n.nodeValue = v.replace(m[1], m[1].toUpperCase()); },
+  passa(el) { if (el.nodeType === 3) el = el.parentElement; if (!el?.isConnected) return; const p = el.closest(Maius.SEL); if (p) Maius.um(p); el.querySelectorAll(Maius.SEL).forEach(Maius.um); },
+};
+new MutationObserver((ms) => { if (!sobrio()) return; for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) Maius.passa(n); }).observe(document.body, { childList: true, subtree: true });
 
 // Movimento curto (sóbrio): ao concluir algo, a linha sai marcada e as de baixo sobem para o lugar dela. Só desenho: os dados mudam na hora, sem esperar a animação. Respeita "reduzir movimento".
 const Mov = {

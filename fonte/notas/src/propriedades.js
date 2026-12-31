@@ -2,10 +2,16 @@
 //  Notas, estilo sóbrio: o cartão aberto em linhas (nome da propriedade e valor). Tocar abre as opções ali mesmo, uma por vez; o que está vazio fica em "Adicionar".
 //  As opções são as mesmas do clássico (campoRep, campoTags…). Propriedade nova do cartão entra em `linhas` ou em `mais`
 // =====================================================================================
+/** Uma linha: ícone, nome, valor; aberta, mostra as opções embaixo. est: {ab: a que está aberta, agora: a que acabou de abrir}. */
+const linhaProp = (est, k, i, rot, val, dentro) => `<div class="pr${est.ab === k ? ' ab' : ''}"><button type="button" class="pr-b" data-f="prop" data-v="${k}" aria-expanded="${est.ab === k}">${ic(i)}<span>${rot}</span><b class="${val ? '' : 'vz'}">${val || 'vazio'}</b></button>${est.ab === k ? `<div class="pr-d${est.agora === k ? ' abr' : ''}">${dentro()}</div>` : ''}</div>`;
+/** Ajustar quadro: pasta, página em que fica e tags. */
+function propsQuadro(id, ed, est) {
+  const h = `<div class="prs">${linhaProp(est, 'pasta', 'pasta', 'Pasta', ed.pasta ? esc(ed.pasta) : '', () => campoPasta(ed))}${paginasPara(A.E, id).length ? linhaProp(est, 'pai', 'quadros', 'Na página', ed.pai ? esc(quadroDe(A.E, ed.pai)?.nome || '') : '', () => campoDentro(id, ed)) : ''}${linhaProp(est, 'tags', 'etiqueta', 'Tags', esc(ed.tags.join(', ')), () => campoTags(ed))}</div>`; est.agora = null; return h;
+}
 const Props = {
   html(ed, est, novo, qs, q, C) {
     const h = hojeISO(); const ab = est.ab; const ls = liberaDe(A.E, ed.id).filter((x) => !x.ok); const nc = novo ? 0 : comentariosDe(A.E, ed.id).length; const am = addDias(h, 1); const outra = ed.d && ed.d !== h && ed.d !== am;
-    const linha = (k, i, rot, val, dentro) => `<div class="pr${ab === k ? ' ab' : ''}"><button type="button" class="pr-b" data-f="prop" data-v="${k}" aria-expanded="${ab === k}">${ic(i)}<span>${rot}</span><b class="${val ? '' : 'vz'}">${val || 'vazio'}</b></button>${ab === k ? `<div class="pr-d${est.agora === k ? ' abr' : ''}">${dentro()}</div>` : ''}</div>`;
+    const linha = (k, i, rot, val, dentro) => linhaProp(est, k, i, rot, val, dentro);
     const datas = () => `<div class="chips" role="group" aria-label="Data">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div>`;
     const dep = depsDe(A.E, ed); const mat = q && MODELOS[q.m].mat; const col = q && q.cols.find((c) => c.id === colDe(q, ed));
     const linhas = [linha('d', 'cal', 'Data', ed.d ? `<em class="${ed.d < h ? 'neg' : ''}">${esc(diaCurto(ed.d))}</em>` : '', datas),

@@ -71,10 +71,17 @@ function ladrilhar(vals, W, H) {
   }
   return out;
 }
+/** No sóbrio, o mapa vira lista: uma cor só, barra pelo maior gasto e, onde há limite, a marca dele. */
+function listaGastos(cats, ym) {
+  const maior = cats[0].valor || 1; const n = 6; const on = !!A.ui.gastosOutras; const cabe = cats.length <= n + 1; const vis = cabe || on ? cats : cats.slice(0, n); const resto = cats.slice(n);
+  const linha = (c) => { const o = limiteDe(c.categoria, ym); const est = o && c.valor > o.valor; return `<button class="item gl" data-gasto="${esc(c.categoria)}" data-ym="${ym}"><span class="gl-i">${ic(visualCat(c.categoria).ic)}</span><span class="tx"><b>${esc(c.categoria)}</b><span class="gl-b"><i${est ? ' class="est"' : ''} style="width:${Math.max(1.5, (c.valor / maior) * 100)}%"></i></span>${o ? `<small class="${est ? 'neg' : ''}">${est ? `${brl(arred(c.valor - o.valor))} acima do limite` : `limite de ${brl(o.valor)}`}</small>` : ''}</span><span class="vl"><b>${brl(c.valor)}</b><small>${pctTxt(c.p)}</small></span></button>`; };
+  return `<div class="lista gls">${vis.map(linha).join('')}${cabe ? '' : `<button class="item lc-mais" data-a="gastos-outras" aria-expanded="${on}">${on ? 'mostrar menos' : `outras ${resto.length} · ${brl(arred(resto.reduce((a, c) => a + c.valor, 0)))}`}</button>`}</div>`;
+}
 function mapaGastos(ym) {
   const L = gastosDoMes(ym); const cats = agruparCats(L); const total = somaV(L);
   const cab = `<div class="sec">Gastos de ${mesNome(ym)}</div>`;
   if (!cats.length) return `${cab}<p class="txt">Nenhum gasto neste mês.</p>`;
+  if (sobrio()) return `${cab}<div class="gt"><b>${brl(total)}</b>${ritmoHtml(ritmo(ym))}</div>${listaGastos(cats, ym)}`;
   const n = colunas(); const larg = pc() ? larguraUtil() - 48 - (n - 1) * (n === 3 ? 428 : 412) : (larguraUtil() - 12) / n - 12; // largura da coluna do mapa
   let vis = cats.filter((c, i) => i < (larg >= 760 ? 7 : 5) && c.p >= 0.05); let resto = cats.slice(vis.length);
   if (resto.length === 1) { vis = cats; resto = []; }

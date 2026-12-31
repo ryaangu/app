@@ -1105,6 +1105,39 @@ body.escrevendo > :not(.escrita, .toast, script, style) { visibility: hidden; }
 :root:not([data-estilo="classico"])[data-dens="compacto"] .cx { width: 38px; height: 34px; }
 :root:not([data-estilo="classico"])[data-dens="compacto"] .tx { padding-top: 2px; padding-bottom: 2px; }
 :root:not([data-estilo="classico"])[data-dens="compacto"] .dia { min-height: 0; padding-top: 2px; padding-bottom: 2px; } }
+:root:not([data-estilo="classico"]) .gls { margin-top: 6px; }
+:root:not([data-estilo="classico"]) .gl { align-items: center; }
+:root:not([data-estilo="classico"]) .gl-i { flex: none; width: 34px; display: grid; place-items: center; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .gl-i .ic { width: 18px; height: 18px; }
+:root:not([data-estilo="classico"]) .gl-b { display: block; height: 5px; margin: 6px 0 2px; border-radius: 3px; background: var(--sup2); overflow: hidden; }
+:root:not([data-estilo="classico"]) .gl-b i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--pri) 72%, var(--sup)); }
+:root:not([data-estilo="classico"]) .gl-b i.est { background: var(--neg); }
+:root:not([data-estilo="classico"]) .gl .vl { text-align: right; }
+:root:not([data-estilo="classico"]) .gl .vl b { display: block; font-weight: 500; }
+:root:not([data-estilo="classico"]) .gl .vl small { font-size: 12.5px; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .gl .tx small.neg { color: var(--neg); }
+:root:not([data-estilo="classico"]) .ini-at.dois { display: flex; gap: 8px; }
+:root:not([data-estilo="classico"]) .ini-at.dois button { flex: 0 0 auto; flex-direction: row; gap: 8px; min-height: 40px; padding: 0 13px; border: 1px solid var(--borda2); border-radius: 6px; background: none; }
+:root:not([data-estilo="classico"]) .ini-at.dois button > span { width: auto !important; height: auto !important; padding: 0; background: none !important; border: 0; box-shadow: none; }
+:root:not([data-estilo="classico"]) .barra a span::first-letter { text-transform: uppercase; }
+:root:not([data-estilo="classico"]) .ini-at.dois button .ic { width: 17px; height: 17px; }
+:root:not([data-estilo="classico"]) .ini-at.dois button small { font-size: 14px; margin: 0; }
+:root:not([data-estilo="classico"]) .ini-at.dois button:hover { background: var(--sup2); }
+:root:not([data-estilo="classico"]) .px-vazio { background: none; border: 0; padding-left: 4px; }
+:root:not([data-estilo="classico"]) .cl-e { background: var(--sup2); font-weight: 450; }
+:root:not([data-estilo="classico"]) .cl-e .ic { color: var(--txt2); }
+:root:not([data-estilo="classico"]) .cl-e.k-contas .ic { color: var(--aviso); }
+:root:not([data-estilo="classico"]) .cl-e.vira { background: none; box-shadow: inset 0 0 0 1px var(--linha); color: var(--txt2); }
+:root:not([data-estilo="classico"]) .cl-p i { --c: var(--txt2) !important; }
+:root:not([data-estilo="classico"]) .cl-p i.k-contas { --c: var(--aviso) !important; }
+:root:not([data-estilo="classico"]) .cl-d.sel .cl-p i { --c: var(--pri-txt) !important; }
+:root:not([data-estilo="classico"]) .cl-l .cx.nt { color: var(--txt2) !important; }
+:root:not([data-estilo="classico"]) .cl-d.fora { background: none; }
+:root:not([data-estilo="classico"]) .vazio { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 12px; padding: 44px 24px; text-align: center; font-size: 14.5px; line-height: 1.5; color: var(--txt2); }
+:root:not([data-estilo="classico"]) .vazio p { width: auto; max-width: 44ch; margin: 0; }
+:root:not([data-estilo="classico"]) .vazio br + br { display: none; }
+:root:not([data-estilo="classico"]) .vazio > .ic, :root:not([data-estilo="classico"]) .vz-i { width: 44px; height: 44px; margin: 0; border: 0; border-radius: 10px; background: var(--sup2); color: var(--txt2); display: grid; place-items: center; }
+:root:not([data-estilo="classico"]) .vazio > .ic svg, :root:not([data-estilo="classico"]) .vz-i .ic { width: 20px !important; height: 20px !important; }
 </style>
 </head>
 <body>
@@ -3311,7 +3344,7 @@ function detalhe(t, comQuadro) {
 }
 const linhaItem = (t) => { const d = detalhe(t, true); return `<div class="item${t.ok ? ' feito' : ''}${A.sel?.has(t.id) ? ' sel' : ''}">${ehTarefa(A.E, t) ? caixa(t) : `<span class="cx nt">${ic('nota')}</span>`}<button class="tx" data-a="abrir" data-id="${esc(t.id)}"><b>${iconinho(t)}${esc(t.nome)}</b>${d ? `<small>${d}</small>` : ''}</button></div>`; };
 const bloco = (nome, xs, cls = '') => (xs.length ? `<h2 class="sec ${cls}">${nome} · ${xs.length}</h2><div class="lista">${xs.map(linhaItem).join('')}</div>` : '');
-const vazioHtml = (t, b = '') => `<div class="vazio"><p>${t}</p>${b}</div>`;
+const vazioHtml = (t, b = '', i = 'nota') => `<div class="vazio">${sobrio() ? `<span class="vz-i">${ic(i)}</span>` : ''}<p>${t}</p>${b}</div>`;
 
 // ------------------------------------------------------------------ hoje
 function telaHoje() {
@@ -3360,7 +3393,7 @@ const cartao = (t) => { const d = detalhe(t); return `<div class="cartao${t.ok ?
 // ------------------------------------------------------------------ check-ins
 function telaCheckins(q) {
   const h = hojeISO(); const seg = inicioSemana(h); const hs = A.E.habitos.filter((x) => x.q === q.id).sort(porOrd);
-  if (!hs.length) return vazioHtml('Nenhum hábito ainda.', '<button class="btn pri" data-a="adicionar">Adicionar hábito</button>');
+  if (!hs.length) return vazioHtml('Nenhum hábito ainda.', '<button class="btn pri" data-a="adicionar">Adicionar hábito</button>', 'ok');
   const linha = (x, sub, celas) => `<div class="semana" style="--c:${cor(x.cor)}"><button class="cabh" data-a="habito" data-id="${esc(x.id)}"><span class="bol">${ic(x.ic)}</span><span class="tx"><b>${esc(x.nome)}</b><small>${[sub, seloComent(x.id)].filter(Boolean).join(' · ')}</small></span>${ic('dir')}</button><div class="dias7">${celas}</div></div>`;
   const dias = hs.filter((x) => !x.freq).map((x) => { const s = semanaDe(A.E, x, seg);
     return linha(x, x.niv ? `${s.media ? `média ${num(s.media)} de 5 · ` : ''}${s.feitos} ${s.feitos === 1 ? 'dia marcado' : 'dias marcados'}` : `${s.feitos} de ${metaDias(A.E, x)} dias${diasDo(A.E, x).length ? ` · ${txtDias(diasDo(A.E, x))}` : ''}${x.un ? ` · ${num(s.soma)} ${esc(x.un)}` : ''}`, s.dias.map((y) => { const tr = x.treino && sessaoDia(A.E, y.d, x); const ok = cumpriu(x, y.v); const fol = !y.v && ehFolga(A.E, x, y.d); const qt = !tr && !y.v && y.d >= h ? treinoDoHabito(A.E, x) : null; const vem = temAgenda(qt) && divisaoDoDia(qt, y.d);
@@ -3379,7 +3412,7 @@ const barras = (xs, c) => { if (xs.some((x) => x.v < 0)) return barrasZero(xs, c
 const focoSessao = (E, q, s) => { const c = q.cols.find((x) => x.id === s.c); return c ? focoDe(E, q, c) : [...new Set(s.ex.map((x) => parteDe(x.nome)).filter((x) => PARTES[x]))]; };
 // ------------------------------------------------------------------ treino
 function telaTreino(q) {
-  const E = A.E; if (!q.cols.length) return vazioHtml('Este treino está sem divisões. Crie uma em Ajustar quadro.');
+  const E = A.E; if (!q.cols.length) return vazioHtml('Este treino está sem divisões. Crie uma em Ajustar quadro.', sobrio() ? `<button class="btn pri" data-a="ajustar" data-id="${esc(q.id)}">Ajustar quadro</button>` : '', 'halter');
   const sel = q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(E, q); const c = q.cols.find((x) => x.id === sel);
   const xs = E.exercicios.filter((x) => x.q === q.id && x.c === sel).sort(porOrd); const ss = sessoesDe(E, q.id); const and = A.treino && A.treino.q === q.id;
   return `<div class="chips" role="group" aria-label="Divisão">${q.cols.map((x) => `<button class="chip${x.id === sel ? ' on' : ''}" aria-pressed="${x.id === sel}" data-a="div" data-v="${esc(x.id)}">${corpo(focoDe(E, q, x), 'm')}${esc(x.nome)}</button>`).join('')}<button class="chip" data-a="div-nova">${ic('mais')} Treino</button></div>
@@ -3810,10 +3843,16 @@ const botaoComent = (q) => { const n = comentariosDe(A.E, q.id).length; return `
 //  Notas, estilo sóbrio: o cartão aberto em linhas (nome da propriedade e valor). Tocar abre as opções ali mesmo, uma por vez; o que está vazio fica em "Adicionar".
 //  As opções são as mesmas do clássico (campoRep, campoTags…). Propriedade nova do cartão entra em `linhas` ou em `mais`
 // =====================================================================================
+/** Uma linha: ícone, nome, valor; aberta, mostra as opções embaixo. est: {ab: a que está aberta, agora: a que acabou de abrir}. */
+const linhaProp = (est, k, i, rot, val, dentro) => `<div class="pr${est.ab === k ? ' ab' : ''}"><button type="button" class="pr-b" data-f="prop" data-v="${k}" aria-expanded="${est.ab === k}">${ic(i)}<span>${rot}</span><b class="${val ? '' : 'vz'}">${val || 'vazio'}</b></button>${est.ab === k ? `<div class="pr-d${est.agora === k ? ' abr' : ''}">${dentro()}</div>` : ''}</div>`;
+/** Ajustar quadro: pasta, página em que fica e tags. */
+function propsQuadro(id, ed, est) {
+  const h = `<div class="prs">${linhaProp(est, 'pasta', 'pasta', 'Pasta', ed.pasta ? esc(ed.pasta) : '', () => campoPasta(ed))}${paginasPara(A.E, id).length ? linhaProp(est, 'pai', 'quadros', 'Na página', ed.pai ? esc(quadroDe(A.E, ed.pai)?.nome || '') : '', () => campoDentro(id, ed)) : ''}${linhaProp(est, 'tags', 'etiqueta', 'Tags', esc(ed.tags.join(', ')), () => campoTags(ed))}</div>`; est.agora = null; return h;
+}
 const Props = {
   html(ed, est, novo, qs, q, C) {
     const h = hojeISO(); const ab = est.ab; const ls = liberaDe(A.E, ed.id).filter((x) => !x.ok); const nc = novo ? 0 : comentariosDe(A.E, ed.id).length; const am = addDias(h, 1); const outra = ed.d && ed.d !== h && ed.d !== am;
-    const linha = (k, i, rot, val, dentro) => `<div class="pr${ab === k ? ' ab' : ''}"><button type="button" class="pr-b" data-f="prop" data-v="${k}" aria-expanded="${ab === k}">${ic(i)}<span>${rot}</span><b class="${val ? '' : 'vz'}">${val || 'vazio'}</b></button>${ab === k ? `<div class="pr-d${est.agora === k ? ' abr' : ''}">${dentro()}</div>` : ''}</div>`;
+    const linha = (k, i, rot, val, dentro) => linhaProp(est, k, i, rot, val, dentro);
     const datas = () => `<div class="chips" role="group" aria-label="Data">${[[null, 'Sem data'], [h, 'Hoje'], [am, 'Amanhã']].map((o) => `<button type="button" class="chip${ed.d === o[0] ? ' on' : ''}" aria-pressed="${ed.d === o[0]}" data-f="d" data-v="${o[0] || ''}">${o[1]}</button>`).join('')}<button type="button" class="chip${outra ? ' on' : ''}" data-f="dia">${outra ? `${SEMANA[diaSemana(ed.d)]}, ${ddmm(ed.d)}` : 'Escolher dia'}</button></div>`;
     const dep = depsDe(A.E, ed); const mat = q && MODELOS[q.m].mat; const col = q && q.cols.find((c) => c.id === colDe(q, ed));
     const linhas = [linha('d', 'cal', 'Data', ed.d ? `<em class="${ed.d < h ? 'neg' : ''}">${esc(diaCurto(ed.d))}</em>` : '', datas),
@@ -4067,8 +4106,8 @@ function eventosCal(de, ate) {
 }
 function telaCalendario() {
   const h = hojeISO(); const ym = Cal.ym || (Cal.ym = h.slice(0, 7)); if (!Cal.dia || Cal.dia.slice(0, 7) !== ym) Cal.dia = ym === h.slice(0, 7) ? h : `${ym}-01`; const [y, m] = ym.split('-').map(Number); const ini = inicioSemana(`${ym}-01`); const n = Math.ceil(((diaSemana(`${ym}-01`) + 6) % 7 + new Date(y, m, 0).getDate()) / 7) * 7; const ev = eventosCal(ini, addDias(ini, n - 1)); const largo = pc(); const cabe = 4;
-  const item = (x) => `<button class="cl-e${x.ok ? ' feito' : ''}${x.vira ? ' vira' : ''}${x.atras ? ' atras' : ''}" style="--c:${cor(x.cor)}" ${x.attr}${x.item ? ` data-cartao="${esc(x.item.id)}"` : ''}>${ic(x.ic)}<span>${esc(x.t)}</span></button>`;
-  const celula = (d) => { const xs = ev.get(d) || []; const nome = `${+d.slice(8)} de ${MESES_LONGOS[+d.slice(5, 7) - 1]}${xs.length ? `, ${plural(xs.length, 'item', 'itens')}` : ''}`; return `<div class="cl-d${d.slice(0, 7) !== ym ? ' fora' : ''}${d === h ? ' hoje' : ''}${d === Cal.dia ? ' sel' : ''}" data-dia="${d}"><button class="cl-n" data-a="cal-dia" data-v="${d}" aria-label="${nome}" aria-pressed="${d === Cal.dia}"><b>${+d.slice(8)}</b>${largo ? '' : `<span class="cl-p">${xs.slice(0, 4).map((x) => `<i style="--c:${cor(x.cor)}"${x.ok || x.vira ? ' class="f"' : ''}></i>`).join('')}</span>`}</button>${largo ? `<div class="cl-xs">${xs.slice(0, xs.length > cabe ? cabe - 1 : cabe).map(item).join('')}</div>${xs.length > cabe ? `<button class="cl-m" data-a="cal-dia" data-v="${d}">mais ${xs.length - cabe + 1}</button>` : ''}` : ''}</div>`; };
+  const item = (x) => `<button class="cl-e k-${x.k}${x.ok ? ' feito' : ''}${x.vira ? ' vira' : ''}${x.atras ? ' atras' : ''}" style="--c:${cor(x.cor)}" ${x.attr}${x.item ? ` data-cartao="${esc(x.item.id)}"` : ''}>${ic(x.ic)}<span>${esc(x.t)}</span></button>`;
+  const celula = (d) => { const xs = ev.get(d) || []; const nome = `${+d.slice(8)} de ${MESES_LONGOS[+d.slice(5, 7) - 1]}${xs.length ? `, ${plural(xs.length, 'item', 'itens')}` : ''}`; return `<div class="cl-d${d.slice(0, 7) !== ym ? ' fora' : ''}${d === h ? ' hoje' : ''}${d === Cal.dia ? ' sel' : ''}" data-dia="${d}"><button class="cl-n" data-a="cal-dia" data-v="${d}" aria-label="${nome}" aria-pressed="${d === Cal.dia}"><b>${+d.slice(8)}</b>${largo ? '' : `<span class="cl-p">${xs.slice(0, 4).map((x) => `<i style="--c:${cor(x.cor)}" class="k-${x.k}${x.ok || x.vira ? ' f' : ''}"></i>`).join('')}</span>`}</button>${largo ? `<div class="cl-xs">${xs.slice(0, xs.length > cabe ? cabe - 1 : cabe).map(item).join('')}</div>${xs.length > cabe ? `<button class="cl-m" data-a="cal-dia" data-v="${d}">mais ${xs.length - cabe + 1}</button>` : ''}` : ''}</div>`; };
   const linha = (x) => `<div class="item${x.ok ? ' feito' : ''}">${x.item && !x.vira && ehTarefa(A.E, x.item) ? caixa(x.item) : `<span class="cx nt" style="color:${cor(x.cor)}">${ic(x.ic)}</span>`}<button class="tx" ${x.attr}><b>${esc(x.t)}</b><small>${[x.sub && esc(x.sub), x.vira && x.k === 'cartoes' && 'repetição', x.atras && '<span class="neg">atrasado</span>'].filter(Boolean).join(' · ')}</small></button></div>`;
   const doDia = ev.get(Cal.dia) || []; const lado = `<h2 class="sec">${Cal.dia === h ? 'Hoje' : DIAS_LONGOS[diaSemana(Cal.dia)]}, ${+Cal.dia.slice(8)} de ${MESES_LONGOS[+Cal.dia.slice(5, 7) - 1]}</h2>${doDia.length ? `<div class="lista">${doDia.map(linha).join('')}</div>` : '<p class="txt">Nada neste dia.</p>'}<button class="btn largo mg" data-a="adicionar">${ic('mais')} Cartão neste dia</button>`;
   const grade = `<div class="cl-g"><div class="cl-s">${SEMANA_ORD.map((d) => `<span>${SEMANA[d]}</span>`).join('')}</div><div class="cl-w">${Array.from({ length: n }, (_, i) => celula(addDias(ini, i))).join('')}</div></div>`;
@@ -5659,15 +5698,15 @@ const corAuto = (q, c) => !!MODELOS[q.m].mat || !!c.fim; const porCor = (c, r) =
 const corDaColuna = (q, id) => { const c = q.cols.find((x) => x.id === id); escolherCorColuna(c, corAuto(q, c)).then((r) => { if (r !== undefined) alterar((E) => porCor(quadroDe(E, q.id).cols.find((x) => x.id === id), r), 'Cor da coluna trocada'); }); };
 function ajustarQuadro(id) {
   const q = quadroDe(A.E, id); const M = MODELOS[q.m]; const ed = { ...clone(q), tags: [...(q.tags || [])] }; delete ed.pai; const paiEra = paiDe(A.E, q)?.id; if (paiEra) ed.pai = paiEra; const livre = !M.mat && !['checkins', 'cv', 'visao', 'pagina'].includes(q.m); const rot = q.m === 'treino' ? 'Divisões' : M.mat ? 'Quadrantes' : 'Colunas';
-  let fora = false; const era = JSON.stringify(ed); const salvar = () => fecharCamada();
+  let fora = false; const est = { ab: null }; const era = JSON.stringify(ed); const salvar = () => fecharCamada();
   const gravar = () => { juntarTag(ed); juntarPasta(ed); if (fora || JSON.stringify(ed) === era) return;
     ed.cols = ed.cols.map((c) => ({ ...c, nome: c.nome.trim() })).filter((c) => c.nome); if (livre && !ed.cols.length) ed.cols = clone(q.cols);
     if (M.mat) ed.cols = q.cols.map((c, i) => ({ ...c, ...ed.cols.find((x) => x.id === c.id), nome: ed.cols.find((x) => x.id === c.id)?.nome || q.cols[i].nome }));
     alterar((E) => { const x = quadroDe(E, id); if (!x) return; Object.assign(x, { nome: ed.nome.trim() || M.nome, tags: ed.tags, cols: ed.cols }); guardarIcone(x, ed); if (ed.pasta) x.pasta = ed.pasta; else delete x.pasta; if ((ed.pai || null) !== (paiEra || null)) porDentro(E, id, ed.pai); if (q.m === 'treino') for (const e of E.exercicios) if (e.q === id && !ed.cols.some((c) => c.id === e.c)) e.c = ed.cols[0].id; }, 'Quadro atualizado');
   };
-  const f = formulario('Ajustar quadro', ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome', 'nome', ed.nome)}</div>${campoPasta(ed)}${campoDentro(id, ed)}${campoTags(ed)}
+  const f = formulario('Ajustar quadro', ed, () => `<div class="com-ic">${botaoIcone(ed)}${campo('Nome', 'nome', ed.nome)}</div>${sobrio() ? propsQuadro(id, ed, est) : `${campoPasta(ed)}${campoDentro(id, ed)}${campoTags(ed)}`}
     ${ed.cols.length || livre ? `<div class="gr"><span class="rot">${rot}</span>${ed.cols.map((c, i) => `<div class="li-ed">${botaoIcone(c, String(i))}<input class="inp" data-k="cols.${i}.nome" value="${esc(c.nome)}" aria-label="Nome" autocomplete="off">${q.m === 'treino' ? '' : `<button type="button" class="bt-cor${c.cor && c.cor !== 'nenhuma' ? '' : ' sem'}" data-f="corCol" data-v="${i}" aria-label="Cor de ${esc(c.nome || 'coluna')}"${c.cor && c.cor !== 'nenhuma' ? ` style="--c:${cor(c.cor)}"` : ''}><i></i></button>`}${livre ? `${i ? `<button type="button" class="ib" data-f="sobe" data-v="${i}" aria-label="Mover para antes">${ic('cima')}</button>` : ''}<button type="button" class="ib" data-f="tira" data-v="${i}" aria-label="Remover">${ic('fechar')}</button>` : ''}</div>`).join('')}${livre ? `<button type="button" class="link" data-f="mais">${ic('mais')} Adicionar</button>` : ''}</div>` : ''}
-    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Pronto</button><div class="lk">${temBlocos(q) ? `<button type="button" class="link" data-f="estampas">${ic('paleta')} Estampas</button>` : ''}${temRegras(q) ? `<button type="button" class="link" data-f="regras">${ic('fluxo')} Regras${q.regras?.length ? ` · ${q.regras.length}` : ''}</button>` : ''}${podeModelo(q) ? `<button type="button" class="link" data-f="virarModelo">${ic('nota')} Salvar como modelo</button>` : ''}<button type="button" class="link" data-f="arquivar">${ic('guardar')} Arquivar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir</button></div></div>`, { aoFechar: gravar, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { ...mudarTags(ed, () => f), ...mudarIcone(() => f, (v) => (v === null || v === '' ? ed : ed.cols[+v])), ...mudarPasta(ed, () => f),
+    <div class="pe"><button type="button" class="btn pri largo" data-f="ok">Pronto</button><div class="lk">${temBlocos(q) ? `<button type="button" class="link" data-f="estampas">${ic('paleta')} Estampas</button>` : ''}${temRegras(q) ? `<button type="button" class="link" data-f="regras">${ic('fluxo')} Regras${q.regras?.length ? ` · ${q.regras.length}` : ''}</button>` : ''}${podeModelo(q) ? `<button type="button" class="link" data-f="virarModelo">${ic('nota')} Salvar como modelo</button>` : ''}<button type="button" class="link" data-f="arquivar">${ic('guardar')} Arquivar</button><button type="button" class="link neg" data-f="excluir">${ic('lixo')} Excluir</button></div></div>`, { aoFechar: gravar, salvar: (inp) => { if (inp.dataset.k === 'novaTag') { juntarTag(ed); f.desenhar(); } else salvar(); }, mudar: { prop: (k) => { est.ab = est.ab === k ? null : k; est.agora = est.ab; }, ...mudarTags(ed, () => f), ...mudarIcone(() => f, (v) => (v === null || v === '' ? ed : ed.cols[+v])), ...mudarPasta(ed, () => f),
     corCol: (i) => { const c = ed.cols[+i]; escolherCorColuna(c, corAuto(q, c)).then((r) => { if (r === undefined) return; f.ler(); porCor(ed.cols[+i], r); f.desenhar(); }); return false; }, estampas: () => { salvar(); setTimeout(() => escolherVestir(quadroDe(A.E, id)), 60); return false; }, regras: () => { salvar(); setTimeout(() => verRegras(id), 60); return false; }, virarModelo: () => { salvar(); setTimeout(() => salvarModelo('quadro', id), 60); return false; }, arquivar: () => { salvar(); setTimeout(() => guardarQuadro(q), 60); return false; }, ok: () => { salvar(); return false; }, sobe: (i) => { i = +i; [ed.cols[i - 1], ed.cols[i]] = [ed.cols[i], ed.cols[i - 1]]; }, tira: (i) => { ed.cols.splice(+i, 1); },
     mais: () => { const c = { id: uid('c'), nome: '' }; const k = ed.cols.findIndex((x) => x.fim); if (k >= 0) ed.cols.splice(k, 0, c); else ed.cols.push(c); setTimeout(() => f.corpo.querySelector(`[data-k="cols.${ed.cols.indexOf(c)}.nome"]`).focus(), 0); },
     excluir: () => { perguntaQuadro(q).then((sim) => { if (!sim) return; fora = true; setTimeout(() => { fecharCamada(); setTimeout(() => { location.hash = 'quadros'; apagarQuadro(id); }, 60); }, 0); }); return false; },

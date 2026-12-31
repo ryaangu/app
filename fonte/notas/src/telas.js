@@ -54,7 +54,7 @@ function detalhe(t, comQuadro) {
 }
 const linhaItem = (t) => { const d = detalhe(t, true); return `<div class="item${t.ok ? ' feito' : ''}${A.sel?.has(t.id) ? ' sel' : ''}">${ehTarefa(A.E, t) ? caixa(t) : `<span class="cx nt">${ic('nota')}</span>`}<button class="tx" data-a="abrir" data-id="${esc(t.id)}"><b>${iconinho(t)}${esc(t.nome)}</b>${d ? `<small>${d}</small>` : ''}</button></div>`; };
 const bloco = (nome, xs, cls = '') => (xs.length ? `<h2 class="sec ${cls}">${nome} · ${xs.length}</h2><div class="lista">${xs.map(linhaItem).join('')}</div>` : '');
-const vazioHtml = (t, b = '') => `<div class="vazio"><p>${t}</p>${b}</div>`;
+const vazioHtml = (t, b = '', i = 'nota') => `<div class="vazio">${sobrio() ? `<span class="vz-i">${ic(i)}</span>` : ''}<p>${t}</p>${b}</div>`;
 
 // ------------------------------------------------------------------ hoje
 function telaHoje() {
@@ -103,7 +103,7 @@ const cartao = (t) => { const d = detalhe(t); return `<div class="cartao${t.ok ?
 // ------------------------------------------------------------------ check-ins
 function telaCheckins(q) {
   const h = hojeISO(); const seg = inicioSemana(h); const hs = A.E.habitos.filter((x) => x.q === q.id).sort(porOrd);
-  if (!hs.length) return vazioHtml('Nenhum hábito ainda.', '<button class="btn pri" data-a="adicionar">Adicionar hábito</button>');
+  if (!hs.length) return vazioHtml('Nenhum hábito ainda.', '<button class="btn pri" data-a="adicionar">Adicionar hábito</button>', 'ok');
   const linha = (x, sub, celas) => `<div class="semana" style="--c:${cor(x.cor)}"><button class="cabh" data-a="habito" data-id="${esc(x.id)}"><span class="bol">${ic(x.ic)}</span><span class="tx"><b>${esc(x.nome)}</b><small>${[sub, seloComent(x.id)].filter(Boolean).join(' · ')}</small></span>${ic('dir')}</button><div class="dias7">${celas}</div></div>`;
   const dias = hs.filter((x) => !x.freq).map((x) => { const s = semanaDe(A.E, x, seg);
     return linha(x, x.niv ? `${s.media ? `média ${num(s.media)} de 5 · ` : ''}${s.feitos} ${s.feitos === 1 ? 'dia marcado' : 'dias marcados'}` : `${s.feitos} de ${metaDias(A.E, x)} dias${diasDo(A.E, x).length ? ` · ${txtDias(diasDo(A.E, x))}` : ''}${x.un ? ` · ${num(s.soma)} ${esc(x.un)}` : ''}`, s.dias.map((y) => { const tr = x.treino && sessaoDia(A.E, y.d, x); const ok = cumpriu(x, y.v); const fol = !y.v && ehFolga(A.E, x, y.d); const qt = !tr && !y.v && y.d >= h ? treinoDoHabito(A.E, x) : null; const vem = temAgenda(qt) && divisaoDoDia(qt, y.d);
@@ -122,7 +122,7 @@ const barras = (xs, c) => { if (xs.some((x) => x.v < 0)) return barrasZero(xs, c
 const focoSessao = (E, q, s) => { const c = q.cols.find((x) => x.id === s.c); return c ? focoDe(E, q, c) : [...new Set(s.ex.map((x) => parteDe(x.nome)).filter((x) => PARTES[x]))]; };
 // ------------------------------------------------------------------ treino
 function telaTreino(q) {
-  const E = A.E; if (!q.cols.length) return vazioHtml('Este treino está sem divisões. Crie uma em Ajustar quadro.');
+  const E = A.E; if (!q.cols.length) return vazioHtml('Este treino está sem divisões. Crie uma em Ajustar quadro.', sobrio() ? `<button class="btn pri" data-a="ajustar" data-id="${esc(q.id)}">Ajustar quadro</button>` : '', 'halter');
   const sel = q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(E, q); const c = q.cols.find((x) => x.id === sel);
   const xs = E.exercicios.filter((x) => x.q === q.id && x.c === sel).sort(porOrd); const ss = sessoesDe(E, q.id); const and = A.treino && A.treino.q === q.id;
   return `<div class="chips" role="group" aria-label="Divisão">${q.cols.map((x) => `<button class="chip${x.id === sel ? ' on' : ''}" aria-pressed="${x.id === sel}" data-a="div" data-v="${esc(x.id)}">${corpo(focoDe(E, q, x), 'm')}${esc(x.nome)}</button>`).join('')}<button class="chip" data-a="div-nova">${ic('mais')} Treino</button></div>

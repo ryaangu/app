@@ -193,7 +193,7 @@ function telaTotais() {
   const conta = (letras, palavras) => (sobrio() ? `<span class="formula">${palavras}</span>` : letras);
   const calculos = `<div class="sec">Cálculos do mês</div>
     <div class="lista">
-      <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>performance</b>${conta(`<span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span>`, `entradas menos tudo o que sai${t.previsao ? ', com a previsão' : ''}`)}</span>
+      <button class="calc" data-a="explicar" data-k="performance"><span class="tx"><b>${sobrio() ? 'sobra do mês' : 'performance'}</b>${conta(`<span class="formula">${dotTipo('entrada')}−${dotTipo('saida')}−${dotTipo('diario')}−${dotTipo('economia')}−${dotTipo('cartao')}${t.previsao ? '− previsão' : ''}</span>`, `entradas menos tudo o que sai${t.previsao ? ', com a previsão' : ''}`)}</span>
         <span class="vl"><b class="${t.performance < 0 ? 'neg' : t.performance > 0 ? 'pos' : ''}">${brl(t.performance)}</b><small>${t.performance > 0.004 ? 'sobrando' : t.performance < -0.004 ? 'faltando' : 'zerado'}</small></span></button>
       <a class="calc" href="#economias" style="color:inherit;text-decoration:none"><span class="tx"><b>economizado</b><span class="formula">${dotTipo('economia')}<span class="trilho"><i style="width:${Math.max(0, Math.min(100, pctEco))}%"></i></span>${dotTipo('entrada')}</span></span>
         <span class="vl"><b>${pctEco}%</b><small>${t.guardado > 0 ? brl(t.guardado) + ' guardados' : 'nada guardado'}${t.aGuardar > 0.004 ? ` · ${brl(t.aGuardar)} a guardar` : ''}</small></span></a>
@@ -233,7 +233,7 @@ function telaDfc() {
   return `${topoVoltar('mês a mês', pc() ? navMes('totMes', fim) : '')}
     <p class="txt" style="padding-top:10px">Os ${meses.length} meses até ${mesCurto(fim)}, pelo dia de cada lançamento (cartão pela data da compra). Valores resumidos (mil = milhares de reais).</p>
     <div class="tabela-wrap"><table class="tabela"><thead><tr><th></th>${meses.map((m) => `<th class="n">${mesCurto(m)}</th>`).join('')}</tr></thead><tbody>
-      ${lin('Entradas', 'entradas')}${lin('Saídas', 'saidas')}${lin('Diários', 'diarios')}${lin('Cartão', 'cartao')}${lin('Economias (líquido)', 'economias')}${lin('Previsão de diários', 'previsao')}${lin('Performance', 'performance', 'tot')}
+      ${lin('Entradas', 'entradas')}${lin('Saídas', 'saidas')}${lin('Diários', 'diarios')}${lin('Cartão', 'cartao')}${lin('Economias (líquido)', 'economias')}${lin('Previsão de diários', 'previsao')}${lin(sobrio() ? 'Sobra do mês' : 'Performance', 'performance', 'tot')}
       <tr><td colspan="${meses.length + 1}" style="color:var(--mut);font-size:12px;padding-top:16px">gastos por categoria (saídas + diários + cartão)</td></tr>
       ${catsOrd.map(([c, v]) => `<tr><td>${esc(c)}</td>${v.map((x) => `<td class="n">${x ? curto(x) : '—'}</td>`).join('')}</tr>`).join('')}
     </tbody></table></div>`;
