@@ -39,7 +39,7 @@
     for (let v = 0; v < 12; v++) {
       const hs = medir(cs); const on = hs.map((_, i) => i).filter((i) => plano[i].length); const a = on.reduce((m, i) => (hs[i] > hs[m] ? i : m), on[0]); const b = on.reduce((m, i) => (hs[i] < hs[m] ? i : m), on[0]); if (hs[a] - hs[b] < 120) return; let foi = false;
       const alt = (g) => g.at(-1).getBoundingClientRect().bottom - g[0].getBoundingClientRect().top; const cand = plano[a].slice(1).map((g) => [Math.max(hs[a] - alt(g), hs[b] + alt(g)), g]).filter((x) => x[0] < hs[a] - 40).sort((x, y) => x[0] - y[0]);
-      for (const [, g] of cand.slice(0, 2)) { const era = plano.map((p) => [...p]); plano[a] = plano[a].filter((x) => x !== g); plano[b] = [...plano[b], g].sort((x, y) => ordem.get(x) - ordem.get(y)); por(w, cs, plano); if (Math.max(...medir(cs)) < hs[a] - 30) { foi = true; break; } era.forEach((p, i) => { plano[i] = p; }); por(w, cs, plano); }
+      for (const [, g] of cand.slice(0, 2)) { const era = plano.map((p) => [...p]); plano[a] = plano[a].filter((x) => x !== g); plano[b] = [plano[b][0], ...[...plano[b].slice(1), g].sort((x, y) => ordem.get(x) - ordem.get(y))]; /* o primeiro de cada coluna continua em cima */ por(w, cs, plano); if (Math.max(...medir(cs)) < hs[a] - 30) { foi = true; break; } era.forEach((p, i) => { plano[i] = p; }); por(w, cs, plano); }
       if (!foi) return;
     }
   }

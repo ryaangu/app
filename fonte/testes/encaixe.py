@@ -18,6 +18,7 @@ async def uma(p, b, c, pg, nome, cf):
     if nome == 'cel': await pg.set_viewport_size({'width': 800, 'height': 1280})
     await pg.goto('about:blank'); await pg.goto(O + 'notas/#hoje'); await W(700); r = await J(ALT); cf('colunas equilibradas', r and max(r[0]) - min(r[0]) < 260, r)
     onde = "()=>[...document.querySelectorAll('.cols > div')].map(c=>[...c.querySelectorAll('.sec')].map(x=>x.textContent.replace(/[^a-zA-Zà-ú-]/g,'')))"; a = await J(onde); await J("()=>render()"); await W(200); cf('redesenhar não troca nada de lugar', a == await J(onde), a)
+    await pg.goto(O + 'notas/#q-' + q['cv']); await W(700); r = await J("()=>[...document.querySelectorAll('.cols > div')].map(c=>c.querySelector('.sec')?.textContent)"); cf('no currículo, a experiência continua no topo', 'Experiência' in r, r)
     # mural: o tamanho gravado é o do dono; ao puxar o canto, mostra o de verdade
     await pg.goto(O + 'notas/#q-' + q['visao']); await W(800); antes = await J("()=>JSON.stringify(A.E.blocos.map(b=>[b.id,b.tam]))"); esticou = await J("()=>document.querySelector('.visao')._enc"); cf('mural se ajusta', esticou == 1, esticou); await J("()=>render()"); await W(200); cf('sem mudar o que está gravado', antes == await J("()=>JSON.stringify(A.E.blocos.map(b=>[b.id,b.tam]))"))
     if nome == 'cel': await J("()=>{A.org=A.E.quadros.find(x=>x.m==='visao').id;render()}"); await W(200); cf('organizando, mostra o tamanho de verdade', not await J("()=>document.querySelector('.visao')._enc")); return
