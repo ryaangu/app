@@ -1110,7 +1110,7 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
   window.addEventListener('hashchange', logo); window.addEventListener('focus', () => C.foco(window)); window.addEventListener('pointerdown', () => C.foco(window), true);
   document.addEventListener('DOMContentLoaded', () => {
     let podia = null; const mudou = () => { const p = podeVoltar(); if (p !== podia) { podia = p; eu.mudou(); } }; new MutationObserver(mudou).observe(document.body, { childList: true }); window.addEventListener('popstate', () => setTimeout(mudou, 0)); window.addEventListener('hashchange', () => setTimeout(mudou, 0));
-    const alto = () => eu.alto(!!document.querySelector('body > :is(.veu, .tela, .teclado, .leque)')); new MutationObserver(alto).observe(document.body, { childList: true });
+    const alto = () => eu.alto(!!document.querySelector('body > :is(.veu, .tela, .teclado, .leque)')); new MutationObserver(alto).observe(document.body, { childList: true }); const cheia = () => eu.cheia(!!document.querySelector('body > .escrita')); new MutationObserver(cheia).observe(document.body, { childList: true });
     const raiz = document.querySelector('#raiz, #cfg'); new MutationObserver(logo).observe(raiz, { childList: true }); const ia = document.querySelector('.hub-ia'); if (ia) new MutationObserver(logo).observe(ia, { attributes: true, attributeFilter: ['hidden'] }); logo();
     if (eu.y) { let n = 0; const p = setInterval(() => { scrollTo(0, eu.y); if (Math.abs(scrollY - eu.y) < 3 || ++n > 25) clearInterval(p); }, 60); }
     // o menu do botão direito (ou de segurar) de qualquer link ganha outra aba e outra janela; o botão do meio abre em outra aba

@@ -40,3 +40,5 @@ html, body { height: 100%; overflow: hidden; background: var(--sup2); } body { d
 .leva { z-index: 90; height: auto; max-width: min(300px, 80vw); padding: 8px 14px 8px 9px; } .leva b, .leva small { display: block; overflow: hidden; text-overflow: ellipsis; } .leva small { font-weight: 500; font-size: 12px; color: var(--txt2); } .leva.vale { border-color: var(--pri); } .leva.vale small { color: var(--pri); }
 .toast { display: flex; align-items: center; gap: 14px; } .toast button { flex: none; border: 0; background: none; color: inherit; font: 650 14px var(--fonte); text-decoration: underline; cursor: pointer; }
 @media (pointer: coarse) { .toast { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+/* escrevendo em tela cheia (notas/src/escrita.js): a faixa de abas sai */
+.cheia .abas { display: none !important; }

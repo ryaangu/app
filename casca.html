@@ -67,7 +67,7 @@
   window.addEventListener('hashchange', logo); window.addEventListener('focus', () => C.foco(window)); window.addEventListener('pointerdown', () => C.foco(window), true);
   document.addEventListener('DOMContentLoaded', () => {
     let podia = null; const mudou = () => { const p = podeVoltar(); if (p !== podia) { podia = p; eu.mudou(); } }; new MutationObserver(mudou).observe(document.body, { childList: true }); window.addEventListener('popstate', () => setTimeout(mudou, 0)); window.addEventListener('hashchange', () => setTimeout(mudou, 0));
-    const alto = () => eu.alto(!!document.querySelector('body > :is(.veu, .tela, .teclado, .leque)')); new MutationObserver(alto).observe(document.body, { childList: true });
+    const alto = () => eu.alto(!!document.querySelector('body > :is(.veu, .tela, .teclado, .leque)')); new MutationObserver(alto).observe(document.body, { childList: true }); const cheia = () => eu.cheia(!!document.querySelector('body > .escrita')); new MutationObserver(cheia).observe(document.body, { childList: true });
     const raiz = document.querySelector('#raiz, #cfg'); new MutationObserver(logo).observe(raiz, { childList: true }); const ia = document.querySelector('.hub-ia'); if (ia) new MutationObserver(logo).observe(ia, { attributes: true, attributeFilter: ['hidden'] }); logo();
     if (eu.y) { let n = 0; const p = setInterval(() => { scrollTo(0, eu.y); if (Math.abs(scrollY - eu.y) < 3 || ++n > 25) clearInterval(p); }, 60); }
     // o menu do botão direito (ou de segurar) de qualquer link ganha outra aba e outra janela; o botão do meio abre em outra aba
@@ -524,6 +524,8 @@ html, body { height: 100%; overflow: hidden; background: var(--sup2); } body { d
 .leva { z-index: 90; height: auto; max-width: min(300px, 80vw); padding: 8px 14px 8px 9px; } .leva b, .leva small { display: block; overflow: hidden; text-overflow: ellipsis; } .leva small { font-weight: 500; font-size: 12px; color: var(--txt2); } .leva.vale { border-color: var(--pri); } .leva.vale small { color: var(--pri); }
 .toast { display: flex; align-items: center; gap: 14px; } .toast button { flex: none; border: 0; background: none; color: inherit; font: 650 14px var(--fonte); text-decoration: underline; cursor: pointer; }
 @media (pointer: coarse) { .toast { bottom: calc(84px + env(safe-area-inset-bottom)); } }
+/* escrevendo em tela cheia (notas/src/escrita.js): a faixa de abas sai */
+.cheia .abas { display: none !important; }
 
 </style>
 </head>
@@ -654,7 +656,7 @@ window.Casca = (() => {
   // a linha do meio da tela dividida. Cada lado vai até uma faixa pequena; com janela, teclado ou leque aberto nele, cresce sozinho até caber (f.alto, avisado por dentro.js) e volta ao fechar
   const limite = (k) => { const min = Math.min(0.5, deitado() ? 0.2 : 130 / area.clientHeight); return Math.max(min, Math.min(1 - min, k)); };
   function arrumar() {
-    const par = noPar(S.at); const v = par ? [S.div.a, S.div.b] : [S.at]; v.forEach((id) => quadro(achar(id))); const lado = deitado(); let p = par ? limite(S.div.p || 0.5) : 1;
+    const par = noPar(S.at); const v = par ? [S.div.a, S.div.b] : [S.at]; v.forEach((id) => quadro(achar(id))); document.documentElement.classList.toggle('cheia', !par && !!F.get(S.at)?.cheia); const lado = deitado(); let p = par ? limite(S.div.p || 0.5) : 1;
     if (par && !lado) { const H = area.clientHeight; const k = Math.min(0.8, 380 / H); const [a, b] = v.map((id) => F.get(id)?.alto); if (a && (!b || S.at === v[0])) p = Math.max(p, k); else if (b) p = Math.min(p, 1 - k); } area.classList.toggle('par', par); area.classList.toggle('lado', lado);
     for (const f of F.values()) { const i = v.indexOf(f.id); const st = f.el.style; const [ini, tam] = i === 1 ? [`calc(${p * 100}% + 3px)`, `calc(${(1 - p) * 100}% - 3px)`] : [0, par && i === 0 ? `calc(${p * 100}% - 3px)` : '100%']; st.left = lado ? ini : 0; st.top = lado ? 0 : ini; st.width = lado ? tam : '100%'; st.height = lado ? '100%' : tam; f.el.classList.toggle('on', i >= 0); f.el.classList.toggle('uso', par && f.id === S.at); f.vis = i >= 0; }
     if (par) { divisor.style.left = lado ? `calc(${p * 100}% - 3px)` : 0; divisor.style.top = lado ? 0 : `calc(${p * 100}% - 3px)`; }
@@ -787,7 +789,7 @@ window.Casca = (() => {
     base, ir, abrir, fechar, janela, conjuntos, abrirConjunto, guardarConjunto, telaConjuntos, janelaDe, focar, levar, recebe: (w) => !!outroLado(w), pecas: { ICO, SV, E2, D }, dividir, juntar, tecla, get lista() { return S; },
     opcoes: (u) => [['Abrir em nova aba', D.aba, () => abrir(u, false, true)], ...(noPar(S.at) ? [] : [['Dividir a tela com isto', D.lado, () => { const a = abrir(u, true); if (a) dividir(a.id); }]]), ...(temJanela() ? [['Abrir em outra janela', D.jan, () => janela(u)]] : [])],
     foco(w) { window.fecharMenu?.(); const f = doQuadro(w); if (f && f.vis && f.id !== S.at) { atual().q = Date.now(); S.at = f.id; for (const g of F.values()) g.el.classList.toggle('uso', noPar(f.id) && g === f); desenhar(); gravar(); refletir(); vigiar(); } },
-    registrar(w) { const f = doQuadro(w); const a = f && achar(f.id); return { vis: !!f?.vis, y: a?.y || 0, nome: f?.nome || 'Hub', andou: () => { if (f && F.get(f.id) === f && f.id === S.at) medir(); }, mudou: () => { if (f && f.id === S.at) vigiar(); }, alto: (sim) => { if (!f || f.alto === sim) return; f.alto = sim; if (f.vis && noPar(f.id) && !document.documentElement.classList.contains('divide')) arrumar(); }, estado: (url, t, ia) => { const x = f && F.get(f.id) === f && achar(f.id); if (!x) return; f.ia = ia; f.el.setAttribute('aria-label', t); const c = url.slice(base.length); if (!PASSAGEM.test(c)) x.u = mod(c) === 'hub' ? '' : c; x.t = t; desenhar(); gravar(); if (x.id === S.at) refletir(); aquecer(); } }; },
+    registrar(w) { const f = doQuadro(w); const a = f && achar(f.id); return { vis: !!f?.vis, y: a?.y || 0, nome: f?.nome || 'Hub', cheia: (sim) => { if (!f || !!f.cheia === sim) return; f.cheia = sim; arrumar(); }, andou: () => { if (f && F.get(f.id) === f && f.id === S.at) medir(); }, mudou: () => { if (f && f.id === S.at) vigiar(); }, alto: (sim) => { if (!f || f.alto === sim) return; f.alto = sim; if (f.vis && noPar(f.id) && !document.documentElement.classList.contains('divide')) arrumar(); }, estado: (url, t, ia) => { const x = f && F.get(f.id) === f && achar(f.id); if (!x) return; f.ia = ia; f.el.setAttribute('aria-label', t); const c = url.slice(base.length); if (!PASSAGEM.test(c)) x.u = mod(c) === 'hub' ? '' : c; x.t = t; desenhar(); gravar(); if (x.id === S.at) refletir(); aquecer(); } }; },
   };
   window.Casca = publico; document.documentElement.classList.toggle('vert', vert()); document.documentElement.classList.toggle('fixas', vert() && fixas()); ativar(S.at, false); let era = ''; window.addEventListener('resize', () => { arrumar(); const k = `${deitado()}${larga()}`; if (k !== era) { era = k; trocarLugar(); } });
   window.addEventListener('pagehide', () => { for (const f of F.values()) { try { const a = achar(f.id); if (a) a.y = f.el.contentWindow.scrollY; } catch { /* */ } } gravar(); });
