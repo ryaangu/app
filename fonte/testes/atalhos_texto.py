@@ -1,0 +1,21 @@
+"""Atalhos de editor de texto: Tab e sub-itens, mover, duplicar e apagar linha, título, listas, desfazer próprio, gravar, abrir e fechar a tela cheia. Ida e volta do texto."""
+from base import *
+async def uma(p, b, c, pg, nome, cf):
+    J = pg.evaluate; W = pg.wait_for_timeout; K = pg.keyboard; await demo(pg, 'notas/#quadros')
+    r = await J("()=>['- a\\n  - b\\n    - c\\n  - d\\n- e','1. a\\n  - b\\n  - c\\n2. d','x\\n- a\\n  1. b\\n  2. c\\ny','\\u2003\\u2003recuado\\nfim','- **a** b\\n  - *c*','a\\n\\n# T\\n- b'].map(t=>{const d=document.createElement('div');d.innerHTML=mdHtml(t);return [t,deRico(d)]}).filter(([a,b])=>a!==b)"); cf('ida e volta igual', r == [], r)
+    r = await J("()=>{const d=document.createElement('div');d.innerHTML='<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>';return deRico(d)}"); cf('sub-lista dentro do item', r == '- a\n  - b\n- c', r)
+    if nome == 'cel': r = await J("()=>IaChat.texto('- a\\n  - b')"); cf('nível aparece na página', 'margin-left:20px' in r, r); return
+    await J("()=>{A.E.itens.push({id:'AT1',nome:'Atalhos',txt:'um\\ndois\\ntres',lista:[],tags:[],d:null,q:null,c:null,ok:false,ord:1});AC.abrir({id:'AT1'})}"); await W(400); V = lambda: J("()=>deRico(document.querySelector('.escrita .rc-e'))"); OP = "()=>document.querySelectorAll('.escrita').length"
+    await pg.click('.fcorpo [data-rico]'); await K.press('Control+Enter'); await W(600); cf('Ctrl Enter abre', await J(OP) == 1); await K.press('Control+End')
+    async def ve(n, t): await W(80); v = await V(); cf(n, v == t, v)
+    await K.press('Alt+ArrowUp'); await ve('mover para cima', 'um\ntres\ndois'); await K.press('Alt+ArrowDown'); await ve('mover para baixo', 'um\ndois\ntres'); await K.press('Shift+Alt+ArrowDown'); await ve('duplicar', 'um\ndois\ntres\ntres'); await K.press('Control+Shift+K'); await ve('apagar a linha', 'um\ndois\ntres')
+    await K.press('Control+z'); await K.press('Control+z'); await K.press('Control+z'); await K.press('Control+z'); await ve('desfazer até o começo', 'um\ndois\ntres'); await K.press('Control+y'); await ve('refazer', 'um\ntres\ndois'); await K.press('Control+z'); await K.press('Control+End')
+    await K.press('Control+Alt+1'); await ve('título', 'um\ndois\n# tres'); await K.press('Control+Alt+0'); await ve('texto normal', 'um\ndois\ntres')
+    await K.press('Enter'); await K.type('- item'); await K.press('Enter'); await K.press('Tab'); await K.type('sub'); await ve('Tab vira sub-item', 'um\ndois\ntres\n- item\n  - sub'); await pg.screenshot(path=f'{FOTOS}/atalhos1.png'); await K.press('Enter'); await K.type('outro'); await K.press('Shift+Tab'); await ve('Shift Tab volta', 'um\ndois\ntres\n- item\n  - sub\n- outro')
+    await K.press('Control+Shift+Digit7'); await W(80); v = await V(); cf('lista numerada', '. outro' in v, v); await K.press('Control+z'); await ve('desfaz a troca de lista', 'um\ndois\ntres\n- item\n  - sub\n- outro')
+    await K.press('Control+Home'); await K.press('Tab'); await ve('Tab recua o parágrafo', '\u2003\u2003um\ndois\ntres\n- item\n  - sub\n- outro'); cf('Tab não sai do texto', await J("()=>document.activeElement.matches('.escrita .rc-e')")); await K.press('Shift+Tab'); await ve('e volta', 'um\ndois\ntres\n- item\n  - sub\n- outro')
+    await K.press('Control+u'); await K.type('x'); cf('sem sublinhado perdido', await J("()=>!document.querySelector('.escrita .rc-e u')"))
+    await K.press('Control+s'); await W(100); cf('Ctrl S grava na hora', (await J("()=>A.E.itens.find(x=>x.id==='AT1').txt")).startswith('xum'), await J("()=>A.E.itens.find(x=>x.id==='AT1').txt"))
+    await K.press('Control+/'); await W(200); n = await pg.locator('.es-k').count(); r = await J("()=>{const j=document.querySelector('.es-j').getBoundingClientRect();return j.bottom<=innerHeight}"); cf('janela de atalhos', n > 12 and r, n); await pg.screenshot(path=f'{FOTOS}/atalhos2.png'); await K.press('Control+/')
+    await K.press('Control+Enter'); await W(500); cf('Ctrl Enter fecha, cartão aberto', await J(OP) == 0 and await J("()=>pilha.length") == 1); await J("()=>fecharCamada()"); await W(400); cf('tudo gravado', await J("()=>A.E.itens.find(x=>x.id==='AT1').txt") == 'xum\ndois\ntres\n- item\n  - sub\n- outro')
+roda(uma)

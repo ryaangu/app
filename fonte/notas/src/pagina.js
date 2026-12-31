@@ -87,7 +87,7 @@ function editarPeca(b) {
   // texto grava sozinho enquanto se escreve e ao fechar, como o cartão; novo, nasce na primeira gravação
   let idT = b.id; let sumiu = false; let tmT = null; let gravadoT = ''; const auto = b.t === 'txt';
   const gravarT = (fim) => {
-    clearTimeout(tmT); if (sumiu) return; const nome = ed.nome.trim(); const txt = ed.txt.trim(); const foto = JSON.stringify(ed); if (foto === gravadoT || (!nome && !txt)) { if (fim) render(); return; } gravadoT = foto;
+    clearTimeout(tmT); if (sumiu) return; const nome = ed.nome.trim(); const txt = ed.txt.replace(/^\n+|\s+$/g, ''); const foto = JSON.stringify(ed); if (foto === gravadoT || (!nome && !txt)) { if (fim) render(); return; } gravadoT = foto;
     const r = { nome, txt, tam: ed.tam, ic: ed.ic || null, cor: ed.cor, est: ed.est || null, foto: ed.foto || undefined }; for (const k of ['tin', 'pad', 'let', 'lay', 'fl', 'ac']) r[k] = ed[k] || undefined; const nasce = !idT; if (nasce) idT = uid('B');
     alterar((E) => { let x = E.blocos.find((y) => y.id === idT); if (!x) { if (!nasce) return; x = { id: idT, q: b.q, t: 'txt', ord: proxOrd(E.blocos.filter((y) => y.q === b.q)) }; E.blocos.push(x); } Object.assign(x, r); }, fim && novo ? 'Adicionado' : null, { semDesenhar: !fim });
   };

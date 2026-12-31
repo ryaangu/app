@@ -42,7 +42,7 @@ function abrirCartao(t) {
   const gravar = (fim) => {
     if (sumiu) return; clearTimeout(timer);
     if (JSON.stringify(ed) === gravado) { if (fim) render(); return; }
-    const lista = ed.lista.filter((x) => x.t.trim()).map((x) => ({ t: x.t.trim(), ok: !!x.ok })); const txt = ed.txt.trim();
+    const lista = ed.lista.filter((x) => x.t.trim()).map((x) => ({ t: x.t.trim(), ok: !!x.ok })); const txt = ed.txt.replace(/^\n+|\s+$/g, '');
     const nome = ed.nome.trim() || semMarcas(txt).split('\n')[0].slice(0, 80) || lista[0]?.t || (existe ? 'Sem título' : '');
     if (!nome) { if (fim) render(); return; }
     gravado = JSON.stringify(ed);
