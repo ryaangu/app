@@ -2266,6 +2266,11 @@ function refazerSumida(E, s, hoje, ate, ids, t) {
   const faltam = grupos.filter((xs) => { if (xs.length < 2) return false; const q = xs.map(quando); return !(q.every(Boolean) && new Set(q).size === xs.length); }).flat(); if (!faltam.length) return false;
   s.v = versaoLivre(E, s, faltam, ids); s.upd = t; for (const d of faltam) { const id = `${s.id}.${s.v}@${d}`; E.lancamentos.push(doSerie(s, id, d, t)); ids.add(id); } return true;
 }
+/** Início no futuro numa repetição que já teve lançamento: veio errado (da planilha antiga) e nada nasce até lá. Volta para o primeiro lançamento dela. Início que o dono escolheu na janela (inicio_dono) não se mexe. */
+function acertarInicio(E, s, hoje, t) {
+  if (s.inicio_dono || !s.inicio || s.inicio <= hoje) return false; const ds = E.lancamentos.filter((l) => l.serie_id === s.id).map((l) => (l.data < nasceuEm(l) ? l.data : nasceuEm(l))).sort(); if (!ds.length || ds[0] > hoje) return false;
+  if (!s.dia) s.dia = +s.inicio.slice(8); s.inicio = ds[0]; s.upd = t; return true;
+}
 /** Dois aparelhos mudaram a mesma repetição antes de se encontrar: a junção traz as duas versões da mesma vez. Fica a da versão em vigor (ou a mais nova); o que já foi pago ou confirmado não se mexe. */
 function tirarDobradas(E, s, hoje, t) {
   const m = new Map(); const sai = new Set(); const ver = (l) => +(/\.(\d+)@/.exec(l.id)?.[1] ?? -1); const atual = (l) => ver(l) === (s.v || 0);
@@ -2280,6 +2285,7 @@ function materializar(E, hoje = hojeISO()) {
   const t = agoraISO();
   for (const s of E.series) {
     if (s.pausada || s.congelada) continue;
+    if (['mensal', undefined].includes(s.freq) && acertarInicio(E, s, hoje, t)) mudou = true;
     if (tirarDobradas(E, s, hoje, t)) { mudou = true; for (const id of ids) if (E.excluidos[id]) ids.delete(id); }
     const pula = new Set(s.pula || []); const novas = ocorrencias(s, ate).filter((d) => !pula.has(vezDe(s, d)));
     if (novas.filter((d) => E.excluidos[`${s.id}.${s.v || 0}@${d}`]).length > 1 && !novas.some((d) => ids.has(`${s.id}.${s.v || 0}@${d}`))) { s.v = versaoLivre(E, s, novas, ids); s.upd = t; }
