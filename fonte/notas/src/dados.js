@@ -4,7 +4,7 @@
 const VERSAO = 4; // 2: currículo · 3: vision board (blocos) e ligações · 4: página e as peças dela
 const COLECOES = ['itens', 'quadros', 'habitos', 'checks', 'exercicios', 'sessoes', 'curriculo', 'blocos', 'comentarios', 'modelos', 'arquivo'];
 const COM_COMENTARIO = ['itens', 'blocos', 'quadros', 'exercicios', 'habitos']; // quem pode receber comentário (ver comentarios.js)
-/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], rep e capa (ver repetir.js), dep (ver dependencias.js), ord}
+/* itens: cartões e notas {nome, txt, lista:[{t,ok}], d (data), q (quadro), c (coluna), ok, feito, tags:[nome], liga:[ligação], rep e capa (ver repetir.js), dep (ver dependencias.js), ordOk (ver ordem.js), naoLiga (ver mencao.js), ord}
    blocos (vision board) e o formato das ligações: ver visao.js
    quadros: {nome, m (modelo), pasta (nome, ver pastas.js), cols:[{id,nome,fim,foco e dias (treino, ver corpo.js e agenda.js)}], tags:[nome], ord}
    habitos: {q, nome, ic, cor, un (unidade; vazio = sim/não), meta (por dia), passo (por toque), vezes (dias por semana), dias (dias certos), niv (nível de 1 a 5 por dia: junta por média), leva (nível: quadro sugerido quando está alto), treino, qt (quadro de treino), ord, ver agenda.js

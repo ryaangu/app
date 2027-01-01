@@ -9,7 +9,7 @@ const fechoDe = (ym) => A.E.itens.find((t) => t.id === `FM-${ym}`);
 function precisaFechar() { const d = +hojeISO().slice(8); if (d > Ajustes.prazo('fecha') && d < Ajustes.prazo('abre')) return null; const ym = mesDoFecho(); const tem = A.E.itens.some((t) => (t.feito || '').startsWith(ym)) || A.E.checks.some((c) => c.v && c.d.startsWith(ym)); const guardado = A.E.arquivo.some((a) => a.junto[0][1].id === `FM-${ym}`); return tem && !fechoDe(ym) && !guardado ? ym : null; }
 /** Aviso de fechamento: linha com a explicação no clássico; no sóbrio, só o botão, um ao lado do outro. */
 const botaoFecho = (a, v, c, i, nome, sub) => (sobrio() ? `<button class="btn" data-a="${a}" data-v="${v}">${ic(i)} ${nome}</button>` : `<div class="lista"><button class="item sozinho" data-a="${a}" data-v="${v}"><span class="bol" style="--c:${cor(c)}">${ic(i)}</span><span class="tx"><b>${nome}</b><small>${sub}</small></span>${ic('dir')}</button></div>`);
-const avisoFecho = () => { const h = avisoAno() + avisoMes(); return h && sobrio() ? `<div class="fech">${h}</div>` : h; };
+const avisoFecho = () => { const h = avisoAno() + avisoMes() + avisoOrdem(); return h && sobrio() ? `<div class="fech">${h}</div>` : h; };
 const avisoMes = () => { const ym = precisaFechar(); return ym ? botaoFecho('fechar_mes', ym, 'cartao', 'lua', `Fechar ${nomeMes(ym)}`, 'Dinheiro, pendências, riscos e revisão, em poucos minutos') : ''; };
 
 /** Números do mês: feitos, hábitos e treinos, com o mês anterior para comparar. */

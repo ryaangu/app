@@ -22,6 +22,7 @@ function alterar(fn, msg, { semDesenhar, semDesfazer, refez, ver, semRegras } = 
   if (!dif.length) { if (!semDesenhar) render(); return; }
   if (!semDesfazer) Passos.anotar(dif, msg, refez); gravarLocal(); pendente();
   if (!semDesenhar) render();
+  if (msg && refez === undefined) { const mov = adiados(A.E, dif); const xs = mov.size ? cadeia(A.E, mov) : []; if (xs.length) { msg += `. ${txtAtrasa(xs)}`; ver = verAtraso(xs); } }
   if (msg) toast(msg, semDesfazer ? null : () => { const xs = refez === false ? Passos.desfeitos : Passos.feitos; if (xs.at(-1)?.dif === dif) Passos.ir(refez === false); else desfazer(dif, refez === false); }, refez === false ? 'Refazer' : 'Desfazer', ver); // refez: false = acabou de desfazer; true = acabou de refazer
 }
 function marcar(antes) {

@@ -63,8 +63,8 @@ function toast(msg, desfazer, rotulo = 'Desfazer', ver = null) {
   document.querySelectorAll('.toast').forEach((t) => t.remove());
   acaoDesfazer = desfazer || null;
   const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? `<button data-a="desfazer">${rotulo}</button>` : ''}${ver ? '<button data-ver>Ver</button>' : ''}`; if (ver) t.querySelector('[data-ver]').onclick = () => { t.remove(); ver(); };
-  t._em = Date.now(); document.body.appendChild(t); setTimeout(() => t.remove(), desfazer ? (rotulo === 'Refazer' ? 8000 : 5000) : 2800);
+  t.innerHTML = `<span>${esc(msg)}</span>${desfazer ? `<button data-a="desfazer">${rotulo}</button>` : ''}${ver ? `<button data-ver>${ver.rot || 'Ver'}</button>` : ''}`; if (ver) t.querySelector('[data-ver]').onclick = () => { t.remove(); ver(); };
+  t._em = Date.now(); document.body.appendChild(t); setTimeout(() => t.remove(), ver?.rot ? 10000 : desfazer ? (rotulo === 'Refazer' ? 8000 : 5000) : 2800);
 }
 const pilha = []; let ignorarPop = 0; // janelas abertas (o botão voltar do celular fecha a de cima)
 function abrirCamada(html, { titulo, aoFechar, larga } = {}) {
