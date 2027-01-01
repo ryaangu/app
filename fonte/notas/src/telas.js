@@ -5,13 +5,13 @@ const CORES = { pri: 'var(--pri)', entrada: 'var(--t-entrada)', saida: 'var(--t-
 /** Classe e estilo de uma coluna: a cor que o dono escolheu (cor da lista ou #RRGGBB), 'nenhuma', ou a automática (quadrantes e a coluna de concluído). */
 const pintaCol = (c, i, mat) => (c.cor === 'nenhuma' ? ['', ''] : c.cor ? ['ccor', ` style="--t:${cor(c.cor)}"`] : [mat ? `m${i}` : c.fim ? 'm0' : '', '']);
 const cor = (c) => CORES[c] || (/^#[0-9A-F]{6}$/i.test(c || '') ? c : CORES.pri);
-const rota = () => { const r = location.hash.slice(1).split('?')[0]; return r.startsWith('q-') && quadroDe(A.E, r.slice(2)) ? r : ['hoje', 'quadros', 'notas', 'buscar', 'calendario', 'ano', 'arquivo'].includes(r) ? r : 'hoje'; };
+const rota = () => { const r = location.hash.slice(1).split('?')[0]; return r.startsWith('q-') && quadroDe(A.E, r.slice(2)) ? r : ['hoje', 'quadros', 'notas', 'buscar', 'calendario', 'ano', 'mapa', 'arquivo'].includes(r) ? r : 'hoje'; };
 const quadroAberto = () => { const r = rota(); return r.startsWith('q-') ? quadroDe(A.E, r.slice(2)) : null; };
 const naTag = (x) => !A.tag || tagsDe(A.E, x).includes(A.tag);
 const quadrosVisiveis = () => A.E.quadros.filter((q) => naTag(q) || A.E.itens.some((t) => t.q === q.id && naTag(t))).sort(porOrd);
 
 /** Telas do Notas: [id, ícone, nome, nome curto, ícone na barra]. A ordem e o que aparece são do dono (Ajustes.menu.notas). */
-const TELAS_NOTAS = [['hoje', 'sol', 'Hoje', 'hoje', 'cal'], ['calendario', 'cal', 'Calendário', 'calendário'], ['ano', 'grade4', 'Ano', 'ano'], ['quadros', 'quadros', 'Quadros', 'quadros'], ['notas', 'nota', 'Notas soltas', 'notas'], ['buscar', 'busca', 'Buscar', 'buscar'], ['arquivo', 'guardar', 'Arquivo', 'arquivo']];
+const TELAS_NOTAS = [['hoje', 'sol', 'Hoje', 'hoje', 'cal'], ['calendario', 'cal', 'Calendário', 'calendário'], ['ano', 'grade4', 'Ano', 'ano'], ['quadros', 'quadros', 'Quadros', 'quadros'], ['mapa', 'mapa', 'Mapa', 'mapa'], ['notas', 'nota', 'Notas soltas', 'notas'], ['buscar', 'busca', 'Buscar', 'buscar'], ['arquivo', 'guardar', 'Arquivo', 'arquivo']];
 const barraNotas = () => { const m = (Ajustes.ler().menu.notas?.barra || []).filter((x) => TELAS_NOTAS.some((t) => t[0] === x)); const [a, b, c, d] = (m.length === 4 && m.includes('quadros') ? m : ['hoje', 'quadros', 'notas', 'buscar']).map((id) => { const t = TELAS_NOTAS.find((x) => x[0] === id); return [id, id === 'hoje' && m.includes('calendario') ? 'sol' : t[4] || t[1], t[3]]; }); return [a, b, null, c, d]; };
 const lateralNotas = () => { const m = Ajustes.ler().menu.notas || {}; return Ajustes.ordenar(TELAS_NOTAS, m.ordem, (t) => t[0]).filter((t) => (t[0] === 'quadros' || (m.ver?.[t[0]] ?? true)) && (t[0] !== 'arquivo' || A.E.arquivo.length)); };
 /** Check-ins: a linha toda é usada e as linhas ficam parecidas (10 viram 5 e 5, não 8 e 2). */
@@ -23,9 +23,9 @@ function render() {
   if (A.tag && !todasTags(A.E).includes(A.tag)) A.tag = null;
   const r = rota(); const q = quadroAberto(); const raiz = document.getElementById('raiz'); const rol = raiz.dataset.r === r ? [scrollY, [...document.querySelectorAll('.colunas')].map((x) => x.scrollLeft)] : [0, []];
   raiz.dataset.r = r;
-  raiz.innerHTML = q ? telaQuadro(q) : { hoje: telaHoje, quadros: telaQuadros, notas: telaNotas, buscar: telaBusca, calendario: telaCalendario, ano: telaAno, arquivo: telaArquivo }[r]();
-  ajustarHabs(); scrollTo(0, rol[0]); document.querySelectorAll('.colunas').forEach((x, i) => { x.scrollLeft = rol[1][i] || 0; });
-  const aba = q || r === 'arquivo' ? 'quadros' : r === 'calendario' || r === 'ano' ? 'hoje' : r; const N = barraNotas(); const naBarra = (x) => N.some((n) => n?.[0] === x);
+  raiz.innerHTML = q ? telaQuadro(q) : { hoje: telaHoje, quadros: telaQuadros, notas: telaNotas, buscar: telaBusca, calendario: telaCalendario, ano: telaAno, mapa: () => Mapa.tela(), arquivo: telaArquivo }[r]();
+  if (r === 'mapa') Mapa.montar(); ajustarHabs(); scrollTo(0, rol[0]); document.querySelectorAll('.colunas').forEach((x, i) => { x.scrollLeft = rol[1][i] || 0; });
+  const aba = q || r === 'arquivo' || r === 'mapa' ? 'quadros' : r === 'calendario' || r === 'ano' ? 'hoje' : r; const N = barraNotas(); const naBarra = (x) => N.some((n) => n?.[0] === x);
   document.getElementById('barra').innerHTML = N.map((n) => (n ? `<a href="#${n[0]}" class="${(naBarra(r) ? r : aba) === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>` : `<button class="mais" data-a="adicionar" aria-label="Adicionar">${ic('mais')}</button>`)).join('');
   document.getElementById('lateral').innerHTML = `<button class="btn pri largo" data-a="adicionar">${ic('mais')} Adicionar</button>
     <nav>${lateralNotas().map((n) => `<a href="#${n[0]}" class="${r === n[0] ? 'ativo' : ''}">${ic(n[1])}<span>${n[2]}</span></a>`).join('')}<hr>
@@ -85,7 +85,7 @@ function contagem(q) {
 const capa = (q) => { const f = temBlocos(q) && blocosDe(A.E, q.id).find((b) => b.foto); return f ? `<span class="mini ft"><img data-foto="${esc(f.foto)}" alt=""></span>` : ''; };
 function telaQuadros() {
   const qs = quadrosVisiveis();
-  return topo('Quadros', A.E.quadros.length > 1 ? `<button class="ib" data-a="varios-q" aria-pressed="${!!A.sel?.q}" aria-label="Selecionar vários quadros">${ic('varios')}</button>` : '') + filtro() + gradeQuadros(qs, (q) => `<button class="qd" data-a="ir" data-v="q-${esc(q.id)}">${q.ic ? azulejo(q, 'g') : capa(q) || mini(q.m, q.cols.length)}<span><b>${esc(q.nome)}</b><small>${q.nome === MODELOS[q.m].nome ? '' : MODELOS[q.m].nome + ' · '}${contagem(q)}${((n) => (n ? ` · ${plural(n, 'quadro', 'quadros')} dentro` : ''))(filhosDe(A.E, q.id).length)}${(q.tags || []).map((t) => ` · ${esc(t)}`).join('')}</small></span></button>`) + linkArquivo();
+  return topo('Quadros', A.E.quadros.length > 1 ? `<button class="ib" data-a="varios-q" aria-pressed="${!!A.sel?.q}" aria-label="Selecionar vários quadros">${ic('varios')}</button><button class="ib" data-a="ir" data-v="mapa" aria-label="Ver o mapa de ligações">${ic('mapa')}</button>` : '') + filtro() + gradeQuadros(qs, (q) => `<button class="qd" data-a="ir" data-v="q-${esc(q.id)}">${q.ic ? azulejo(q, 'g') : capa(q) || mini(q.m, q.cols.length)}<span><b>${esc(q.nome)}</b><small>${q.nome === MODELOS[q.m].nome ? '' : MODELOS[q.m].nome + ' · '}${contagem(q)}${((n) => (n ? ` · ${plural(n, 'quadro', 'quadros')} dentro` : ''))(filhosDe(A.E, q.id).length)}${(q.tags || []).map((t) => ` · ${esc(t)}`).join('')}</small></span></button>`) + linkArquivo();
 }
 function telaQuadro(q) {
   const pai = paiDe(A.E, q); const bs = `${temBlocos(q) ? botoesVisao(q) : SEM_CARTAO.includes(q.m) || !A.E.itens.some((t) => t.q === q.id) ? '' : botaoVarios()}${botaoComent(q)}<button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button>`;

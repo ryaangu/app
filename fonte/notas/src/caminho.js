@@ -3,7 +3,7 @@
 // =====================================================================================
 const Caminho = (() => {
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; const passo = () => window.navigation?.currentEntry?.index; let trilha = []; let raiz = false; let aqui = { hash: location.hash || '#hoje', i: passo(), y: 0 }; const el = document.createElement('div'); el.className = 'volta-mod'; el.innerHTML = `<button type="button">${ic('voltar')}<span></span></button>`;
-  const nome = (h) => { const r = h.slice(1); return (r.startsWith('q-') && quadroDe(A.E, r.slice(2))?.nome) || { hoje: 'Hoje', quadros: 'Quadros', notas: 'Notas', buscar: 'Buscar', calendario: 'Calendário', ano: 'Ano', arquivo: 'Arquivo' }[r] || 'Hoje'; };
+  const nome = (h) => { const r = h.slice(1); return (r.startsWith('q-') && quadroDe(A.E, r.slice(2))?.nome) || { hoje: 'Hoje', quadros: 'Quadros', notas: 'Notas', buscar: 'Buscar', calendario: 'Calendário', ano: 'Ano', mapa: 'Mapa', arquivo: 'Arquivo' }[r] || 'Hoje'; };
   const vale = () => { trilha = trilha.filter((t) => !t.hash.startsWith('#q-') || quadroDe(A.E, t.hash.slice(3))); return trilha.at(-1); };
   const desenhar = () => { const t = A.E && vale(); if (t && !A.sel) { el.querySelector('span').textContent = nome(t.hash); el.firstChild.setAttribute('aria-label', `Voltar para ${nome(t.hash)}`); if (!el.isConnected) document.body.appendChild(el); } else el.remove(); document.body.classList.toggle('com-volta-mod', !!t && !A.sel); };
   /** Troca de tela: andou para a frente guarda de onde veio; voltou, tira. Barra e lateral começam um caminho novo. */

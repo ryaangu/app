@@ -80,7 +80,7 @@ function abrirRef(ref) {
 }
 /** Abre uma tela do Finanças, que ganha o botão de voltar para este ponto. */
 function irFinancas(t) {
-  try { sessionStorage.setItem('hub:veio', JSON.stringify({ hash: location.hash || '#hoje', nome: quadroAberto()?.nome || ({ calendario: 'Calendário', ano: 'Ano' }[rota()] || 'Notas'), y: scrollY })); } catch { /* */ } window.irModulo(new URL(`${HUB_RAIZ}financas/#${t || 'saldos'}`, location.href).href);
+  try { sessionStorage.setItem('hub:veio', JSON.stringify({ hash: location.hash || '#hoje', nome: quadroAberto()?.nome || ({ calendario: 'Calendário', ano: 'Ano', mapa: 'Mapa' }[rota()] || 'Notas'), y: scrollY })); } catch { /* */ } window.irModulo(new URL(`${HUB_RAIZ}financas/#${t || 'saldos'}`, location.href).href);
 }
 /** Janela para escolher o que ligar. so: 'metricas' deixa só o que tem número. Devolve a ligação ou null. */
 function escolherRef({ so, fora = [], digitar, abre, criar, titulo, grupos: soG } = {}) {
@@ -101,9 +101,10 @@ function escolherRef({ so, fora = [], digitar, abre, criar, titulo, grupos: soG 
   });
 }
 /** Ligações de um cartão (campo do formulário): tocar abre, o x desfaz. */
-const campoLigas = (ed) => `<div class="gr" role="group" aria-label="Ligações"><span class="rot">Ligações</span>${ed.liga.map((ref, i) => { const r = verRef(ref); return `<div class="li-ed lg"><button type="button" class="lg-b" data-f="lgAbre" data-v="${i}">${ic(r?.ic || 'liga')}<span>${r ? esc(txtRef(r)) : 'Não existe mais'}</span></button><button type="button" class="ib" data-f="lgTira" data-v="${i}" aria-label="Desligar">${ic('fechar')}</button></div>`; }).join('')}<button type="button" class="link" data-f="lgMais">${ic('liga')} Ligar a um quadro, cartão ou valor</button></div>`;
+const campoLigas = (ed) => `<div class="gr" role="group" aria-label="Ligações"><span class="rot">Ligações</span>${ed.liga.map((ref, i) => { const r = verRef(ref); return `<div class="li-ed lg"><button type="button" class="lg-b" data-f="lgAbre" data-v="${i}">${ic(r?.ic || 'liga')}<span>${r ? esc(txtRef(r)) : 'Não existe mais'}</span></button><button type="button" class="ib" data-f="lgTira" data-v="${i}" aria-label="Desligar">${ic('fechar')}</button></div>`; }).join('')}<button type="button" class="link" data-f="lgMais">${ic('liga')} Ligar a um quadro, cartão ou valor</button>${ed.liga.length && ed.id ? `<button type="button" class="link" data-f="lgMapa">${ic('mapa')} Ver no mapa</button>` : ''}</div>`;
 const mudarLigas = (ed, f) => ({
   lgTira: (i) => { ed.liga.splice(+i, 1); }, lgAbre: (i) => { const ref = ed.liga[+i]; fecharCamada(); setTimeout(() => abrirRef(ref), 80); return false; },
+  lgMapa: () => { const r = `i:${ed.id}`; fecharCamada(); setTimeout(() => Mapa.abrir(r), 80); return false; },
   lgMais: () => { escolherRef({ fora: [...ed.liga, `i:${ed.id}`] }).then((r) => { if (r) { f().ler(); ed.liga.push(r); f().desenhar(); } }); return false; },
 });
 

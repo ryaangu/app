@@ -243,7 +243,7 @@ function verOneDrive() {
 
 // ------------------------------------------------------------------ cliques
 const AC = {
-  ...AC_CV, ...AC_VISAO, ...AC_PASTA, ...AC_CAL, ...AC_ANO, ...AC_GUARDADOS, 'varios-q': () => (A.sel ? Varios.sair() : Massa.entrar()),
+  ...AC_CV, ...AC_VISAO, ...AC_PASTA, ...AC_CAL, ...AC_ANO, ...AC_MAPA, ...AC_GUARDADOS, 'varios-q': () => (A.sel ? Varios.sair() : Massa.entrar()),
   fechar: () => fecharCamada(), desfazer: () => { const f = acaoDesfazer; document.querySelector('.toast')?.remove(); if (f) f(); A.redesenharJanela?.(); A.coms?.desenhar(); }, comentar: (d) => verComentarios(d.id), dono: (d) => abrirDono(d.id), entrar: () => Nuvem.entrar(false), sincronizar, onedrive: verOneDrive,
   semana: () => verSemana(), ir: (d) => { location.hash = d.v; }, 'novo-quadro': () => { A.aoCriar = null; novoQuadro(); }, 'icone-quadro': (d) => iconeDoQuadro(quadroDe(A.E, d.id)), ajustar: (d) => ajustarQuadro(d.id), tag: (d) => { A.tag = d.v && d.v !== A.tag ? d.v : null; try { localStorage.setItem('notas:tag', A.tag || ''); } catch { /* */ } render(); }, tags: editarTags,
   adicionar: (d) => { const q = d.q ? quadroDe(A.E, d.q) : quadroAberto(); if (!q) abrirCartao({ d: rota() === 'hoje' ? hojeISO() : rota() === 'calendario' ? Cal.dia : null }); else if (temBlocos(q)) novoBloco(q.id); else if (q.m === 'cv') novoItemCv(q); else if (q.m === 'checkins') editarHabito({ q: q.id }); else if (q.m === 'treino') { if (q.cols.length) editarExercicio({ q: q.id, c: q.cols.some((c) => c.id === A.div[q.id]) ? A.div[q.id] : proximaDivisao(A.E, q) }); } else abrirCartao({ q: q.id, c: d.c || q.cols[0]?.id }); },

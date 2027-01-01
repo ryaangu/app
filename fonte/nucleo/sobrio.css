@@ -38,7 +38,7 @@ body .lateral .btn.largo { min-height: 34px; padding: 6px 10px; background: var(
 .mapa .bl { border-radius: 4px !important; filter: saturate(.75); } .gt strong, .gt > b { font-weight: 600 !important; }
 /* moldura */
 .aba { border-radius: 6px 6px 0 0 !important; } .aba-b { font-weight: 450 !important; } .aba.on .aba-b { font-weight: 550 !important; } .aba-b svg { filter: saturate(.5); } .abas { background: var(--bg) !important; } .aba.on { background: var(--sup2) !important; border-color: transparent !important; }
-@media (min-width: 1000px) and (pointer: fine) { .topo { height: 54px !important; } .topo h1 { font-size: 18px !important; } .lista .item { min-height: 44px; } .btn { min-height: 36px; font-size: 13.5px; } .chip { min-height: 32px; font-size: 13.5px; } .cx { width: 42px; height: 42px; } .tx { padding-top: 7px; padding-bottom: 7px; } }
+@media (min-width: 1000px) and (pointer: fine) { .topo { height: 54px !important; } .lc-topo, .busca, .duas .dias-cab, .hz .mh { top: 54px !important; } .lc-duas > aside { top: 128px !important; } /* o que fica preso embaixo do cabeçalho acompanha a altura dele */ .topo h1 { font-size: 18px !important; } .lista .item { min-height: 44px; } .btn { min-height: 36px; font-size: 13.5px; } .chip { min-height: 32px; font-size: 13.5px; } .cx { width: 42px; height: 42px; } .tx { padding-top: 7px; padding-bottom: 7px; } }
 .aba-n { background: var(--bg) !important; } .lgs.trv, .lgs.trv .ic { color: var(--aviso) !important; }
 .cartao { background: var(--sup); border: 1px solid var(--linha); } .cartao:hover { border-color: var(--borda2); }
 @media (max-width: 699px) { .mod { padding: 10px !important; } .mod b { font-size: 12.5px !important; letter-spacing: -.01em; } }

@@ -629,6 +629,8 @@ html, body { height: 100%; overflow: hidden; background: var(--sup2); } body { d
 :root:not([data-estilo="classico"]) .abas { background: var(--bg) !important; }
 :root:not([data-estilo="classico"]) .aba.on { background: var(--sup2) !important; border-color: transparent !important; }
 @media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .topo { height: 54px !important; }
+:root:not([data-estilo="classico"]) .lc-topo, :root:not([data-estilo="classico"]) .busca, :root:not([data-estilo="classico"]) .duas .dias-cab, :root:not([data-estilo="classico"]) .hz .mh { top: 54px !important; }
+:root:not([data-estilo="classico"]) .lc-duas > aside { top: 128px !important; }
 :root:not([data-estilo="classico"]) .topo h1 { font-size: 18px !important; }
 :root:not([data-estilo="classico"]) .lista .item { min-height: 44px; }
 :root:not([data-estilo="classico"]) .btn { min-height: 36px; font-size: 13.5px; }
@@ -1207,7 +1209,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 //  Lê o que está no aparelho (IndexedDB), sem depender de o módulo estar aberto. Nada vai à rede e nada é gravado aqui: gasto abre o formulário preenchido, tarefa abre o cartão
 //  Tela nova de um módulo entra em TELAS_BUSCA (o teste busca.py confere com TELAS_FIN e TELAS_NOTAS)
 // =====================================================================================
-const TELAS_BUSCA = { financas: [['saldos', 'Saldos'], ['horizonte', 'Horizonte'], ['totais', 'Totais'], ['economias', 'Economias'], ['lancamentos', 'Lançamentos'], ['cartoes', 'Cartões e faturas'], ['contas', 'Contas'], ['devem', 'Quem me deve'], ['repeticoes', 'Repetições'], ['orcamento', 'Orçamento'], ['analise', 'Análise'], ['plano', 'Plano'], ['fechamento', 'Fechamento do mês'], ['categorias', 'Categorias e tags'], ['sync', 'Dados e sincronização'], ['config', 'Configurações do Finanças']], notas: [['hoje', 'Hoje'], ['calendario', 'Calendário'], ['ano', 'Ano'], ['quadros', 'Quadros'], ['notas', 'Notas soltas'], ['buscar', 'Buscar no Notas'], ['arquivo', 'Arquivo']] };
+const TELAS_BUSCA = { financas: [['saldos', 'Saldos'], ['horizonte', 'Horizonte'], ['totais', 'Totais'], ['economias', 'Economias'], ['lancamentos', 'Lançamentos'], ['cartoes', 'Cartões e faturas'], ['contas', 'Contas'], ['devem', 'Quem me deve'], ['repeticoes', 'Repetições'], ['orcamento', 'Orçamento'], ['analise', 'Análise'], ['plano', 'Plano'], ['fechamento', 'Fechamento do mês'], ['categorias', 'Categorias e tags'], ['sync', 'Dados e sincronização'], ['config', 'Configurações do Finanças']], notas: [['hoje', 'Hoje'], ['calendario', 'Calendário'], ['ano', 'Ano'], ['quadros', 'Quadros'], ['mapa', 'Mapa de ligações'], ['notas', 'Notas soltas'], ['buscar', 'Buscar no Notas'], ['arquivo', 'Arquivo']] };
 window.Busca = (() => {
   const { ICO, SV, E2, D } = Casca.pecas; const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); let el = null; let base = null; let xs = []; let on = 0; const oculto = () => { try { return localStorage.getItem('fin:oculto') === '1'; } catch { return false; } };
   const brl = (v) => (oculto() ? 'R$ ••••' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v) || 0)); const data = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}${d.slice(0, 4) === String(new Date().getFullYear()) ? '' : `/${d.slice(2, 4)}`}` : '');
