@@ -591,6 +591,30 @@ function porCategoria(C, ym, tipos = ['saida', 'diario', 'cartao']) {
   return [...m.entries()].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor);
 }
 
+/** Sugestão de limites para o mês depois de ym, pelo que aconteceu. Não grava nada. k: tem (já definido), sobe, mantem, baixa, novo.
+ *  Passou uma vez, mantém; passou em dois meses seguidos, sobe (alt = o limite de antes, para quem preferir cortar); sobrou bastante em todos, baixa.
+ *  Sem limite: só categoria com gasto que dá para decidir (repetição e parcela não contam), pela mediana, que um gasto isolado não puxa. */
+function proporLimites(C, ym) {
+  const E = C.E; const nx = somaMes(ym, 1); const GASTO = ['saida', 'diario', 'cartao']; const cima = (v) => { const p = v >= 1000 ? 50 : v >= 300 ? 20 : 10; return Math.max(10, Math.ceil(v / p - 0.0001) * p); };
+  const doMes = (m) => { const r = new Map(); for (const l of lancsDoMes(C, m)) if (GASTO.includes(l.tipo) && !l.prevista && l.categoria) { const x = r.get(l.categoria) || { v: 0, solto: 0 }; const v = Number(l.valor) || 0; x.v = arred(x.v + v); if (!l.serie_id && !l.grupo) x.solto = arred(x.solto + v); r.set(l.categoria, x); } return r; };
+  const inicio = E.lancamentos.reduce((a, l) => (GASTO.includes(l.tipo) && !l.cancelado && l.data < a ? l.data : a), '9999'); // o mês em que o registro começou, se foi depois do dia 5, está incompleto
+  const ms = [0, 1, 2].map((i) => somaMes(ym, -i)).filter((m, i) => !i || m > ymDe(inicio) || (m === ymDe(inicio) && +inicio.slice(8) <= 5)); const H = ms.map(doMes); const ja = doMes(nx);
+  const lim = (m, c) => Number(E.orcamento.find((o) => o.mes === m && o.categoria === c)?.valor) || 0; const meio = (xs) => { const s = [...xs].sort((a, b) => a - b); return arred(s.length === 3 ? s[1] : s.reduce((a, b) => a + b, 0) / s.length); };
+  const cats = new Set([...E.orcamento.filter((o) => (o.mes === ym || o.mes === nx) && Number(o.valor) > 0).map((o) => o.categoria), ...H.flatMap((h) => [...h.keys()])]); cats.delete('Sem categoria'); cats.delete('Investimentos'); const out = [];
+  for (const c of cats) {
+    const g = H.map((h) => h.get(c)?.v || 0); const med = meio(g); const l0 = lim(ym, c); const l1 = lim(somaMes(ym, -1), c); const tem = lim(nx, c); const maior = Math.max(...g); const x = { c, med, g: g[0], antes: l0 };
+    if (tem) Object.assign(x, { k: 'tem', v: tem });
+    else if (l0) {
+      if (g[0] > l0 + 0.004 && l1 && g[1] > l1 + 0.004) { const v = Math.max(cima((g[0] + g[1]) / 2), l0); Object.assign(x, { k: v > l0 ? 'sobe' : 'mantem', v, alt: v > l0 ? l0 : null, dois: true }); }
+      else if (g.length > 1 && maior > 0 && maior < l0 * 0.8 && cima(maior * 1.05) < l0) Object.assign(x, { k: 'baixa', v: cima(maior * 1.05) });
+      else Object.assign(x, { k: 'mantem', v: l0 });
+    } else { const solto = meio(H.map((h) => h.get(c)?.solto || 0)); if (solto < 50 || solto < med * 0.4) continue; Object.assign(x, { k: 'novo', v: cima(med) }); }
+    const n = ja.get(c)?.v || 0; if (!tem && n > x.v) { x.v = cima(n); x.ja = n; x.alt = null; } // o que já está lançado no mês novo não cabe num limite menor
+    out.push(x);
+  }
+  const ord = (x) => (x.k === 'novo' ? 1 : 0); return out.sort((a, b) => ord(a) - ord(b) || b.v - a.v);
+}
+
 // ------------------------------------------------------------------ posso comprar? / livre por dia / diário em dia
 /** Valor de cada parcela de um item em teste; os centavos que sobram vão na última. */
 function partesSim(s) {

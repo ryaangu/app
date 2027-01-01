@@ -866,3 +866,7 @@ body:has(.mesn.larga) .volta { max-width: calc(100vw - 226px); }
 body.com-previa :is(.barra .mais, .lateral .btn.pri, .ini-at [data-a]:not([data-a="simular"]), [data-a="px-ok"]) { opacity: .35; pointer-events: none; }
 
 .lk { padding: 6px 0; margin: -6px 0; border: 0; background: none; color: var(--pri); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* limites propostos no fechamento */
+.li-topo span + span { display: block; margin-top: 4px; } .li-t { padding-top: 12px; } .li-alt { flex: 0 0 100%; text-align: left; padding: 0 0 4px 52px; font-size: 13px; min-height: 32px; } .li-pe { position: sticky; bottom: 0; background: var(--sup); padding-bottom: 10px; }
+@media (min-width: 1000px) and (pointer: fine) { .pl-pe.li-pe { max-width: none; padding: 12px 24px; } }

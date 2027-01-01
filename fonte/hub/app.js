@@ -75,7 +75,7 @@ async function iniciar() {
   if (window.HUB_SAINDO) return;
   const salvo = await Local.ler('estado'); A.E = normalizar(salvo || (window.HUB_DEMO ? exemplo() : null)); if (!salvo && window.HUB_DEMO) { await fotosExemplo(); await gravarLocal(); } A.treino = (await Local.ler('treino')) || null; A.sinc.ultimo = (await Local.ler('ultimaSinc')) || null; A.sinc.pendente = !!(await Local.ler('pendente'));
   await Nuvem.carregar(); H.perfil = (await BancoLogin.ler('perfil')) || null; H.pronto = true; render(); if (salvo) regrasDoDia();
-  if (await retorno()) return; render();
+  if (await retorno()) return; render(); retomarFecho();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!navigator.onLine || !Nuvem.configurado()) return;
   try {
