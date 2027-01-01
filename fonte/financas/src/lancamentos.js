@@ -170,7 +170,7 @@ async function lote(k) {
   if (k === 'cat') fez = await categorizar(ids);
   else if (k === 'tag') { const ts = await escolherTags([]); if (ts?.length) { await alterar((E) => { const out = []; for (const l of E.lancamentos) if (S.has(l.id)) { l.tags = [...new Set([...(l.tags || []), ...ts])]; out.push(l); } return out; }, `${ts.map((t) => '#' + t).join(' ')} em ${ids.length}`); fez = true; } }
   else if (k === 'pago') { const xs = A.E.lancamentos.filter((l) => S.has(l.id) && l.tipo !== 'cartao' && !l.pago); if (!xs.length) { toast('Já estão pagos, ou são compras no cartão'); return; } await alterar((E) => { const out = []; for (const l of E.lancamentos) if (S.has(l.id) && l.tipo !== 'cartao' && !l.pago) { l.pago = true; if (l.data > A.hoje) l.pago_em = A.hoje; out.push(l); } return out; }, `${xs.length} marcado${xs.length > 1 ? 's' : ''} como pago${xs.length > 1 ? 's' : ''}`); fez = true; }
-  else if (k === 'excluir') { if (!(await confirmar(`Excluir ${ids.length} lançamento${ids.length > 1 ? 's' : ''}?`, 'Excluir'))) return; await alterar((E, t) => { for (const id of ids) excluirRegistro(E, 'lancamentos', id, t); return []; }, `${ids.length} excluído${ids.length > 1 ? 's' : ''}`); fez = true; }
+  else if (k === 'excluir') { if (!(await confirmar(`Excluir ${ids.length} lançamento${ids.length > 1 ? 's' : ''}?`, 'Excluir'))) return; await alterar((E, t) => { return ids.flatMap((id) => excluirVez(E, id, t)); }, `${ids.length} excluído${ids.length > 1 ? 's' : ''}`); fez = true; }
   if (fez) sairSel();
 }
 

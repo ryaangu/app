@@ -184,15 +184,30 @@ function ocorrencias(s, ate) {
 const doSerie = (s, id, d, t) => ({ id, tipo: s.tipo, valor: s.valor, descricao: s.descricao, data: d, pago: false, conta_id: s.conta_id || null, conta_destino_id: s.conta_destino_id || null, cartao_id: s.cartao_id || null, porquinho_id: s.porquinho_id || null, categoria: s.categoria || null, subcategoria: s.subcategoria || null, tags: s.tags || [], ...(s.dividido?.length ? { dividido: acertaDivisao(s.dividido, s.valor) } : {}), serie_id: s.id, upd: t });
 /** Próxima versão livre: nenhum id dela pode estar em excluidos nem em uso (mudar, desfazer e mudar de novo repetia a versão, e nada nascia). */
 const versaoLivre = (E, s, datas, ids) => { let v = s.v || 0; while (v < 1000 && datas.some((d) => E.excluidos[`${s.id}.${v}@${d}`] || ids.has(`${s.id}.${v}@${d}`))) v++; return v; };
+/** Mês (ou dia, na semanal e na diária) de uma ocorrência. Lançamento que mudou de data continua valendo pelo dia em que nasceu, que está no id. */
+const vezDe = (s, d) => (s.freq === 'mensal' ? d.slice(0, 7) : d);
+const nasceuEm = (l) => /@(\d{4}-\d{2}-\d{2})$/.exec(l.id)?.[1] || l.data;
+/** O dono excluiu um lançamento: se é de repetição, ela anota a vez em s.pula e nunca mais cria a mesma. Devolve os registros tocados, para o alterar. Exclusão feita pelo próprio app (refazer, congelar) usa excluirRegistro. */
+function excluirVez(E, id, t) {
+  const l = E.lancamentos.find((x) => x.id === id); E.lancamentos = E.lancamentos.filter((x) => x.id !== id); E.excluidos[id] = t; const s = l?.serie_id && E.series.find((x) => x.id === l.serie_id); if (!s) return [];
+  s.pula = [...new Set([...(s.pula || []), vezDe(s, nasceuEm(l))])]; return [s];
+}
 /**
- * Conserto do que já se perdeu por isso: a repetição ativa em que faltam as próximas (duas ou mais seguidas, apagadas no mesmo instante) ganha de volta só as que faltam.
- * Uma vez por repetição (refeita): se o dono apagar várias de propósito depois, fica apagado. Mês excluído sozinho, congelada e encerrada não mudam.
+ * Repetição ativa nunca fica com buraco: duas ou mais vezes seguidas faltando, sem o dono ter pulado, voltam. Só as que faltam.
+ * O buraco vem de troca de versão, de desfazer ou da junção de dois aparelhos. Exclusões de antes de existir s.pula: se cada vez saiu num instante diferente, foi o dono, uma a uma, e fica.
  */
 function refazerSumida(E, s, hoje, ate, ids, t) {
-  if (s.refeita) return false; const dela = E.lancamentos.filter((l) => l.serie_id === s.id); const mensal = s.freq === 'mensal'; const k = (d) => (mensal ? d.slice(0, 7) : d); const tem = new Set(dela.map((l) => k(l.data)));
-  const datas = ocorrencias({ ...s, gerado_ate: hoje }, ate); if (mensal && datas.length && tem.has(k(hoje)) && k(datas[0]) === k(hoje)) datas.shift(); const n = datas.findIndex((d) => tem.has(k(d))); const faltam = n < 0 ? datas : datas.slice(0, n); if (faltam.length < 2) return false;
-  const quando = new Set(faltam.map((d) => { for (let v = s.v || 0; v >= 0; v--) { const x = E.excluidos[`${s.id}.${v}@${d}`]; if (x) return x; } return null; }).filter(Boolean)); if (quando.size > 1) return false;
-  s.v = versaoLivre(E, s, faltam, ids); s.refeita = true; s.upd = t; for (const d of faltam) { const id = `${s.id}.${s.v}@${d}`; E.lancamentos.push(doSerie(s, id, d, t)); ids.add(id); } return true;
+  const pula = new Set(s.pula || []); const tem = new Set(); for (const l of E.lancamentos) if (l.serie_id === s.id) { tem.add(vezDe(s, l.data)); tem.add(vezDe(s, nasceuEm(l))); }
+  const grupos = []; let g = []; for (const d of ocorrencias({ ...s, gerado_ate: addDias(hoje, -1) }, ate)) { const k = vezDe(s, d); if (pula.has(k)) continue; if (tem.has(k)) { g = []; continue; } if (!g.length) grupos.push(g); g.push(d); }
+  const quando = (d) => { for (let v = s.v || 0; v >= 0; v--) { const x = E.excluidos[`${s.id}.${v}@${d}`]; if (x) return x; } return null; };
+  const faltam = grupos.filter((xs) => { if (xs.length < 2) return false; const q = xs.map(quando); return !(q.every(Boolean) && new Set(q).size === xs.length); }).flat(); if (!faltam.length) return false;
+  s.v = versaoLivre(E, s, faltam, ids); s.upd = t; for (const d of faltam) { const id = `${s.id}.${s.v}@${d}`; E.lancamentos.push(doSerie(s, id, d, t)); ids.add(id); } return true;
+}
+/** Dois aparelhos mudaram a mesma repetição antes de se encontrar: a junção traz as duas versões da mesma vez. Fica a da versão em vigor (ou a mais nova); o que já foi pago ou confirmado não se mexe. */
+function tirarDobradas(E, s, hoje, t) {
+  const m = new Map(); const sai = new Set(); const ver = (l) => +(/\.(\d+)@/.exec(l.id)?.[1] ?? -1); const atual = (l) => ver(l) === (s.v || 0);
+  for (const l of E.lancamentos) { if (l.serie_id !== s.id || l.pago || l.confirmado || l.data < hoje || ver(l) < 0) continue; const k = vezDe(s, nasceuEm(l)); const o = m.get(k); if (!o) { m.set(k, l); continue; } const fica = atual(l) !== atual(o) ? (atual(l) ? l : o) : (l.upd || '') > (o.upd || '') ? l : o; sai.add(fica === l ? o.id : l.id); m.set(k, fica); }
+  if (!sai.size) return false; E.lancamentos = E.lancamentos.filter((l) => !sai.has(l.id)); for (const id of sai) E.excluidos[id] = t; return true;
 }
 /** Cria as ocorrências que faltam até o horizonte. IDs determinísticos: dois aparelhos geram o mesmo registro. */
 function materializar(E, hoje = hojeISO()) {
@@ -202,7 +217,8 @@ function materializar(E, hoje = hojeISO()) {
   const t = agoraISO();
   for (const s of E.series) {
     if (s.pausada || s.congelada) continue;
-    const novas = ocorrencias(s, ate);
+    if (tirarDobradas(E, s, hoje, t)) { mudou = true; for (const id of ids) if (E.excluidos[id]) ids.delete(id); }
+    const pula = new Set(s.pula || []); const novas = ocorrencias(s, ate).filter((d) => !pula.has(vezDe(s, d)));
     if (novas.filter((d) => E.excluidos[`${s.id}.${s.v || 0}@${d}`]).length > 1 && !novas.some((d) => ids.has(`${s.id}.${s.v || 0}@${d}`))) { s.v = versaoLivre(E, s, novas, ids); s.upd = t; }
     for (const d of novas) {
       const id = `${s.id}.${s.v || 0}@${d}`;

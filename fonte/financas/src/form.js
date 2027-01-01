@@ -341,7 +341,7 @@ async function excluirLanc(l, rapido = false) { if (soOlhar()) return;
   await alterar((E, t) => {
     const out = [];
     if (escopo === 'grupo') for (const x of [...E.lancamentos]) { if (x.grupo === l.grupo) excluirRegistro(E, 'lancamentos', x.id, t); }
-    else excluirRegistro(E, 'lancamentos', l.id, t);
+    else if (escopo === 'este') out.push(...excluirVez(E, l.id, t)); else excluirRegistro(E, 'lancamentos', l.id, t);
     if (escopo === 'proximos') {
       const s = E.series.find((y) => y.id === l.serie_id); s.fim = addDias(l.data, -1); out.push(s);
       for (const x of [...E.lancamentos]) if (x.serie_id === s.id && x.data >= l.data && !x.pago) excluirRegistro(E, 'lancamentos', x.id, t);

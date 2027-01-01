@@ -413,7 +413,7 @@ async function conferirImportacao({ arquivos = null, lido = null, pre = null }) 
       const out = []; const poe = (r, i) => { const l = { ...r, id: uid('L'), origem: lido ? 'importado' : 'print' }; if (l.tipo !== 'fatura' || i.mem.tipo === 'fatura' || !/fatura|pagamento/.test(raso(i.nome))) l.nome_banco = i.mem.limpo; E.lancamentos.push(l); out.push(l); };
       for (const x of vao) for (const r of parcelasDe(registroDe({ ...novoLanc(x.f), ...x.f }), x.f.parcela, outrasDe(x), x.irmas)) poe(r, x.item);
       for (const x of pagtos) { const f = rascunhoPagto(x, an); poe(registroDe({ ...novoLanc(f), ...f }), x.item); }
-      out.push(...marcarConferidos(E, an, an.ehCartao ? P.ref : '', acertos)); for (const l of tirar) excluirRegistro(E, 'lancamentos', l.id, t);
+      out.push(...marcarConferidos(E, an, an.ehCartao ? P.ref : '', acertos)); for (const l of tirar) out.push(...excluirVez(E, l.id, t));
       if (P.jeitos.length) { const f = { ...(E.config.fontes || {}) }; for (const j of P.jeitos) f[j] = { d: P.dest, ...(P.gasto !== 'diario' ? { g: P.gasto } : {}), ...(P.inv ? { i: 1 } : {}) }; E.config.fontes = f; out.push(E.config); } // de qual conta ou cartão é esta tela ou este tipo de arquivo
       return out;
     }, [s(n, 'lançado'), s(acertos.length, 'acertado'), s(tirar.length, 'excluído')].filter(Boolean).join(', ') || 'Confirmados');
