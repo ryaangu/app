@@ -142,12 +142,17 @@ const sessoesDe = (E, q) => E.sessoes.filter((s) => s.q === q).sort((a, b) => (a
 /** Próxima divisão: a do próximo dia marcado ou, sem dias, a seguinte à última treinada. */
 function proximaDivisao(E, q) {
   if (temAgenda(q)) { const h = hojeISO(); return proximaMarcada(q, E.sessoes.some((s) => s.q === q.id && s.d === h) ? addDias(h, 1) : h).c.id; }
-  const u = sessoesDe(E, q.id).find((s) => q.cols.some((c) => c.id === s.c)); if (!u) return q.cols[0]?.id;
-  return q.cols[(q.cols.findIndex((c) => c.id === u.c) + 1) % q.cols.length].id;
+  const cs = colsDe(q); const u = sessoesDe(E, q.id).find((s) => cs.some((c) => c.id === s.c)); if (!u) return cs[0]?.id;
+  return cs[(cs.findIndex((c) => c.id === u.c) + 1) % cs.length].id;
 }
 /** Melhor série: maior carga; empate, mais repetições. */
 const melhorSerie = (s) => s.reduce((m, x) => (!m || x[1] > m[1] || (x[1] === m[1] && x[0] > m[0]) ? x : m), null);
-const historico = (E, id, q) => sessoesDe(E, q).map((s) => ({ s, x: s.ex.find((y) => y.e === id) })).filter((y) => y.x && y.x.s.length).map(({ s, x }) => ({ d: s.d, id: s.id, s: x.s, m: melhorSerie(x.s), vol: x.s.reduce((a, y) => a + y[0] * y[1], 0) }));
+/** O mesmo exercício em outra ficha conta junto: o copiado (raiz) ou o de nome igual. Na mesma ficha, cada um tem o seu. */
+function mesmoExercicio(E, id, q) {
+  const x = E.exercicios.find((y) => y.id === id); const Q = quadroDe(E, q); if (!x || !Q) return () => false; const fi = new Map(Q.cols.map((c) => [c.id, c.ficha || ''])); const minha = fi.get(x.c); const ex = new Map(E.exercicios.map((y) => [y.id, y])); const raiz = x.raiz || x.id; const n = norm(x.nome);
+  return (s, y) => { const z = ex.get(y.e); if (z ? fi.get(z.c) === minha : fi.has(s.c)) return false; return y.e === raiz || (z?.raiz || '') === raiz || norm(y.nome || z?.nome || '') === n; };
+}
+const historico = (E, id, q, igual = mesmoExercicio(E, id, q)) => sessoesDe(E, q).map((s) => ({ s, x: s.ex.find((y) => y.e === id) || s.ex.find((y) => igual(s, y)) })).filter((y) => y.x && y.x.s.length).map(({ s, x }) => ({ d: s.d, id: s.id, s: x.s, m: melhorSerie(x.s), vol: x.s.reduce((a, y) => a + y[0] * y[1], 0) }));
 const txtSerie = (x) => (x[1] ? `${num(x[0])} × ${num(x[1])} kg` : `${num(x[0])} rep.`);
 const txtSeries = (s) => (s.every((x) => x[1] === s[0][1]) ? `${s.map((x) => num(x[0])).join(', ')}${s[0][1] ? ` × ${num(s[0][1])} kg` : ' rep.'}` : s.map((x) => (x[1] ? `${num(x[0])}×${num(x[1])}` : num(x[0]))).join(' · '));
 const planoEx = (x) => `${num(x.series)} × ${x.reps || '—'}${x.carga ? ` · ${num(x.carga)} kg` : ''}`;
