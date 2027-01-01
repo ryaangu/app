@@ -18,6 +18,8 @@ async def uma(p, b, c, pg, nome, cf):
     # dependências em níveis
     await J("()=>alterar(E=>{const n=(id,dep)=>E.itens.push({id,nome:'Etapa '+id,txt:'',lista:[],tags:[],d:null,q:null,c:null,ok:false,ord:9,dep});n('E1',[]);n('E2',['E1']);n('E3',['E2']);n('E4',['E2','E3'])},'x')"); await pg.click('[data-a=mp-modo][data-v=dep]'); await W(500)
     r = await J("()=>['E1','E2','E3','E4'].map(k=>Mapa.g.nivel.get('i:'+k))"); cf('níveis', r == [0, 1, 2, 3], r); tx = await pg.inner_text('.mp-p'); cf('o que mais segura', 'Etapa E1' in tx and '3 cartões esperam' in tx, tx); await pg.screenshot(path=f'{FOTOS}/mp3{nome}.png')
+    r = await J("()=>{const p=k=>Mapa.pos.get('i:'+k);return [p('E1').x<p('E2').x&&p('E2').x<p('E3').x&&p('E3').x<p('E4').x,Math.abs(p('I1').y-p('E1').y)>30||Math.abs(p('I1').x-p('E1').x)>300]}"); cf('da esquerda para a direita, sequências separadas', r == [True, True], r)
+    r = await J("()=>{const E=clone(A.E);E.itens.push({id:'SO',nome:'Ligação que sumiu',lista:[],tags:[],liga:['f:pq:nada'],ok:false});return !grafo(E).nos.has('i:SO')&&grafo(E,{todos:true}).nos.has('i:SO')}"); cf('sem ponto solto', r)
     r = await J("()=>{const E=clone(A.E);E.itens.find(x=>x.id==='E1').dep=['E4'];const g=soDeps(grafo(E));return g.nos.size>3&&segura(E,'E1')<10}"); cf('dependência em círculo não trava', r)
     # criar ligação pelo mapa
     await J("()=>{Mapa.modo='liga';Mapa.abrir('i:E1')}"); await W(400); await pg.click('[data-a=mp-liga]'); await W(400); await pg.locator('.veu [data-ref^="q:"]').first.click(); await W(700); cf('ligar pelo mapa', await J("()=>A.E.itens.find(x=>x.id==='E1').liga?.length===1&&Mapa.g.ls.some(l=>l.t==='liga'&&l.a==='i:E1')"))
