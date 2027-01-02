@@ -887,6 +887,9 @@ body.com-previa :is(.barra .mais, .lateral .btn.pri, .ini-at [data-a]:not([data-
 .li-topo span + span { display: block; margin-top: 4px; } .li-t { padding-top: 12px; } .li-alt { flex: 0 0 100%; text-align: left; padding: 0 0 4px 52px; font-size: 13px; min-height: 32px; } .li-pe { position: sticky; bottom: 0; background: var(--sup); padding-bottom: 10px; }
 @media (min-width: 1000px) and (pointer: fine) { .pl-pe.li-pe { max-width: none; padding: 12px 24px; } }
 
+/* calculadora da reserva (reserva.js) */
+.rs-m { padding: 4px 16px 6px; } .rs-m .chip { min-width: 46px; } @media (min-width: 1000px) and (pointer: fine) { .rs-m { padding-left: 26px; padding-right: 26px; } } .rs-v { min-height: 42px; padding: 0 14px; border: 1px solid var(--borda2); border-radius: var(--r12); background: none; color: inherit; font: inherit; font-weight: var(--w600); white-space: nowrap; } .or-a[data-rs] { min-height: 48px; cursor: pointer; }
+
 </style>
 <style>
 /* Seletor de módulos: fica por fora de cada módulo. O botão mostra onde você está; o deck abre embaixo dele. */
@@ -2612,6 +2615,21 @@ function porCategoria(C, ym, tipos = ['saida', 'diario', 'cartao']) {
     m.set(k, arred((m.get(k) || 0) + (Number(l.valor) || 0)));
   }
   return [...m.entries()].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor);
+}
+
+/**
+ * Reserva de emergência. s = E.config.reserva: {meses, fora, v, pqs, porMes}. O custo é a média dos últimos meses inteiros (até 3); o mês em que o registro começou depois do dia 5 não conta.
+ * Sem pqs escolhidos, valem os porquinhos com "reserva" ou "emergência" no nome. Devolve {cats: [{c, med, v, on}], custo, meses, alvo, pqs, tem, falta, pct, cobre, costuma, porMes, n, fim: 'aaaa-mm'}.
+ */
+function contaReserva(C, s = {}) {
+  const h = ymDe(C.hoje); const ds = C.todos.filter((l) => !l.virtual && ['saida', 'diario', 'cartao'].includes(l.tipo)).map((l) => l.data).sort(); const de = ds[0] ? (+ds[0].slice(8) > 5 ? somaMes(ymDe(ds[0]), 1) : ymDe(ds[0])) : h;
+  const ms = [1, 2, 3].map((i) => somaMes(h, -i)).filter((m) => m >= de); const m = new Map(); for (const ym of ms) for (const x of porCategoria(C, ym)) m.set(x.categoria, (m.get(x.categoria) || 0) + x.valor / ms.length);
+  for (const c of Object.keys(s.v || {})) if (!m.has(c)) m.set(c, 0); // gasto incluído à mão
+  const fora = new Set(s.fora || []); const cats = [...m].map(([c, x]) => { const med = arred(x); const v = s.v?.[c]; return { c, med, v: typeof v === 'number' ? v : med, on: !fora.has(c) }; }).filter((x) => x.med >= 1 || x.v >= 1).sort((a, b) => b.on - a.on || b.v - a.v);
+  const ativos = C.E.porquinhos.filter((p) => !p.arquivado); const pqs = (s.pqs ? ativos.filter((p) => s.pqs.includes(p.id)) : ativos.filter((p) => /reserva|emerg/.test(norm(p.nome)))).map((p) => p.id);
+  const custo = arred(cats.filter((x) => x.on).reduce((a, x) => a + x.v, 0)); const meses = s.meses || 6; const alvo = arred(custo * meses); const tem = arred(pqs.reduce((a, id) => a + C.saldoPorquinho(id, C.hoje), 0)); const falta = arred(Math.max(0, alvo - tem));
+  const costuma = ms.length ? arred(Math.max(0, ms.reduce((a, ym) => a + totaisMes(C, ym).guardado, 0) / ms.length)) : 0; const porMes = s.porMes > 0 ? s.porMes : costuma; const n = porMes > 0 ? Math.ceil(falta / porMes - 1e-9) : 0;
+  return { cats, custo, meses, alvo, pqs, tem, falta, pct: alvo > 0 ? Math.min(100, Math.max(0, (tem / alvo) * 100)) : 0, cobre: custo > 0 ? Math.max(0, tem / custo) : 0, costuma, porMes, n, fim: falta > 0 && n > 0 && n <= 600 ? somaMes(h, n) : null };
 }
 
 /** Sugestão de limites para o mês depois de ym, pelo que aconteceu. Não grava nada. k: tem (já definido), sobe, mantem, baixa, novo.
@@ -5210,7 +5228,7 @@ function detalhePq(p, cor) {
 function blocosEconomias() {
   const C = A.C; const ano = A.hoje.slice(0, 4); const mesesAno = Array.from({ length: 12 }, (_, i) => `${ano}-${pad2(i + 1)}`); const tm = mesesAno.map((m) => totaisMes(C, m));
   const so = A.E.config.socorro?.auto ? { precisa: false } : socorro(C); const rs = respiro(C);
-  if (sobrio()) return [blocosCurtos(C, so, rs), anoEconomias(ano, mesesAno, tm)];
+  if (sobrio()) return [blocosCurtos(C, so, rs) + blocoReserva(), anoEconomias(ano, mesesAno, tm)];
   const bloco = [];
   if (A.E.config.socorro?.auto) {
     const ap = A.socorroAuto || [];
@@ -5228,7 +5246,7 @@ function blocosEconomias() {
   }
   if (rs.valor > 0) bloco.push(`<div class="sec">Respiro para guardar</div><p class="txt">Dá para guardar <b class="pos">${brl(rs.valor)}</b> ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses (menor saldo previsto: ${brl(rs.menor)} em ${ddmm(rs.quando)}).${partesRespiro(C, rs.valor).length > 1 ? ` ${textoPartes(partesRespiro(C, rs.valor)).replace(' Toque para guardar.', '')}` : ''}</p>
     <div class="acoes"><button class="btn pri" data-a="guardar-respiro">Guardar ${brl(rs.valor)}</button></div>`);
-  return [bloco.join(''), anoEconomias(ano, mesesAno, tm)];
+  return [bloco.join('') + blocoReserva(), anoEconomias(ano, mesesAno, tm)];
 }
 const anoEconomias = (ano, mesesAno, tm) => `<div class="sec">Economizado por mês em ${ano}</div>
     <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = Math.round(t.economizado * 100); return t.recebido || t.guardado ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.guardado)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>`;
@@ -5776,6 +5794,56 @@ function reverLimites(ym) {
 }
 /** Em Saldos: o mês foi fechado, mas os limites do mês novo ainda não. */
 function avisoLimites() { const h = ymDe(A.hoje); const ant = somaMes(h, -1); if (+A.hoje.slice(8) > Ajustes.prazo('fecha') || !(A.E.config.fechados || {})[ant] || limitesProntos(h)) return ''; return `<button class="aviso" data-fe="limites" data-v="${ant}"><span class="ico">${ic('cal')}</span><span><b>Limites de ${mesNome(h)}</b><br>Falta definir. Já estão propostos, é só conferir.</span></button>`; }
+
+// =====================================================================================
+//  Finanças: calculadora da reserva de emergência. Quanto custa um mês essencial (pela média dos gastos reais), quantos meses guardar, quanto já tem e quando chega lá
+//  A conta é contaReserva, no core.js. As escolhas ficam em E.config.reserva = {meses, fora: [categoria], v: {categoria: valor}, pqs: [porquinho], porMes}, gravadas ao fechar
+//  Nada vira meta sem o dono tocar em "Virar meta"; rendimento não entra na conta
+// =====================================================================================
+const cobreTxt = (n) => `${fmt1(n)} ${n >= 2 ? 'meses' : 'mês'}`; const fmt1 = (n) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(Math.floor(n * 10 + 1e-6) / 10);
+const FASES_RES = { 6: 'O começo: segura um aperto ou uma troca de emprego com carteira assinada.', 8: 'Mais folga para procurar com calma.', 10: 'Aguenta quase um ano sem renda.', 12: 'Um ano inteiro. O mais indicado para quem tem renda que varia.', 24: 'Dois anos. Daqui em diante, vale pensar em investir o resto.' };
+function abrirReserva() {
+  if (soOlhar()) return; let s = structuredClone(A.E.config.reserva || {}); const era = JSON.stringify(s); let pronto = false;
+  const conta = () => contaReserva(A.C, s);
+  const html = () => {
+    const r = conta(); const pqs = pqAtivos(); const quase = r.cats.filter((x) => x.on).length;
+    if (!r.cats.length) return `<p class="txt li-t">Ainda não há um mês inteiro de gastos para usar. Dá para informar à mão.</p><div class="acoes"><button type="button" class="btn pri" data-rs="novo">${ic('mais')} Incluir um gasto</button></div>`;
+    const linha = (x) => { const vi = visualCat(x.c); return `<div class="item pl-i or-i${x.on ? ' on' : ''}"><button type="button" class="or-a" data-rs="cat" data-v="${esc(x.c)}" role="checkbox" aria-checked="${x.on}"><span class="cat-ic" style="--c:${vi.cor}">${ic(x.on ? vi.ic : 'mais')}</span><span class="tx"><b>${esc(x.c)}</b><small>${!x.on ? `fora da conta${x.med ? `, costuma dar ${brl(x.med)}` : ''}` : !x.med ? 'incluído por você' : x.v !== x.med ? `você ajustou, costuma dar ${brl(x.med)}` : 'sua média por mês'}</small></span></button>${x.on ? `<button type="button" class="or-v rs-v" data-rs="valor" data-v="${esc(x.c)}" aria-label="Mudar o valor de ${esc(x.c)}">${brl(x.v)}</button>` : `<button type="button" class="btn mini" data-rs="cat" data-v="${esc(x.c)}">incluir</button>`}</div>`; };
+    const quando = r.falta <= 0 ? 'Você já tem a reserva inteira.' : r.fim ? `Guardando ${brl(r.porMes)} por mês, fica pronta em <b>${mesNome(r.fim)}</b> (${r.n} ${r.n === 1 ? 'mês' : 'meses'}).` : r.porMes > 0 ? 'Nesse ritmo, leva mais de 50 anos.' : 'Diga quanto dá para guardar por mês e veja quando fica pronta.';
+    return `<section class="pl-topo ${r.falta <= 0 ? 'bom' : 'neutro'} li-topo"><small>Sua reserva deve ter</small><strong>${brl(r.alvo)}</strong><span>${r.meses} ${r.meses === 1 ? 'mês' : 'meses'} de ${brl(r.custo)}</span><span class="trilho"><i style="width:${r.pct}%"></i></span><span>${r.falta <= 0 ? `Você tem ${brl(r.tem)}` : `Você tem ${brl(r.tem)}, faltam ${brl(r.falta)}`}${r.custo ? `. Cobre ${cobreTxt(r.cobre)}` : ''}</span></section>
+      <div class="sec">Quantos meses guardar</div><div class="chips rs-m">${Object.keys(FASES_RES).map(Number).map((n) => `<button type="button" class="chip${r.meses === n ? ' on' : ''}" data-rs="meses" data-v="${n}" aria-pressed="${r.meses === n}" aria-label="${n} meses">${n}</button>`).join('')}</div><p class="txt">${FASES_RES[r.meses] || ''}</p>
+      <div class="sec">Onde está a reserva</div>${pqs.length ? `<div class="chips rs-m">${pqs.map((p) => { const on = r.pqs.includes(p.id); return `<button type="button" class="chip${on ? ' on' : ''}" data-rs="pq" data-v="${esc(p.id)}" aria-pressed="${on}">${esc(p.nome)} · ${brl(A.C.saldoPorquinho(p.id))}</button>`; }).join('')}</div>` : ''}<p class="txt">${pqs.length ? (r.pqs.length ? 'Só conta o que você marcou.' : 'Marque os porquinhos que você usaria numa emergência.') : 'Você ainda não tem porquinho: "Virar meta" cria um.'}</p>
+      ${r.falta > 0 ? `<div class="sec">Quanto guardar por mês</div><div class="item pl-i or-i on"><span class="or-a"><span class="cat-ic" style="--c:#2F9F94">${ic('porco')}</span><span class="tx"><b>Por mês</b><small>${s.porMes > 0 ? `nos últimos meses você guardou ${brl(r.costuma)} em média` : r.costuma > 0 ? 'é o que você tem guardado, em média' : 'toque para informar'}</small></span></span><button type="button" class="or-v rs-v" data-rs="porMes" aria-label="Mudar quanto guardar por mês">${brl(r.porMes)}</button></div><p class="txt">${quando}</p>` : `<p class="txt">${quando}</p>`}
+      <div class="sec">Custo de um mês · ${brl(r.custo)}</div><p class="txt">${quase === r.cats.length ? 'Tire o que você cortaria num aperto: toque no nome.' : 'Ficou só o essencial. Toque no nome para tirar ou incluir.'}</p><div class="lista">${r.cats.map(linha).join('')}</div><div class="acoes"><button type="button" class="btn" data-rs="novo">${ic('mais')} Incluir um gasto</button></div>
+      <div class="pl-pe li-pe"><button type="button" class="btn pri largo" data-rs="meta"${r.alvo > 0 ? '' : ' disabled'}>Virar meta</button></div>`;
+  };
+  const el = abrirViva(html, { titulo: 'reserva de emergência', ajuda: '<p class="txt">O custo do mês vem dos seus gastos: a média dos últimos meses inteiros, até 3.</p><p class="txt">Compra grande que não se repete puxa a média para cima: toque no valor e ajuste.</p><p class="txt">O rendimento não entra na conta. Por isso, na prática, pode ficar pronta um pouco antes.</p><p class="txt">"Virar meta" põe o valor e o prazo no porquinho, e Economias passa a acompanhar.</p>',
+    aoFechar: () => { if (!pronto && JSON.stringify(s) !== era) alterar((E) => { E.config.reserva = s; return [E.config]; }); } });
+  const pinta = () => { if (el.isConnected) atualizarVivas(); };
+  el.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-rs]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.rs; const v = b.dataset.v; const r = conta();
+    if (k === 'meses') s.meses = +v; else if (k === 'cat') { const f = new Set(s.fora || []); if (f.has(v)) f.delete(v); else f.add(v); s.fora = [...f]; }
+    else if (k === 'pq') { const f = new Set(r.pqs); if (f.has(v)) f.delete(v); else f.add(v); s.pqs = [...f]; }
+    else if (k === 'valor') { const x = r.cats.find((y) => y.c === v); formSimples(x.c, [{ k: 'valor', r: 'Quanto custa por mês (R$)', tipo: 'num', vazio: true, dica: x.med ? `Em branco, volta para a sua média: ${brl(x.med)}.` : 'Em branco, sai da lista.' }], { valor: x.v }, { aoSalvar: async (d) => { s.v = { ...(s.v || {}) }; if (d.valor === null || arred(d.valor) === x.med) delete s.v[v]; else s.v[v] = arred(Math.max(0, d.valor)); setTimeout(pinta, 0); } }); return; }
+    else if (k === 'novo') { formSimples('incluir um gasto', [{ k: 'nome', r: 'O que é', obrig: true }, { k: 'valor', r: 'Quanto custa por mês (R$)', tipo: 'num', obrig: true }], {}, { extra: '<p class="mut">Para o que você ainda não lança aqui. Só entra nesta conta.</p>', aoSalvar: async (d) => { const n = d.nome.trim(); if (!(d.valor > 0)) return 'Informe um valor maior que zero'; if (r.cats.some((y) => norm(y.c) === norm(n))) return 'Já está na lista: toque no valor para mudar'; s.v = { ...(s.v || {}), [n]: arred(d.valor) }; setTimeout(pinta, 0); } }); return; }
+    else if (k === 'porMes') { formSimples('guardar por mês', [{ k: 'valor', r: 'Quanto dá para guardar por mês (R$)', tipo: 'num', vazio: true }], { valor: r.porMes || null }, { extra: r.costuma > 0 ? `<p class="mut">Nos últimos meses você guardou ${brl(r.costuma)} em média.</p>` : '', aoSalvar: async (d) => { if (d.valor > 0) s.porMes = arred(d.valor); else delete s.porMes; setTimeout(pinta, 0); } }); return; }
+    else if (k === 'meta') {
+      const ps = pqAtivos().filter((p) => r.pqs.includes(p.id)); let id = ps[0]?.id || null; if (ps.length > 1) { id = await escolher('pôr a meta em qual?', ps.map((p) => ({ valor: p.id, rotulo: p.nome }))); if (!id) return; }
+      const outros = arred(ps.filter((p) => p.id !== id).reduce((a, p) => a + A.C.saldoPorquinho(p.id), 0)); const meta = arred(Math.max(r.alvo - outros, 0)); const novo = !id; pronto = true; fecharCamada();
+      await alterar((E) => { let p = E.porquinhos.find((y) => y.id === id); if (!p) { p = { id: uid('P'), nome: 'Reserva de emergência', ordem: E.porquinhos.length }; E.porquinhos.push(p); id = p.id; } p.meta = meta; p.data_meta = r.falta > 0 && r.fim ? fimDoMes(r.fim) : null; E.config.reserva = { ...s, pqs: novo ? [id] : r.pqs }; return [p, E.config]; }, novo ? 'Porquinho criado com a meta' : 'A reserva virou meta');
+      A.ui.pq = id; irPara('#economias'); render(); return;
+    }
+    pinta();
+  });
+  return el;
+}
+/** Em Economias: quanto a reserva cobre. Antes de a pessoa dizer onde ela está, só o convite. */
+function blocoReserva() {
+  const cfg = A.E.config.reserva; const r = contaReserva(A.C, cfg || {}); if (!r.cats.length) return ''; const bt = (t) => `<div class="acoes"><button class="btn" data-a="reserva">${ic('boia')} ${t}</button></div>`;
+  if (!cfg || !r.pqs.length || !r.custo) return `<div class="sec">Reserva de emergência</div><p class="txt">Veja quanto você precisa guardar, pelo que gasta de verdade.</p>${bt('Calcular')}`;
+  const txt = r.falta > 0 ? `de ${r.meses} meses de gastos; faltam ${brl(r.falta)}` : `de gastos cobertos; a reserva está completa`;
+  return `${sobrio() ? numero('reserva', 'Reserva de emergência', cobreTxt(r.cobre), r.falta > 0 ? '' : 'pos', txt) : `<div class="sec">Reserva de emergência</div><p class="txt"><b>${cobreTxt(r.cobre)}</b> ${txt}.</p>`}${bt('Ver a conta')}`;
+}
 
 // =====================================================================================
 //  Fechamento do mês, conferência com o banco e as opções dos lançamentos frequentes
@@ -7089,7 +7157,7 @@ function formPorquinho(p = {}) { if (soOlhar()) return;
     { k: 'data_meta', r: 'Até quando', tipo: 'date' }, { k: 'rentabilidade', r: 'Onde/rentabilidade (ex.: 115% do CDI)' },
     ...(p.id ? [] : [{ k: 'saldo_existente', r: 'Já tem saldo? Saldo atual (R$)', tipo: 'num', dica: 'Para um cofrinho que já existe: entra só no porquinho, sem tirar das suas contas.' },
       { k: 'rend_existente', r: 'Quanto desse saldo é rendimento (R$)', tipo: 'num', dica: 'Opcional. Aparece em azul ao lado do saldo, como o quanto já rendeu.' }])], p,
-  { extra: `<p class="mut">Reserva de emergência: o recomendado é 6 meses de custo de vida, hoje cerca de <b>${brl(faseFinanceira(A.C).custo * 6)}</b>.</p>` + (p.id ? `<p>Saldo hoje: <b>${brl(saldo)}</b></p>${movs.length ? `<div class="lista" style="margin:0 -16px">${movs.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div>` : ''}` : ''),
+  { extra: `<button type="button" class="link-p" data-a="reserva">${ic('boia')} Calcular a reserva de emergência</button>` + (p.id ? `<p>Saldo hoje: <b>${brl(saldo)}</b></p>${movs.length ? `<div class="lista" style="margin:0 -16px">${movs.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div>` : ''}` : ''),
     aoSalvar: async (v) => {
       const saldoEx = arred(Number(v.saldo_existente) || 0); const rendEx = arred(Math.min(saldoEx, Math.max(0, Number(v.rend_existente) || 0)));
       delete v.saldo_existente; delete v.rend_existente;
@@ -7396,6 +7464,7 @@ document.addEventListener('click', async (e) => {
     case 'col-tipo': { const v = await escolher('mostrar na coluna', Object.entries(COLS).map(([k, r]) => ({ valor: k, rotulo: r, icone: k === 'todos' ? '' : bolinha(k, true) })), A.ui.colTipo); if (v) { A.ui.colTipo = v; Banco.gravar('colTipo', v); render(); } break; }
     case 'explicar': explicarIndicador(ds.k); break;
     case 'simular': abrirSimular(); break;
+    case 'reserva': if (pilha.length) { fecharCamada(); setTimeout(abrirReserva, 80); } else abrirReserva(); break;
     case 'socorro-feito': {
       // vira lançamento de verdade: as retiradas de hoje (pagas) e a devolução planejada (a pagar, na data)
       const hojeAuto = (A.socorroAuto || []).filter((l) => l.data <= A.hoje);
@@ -7600,8 +7669,8 @@ function abrirAtalho() {
   const ab = /^#abrir=(.+)$/.exec(location.hash); if (ab) { let r = ''; try { r = decodeURIComponent(ab[1]); } catch { /* */ } const id = r.slice(2); const tela = { k: 'cartoes', p: 'economias', c: 'totais' }[r[0]] || 'saldos'; if (r[0] === 'k' && A.E.cartoes.some((c) => c.id === id)) A.ui.cartao = id; if (r[0] === 'p' && A.E.porquinhos.some((p) => p.id === id)) A.ui.pq = id; history.replaceState(history.state, '', `${location.pathname}#${tela}`); render(); if (r[0] === 'c' && id) abrirGasto(id, ymDe(A.hoje)); return; }
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
-  history.replaceState(history.state, '', location.pathname + (m[1] === 'porquinho' ? '#economias' : '#saldos')); render();
-  if (m[1] === 'porquinho') formPorquinho(); else if (m[1] === 'print') receberCompartilhados().then((veio) => { if (!veio) escolherImportacao(); }); else if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:novo') || 'null'); sessionStorage.removeItem('hub:novo'); } catch { /* */ } abrirForm({ tipo: m[1], ...(p?.descricao ? { descricao: String(p.descricao).slice(0, 80), data: '', pago: false } : {}) }); } else abrirAdicionar();
+  history.replaceState(history.state, '', location.pathname + (['porquinho', 'reserva'].includes(m[1]) ? '#economias' : '#saldos')); render();
+  if (m[1] === 'porquinho') formPorquinho(); else if (m[1] === 'print') receberCompartilhados().then((veio) => { if (!veio) escolherImportacao(); }); else if (m[1] === 'simular') abrirSimular(); else if (m[1] === 'reserva') abrirReserva(); else if (TIPOS[m[1]]) { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:novo') || 'null'); sessionStorage.removeItem('hub:novo'); } catch { /* */ } abrirForm({ tipo: m[1], ...(p?.descricao ? { descricao: String(p.descricao).slice(0, 80), data: '', pago: false } : {}) }); } else abrirAdicionar();
 }
 document.addEventListener('keydown', (e) => { // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (dentro de um campo de texto, vale para o texto)
   const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || pilha.length || e.target.closest?.('input,textarea,select,[contenteditable]')) return;

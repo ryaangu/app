@@ -870,3 +870,6 @@ body.com-previa :is(.barra .mais, .lateral .btn.pri, .ini-at [data-a]:not([data-
 /* limites propostos no fechamento */
 .li-topo span + span { display: block; margin-top: 4px; } .li-t { padding-top: 12px; } .li-alt { flex: 0 0 100%; text-align: left; padding: 0 0 4px 52px; font-size: 13px; min-height: 32px; } .li-pe { position: sticky; bottom: 0; background: var(--sup); padding-bottom: 10px; }
 @media (min-width: 1000px) and (pointer: fine) { .pl-pe.li-pe { max-width: none; padding: 12px 24px; } }
+
+/* calculadora da reserva (reserva.js) */
+.rs-m { padding: 4px 16px 6px; } .rs-m .chip { min-width: 46px; } @media (min-width: 1000px) and (pointer: fine) { .rs-m { padding-left: 26px; padding-right: 26px; } } .rs-v { min-height: 42px; padding: 0 14px; border: 1px solid var(--borda2); border-radius: 12px; background: none; color: inherit; font: inherit; font-weight: 600; white-space: nowrap; } .or-a[data-rs] { min-height: 48px; cursor: pointer; }

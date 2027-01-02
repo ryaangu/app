@@ -2715,6 +2715,21 @@ function porCategoria(C, ym, tipos = ['saida', 'diario', 'cartao']) {
   return [...m.entries()].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor);
 }
 
+/**
+ * Reserva de emergência. s = E.config.reserva: {meses, fora, v, pqs, porMes}. O custo é a média dos últimos meses inteiros (até 3); o mês em que o registro começou depois do dia 5 não conta.
+ * Sem pqs escolhidos, valem os porquinhos com "reserva" ou "emergência" no nome. Devolve {cats: [{c, med, v, on}], custo, meses, alvo, pqs, tem, falta, pct, cobre, costuma, porMes, n, fim: 'aaaa-mm'}.
+ */
+function contaReserva(C, s = {}) {
+  const h = ymDe(C.hoje); const ds = C.todos.filter((l) => !l.virtual && ['saida', 'diario', 'cartao'].includes(l.tipo)).map((l) => l.data).sort(); const de = ds[0] ? (+ds[0].slice(8) > 5 ? somaMes(ymDe(ds[0]), 1) : ymDe(ds[0])) : h;
+  const ms = [1, 2, 3].map((i) => somaMes(h, -i)).filter((m) => m >= de); const m = new Map(); for (const ym of ms) for (const x of porCategoria(C, ym)) m.set(x.categoria, (m.get(x.categoria) || 0) + x.valor / ms.length);
+  for (const c of Object.keys(s.v || {})) if (!m.has(c)) m.set(c, 0); // gasto incluído à mão
+  const fora = new Set(s.fora || []); const cats = [...m].map(([c, x]) => { const med = arred(x); const v = s.v?.[c]; return { c, med, v: typeof v === 'number' ? v : med, on: !fora.has(c) }; }).filter((x) => x.med >= 1 || x.v >= 1).sort((a, b) => b.on - a.on || b.v - a.v);
+  const ativos = C.E.porquinhos.filter((p) => !p.arquivado); const pqs = (s.pqs ? ativos.filter((p) => s.pqs.includes(p.id)) : ativos.filter((p) => /reserva|emerg/.test(norm(p.nome)))).map((p) => p.id);
+  const custo = arred(cats.filter((x) => x.on).reduce((a, x) => a + x.v, 0)); const meses = s.meses || 6; const alvo = arred(custo * meses); const tem = arred(pqs.reduce((a, id) => a + C.saldoPorquinho(id, C.hoje), 0)); const falta = arred(Math.max(0, alvo - tem));
+  const costuma = ms.length ? arred(Math.max(0, ms.reduce((a, ym) => a + totaisMes(C, ym).guardado, 0) / ms.length)) : 0; const porMes = s.porMes > 0 ? s.porMes : costuma; const n = porMes > 0 ? Math.ceil(falta / porMes - 1e-9) : 0;
+  return { cats, custo, meses, alvo, pqs, tem, falta, pct: alvo > 0 ? Math.min(100, Math.max(0, (tem / alvo) * 100)) : 0, cobre: custo > 0 ? Math.max(0, tem / custo) : 0, costuma, porMes, n, fim: falta > 0 && n > 0 && n <= 600 ? somaMes(h, n) : null };
+}
+
 /** Sugestão de limites para o mês depois de ym, pelo que aconteceu. Não grava nada. k: tem (já definido), sobe, mantem, baixa, novo.
  *  Passou uma vez, mantém; passou em dois meses seguidos, sobe (alt = o limite de antes, para quem preferir cortar); sobrou bastante em todos, baixa.
  *  Sem limite: só categoria com gasto que dá para decidir (repetição e parcela não contam), pela mediana, que um gasto isolado não puxa. */

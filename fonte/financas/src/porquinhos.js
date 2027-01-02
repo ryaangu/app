@@ -60,7 +60,7 @@ function detalhePq(p, cor) {
 function blocosEconomias() {
   const C = A.C; const ano = A.hoje.slice(0, 4); const mesesAno = Array.from({ length: 12 }, (_, i) => `${ano}-${pad2(i + 1)}`); const tm = mesesAno.map((m) => totaisMes(C, m));
   const so = A.E.config.socorro?.auto ? { precisa: false } : socorro(C); const rs = respiro(C);
-  if (sobrio()) return [blocosCurtos(C, so, rs), anoEconomias(ano, mesesAno, tm)];
+  if (sobrio()) return [blocosCurtos(C, so, rs) + blocoReserva(), anoEconomias(ano, mesesAno, tm)];
   const bloco = [];
   if (A.E.config.socorro?.auto) {
     const ap = A.socorroAuto || [];
@@ -78,7 +78,7 @@ function blocosEconomias() {
   }
   if (rs.valor > 0) bloco.push(`<div class="sec">Respiro para guardar</div><p class="txt">Dá para guardar <b class="pos">${brl(rs.valor)}</b> ${rs.ehHoje ? 'hoje' : `a partir de ${ddmm(rs.data)}`} sem o saldo ficar abaixo de ${brl(rs.colchao)} nos próximos ${rs.meses} meses (menor saldo previsto: ${brl(rs.menor)} em ${ddmm(rs.quando)}).${partesRespiro(C, rs.valor).length > 1 ? ` ${textoPartes(partesRespiro(C, rs.valor)).replace(' Toque para guardar.', '')}` : ''}</p>
     <div class="acoes"><button class="btn pri" data-a="guardar-respiro">Guardar ${brl(rs.valor)}</button></div>`);
-  return [bloco.join(''), anoEconomias(ano, mesesAno, tm)];
+  return [bloco.join('') + blocoReserva(), anoEconomias(ano, mesesAno, tm)];
 }
 const anoEconomias = (ano, mesesAno, tm) => `<div class="sec">Economizado por mês em ${ano}</div>
     <div class="barras">${mesesAno.map((m, i) => { const t = tm[i]; const p = Math.round(t.economizado * 100); return t.recebido || t.guardado ? `<div class="barra-h"><span>${MESES_LONGOS[i]}</span><b>${p}% · ${brl(t.guardado)}</b><div class="bt"><i class="ok" style="width:${Math.max(0, Math.min(100, p))}%"></i></div></div>` : ''; }).join('') || '<p class="txt">Sem entradas neste ano ainda.</p>'}</div>`;

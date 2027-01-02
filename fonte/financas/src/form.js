@@ -420,7 +420,7 @@ function formPorquinho(p = {}) { if (soOlhar()) return;
     { k: 'data_meta', r: 'Até quando', tipo: 'date' }, { k: 'rentabilidade', r: 'Onde/rentabilidade (ex.: 115% do CDI)' },
     ...(p.id ? [] : [{ k: 'saldo_existente', r: 'Já tem saldo? Saldo atual (R$)', tipo: 'num', dica: 'Para um cofrinho que já existe: entra só no porquinho, sem tirar das suas contas.' },
       { k: 'rend_existente', r: 'Quanto desse saldo é rendimento (R$)', tipo: 'num', dica: 'Opcional. Aparece em azul ao lado do saldo, como o quanto já rendeu.' }])], p,
-  { extra: `<p class="mut">Reserva de emergência: o recomendado é 6 meses de custo de vida, hoje cerca de <b>${brl(faseFinanceira(A.C).custo * 6)}</b>.</p>` + (p.id ? `<p>Saldo hoje: <b>${brl(saldo)}</b></p>${movs.length ? `<div class="lista" style="margin:0 -16px">${movs.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div>` : ''}` : ''),
+  { extra: `<button type="button" class="link-p" data-a="reserva">${ic('boia')} Calcular a reserva de emergência</button>` + (p.id ? `<p>Saldo hoje: <b>${brl(saldo)}</b></p>${movs.length ? `<div class="lista" style="margin:0 -16px">${movs.map((l) => linhaLanc(l, { mostrarData: true, doPq: true })).join('')}</div>` : ''}` : ''),
     aoSalvar: async (v) => {
       const saldoEx = arred(Number(v.saldo_existente) || 0); const rendEx = arred(Math.min(saldoEx, Math.max(0, Number(v.rend_existente) || 0)));
       delete v.saldo_existente; delete v.rend_existente;
@@ -727,6 +727,7 @@ document.addEventListener('click', async (e) => {
     case 'col-tipo': { const v = await escolher('mostrar na coluna', Object.entries(COLS).map(([k, r]) => ({ valor: k, rotulo: r, icone: k === 'todos' ? '' : bolinha(k, true) })), A.ui.colTipo); if (v) { A.ui.colTipo = v; Banco.gravar('colTipo', v); render(); } break; }
     case 'explicar': explicarIndicador(ds.k); break;
     case 'simular': abrirSimular(); break;
+    case 'reserva': if (pilha.length) { fecharCamada(); setTimeout(abrirReserva, 80); } else abrirReserva(); break;
     case 'socorro-feito': {
       // vira lançamento de verdade: as retiradas de hoje (pagas) e a devolução planejada (a pagar, na data)
       const hojeAuto = (A.socorroAuto || []).filter((l) => l.data <= A.hoje);
@@ -931,8 +932,8 @@ function abrirAtalho() {
   const ab = /^#abrir=(.+)$/.exec(location.hash); if (ab) { let r = ''; try { r = decodeURIComponent(ab[1]); } catch { /* */ } const id = r.slice(2); const tela = { k: 'cartoes', p: 'economias', c: 'totais' }[r[0]] || 'saldos'; if (r[0] === 'k' && A.E.cartoes.some((c) => c.id === id)) A.ui.cartao = id; if (r[0] === 'p' && A.E.porquinhos.some((p) => p.id === id)) A.ui.pq = id; history.replaceState(history.state, '', `${location.pathname}#${tela}`); render(); if (r[0] === 'c' && id) abrirGasto(id, ymDe(A.hoje)); return; }
   const m = /^#novo=(\w+)/.exec(location.hash);
   if (!m) return;
-  history.replaceState(history.state, '', location.pathname + (m[1] === 'porquinho' ? '#economias' : '#saldos')); render();
-  if (m[1] === 'porquinho') formPorquinho(); else if (m[1] === 'print') receberCompartilhados().then((veio) => { if (!veio) escolherImportacao(); }); else if (m[1] === 'simular') abrirSimular(); else if (TIPOS[m[1]]) { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:novo') || 'null'); sessionStorage.removeItem('hub:novo'); } catch { /* */ } abrirForm({ tipo: m[1], ...(p?.descricao ? { descricao: String(p.descricao).slice(0, 80), data: '', pago: false } : {}) }); } else abrirAdicionar();
+  history.replaceState(history.state, '', location.pathname + (['porquinho', 'reserva'].includes(m[1]) ? '#economias' : '#saldos')); render();
+  if (m[1] === 'porquinho') formPorquinho(); else if (m[1] === 'print') receberCompartilhados().then((veio) => { if (!veio) escolherImportacao(); }); else if (m[1] === 'simular') abrirSimular(); else if (m[1] === 'reserva') abrirReserva(); else if (TIPOS[m[1]]) { let p = null; try { p = JSON.parse(sessionStorage.getItem('hub:novo') || 'null'); sessionStorage.removeItem('hub:novo'); } catch { /* */ } abrirForm({ tipo: m[1], ...(p?.descricao ? { descricao: String(p.descricao).slice(0, 80), data: '', pago: false } : {}) }); } else abrirAdicionar();
 }
 document.addEventListener('keydown', (e) => { // Ctrl+Z desfaz; Ctrl+Y ou Ctrl+Shift+Z refaz (dentro de um campo de texto, vale para o texto)
   const k = e.key.toLowerCase(); if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || pilha.length || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
