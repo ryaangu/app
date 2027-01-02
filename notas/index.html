@@ -2184,6 +2184,7 @@ const CONFIG_PADRAO = {
   respiro: { ativo: true, minimo: 300, colchao: 0, meses: 3 },
   socorro: { ativo: true, folga: 0, devolver: 'fim_mes', excluir: [], auto: false, dividir: 'proporcional' },
   previsao_diario: 'media', // diários previstos: media (últimos 90 dias) | nenhuma
+  previsao_dias: true, // prever no próprio dia o que se gasta a mais sempre no mesmo dia do mês
   previsao_cartao: true, // compras variáveis no cartão previstas nas faturas futuras
   orcamento_na_projecao: true, // mês com orçamento: o que falta gastar entra como previsto
   horizonte_meses: 12,
@@ -2529,6 +2530,7 @@ function calcular(E, hoje = hojeISO()) {
 /**
  * Previsões que entram na projeção (marcadas como "prevista", nunca gravadas):
  *  - mês com orçamento: o que falta gastar em cada categoria (orçado − lançado), em parcelas semanais na conta principal;
+ *  - dias em que se gasta mais todo mês (curvaMes): a previsão desse gasto cai no próprio dia, e o resto vai por semana;
  *  - mês sem orçamento: diários pela média diária dos últimos 90 dias e, por cartão, as compras variáveis
  *    (sem parcelas nem repetições) pela média mensal dos últimos 90 dias — descontando o que já foi lançado no mês.
  */
@@ -2536,6 +2538,26 @@ function calcular(E, hoje = hojeISO()) {
  * Quanto se costuma gastar (base das previsões): média aparada da janela recente, sem repetições, parcelas,
  * gastos marcados como pontuais e categorias deixadas de fora. Um valor fixo por mês, se definido, substitui a média.
  */
+/**
+ * Dias do mês em que se gasta mais, sempre: o dia (com a véspera e o seguinte) precisa pesar em todos os meses da janela, pelo menos 2, e valer 10% do gasto do mês.
+ * Esses gastos saem do corte das compras fora da curva: repetir todo mês é hábito, não exceção. Devolve {media: por dia, com os dias mais caros dentro, picos: [{dia, v: a mais que um dia comum}]}.
+ */
+function curvaMes(ls, iniJ, hoje, janela, somaAparada, comDias) {
+  const val = (xs) => xs.map((l) => Number(l.valor) || 0); const simples = { media: somaAparada(val(ls)) / janela, picos: [] }; if (!comDias || janela < 45 || ls.length < 3) return simples;
+  const S = new Map(); for (const l of ls) S.set(l.data, (S.get(l.data) || 0) + (Number(l.valor) || 0)); const total = (ls.reduce((a, l) => a + (Number(l.valor) || 0), 0) / janela) * 30.4; const med = (xs) => { const v = [...xs].sort((a, b) => a - b); const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+  const centros = (dia) => { const out = []; for (let ym = ymDe(iniJ); ym <= ymDe(hoje); ym = somaMes(ym, 1)) { const d = diaNoMes(ym, dia); if (addDias(d, -1) > iniJ && addDias(d, 1) <= hoje) out.push(d); } return out; };
+  const tirados = new Set(); const picos = []; const base = (fora) => { const r = ls.filter((l) => !fora.has(l.data)); return somaAparada(val(r)) / Math.max(1, janela - fora.size); };
+  for (let i = 0; i < 3; i++) {
+    let melhor = null;
+    for (let dia = 1; dia <= 31; dia++) {
+      const cs = centros(dia); if (cs.length < 2) continue; const js = cs.map((d) => [addDias(d, -1), d, addDias(d, 1)]); if (js.flat().some((d) => tirados.has(d))) continue; const somas = js.map((j) => j.reduce((a, d) => a + (S.get(d) || 0), 0)); if (somas.some((x) => x < total * 0.06)) continue;
+      const b = base(new Set([...tirados, ...js.flat()])); if (somas.some((x) => x < b * 3 * (cs.length > 2 ? 2 : 2.5))) continue; const v = med(somas) - b * 3; if (v < Math.max(30, total * 0.1)) continue; const nota = v + med(cs.map((d) => S.get(d) || 0)) / 2; if (!melhor || nota > melhor.nota) melhor = { dia, v: arred(v), nota, js };
+    }
+    if (!melhor) break; picos.push({ dia: melhor.dia, v: melhor.v }); for (const d of melhor.js.flat()) tirados.add(d);
+  }
+  return picos.length ? { media: base(tirados) + picos.reduce((a, p) => a + p.v, 0) / 30.4, picos: picos.sort((a, b) => a.dia - b.dia) } : simples;
+}
+const diaNoMes = (ym, dia) => `${ym}-${pad2(Math.min(dia, +fimDoMes(ym).slice(8)))}`;
 function mediasPrevisao(E, lancs, hoje, semCats = []) {
   lancs = semDeles(E, lancs);
   const cfg = E.config || {}; const fixo = cfg.previsao_fixo || {}; const excl = [...(cfg.previsao_excluir || []), ...semCats]; const exclD = cfg.previsao_excluir_desc || [];
@@ -2550,15 +2572,16 @@ function mediasPrevisao(E, lancs, hoje, semCats = []) {
   const naJanela = (l) => variavel(l) && l.data > iniJ && l.data <= hoje;
   // sem as compras fora da curva (as 10% maiores), para uma compra grande isolada não inflar a previsão
   const somaAparada = (vals) => { const v = vals.sort((a, b) => a - b); const corte = Math.floor(v.length * 0.9); return v.slice(0, Math.max(corte, v.length > 3 ? corte : v.length)).reduce((a, x) => a + x, 0); };
-  const calcD = somaAparada(lancs.filter((l) => l.tipo === 'diario' && naJanela(l)).map((l) => Number(l.valor) || 0)) / janela;
+  const curva = (ls) => curvaMes(ls, iniJ, hoje, janela, somaAparada, cfg.previsao_dias !== false);
+  const cD = curva(lancs.filter((l) => l.tipo === 'diario' && naJanela(l))); const calcD = cD.media; const picos = { diario: cD.picos };
   const calcC = {};
-  for (const c of E.cartoes || []) calcC[c.id] = somaAparada(lancs.filter((l) => l.tipo === 'cartao' && l.cartao_id === c.id && naJanela(l)).map((l) => Number(l.valor) || 0)) / janela;
+  for (const c of E.cartoes || []) { const x = curva(lancs.filter((l) => l.tipo === 'cartao' && l.cartao_id === c.id && naJanela(l))); calcC[c.id] = x.media; picos[c.id] = x.picos; }
   const porDia = (mensal) => (mensal * 12) / 365;
   const diaria = Number(fixo.diario) > 0 ? porDia(Number(fixo.diario)) : calcD;
   const porCartao = {};
   for (const c of E.cartoes || []) porCartao[c.id] = Number(fixo[c.id]) > 0 ? porDia(Number(fixo[c.id])) : calcC[c.id] || 0;
   const mensal = (d) => arred((d * 365) / 12);
-  return { janela, iniJ, variavel, naJanela, calcD, calcC, diaria, porCartao, fixo, excl, exclD, mensal };
+  return { janela, iniJ, variavel, naJanela, calcD, calcC, picos, diaria, porCartao, fixo, excl, exclD, mensal };
 }
 function previsoes(E, lancs, hoje, principal, cartoes) {
   const cfg = E.config || {};
@@ -2574,7 +2597,7 @@ function previsoes(E, lancs, hoje, principal, cartoes) {
   const mediasSem = (cats) => {
     const k = [...cats].sort().join('|'); if (guarda.has(k)) return guarda.get(k); const S = mediasPrevisao(E, lancs, hoje, cats);
     const parte = (fixado, calc, calcSem, cheio) => (Number(fixado) > 0 ? cheio * (calc > 0 ? Math.min(1, calcSem / calc) : 1) : calcSem); // valor fixado à mão: tira a fatia dessas categorias
-    const x = { variavel: S.variavel, diaria: parte(M.fixo.diario, M.calcD, S.calcD, M.diaria), cartao: Object.fromEntries(Object.keys(M.porCartao).map((id) => [id, parte(M.fixo[id], M.calcC[id], S.calcC[id], M.porCartao[id])]).filter(([, v]) => v > 0)) }; guarda.set(k, x); return x;
+    const x = { variavel: S.variavel, picos: S.picos, calc: { diario: S.calcD, ...S.calcC }, diaria: parte(M.fixo.diario, M.calcD, S.calcD, M.diaria), cartao: Object.fromEntries(Object.keys(M.porCartao).map((id) => [id, parte(M.fixo[id], M.calcC[id], S.calcC[id], M.porCartao[id])]).filter(([, v]) => v > 0)) }; guarda.set(k, x); return x;
   };
   /** Como a categoria costuma ser paga (o cartão ou a conta de maior valor na janela): decide em que dia o previsto pesa no saldo. */
   const jeito = (cat) => { const m = new Map(); for (const l of lancs) if (['cartao', 'diario', 'saida'].includes(l.tipo) && (l.categoria || 'Sem categoria') === cat && l.data > M.iniJ && l.data <= hoje) { const k = l.tipo === 'cartao' && cartoes[l.cartao_id] && cartoes[l.cartao_id].ativo !== false ? l.cartao_id : ''; m.set(k, (m.get(k) || 0) + (Number(l.valor) || 0)); } const k = [...m].sort((a, b) => b[1] - a[1])[0]?.[0]; return k ? { tipo: 'cartao', cartao_id: k } : { tipo: 'diario', conta_id: principal }; };
@@ -2583,6 +2606,13 @@ function previsoes(E, lancs, hoje, principal, cartoes) {
     if (!ds.length || total <= 0.5) return;
     const parte = Math.round((total / ds.length) * 100) / 100;
     ds.forEach((d, i) => out.push({ ...base, id: `${base.id}-${d}`, data: d, valor: i === ds.length - 1 ? arred(total - parte * (ds.length - 1)) : parte, pago: false, virtual: true, prevista: true }));
+  };
+  /** O previsto de um tipo no resto do mês: os dias em que se gasta mais, cada um no seu dia, e o restante por semana. O que já foi lançado perto do dia desconta dele primeiro. */
+  const preve = (ym, de, fim, diasRest, porDia, calc, picos, ls, base) => {
+    const f = calc > 0 ? porDia / calc : 1; const comum = porDia - picos.reduce((a, p) => a + p.v, 0) * f / 30.4; let ja = ls.filter((l) => l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
+    for (const p of picos) { const d = diaNoMes(ym, p.dia); if (d < de) continue; const perto = ls.filter((l) => l.data >= addDias(d, -2) && l.data <= addDias(d, 2)); const v = p.v * f; const feito = Math.min(v, perto.reduce((a, l) => a + (Number(l.valor) || 0), 0)); ja -= Math.min(feito, perto.filter((l) => l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0));
+      if (v - feito > 0.5) out.push({ ...base, id: `${base.id}-P${p.dia}`, descricao: `${base.tipo === 'cartao' ? base.descricao : 'Diários previstos'} · costume do dia ${p.dia}`, data: d, valor: arred(v - feito), pago: false, virtual: true, prevista: true }); }
+    semanal(de, fim, comum * diasRest - Math.max(0, ja), base);
   };
   const orcPorMes = {};
   for (const o of E.orcamento || []) (orcPorMes[o.mes] = orcPorMes[o.mes] || []).push(o);
@@ -2600,16 +2630,14 @@ function previsoes(E, lancs, hoje, principal, cartoes) {
         semanal(de, fim, (Number(o.valor) || 0) - lancado, { id: `PV-ORC-${ym}-${norm(o.categoria).replace(/ /g, '-')}`, ...jeito(o.categoria), descricao: `Orçamento a gastar · ${o.categoria}`, categoria: o.categoria, origem: 'orcamento' });
       }
     }
-    const P = orc && orc.length && cfg.orcamento_na_projecao !== false ? mediasSem(orc.map((o) => o.categoria)) : { variavel, diaria: mediaDiaria, cartao: mediaCartao };
+    const P = orc && orc.length && cfg.orcamento_na_projecao !== false ? mediasSem(orc.map((o) => o.categoria)) : { variavel, diaria: mediaDiaria, cartao: mediaCartao, picos: M.picos, calc: { diario: M.calcD, ...M.calcC } };
     if (cfg.previsao_diario !== 'nenhuma' && P.diaria > 0) {
-      const ja = doMes.filter((l) => l.tipo === 'diario' && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
-      semanal(de, fim, P.diaria * diasRest - ja, { id: `PV-DIA-${ym}`, tipo: 'diario', descricao: 'Diários previstos (média)', conta_id: principal, categoria: 'Previsão', origem: 'previsao' });
+      preve(ym, de, fim, diasRest, P.diaria, P.calc.diario, P.picos.diario, doMes.filter((l) => l.tipo === 'diario' && P.variavel(l)), { id: `PV-DIA-${ym}`, tipo: 'diario', descricao: 'Diários previstos (média)', conta_id: principal, categoria: 'Previsão', origem: 'previsao' });
     }
     if (cfg.previsao_cartao !== false) {
       for (const [cid, md] of Object.entries(P.cartao)) {
         const c = cartoes[cid]; if (!c || c.ativo === false || c.pagador) continue;
-        const ja = doMes.filter((l) => l.tipo === 'cartao' && l.cartao_id === cid && P.variavel(l) && l.data >= de).reduce((a, l) => a + (Number(l.valor) || 0), 0);
-        semanal(de, fim, md * diasRest - ja, { id: `PV-CAR-${cid}-${ym}`, tipo: 'cartao', descricao: `Compras previstas · ${c.nome}`, cartao_id: cid, categoria: 'Previsão', origem: 'previsao' });
+        preve(ym, de, fim, diasRest, md, P.calc[cid], P.picos[cid] || [], doMes.filter((l) => l.tipo === 'cartao' && l.cartao_id === cid && P.variavel(l)), { id: `PV-CAR-${cid}-${ym}`, tipo: 'cartao', descricao: `Compras previstas · ${c.nome}`, cartao_id: cid, categoria: 'Previsão', origem: 'previsao' });
       }
     }
   }

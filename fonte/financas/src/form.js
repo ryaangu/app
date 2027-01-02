@@ -825,7 +825,7 @@ document.addEventListener('submit', async (e) => {
   if (f.dataset.form === 'previsoes') {
     const fixo = {};
     for (const [k, v] of fd.entries()) if (k.startsWith('fx::')) { const n = lerNumero(v); if (n > 0) fixo[k.slice(4)] = arred(n); }
-    await alterar((E) => { Object.assign(E.config, { previsao_diario: fd.get('previsao_diario') === 'on' ? 'media' : 'nenhuma', previsao_cartao: fd.get('previsao_cartao') === 'on',
+    await alterar((E) => { Object.assign(E.config, { previsao_diario: fd.get('previsao_diario') === 'on' ? 'media' : 'nenhuma', previsao_cartao: fd.get('previsao_cartao') === 'on', previsao_dias: fd.get('previsao_dias') === 'on',
       orcamento_na_projecao: fd.get('orcamento_na_projecao') === 'on', previsao_fixo: fixo, previsao_excluir: fd.getAll('excl') }); return [E.config]; }, 'Previsões salvas');
     return;
   }

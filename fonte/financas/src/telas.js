@@ -395,7 +395,7 @@ function telaPrevisoes() {
   const semFixo = { ...E, config: { ...c, previsao_fixo: {} } };
   const Mc = mediasPrevisao(semFixo, L, hoje);
   const cartoes = E.cartoes.filter((k) => k.ativo !== false && !k.pagador);
-  const linha = (k, nome, tipo, calc) => `<div class="prev-l">${bolinha(tipo, true)}<span class="tx"><b>${esc(nome)}</b><small>média: ${brl(M.mensal(calc))} por mês</small></span>
+  const linha = (k, nome, tipo, calc) => `<div class="prev-l">${bolinha(tipo, true)}<span class="tx"><b>${esc(nome)}</b><small>média: ${brl(M.mensal(calc))} por mês${(M.picos[k] || []).length ? `<br>gasta mais no dia ${M.picos[k].map((p) => `${p.dia} (+${curto(p.v)})`).join(', ')}` : ''}</small></span>
     <label class="prev-fixo"><span>fixo por mês</span><input name="fx::${esc(k)}" inputmode="decimal" placeholder="usar média" value="${Number(M.fixo[k]) > 0 ? fmtNum.format(M.fixo[k]) : ''}"></label></div>`;
   // maiores gastos da janela, agrupados pela descrição: um gasto solto vira "pontual"; um que se repete pode sair da média de vez
   const base = L.filter((l) => ['diario', 'cartao'].includes(l.tipo) && !l.serie_id && !l.parcela && !l.grupo && l.categoria !== 'Ajuste de fatura' && l.data > M.iniJ && l.data <= hoje);
@@ -410,6 +410,7 @@ function telaPrevisoes() {
     <form data-form="previsoes" class="fs">
       <label class="check"><input type="checkbox" name="previsao_diario"${c.previsao_diario !== 'nenhuma' ? ' checked' : ''}> Prever diários</label>
       <label class="check"><input type="checkbox" name="previsao_cartao"${c.previsao_cartao !== false ? ' checked' : ''}> Prever compras no cartão</label>
+      <label class="check"><input type="checkbox" name="previsao_dias"${c.previsao_dias !== false ? ' checked' : ''}> Se eu gasto mais sempre no mesmo dia do mês, prever nesse dia</label>
       <label class="check"><input type="checkbox" name="orcamento_na_projecao"${c.orcamento_na_projecao !== false ? ' checked' : ''}> Mês com orçamento: nas categorias com limite, usar o que falta gastar no lugar da média</label>
       <div class="sec" style="padding-left:0">Quanto prever por mês</div>
       <div class="prev-lista">${linha('diario', 'Diários', 'diario', Mc.calcD)}${cartoes.map((k) => linha(k.id, k.nome, 'cartao', Mc.calcC[k.id] || 0)).join('')}</div>
