@@ -383,7 +383,7 @@ function fecharCamada(viaHistorico) {
   el.remove(); el._aoFechar?.();
   if (!viaHistorico) {
     // espera um instante: se outra camada abrir logo em seguida, a entrada do histórico é reaproveitada
-    setTimeout(() => { if (!pilha.length && !A.ui.sel && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0);
+    setTimeout(() => { if (!pilha.length && !A.ui.sel && !ignorarPop && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0); // ignorarPop: já tem um "voltar" a caminho; dois sairiam da tela
   }
 }
 let ignorarPop = 0;

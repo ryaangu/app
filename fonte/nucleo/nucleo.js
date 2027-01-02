@@ -82,7 +82,7 @@ function abrirCamada(html, { titulo, aoFechar, larga } = {}) {
 function fecharCamada(viaHistorico) {
   fecharPop(); const el = pilha.pop(); if (!el) return;
   const f = el._aoFechar; el._aoFechar = null; if (f) f(); el.remove();
-  if (!viaHistorico) setTimeout(() => { if (!pilha.length && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0);
+  if (!viaHistorico) setTimeout(() => { if (!pilha.length && !ignorarPop && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0);
 }
 function confirmar(titulo, msg, sim) {
   return new Promise((ok) => {

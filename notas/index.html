@@ -1532,7 +1532,7 @@ function abrirCamada(html, { titulo, aoFechar, larga } = {}) {
 function fecharCamada(viaHistorico) {
   fecharPop(); const el = pilha.pop(); if (!el) return;
   const f = el._aoFechar; el._aoFechar = null; if (f) f(); el.remove();
-  if (!viaHistorico) setTimeout(() => { if (!pilha.length && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0);
+  if (!viaHistorico) setTimeout(() => { if (!pilha.length && !ignorarPop && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0);
 }
 function confirmar(titulo, msg, sim) {
   return new Promise((ok) => {
@@ -2756,6 +2756,18 @@ function contaReserva(C, s = {}) {
   const custo = arred(cats.filter((x) => x.on).reduce((a, x) => a + x.v, 0)); const meses = s.meses || 6; const alvo = arred(custo * meses); const tem = arred(pqs.reduce((a, id) => a + C.saldoPorquinho(id, C.hoje), 0)); const falta = arred(Math.max(0, alvo - tem));
   const costuma = ms.length ? arred(Math.max(0, ms.reduce((a, ym) => a + totaisMes(C, ym).guardado, 0) / ms.length)) : 0; const porMes = s.porMes > 0 ? s.porMes : costuma; const n = porMes > 0 ? Math.ceil(falta / porMes - 1e-9) : 0;
   return { cats, custo, meses, alvo, pqs, tem, falta, pct: alvo > 0 ? Math.min(100, Math.max(0, (tem / alvo) * 100)) : 0, cobre: custo > 0 ? Math.max(0, tem / custo) : 0, costuma, porMes, n, fim: falta > 0 && n > 0 && n <= 600 ? somaMes(h, n) : null };
+}
+
+/**
+ * A repetição que completa o valor por mês da reserva no porquinho id. As que já guardam nos porquinhos dela (pqs) contam: só se acerta a mensal desse porquinho ou se cria o que falta.
+ * Devolve {serie: a que já existe ou null, valor, outras: soma das demais por mês, inicio, fim}. valor 0 = o que já se repete basta.
+ */
+function repReserva(C, id, pqs, porMes, dia, falta) {
+  const porMesDe = (s) => (Number(s.valor) || 0) * ({ semanal: 52 / 12, diaria: 365 / 12, anual: 1 / 12 }[s.freq] || 1 / (s.meses || 1)); const todos = new Set([...pqs, id].filter(Boolean));
+  const ss = C.E.series.filter((s) => s.tipo === 'economia' && todos.has(s.porquinho_id) && !s.congelada && !s.pausada && !(s.fim && s.fim < C.hoje)); const mensais = ss.filter((s) => s.porquinho_id === id && ['mensal', undefined].includes(s.freq) && (s.meses || 1) === 1);
+  const serie = mensais.find((s) => s.reserva) || mensais.sort((a, b) => b.valor - a.valor)[0] || null; const outras = arred(ss.filter((s) => s !== serie).reduce((a, s) => a + porMesDe(s), 0)); const valor = arred(Math.max(0, porMes - outras));
+  const h = ymDe(C.hoje); const ja = !serie && !!id && C.E.lancamentos.some((l) => l.tipo === 'economia' && l.porquinho_id === id && !l.cancelado && ymDe(l.data) === h); let inicio = diaNoMes(h, dia); if (ja || inicio < C.hoje) inicio = diaNoMes(somaMes(h, 1), dia);
+  return { serie, valor, outras, inicio, fim: fimDoMes(somaMes(ymDe(inicio), Math.max(0, Math.ceil(falta / porMes - 1e-9) - 1))) };
 }
 
 /** Sugestão de limites para o mês depois de ym, pelo que aconteceu. Não grava nada. k: tem (já definido), sobe, mantem, baixa, novo.

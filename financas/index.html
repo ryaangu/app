@@ -2660,6 +2660,18 @@ function contaReserva(C, s = {}) {
   return { cats, custo, meses, alvo, pqs, tem, falta, pct: alvo > 0 ? Math.min(100, Math.max(0, (tem / alvo) * 100)) : 0, cobre: custo > 0 ? Math.max(0, tem / custo) : 0, costuma, porMes, n, fim: falta > 0 && n > 0 && n <= 600 ? somaMes(h, n) : null };
 }
 
+/**
+ * A repetição que completa o valor por mês da reserva no porquinho id. As que já guardam nos porquinhos dela (pqs) contam: só se acerta a mensal desse porquinho ou se cria o que falta.
+ * Devolve {serie: a que já existe ou null, valor, outras: soma das demais por mês, inicio, fim}. valor 0 = o que já se repete basta.
+ */
+function repReserva(C, id, pqs, porMes, dia, falta) {
+  const porMesDe = (s) => (Number(s.valor) || 0) * ({ semanal: 52 / 12, diaria: 365 / 12, anual: 1 / 12 }[s.freq] || 1 / (s.meses || 1)); const todos = new Set([...pqs, id].filter(Boolean));
+  const ss = C.E.series.filter((s) => s.tipo === 'economia' && todos.has(s.porquinho_id) && !s.congelada && !s.pausada && !(s.fim && s.fim < C.hoje)); const mensais = ss.filter((s) => s.porquinho_id === id && ['mensal', undefined].includes(s.freq) && (s.meses || 1) === 1);
+  const serie = mensais.find((s) => s.reserva) || mensais.sort((a, b) => b.valor - a.valor)[0] || null; const outras = arred(ss.filter((s) => s !== serie).reduce((a, s) => a + porMesDe(s), 0)); const valor = arred(Math.max(0, porMes - outras));
+  const h = ymDe(C.hoje); const ja = !serie && !!id && C.E.lancamentos.some((l) => l.tipo === 'economia' && l.porquinho_id === id && !l.cancelado && ymDe(l.data) === h); let inicio = diaNoMes(h, dia); if (ja || inicio < C.hoje) inicio = diaNoMes(somaMes(h, 1), dia);
+  return { serie, valor, outras, inicio, fim: fimDoMes(somaMes(ymDe(inicio), Math.max(0, Math.ceil(falta / porMes - 1e-9) - 1))) };
+}
+
 /** Sugestão de limites para o mês depois de ym, pelo que aconteceu. Não grava nada. k: tem (já definido), sobe, mantem, baixa, novo.
  *  Passou uma vez, mantém; passou em dois meses seguidos, sobe (alt = o limite de antes, para quem preferir cortar); sobrou bastante em todos, baixa.
  *  Sem limite: só categoria com gasto que dá para decidir (repetição e parcela não contam), pela mediana, que um gasto isolado não puxa. */
@@ -3799,7 +3811,7 @@ function fecharCamada(viaHistorico) {
   el.remove(); el._aoFechar?.();
   if (!viaHistorico) {
     // espera um instante: se outra camada abrir logo em seguida, a entrada do histórico é reaproveitada
-    setTimeout(() => { if (!pilha.length && !A.ui.sel && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0);
+    setTimeout(() => { if (!pilha.length && !A.ui.sel && !ignorarPop && history.state && history.state.camada) { ignorarPop++; history.back(); } }, 0); // ignorarPop: já tem um "voltar" a caminho; dois sairiam da tela
   }
 }
 let ignorarPop = 0;
@@ -5826,27 +5838,29 @@ function avisoLimites() { const h = ymDe(A.hoje); const ant = somaMes(h, -1); if
 
 // =====================================================================================
 //  Finanças: calculadora da reserva de emergência. Quanto custa um mês essencial (pela média dos gastos reais), quantos meses guardar, quanto já tem e quando chega lá
-//  A conta é contaReserva, no core.js. As escolhas ficam em E.config.reserva = {meses, fora: [categoria], v: {categoria: valor}, pqs: [porquinho], porMes}, gravadas ao fechar
+//  A conta é contaReserva, no core.js. As escolhas ficam em E.config.reserva = {meses, fora: [categoria], v: {categoria: valor}, pqs: [porquinho], porMes, repetir, dia}, gravadas ao fechar
 //  Nada vira meta sem o dono tocar em "Virar meta"; rendimento não entra na conta
 // =====================================================================================
 const cobreTxt = (n) => `${fmt1(n)} ${n >= 2 ? 'meses' : 'mês'}`; const fmt1 = (n) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(Math.floor(n * 10 + 1e-6) / 10);
 const FASES_RES = { 6: 'O começo: segura um aperto ou uma troca de emprego com carteira assinada.', 8: 'Mais folga para procurar com calma.', 10: 'Aguenta quase um ano sem renda.', 12: 'Um ano inteiro. O mais indicado para quem tem renda que varia.', 24: 'Dois anos. Daqui em diante, vale pensar em investir o resto.' };
 function abrirReserva() {
   if (soOlhar()) return; let s = structuredClone(A.E.config.reserva || {}); const era = JSON.stringify(s); let pronto = false;
-  const conta = () => contaReserva(A.C, s);
+  const conta = () => contaReserva(A.C, s); const dia = () => s.dia || Number(A.E.config.dia_salario) || 5;
   const html = () => {
     const r = conta(); const pqs = pqAtivos(); const quase = r.cats.filter((x) => x.on).length;
     if (!r.cats.length) return `<p class="txt li-t">Ainda não há um mês inteiro de gastos para usar. Dá para informar à mão.</p><div class="acoes"><button type="button" class="btn pri" data-rs="novo">${ic('mais')} Incluir um gasto</button></div>`;
     const linha = (x) => { const vi = visualCat(x.c); return `<div class="item pl-i or-i${x.on ? ' on' : ''}"><button type="button" class="or-a" data-rs="cat" data-v="${esc(x.c)}" role="checkbox" aria-checked="${x.on}"><span class="cat-ic" style="--c:${vi.cor}">${ic(x.on ? vi.ic : 'mais')}</span><span class="tx"><b>${esc(x.c)}</b><small>${!x.on ? `fora da conta${x.med ? `, costuma dar ${brl(x.med)}` : ''}` : !x.med ? 'incluído por você' : x.v !== x.med ? `você ajustou, costuma dar ${brl(x.med)}` : 'sua média por mês'}</small></span></button>${x.on ? `<button type="button" class="or-v rs-v" data-rs="valor" data-v="${esc(x.c)}" aria-label="Mudar o valor de ${esc(x.c)}">${brl(x.v)}</button>` : `<button type="button" class="btn mini" data-rs="cat" data-v="${esc(x.c)}">incluir</button>`}</div>`; };
+    const rep = (q) => { const on = s.repetir !== false; const ps = pqs.filter((p) => q.pqs.includes(p.id)); const x = ps.length > 1 ? null : repReserva(A.C, ps[0]?.id || null, q.pqs, q.porMes, dia(), q.falta); const dica = !on ? 'só a meta, sem lançar nada' : !x ? 'ao virar meta, você escolhe em qual porquinho' : x.valor <= 0 ? 'suas repetições já guardam isso' : x.serie ? (x.serie.valor === x.valor ? `já existe: ${brl(x.valor)} por mês` : `a que já existe passa de ${brl(x.serie.valor)} para ${brl(x.valor)}`) : `cria ${brl(x.valor)}${x.outras ? `, além dos ${brl(x.outras)} que já se repetem` : ''}, a partir de ${ddmmA(x.inicio)}`;
+      return `<div class="item pl-i or-i${on ? ' on' : ''}"><button type="button" class="or-a" data-rs="repetir" role="switch" aria-checked="${on}"><span class="cat-ic" style="--c:#2F9F94">${ic('repete')}</span><span class="tx"><b>Repetir todo mês</b><small>${dica}</small></span></button>${on && !(x && x.serie) ? `<button type="button" class="or-v rs-v" data-rs="dia" aria-label="Mudar o dia">dia ${dia()}</button>` : ''}<button type="button" class="pl-lig" data-rs="repetir" role="switch" aria-checked="${on}" aria-label="Repetir todo mês"><i></i></button></div>`; };
     const quando = r.falta <= 0 ? 'Você já tem a reserva inteira.' : r.fim ? `Guardando ${brl(r.porMes)} por mês, fica pronta em <b>${mesNome(r.fim)}</b> (${r.n} ${r.n === 1 ? 'mês' : 'meses'}).` : r.porMes > 0 ? 'Nesse ritmo, leva mais de 50 anos.' : 'Diga quanto dá para guardar por mês e veja quando fica pronta.';
     return `<section class="pl-topo ${r.falta <= 0 ? 'bom' : 'neutro'} li-topo"><small>Sua reserva deve ter</small><strong>${brl(r.alvo)}</strong><span>${r.meses} ${r.meses === 1 ? 'mês' : 'meses'} de ${brl(r.custo)}</span><span class="trilho"><i style="width:${r.pct}%"></i></span><span>${r.falta <= 0 ? `Você tem ${brl(r.tem)}` : `Você tem ${brl(r.tem)}, faltam ${brl(r.falta)}`}${r.custo ? `. Cobre ${cobreTxt(r.cobre)}` : ''}</span></section>
       <div class="sec">Quantos meses guardar</div><div class="chips rs-m">${Object.keys(FASES_RES).map(Number).map((n) => `<button type="button" class="chip${r.meses === n ? ' on' : ''}" data-rs="meses" data-v="${n}" aria-pressed="${r.meses === n}" aria-label="${n} meses">${n}</button>`).join('')}</div><p class="txt">${FASES_RES[r.meses] || ''}</p>
       <div class="sec">Onde está a reserva</div>${pqs.length ? `<div class="chips rs-m">${pqs.map((p) => { const on = r.pqs.includes(p.id); return `<button type="button" class="chip${on ? ' on' : ''}" data-rs="pq" data-v="${esc(p.id)}" aria-pressed="${on}">${esc(p.nome)} · ${brl(A.C.saldoPorquinho(p.id))}</button>`; }).join('')}</div>` : ''}<p class="txt">${pqs.length ? (r.pqs.length ? 'Só conta o que você marcou.' : 'Marque os porquinhos que você usaria numa emergência.') : 'Você ainda não tem porquinho: "Virar meta" cria um.'}</p>
-      ${r.falta > 0 ? `<div class="sec">Quanto guardar por mês</div><div class="item pl-i or-i on"><span class="or-a"><span class="cat-ic" style="--c:#2F9F94">${ic('porco')}</span><span class="tx"><b>Por mês</b><small>${s.porMes > 0 ? `nos últimos meses você guardou ${brl(r.costuma)} em média` : r.costuma > 0 ? 'é o que você tem guardado, em média' : 'toque para informar'}</small></span></span><button type="button" class="or-v rs-v" data-rs="porMes" aria-label="Mudar quanto guardar por mês">${brl(r.porMes)}</button></div><p class="txt">${quando}</p>` : `<p class="txt">${quando}</p>`}
+      ${r.falta > 0 ? `<div class="sec">Quanto guardar por mês</div><div class="item pl-i or-i on"><span class="or-a"><span class="cat-ic" style="--c:#2F9F94">${ic('porco')}</span><span class="tx"><b>Por mês</b><small>${s.porMes > 0 ? `nos últimos meses você guardou ${brl(r.costuma)} em média` : r.costuma > 0 ? 'é o que você tem guardado, em média' : 'toque para informar'}</small></span></span><button type="button" class="or-v rs-v" data-rs="porMes" aria-label="Mudar quanto guardar por mês">${brl(r.porMes)}</button></div><p class="txt">${quando}</p>${r.porMes > 0 && r.fim ? rep(r) : ''}` : `<p class="txt">${quando}</p>`}
       <div class="sec">Custo de um mês · ${brl(r.custo)}</div><p class="txt">${quase === r.cats.length ? 'Tire o que você cortaria num aperto: toque no nome.' : 'Ficou só o essencial. Toque no nome para tirar ou incluir.'}</p><div class="lista">${r.cats.map(linha).join('')}</div><div class="acoes"><button type="button" class="btn" data-rs="novo">${ic('mais')} Incluir um gasto</button></div>
       <div class="pl-pe li-pe"><button type="button" class="btn pri largo" data-rs="meta"${r.alvo > 0 ? '' : ' disabled'}>Virar meta</button></div>`;
   };
-  const el = abrirViva(html, { titulo: 'reserva de emergência', ajuda: 'O custo do mês vem dos seus gastos: a média dos últimos meses inteiros, até 3. Compra grande que não se repete puxa a média para cima: toque no valor e ajuste. O rendimento não entra na conta. Por isso, na prática, pode ficar pronta um pouco antes. Em "Virar meta", o valor e o prazo vão para o porquinho, e Economias passa a acompanhar.',
+  const el = abrirViva(html, { titulo: 'reserva de emergência', ajuda: 'O custo do mês vem dos seus gastos: a média dos últimos meses inteiros, até 3. Compra grande que não se repete puxa a média para cima: toque no valor e ajuste. O rendimento não entra na conta. Por isso, na prática, pode ficar pronta um pouco antes. Em "Virar meta", o valor e o prazo vão para o porquinho. Com "Repetir todo mês" ligado, o app também programa o guardar até o prazo; se você já tem uma repetição, ele acerta o valor dela em vez de criar outra.',
     aoFechar: () => { if (!pronto && JSON.stringify(s) !== era) alterar((E) => { E.config.reserva = s; return [E.config]; }); } });
   const pinta = () => { if (el.isConnected) atualizarVivas(); };
   el.addEventListener('click', async (e) => {
@@ -5854,12 +5868,21 @@ function abrirReserva() {
     if (k === 'meses') s.meses = +v; else if (k === 'cat') { const f = new Set(s.fora || []); if (f.has(v)) f.delete(v); else f.add(v); s.fora = [...f]; }
     else if (k === 'pq') { const f = new Set(r.pqs); if (f.has(v)) f.delete(v); else f.add(v); s.pqs = [...f]; }
     else if (k === 'valor') { const x = r.cats.find((y) => y.c === v); formSimples(x.c, [{ k: 'valor', r: 'Quanto custa por mês (R$)', tipo: 'num', vazio: true, dica: x.med ? `Em branco, volta para a sua média: ${brl(x.med)}.` : 'Em branco, sai da lista.' }], { valor: x.v }, { aoSalvar: async (d) => { s.v = { ...(s.v || {}) }; if (d.valor === null || arred(d.valor) === x.med) delete s.v[v]; else s.v[v] = arred(Math.max(0, d.valor)); setTimeout(pinta, 0); } }); return; }
+    else if (k === 'repetir') s.repetir = s.repetir === false;
+    else if (k === 'dia') { formSimples('dia de guardar', [{ k: 'dia', r: 'Dia do mês (1 a 31)', tipo: 'num', obrig: true }], { dia: dia() }, { aoSalvar: async (d) => { if (!(d.dia >= 1 && d.dia <= 31)) return 'Informe um dia de 1 a 31'; s.dia = Math.round(d.dia); setTimeout(pinta, 0); } }); return; }
     else if (k === 'novo') { formSimples('incluir um gasto', [{ k: 'nome', r: 'O que é', obrig: true }, { k: 'valor', r: 'Quanto custa por mês (R$)', tipo: 'num', obrig: true }], {}, { extra: '<p class="mut">Para o que você ainda não lança aqui. Só entra nesta conta.</p>', aoSalvar: async (d) => { const n = d.nome.trim(); if (!(d.valor > 0)) return 'Informe um valor maior que zero'; if (r.cats.some((y) => norm(y.c) === norm(n))) return 'Já está na lista: toque no valor para mudar'; s.v = { ...(s.v || {}), [n]: arred(d.valor) }; setTimeout(pinta, 0); } }); return; }
     else if (k === 'porMes') { formSimples('guardar por mês', [{ k: 'valor', r: 'Quanto dá para guardar por mês (R$)', tipo: 'num', vazio: true }], { valor: r.porMes || null }, { extra: r.costuma > 0 ? `<p class="mut">Nos últimos meses você guardou ${brl(r.costuma)} em média.</p>` : '', aoSalvar: async (d) => { if (d.valor > 0) s.porMes = arred(d.valor); else delete s.porMes; setTimeout(pinta, 0); } }); return; }
     else if (k === 'meta') {
       const ps = pqAtivos().filter((p) => r.pqs.includes(p.id)); let id = ps[0]?.id || null; if (ps.length > 1) { id = await escolher('pôr a meta em qual?', ps.map((p) => ({ valor: p.id, rotulo: p.nome }))); if (!id) return; }
-      const outros = arred(ps.filter((p) => p.id !== id).reduce((a, p) => a + A.C.saldoPorquinho(p.id), 0)); const meta = arred(Math.max(r.alvo - outros, 0)); const novo = !id; pronto = true; fecharCamada();
-      await alterar((E) => { let p = E.porquinhos.find((y) => y.id === id); if (!p) { p = { id: uid('P'), nome: 'Reserva de emergência', ordem: E.porquinhos.length }; E.porquinhos.push(p); id = p.id; } p.meta = meta; p.data_meta = r.falta > 0 && r.fim ? fimDoMes(r.fim) : null; E.config.reserva = { ...s, pqs: novo ? [id] : r.pqs }; return [p, E.config]; }, novo ? 'Porquinho criado com a meta' : 'A reserva virou meta');
+      const outros = arred(ps.filter((p) => p.id !== id).reduce((a, p) => a + A.C.saldoPorquinho(p.id), 0)); const meta = arred(Math.max(r.alvo - outros, 0)); const novo = !id;
+      const x = s.repetir !== false && r.falta > 0 && r.fim ? repReserva(A.C, id, r.pqs, r.porMes, dia(), r.falta) : null; const muda = x?.serie && x.valor > 0 && x.serie.valor !== x.valor;
+      if (muda && !(await confirmar(`A repetição "${x.serie.descricao}" passa de ${brl(x.serie.valor)} para ${brl(x.valor)} por mês, do que ainda não foi guardado em diante.`, 'Mudar e virar meta'))) return;
+      const cria = x && !x.serie && x.valor > 0; pronto = true; fecharCamada();
+      await alterar((E, t) => {
+        let p = E.porquinhos.find((y) => y.id === id); if (!p) { p = { id: uid('P'), nome: 'Reserva de emergência', ordem: E.porquinhos.length }; E.porquinhos.push(p); id = p.id; } p.meta = meta; p.data_meta = r.falta > 0 && r.fim ? (cria ? x.fim : fimDoMes(r.fim)) : null; E.config.reserva = { ...s, pqs: novo ? [id] : r.pqs }; const out = [p, E.config];
+        if (muda) out.push(...mudarSerie(E, x.serie.id, { valor: x.valor, ...(x.serie.reserva ? { fim: x.fim } : {}) }, false, t));
+        else if (cria) { const sr = { id: uid('S'), v: 0, tipo: 'economia', valor: x.valor, descricao: `Guardar · ${p.nome}`, categoria: 'Investimentos', tags: [], conta_id: A.C.principal, porquinho_id: id, freq: 'mensal', meses: 1, dia: dia(), dia_util: false, inicio: x.inicio, fim: x.fim, gerado_ate: null, reserva: true, upd: t }; E.series.push(sr); out.push(sr); } return out;
+      }, cria ? `Meta criada, guardando ${brl(x.valor)} todo dia ${dia()}` : muda ? 'Meta criada e repetição acertada' : novo ? 'Porquinho criado com a meta' : 'A reserva virou meta');
       A.ui.pq = id; irPara('#economias'); render(); return;
     }
     pinta();
