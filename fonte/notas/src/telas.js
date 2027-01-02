@@ -89,7 +89,8 @@ function telaQuadros() {
 }
 function telaQuadro(q) {
   const pai = paiDe(A.E, q); const bs = `${temBlocos(q) ? botoesVisao(q) : SEM_CARTAO.includes(q.m) || !A.E.itens.some((t) => t.q === q.id) ? '' : botaoVarios()}${botaoComent(q)}<button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button>`;
-  const cab = `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button><button class="bt-ic" data-a="icone-quadro" data-id="${esc(q.id)}" aria-label="Trocar ícone">${azulejo({ ic: iconeQuadro(q), icor: q.icor || '#7D92B5' })}</button>${pai ? `<div class="com-pai"><button class="pai" data-a="ir" data-v="q-${esc(pai.id)}" aria-label="Ir para ${esc(pai.nome)}">${ic('esq')}<span>${esc(pai.nome)}</span></button><h1>${esc(q.nome)}</h1></div>` : `<h1>${esc(q.nome)}</h1>`}${bs}${maisTopo(bs)}</header><div id="sinc" class="sinc"></div>`;
+  const icone = `<button class="bt-ic" data-a="icone-quadro" data-id="${esc(q.id)}" aria-label="Trocar ícone">${azulejo({ ic: iconeQuadro(q), icor: q.icor || '#7D92B5' })}</button>`;
+  const cab = `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button>${pai ? `<div class="com-pai">${icone}<button class="pai" data-a="ir" data-v="q-${esc(pai.id)}" aria-label="Ir para ${esc(pai.nome)}">${ic('esq')}<span>${esc(pai.nome)}</span></button><h1>${esc(q.nome)}</h1></div>` : `${icone}<h1>${esc(q.nome)}</h1>`}${bs}${maisTopo(bs)}</header><div id="sinc" class="sinc"></div>`;
   if (q.m === 'checkins') return cab + telaCheckins(q);
   if (q.m === 'treino') return cab + telaTreino(q);
   if (q.m === 'cv') return cab + telaCurriculo(q);

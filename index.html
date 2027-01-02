@@ -681,6 +681,8 @@ body:has(> .hub-ia:not([hidden])) .hub-nova { right: 64px; } body:has(> .hub-ia:
 .cm-w .bl-p { height: 7px; border-radius: var(--r99); background: var(--sup2); overflow: hidden; } .cm-w .bl-p i { display: block; height: 100%; border-radius: var(--r99); background: var(--pri); }
 .mn { display: inline; padding: 1px 6px; border-radius: 6px; background: var(--pri-suave); color: var(--pri); font-weight: var(--w550); cursor: pointer; } .mn.sem { background: var(--sup2); color: var(--txt2); text-decoration: line-through; }
 .mn-pop { padding: 5px; max-height: 300px; overflow-y: auto; box-sizing: border-box; } .mn-pop .pop-op { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 9px; border: 0; border-radius: var(--r8); background: none; text-align: left; cursor: pointer; } .mn-pop .pop-op.on, .mn-pop .pop-op:hover { background: var(--sup2); } .mn-pop .ic { width: 17px; height: 17px; color: var(--txt2); flex: none; } .mn-pop span { min-width: 0; flex: 1; } .mn-pop b, .mn-pop small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mn-pop b { font-weight: var(--w550); font-size: 14px; } .mn-pop small { color: var(--txt2); font-size: 12px; }
+/* quadro dentro de uma página: no clássico o ícone ocupa as duas linhas */
+.com-pai { display: grid; grid-template: 'i p' auto 'i t' auto / auto minmax(0, 1fr); align-items: center; column-gap: 6px; } .com-pai .bt-ic { grid-area: i; } .com-pai .pai { grid-area: p; justify-self: start; max-width: 100%; } .com-pai h1 { grid-area: t; }
 
 /* estampas dos blocos: tudo sai da cor (--c). e1 a e3 têm claridade fixa, para a letra branca ler bem em qualquer cor e nos dois temas */
 .est { --e0: color-mix(in srgb, var(--c) 45%, #0b1020); --e1: color-mix(in srgb, var(--c) 62%, #101828); --e2: color-mix(in srgb, var(--c) 78%, #101828); --e3: var(--e2); --s2: var(--c); }
@@ -1189,6 +1191,19 @@ body.escrevendo > :not(.escrita, .toast, script, style) { visibility: hidden; }
 :root:not([data-estilo="classico"]) .valor { border-bottom: 0; padding-bottom: 6px; }
 :root:not([data-estilo="classico"]) .f-parc { margin-left: 16px; margin-right: 16px; background: none; border: 1px solid var(--linha); }
 @media (max-height: 640px) { :root:not([data-estilo="classico"]) .pils:has(.pl-r) .pil { min-height: 38px; } }
+:root:not([data-estilo="classico"]) .com-pai { grid-template: 'p p' 20px 'i t' 26px / auto minmax(0, 1fr); column-gap: 8px; }
+:root:not([data-estilo="classico"]) .com-pai .bt-ic { width: 18px !important; height: 26px; margin: 0; }
+:root:not([data-estilo="classico"]) .com-pai .pai { min-height: 0 !important; height: 20px; padding: 0; margin: 0; }
+:root:not([data-estilo="classico"]) .com-pai .pai .ic { margin-left: -5px; width: 18px; }
+@media (min-width: 1000px) and (pointer: fine) { :root:not([data-estilo="classico"]) .com-pai { grid-template: 'p i t' auto / auto auto minmax(0, 1fr); }
+:root:not([data-estilo="classico"]) .com-pai .pai { height: 32px; max-width: 340px; margin-right: 2px; }
+:root:not([data-estilo="classico"]) .com-pai .pai .ic { display: none; }
+:root:not([data-estilo="classico"]) .com-pai .pai::after { content: '/'; margin-left: 8px; color: var(--mut); } }
+:root:not([data-estilo="classico"]) .com-pai .bt-ic .cat-ic { width: 18px !important; height: 26px !important; margin: 0; display: grid; place-items: center; }
+:root:not([data-estilo="classico"]) .com-pai .bt-ic .cat-ic svg { width: 18px; height: 18px; margin: 0; }
+:root:not([data-estilo="classico"]) .com-pai .pai, :root:not([data-estilo="classico"]) .com-pai .bt-ic { position: relative; }
+:root:not([data-estilo="classico"]) .com-pai .pai::before { content: ''; position: absolute; inset: -8px -6px 0; }
+:root:not([data-estilo="classico"]) .com-pai .bt-ic::before { content: ''; position: absolute; inset: 0 -4px -6px -12px; }
 </style>
 </head>
 <body>
@@ -3482,7 +3497,8 @@ function telaQuadros() {
 }
 function telaQuadro(q) {
   const pai = paiDe(A.E, q); const bs = `${temBlocos(q) ? botoesVisao(q) : SEM_CARTAO.includes(q.m) || !A.E.itens.some((t) => t.q === q.id) ? '' : botaoVarios()}${botaoComent(q)}<button class="ib" data-a="ajustar" data-id="${esc(q.id)}" aria-label="Ajustar quadro">${ic('ajustes')}</button>`;
-  const cab = `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button><button class="bt-ic" data-a="icone-quadro" data-id="${esc(q.id)}" aria-label="Trocar ícone">${azulejo({ ic: iconeQuadro(q), icor: q.icor || '#7D92B5' })}</button>${pai ? `<div class="com-pai"><button class="pai" data-a="ir" data-v="q-${esc(pai.id)}" aria-label="Ir para ${esc(pai.nome)}">${ic('esq')}<span>${esc(pai.nome)}</span></button><h1>${esc(q.nome)}</h1></div>` : `<h1>${esc(q.nome)}</h1>`}${bs}${maisTopo(bs)}</header><div id="sinc" class="sinc"></div>`;
+  const icone = `<button class="bt-ic" data-a="icone-quadro" data-id="${esc(q.id)}" aria-label="Trocar ícone">${azulejo({ ic: iconeQuadro(q), icor: q.icor || '#7D92B5' })}</button>`;
+  const cab = `<header class="topo"><button class="ib so-cel seta" data-a="voltar" aria-label="Voltar">${ic('voltar')}</button>${pai ? `<div class="com-pai">${icone}<button class="pai" data-a="ir" data-v="q-${esc(pai.id)}" aria-label="Ir para ${esc(pai.nome)}">${ic('esq')}<span>${esc(pai.nome)}</span></button><h1>${esc(q.nome)}</h1></div>` : `${icone}<h1>${esc(q.nome)}</h1>`}${bs}${maisTopo(bs)}</header><div id="sinc" class="sinc"></div>`;
   if (q.m === 'checkins') return cab + telaCheckins(q);
   if (q.m === 'treino') return cab + telaTreino(q);
   if (q.m === 'cv') return cab + telaCurriculo(q);
