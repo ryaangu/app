@@ -13,10 +13,12 @@ function foraDeOrdem(E, h = hojeISO()) {
 function sugerirDatas(E, h = hojeISO()) {
   const D = new Map(E.itens.map((t) => [t.id, t.d || null])); const ab = E.itens.filter((t) => !t.ok && t.dep?.length && t.ordOk !== assOrdem(E, t)); const M = new Map(); const nome = (t) => `"${t.nome}"`; const poe = (id, d, pq) => { D.set(id, d); M.set(id, { para: d, porque: pq }); };
   const empurra = () => { for (let i = 0, m = true; m && i < 60; i++) { m = false; for (const t of ab) { const d = D.get(t.id); if (!d) continue; for (const p of travas(E, t)) { const e = D.get(p.id); if (e && e > D.get(t.id)) { poe(t.id, addDias(e, 1), `depois de ${nome(p)}`); m = true; } } } } };
+  // quantos cartões sem data vêm um atrás do outro até este: o tempo é repartido pela fila inteira, não metade para cada um
+  const fila = (p, v = new Set()) => (v.has(p.id) ? 0 : 1 + Math.max(0, ...travas(E, p).filter((x) => !D.get(x.id)).map((x) => fila(x, new Set([...v, p.id])))));
   empurra();
   for (let i = 0; i < 200; i++) {
     const t = ab.filter((x) => D.get(x.id) >= h && travas(E, x).some((p) => !D.get(p.id))).sort((a, b) => (D.get(a.id) < D.get(b.id) ? -1 : 1))[0]; if (!t) break; const xs = travas(E, t).filter((p) => !D.get(p.id)).sort(porOrd); const fim = D.get(t.id);
-    xs.forEach((p, k) => { const base = travas(E, p).reduce((a, x) => maisTarde(a, D.get(x.id) || ''), h); const de = base > fim ? fim : base; poe(p.id, addDias(de, Math.round((diasEntre(de, fim) * (k + 1)) / (xs.length + 1))), `antes de ${nome(t)}`); });
+    xs.forEach((p, k) => { const base = travas(E, p).reduce((a, x) => maisTarde(a, D.get(x.id) || ''), h); const de = base > fim ? fim : base; const n = fila(p); poe(p.id, addDias(de, Math.round(diasEntre(de, fim) * (n > 1 ? n / (n + 1) : (k + 1) / (xs.length + 1)))), `antes de ${nome(t)}`); });
   }
   empurra(); return [...M].map(([id, x]) => ({ id, de: E.itens.find((t) => t.id === id).d || null, ...x })).filter((x) => x.de !== x.para).sort((a, b) => (a.para < b.para ? -1 : 1));
 }
