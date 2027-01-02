@@ -20,7 +20,7 @@ function abrirReserva() {
       <div class="sec">Custo de um mês · ${brl(r.custo)}</div><p class="txt">${quase === r.cats.length ? 'Tire o que você cortaria num aperto: toque no nome.' : 'Ficou só o essencial. Toque no nome para tirar ou incluir.'}</p><div class="lista">${r.cats.map(linha).join('')}</div><div class="acoes"><button type="button" class="btn" data-rs="novo">${ic('mais')} Incluir um gasto</button></div>
       <div class="pl-pe li-pe"><button type="button" class="btn pri largo" data-rs="meta"${r.alvo > 0 ? '' : ' disabled'}>Virar meta</button></div>`;
   };
-  const el = abrirViva(html, { titulo: 'reserva de emergência', ajuda: '<p class="txt">O custo do mês vem dos seus gastos: a média dos últimos meses inteiros, até 3.</p><p class="txt">Compra grande que não se repete puxa a média para cima: toque no valor e ajuste.</p><p class="txt">O rendimento não entra na conta. Por isso, na prática, pode ficar pronta um pouco antes.</p><p class="txt">"Virar meta" põe o valor e o prazo no porquinho, e Economias passa a acompanhar.</p>',
+  const el = abrirViva(html, { titulo: 'reserva de emergência', ajuda: 'O custo do mês vem dos seus gastos: a média dos últimos meses inteiros, até 3. Compra grande que não se repete puxa a média para cima: toque no valor e ajuste. O rendimento não entra na conta. Por isso, na prática, pode ficar pronta um pouco antes. Em "Virar meta", o valor e o prazo vão para o porquinho, e Economias passa a acompanhar.',
     aoFechar: () => { if (!pronto && JSON.stringify(s) !== era) alterar((E) => { E.config.reserva = s; return [E.config]; }); } });
   const pinta = () => { if (el.isConnected) atualizarVivas(); };
   el.addEventListener('click', async (e) => {
